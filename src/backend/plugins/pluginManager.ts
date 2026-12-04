@@ -59,6 +59,7 @@ import {
 import { PluginHost, type MediaProvider } from './pluginHost'
 import { ExternalGames } from './externalGames'
 import { romSource, romPageUrl, ROM_DIRECT_ID } from './romSources'
+import { pcSource, pcSourceByAlias, pcGameUrl, PC_DIRECT_ID, PC_TORBOX_ID } from './pcSources'
 import {
   ANKER_SOURCE_ID,
   ANKER_TORRENT_ID,
@@ -105,7 +106,13 @@ const COMMON_GAME_FILE_HOSTS = [
   'ankergames.net',
   '*.ankergames.net',
   'online-fix.me',
-  '*.online-fix.me'
+  '*.online-fix.me',
+  'filesyard.com',
+  '*.filesyard.com',
+  'vikingfile.com',
+  '*.vikingfile.com',
+  'zeilink.net',
+  '*.zeilink.net'
 ]
 
 export function resolveBestDownloadSource(
@@ -778,6 +785,7 @@ export class PluginManager {
       if (
         !officialAnker &&
         !romSource(plugin.id) &&
+        !pcSource(plugin.id) &&
         plugin.id !== STEAMRIP_SOURCE_ID &&
         plugin.id !== ONLINE_FIX_SOURCE_ID &&
         !source &&
@@ -1609,7 +1617,7 @@ export class PluginManager {
           ? STEAMRIP_SOURCE_ID
           : providerId === 'onlinefix'
             ? ONLINE_FIX_SOURCE_ID
-            : providerId
+            : pcSourceByAlias(providerId)?.id || providerId
 
     const rom = romSource(normProviderId)
     const isSourceEnabled = (id: string) =>
@@ -1625,6 +1633,24 @@ export class PluginManager {
           name: `${rom.name} · Download da ROM · Automático`,
           type: 'external',
           url: romPageUrl(normProviderId, gameId)
+        }
+      ]
+    }
+    const pc = pcSource(normProviderId)
+    if (pc && isSourceEnabled(normProviderId)) {
+      return [
+        {
+          id: PC_DIRECT_ID,
+          name: `${pc.name} · Download direto · Automático`,
+          type: 'external',
+          url: pcGameUrl(normProviderId, gameId)
+        },
+        {
+          // TorBox Web Download: o TorBox baixa do espelho (Gofile, DataNodes…).
+          id: PC_TORBOX_ID,
+          name: `${pc.name} · TorBox (espelho)`,
+          type: 'torbox',
+          url: pcGameUrl(normProviderId, gameId)
         }
       ]
     }
@@ -1779,7 +1805,7 @@ export class PluginManager {
           item.title.toLowerCase().includes(cacheKey)
         ) {
           suggestions.add(item.title)
-          if (suggestions.size >= 8) break
+          if (suggestions.size >= 24) break
         }
       }
     } catch {}
@@ -1815,7 +1841,9 @@ export class PluginManager {
       // Ignora falha de rede
     }
 
-    const result = Array.from(suggestions).slice(0, 8)
+    // Somente o nome original do jogo; versão/plataforma ficam nos detalhes da fonte.
+    const { cleanGameSuggestions } = await import('common/gameTitleDisplay')
+    const result = cleanGameSuggestions(suggestions, 8)
     this.suggestionsCache.set(cacheKey, {
       timestamp: Date.now(),
       items: result

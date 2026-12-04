@@ -14,6 +14,18 @@ export interface TorboxTorrent {
   download_present: boolean
   files: Array<{ id: number; name: string; size: number }>
 }
+/** Web Download (debrid): o TorBox baixa direto de uma hospedagem (Gofile, DataNodes…). */
+export interface TorboxWebDownload {
+  id: number
+  hash?: string
+  name?: string
+  original_url?: string
+  progress: number
+  download_state: string
+  download_finished: boolean
+  download_present: boolean
+  files: Array<{ id: number; name: string; size: number }>
+}
 const apiBase = 'https://api.torbox.app/v1/api/'
 const keyPath = () => join(userDataPath, 'external-games', 'torbox.key')
 
@@ -107,8 +119,17 @@ export class TorboxClient {
     await this.request('user/me')
   }
   async list(signal?: AbortSignal, id?: number): Promise<TorboxTorrent[]> {
-    const data = await this.request<TorboxTorrent[] | TorboxTorrent | null>(
-      `torrents/mylist?bypass_cache=true${id === undefined ? '' : `&id=${id}`}`,
+    return this.rows<TorboxTorrent>('torrents', signal, id)
+  }
+  /** Lista de Web Downloads (mesmo formato da lista de torrents). */
+  async listWeb(signal?: AbortSignal, id?: number): Promise<TorboxWebDownload[]> {
+    return this.rows<TorboxWebDownload>('webdl', signal, id)
+  }
+  private async rows<T extends { id: number; files: Array<{ id: number; name: string; size: number }> }>(
+    kind: 'torrents' | 'webdl', signal?: AbortSignal, id?: number
+  ): Promise<T[]> {
+    const data = await this.request<T[] | T | null>(
+      `${kind}/mylist?bypass_cache=true${id === undefined ? '' : `&id=${id}`}`,
       signal
     )
     const rows = Array.isArray(data)
@@ -118,7 +139,7 @@ export class TorboxClient {
           ? [data]
           : []
         : undefined
-    if (!rows) throw new Error('Lista de torrents inválida.')
+    if (!rows) throw new Error('Lista de downloads do TorBox inválida.')
     return rows.map((row) => {
       if (
         !row ||
@@ -126,7 +147,7 @@ export class TorboxClient {
         !Number.isSafeInteger(Number(row.id))
       )
         throw new Error(
-          'Identificador de torrent inválido na resposta do TorBox.'
+          'Identificador de download inválido na resposta do TorBox.'
         )
       return {
         ...row,
@@ -171,10 +192,53 @@ export class TorboxClient {
     })
     if (fileId === undefined) query.set('zip_link', 'true')
     else query.set('file_id', String(fileId))
-    const link = await this.request<string>(
+    return this.validatedLink(await this.request<string>(
       `torrents/requestdl?${query}`,
       signal
-    )
+    ))
+  }
+  /**
+   * Envia o link de uma hospedagem ao TorBox. A API responde
+   * `data.webdownload_id` (string) — não `id`/`webdl_id`.
+   */
+  async createWeb(link: string, signal: AbortSignal): Promise<{ id: number; hash?: string }> {
+    const form = new FormData()
+    form.append('link', link)
+    const data = await this.request<{ webdownload_id?: string | number; id?: string | number; hash?: string }>(
+      'webdl/createwebdownload', signal, form)
+    const id = data?.webdownload_id ?? data?.id
+    if (!/^\d+$/.test(String(id)) || !Number.isSafeInteger(Number(id)))
+      throw new Error('TorBox não confirmou o identificador do download.')
+    return { id: Number(id), hash: typeof data.hash === 'string' ? data.hash : undefined }
+  }
+  /** Link de download de um Web Download (arquivo único ou ZIP do conjunto). */
+  async webLink(id: number, signal: AbortSignal, fileId?: number): Promise<string> {
+    const query = new URLSearchParams({ token: this.key, web_id: String(id), redirect: 'false' })
+    if (fileId === undefined) query.set('zip_link', 'true')
+    else query.set('file_id', String(fileId))
+    return this.validatedLink(await this.request<string>(`webdl/requestdl?${query}`, signal))
+  }
+  /** Domínios de hospedagens aceitas pelo Web Download da conta (lista oficial). */
+  async webHosters(signal?: AbortSignal): Promise<string[]> {
+    const data = await this.request<unknown>('webdl/hosters', signal)
+    const rows = Array.isArray(data) ? data : []
+    const domains = new Set<string>()
+    for (const row of rows as Array<Record<string, unknown>>) {
+      if (!row || row.status === false || row.status === 'down') continue
+      const values = [
+        ...(Array.isArray(row.domains) ? row.domains : []),
+        ...(Array.isArray(row.domain) ? row.domain : [row.domain]),
+        row.url
+      ]
+      for (const value of values) {
+        if (typeof value !== 'string') continue
+        const host = value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0]
+        if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) domains.add(host)
+      }
+    }
+    return [...domains]
+  }
+  private validatedLink(link: string): string {
     let url: URL
     try {
       url = new URL(link)

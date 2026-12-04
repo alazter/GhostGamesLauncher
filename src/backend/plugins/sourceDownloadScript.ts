@@ -24,7 +24,7 @@ export function sourceDownloadScript(domains: string[]): string {
     const excluded = /torrent|magnet|report|abuse|denunciar|donat|premium|download manager|soundtrack|update only|fix only|crack only/i;
     const rank = text => /^(?:continue to|continuar (?:para|em))\\s+\\S/i.test(text) ? 3
       : /^(?:download(?:\\s+(?:now|game|here|file|links?|mirror))?|baixar(?:\\s+(?:agora|jogo|arquivo))?)/i.test(text) ? 2
-        : /^(?:Direct|FileKeeper|FileDitch|Pixeldrain|Gofile|VikingFile|MegaDB|Buzzheavier|DataNodes)(?:\\s*(?:mirror|link|download|\\d+))?$/i.test(text) ? 1 : 0;
+        : /^(?:Direct|FileKeeper|FileDitch|Pixeldrain|Gofile|VikingFile|FilesYard|ZeiLink|MegaDB|Buzzheavier|DataNodes)(?:\\s*(?:mirror|link|download|\\d+))?$/i.test(text) ? 1 : 0;
     const allowed = raw => {
       try { const url = new URL(raw, location.href); return url.protocol === 'https:' && !url.port && !url.username && !url.password && !blocked(url.href) &&
         domains.some(domain => { const host = domain.replace(/^\\*\\./, ''); return url.hostname === host || url.hostname.endsWith('.' + host); }); }
@@ -51,7 +51,7 @@ export function sourceDownloadScript(domains: string[]): string {
     });
     // Anker renders hoster choices as href="#" with its own request handler.
     // Select one real row, preserving the site's signed-link generation.
-    const hosterRows = buttons.filter(node => /^(?:Direct|FileKeeper|FileDitch|DataNodes|Pixeldrain|Gofile|VikingFile|MegaDB|Buzzheavier)(?=\\s|Download|Loading|$)/i.test(node.closest('li')?.textContent.trim() || ''));
+    const hosterRows = buttons.filter(node => /^(?:Direct|FileKeeper|FileDitch|DataNodes|Pixeldrain|Gofile|VikingFile|FilesYard|ZeiLink|MegaDB|Buzzheavier)(?=\\s|Download|Loading|$)/i.test(node.closest('li')?.textContent.trim() || ''));
     hosterRows.sort((a,b) => Number(/^Direct(?=\\s|Download|Loading|$)/i.test(b.closest('li')?.textContent.trim() || '')) - Number(/^Direct(?=\\s|Download|Loading|$)/i.test(a.closest('li')?.textContent.trim() || '')));
     if (hosterRows.length || buttons.length === 1) {
       const button = hosterRows[0] || buttons[0];

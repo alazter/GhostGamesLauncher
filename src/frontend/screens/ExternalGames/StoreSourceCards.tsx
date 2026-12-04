@@ -3,6 +3,14 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons'
 import type { GhostSearchResult } from 'common/types/plugins'
 import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/ExternalStoreLogo'
 import { detailsVersion } from './gameDetailsMetadata'
+import { releasePostedDate, sortReleasesNewestFirst } from 'common/releaseOrder'
+
+function postedLabel(source: GhostSearchResult): string {
+  const iso = releasePostedDate(source)
+  if (!iso) return 'Postagem não informada'
+  const [year, month, day] = iso.split('-')
+  return `Postado em ${day}/${month}/${year.slice(-2)}`
+}
 
 type Props = {
   game: GhostSearchResult
@@ -19,14 +27,15 @@ export default function StoreSourceCards({
   failed,
   onSelect
 }: Props) {
-  const stores = [
+  // Da build mais nova (esquerda) para a mais antiga (direita).
+  const stores = sortReleasesNewestFirst([
     ...new Map(
       [...sources, game].map((source) => [
         `${source.providerId}:${source.id}`,
         source
       ])
     ).values()
-  ]
+  ])
 
   return (
     <fieldset className="gdpSources">
@@ -68,6 +77,7 @@ export default function StoreSourceCards({
               <span className="gdpSourceSize">
                 Download: {source.size || 'tamanho não informado'}
               </span>
+              <span className="gdpSourceDate">{postedLabel(source)}</span>
               {(source.cracker || source.uploader) && (
                 <span className="gdpSourceCredits">
                   {source.cracker || `Por ${source.uploader}`}

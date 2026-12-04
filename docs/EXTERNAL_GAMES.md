@@ -4,7 +4,7 @@
 
 O Ghost tem uma página de busca com lupa (`/external-games`), uma seção de fontes externas na página Downloads e um serviço persistente de instalações externas. Jogos de lojas oficiais não podem ser vinculados ou substituídos por esse serviço.
 
-Os seis adaptadores incluídos são **experimentais**. A leitura do catálogo depende do HTML público disponibilizado pelo site; não é uma API oficial nem uma indexação completa. A consulta direta ao AnkerGames retornou verificação de navegador durante o desenvolvimento. Não houve download de jogos comerciais para validar os sites de ponta a ponta.
+Os onze adaptadores incluídos são **experimentais**. A leitura do catálogo depende do HTML público disponibilizado pelo site; não é uma API oficial nem uma indexação completa. A consulta direta ao AnkerGames retornou verificação de navegador durante o desenvolvimento. Não houve download de jogos comerciais para validar os sites de ponta a ponta.
 
 ### Suportado
 
@@ -78,6 +78,21 @@ Adaptadores declarativos podem usar `ghost.registerWebsiteSource({ catalogPath, 
 A interface envia identificadores ao backend; o backend resolve novamente a fonte no plugin. Não confia em uma URL de arquivo enviada pelo renderer. Os plugins não recebem acesso às pastas de saves ou instalação.
 
 ## Persistência e segurança de arquivos
+
+### GameBounty, ZeiGames, Kryoto, AstralGames e SteamUnderground
+
+Cinco fontes Windows adicionais usam o mesmo fluxo do SteamRIP: busca, catálogo, detalhes/versão, **Download direto · Automático** em janela isolada (`persist:ghost-<id>`), captura do ZIP/RAR/7Z/TAR, extração, registro na biblioteca, loja Piratas, checagem de updates e backup de saves.
+
+- Registro único em `src/backend/plugins/pcSources.ts` (`PC_SOURCES`, `PC_DIRECT_ID = 'pc-browser-direct'`, transporte `pc-direct`). Para adicionar outra fonte Windows basta incluir uma entrada ali e em `builtinGameSources.ts`.
+- A busca usa a mesma API que o próprio site usa (`src/backend/plugins/pcSourceApis.ts`), porque o HTML desses sites não traz os resultados:
+  - **GameBounty** (Next.js): `GET /api/v1/search?q=&page=1&size=100&sort=relevance` → páginas `/<slug>-free-pc-download`. O HTML do jogo não tem `<h1>`; o título vem de `og:title`/`<title>`. Downloads `/api/dl/...` redirecionam para FilesYard, VikingFile, FileDitch (`.me`), FileQ e Gofile.
+  - **Kryoto** (Next.js): `GET /api/games/cards?q=&limit=100` → `/game/<slug>`. Hospedagens: VikingFile, Mocha, Filez.
+  - **AstralGames** (Next.js): busca por *server action* `searchGames` (`POST /` com cabeçalho `Next-Action`). O identificador muda a cada deploy do site; o Ghost o descobre nos chunks `/_next/static/chunks/*.js`, guarda por 6 h e redescobre se a chamada falhar. Download em `a.bonker.dev`.
+  - **ZeiGames** (Invision Community): `/search/?q=&type=forums_topic&search_in=titles&search_and_or=and` seguindo todas as páginas, somada à busca por frase exata. A busca padrão do fórum usa OU e ordena por data, deixando tópicos antigos (ex.: Minecraft Dungeons, tópico 5443) fora da 1ª página; a busca OU fica só como último recurso, também paginada. Cada comentário gera um link `?do=findComment`; os resultados são agrupados por tópico (`/topic/<id>-<slug>/`), evitando o mesmo jogo repetido. A capa vem da primeira imagem do post original.
+  - **SteamUnderground** (WordPress): `/?s=` pelo parser genérico.
+- Se a API falhar, a página de busca é renderizada pelo **Obscura** (precisa estar ativo em Configurações → motores), e por último entra o fluxo genérico (HTML + Scrapling).
+
+Limitações: nenhum download real foi validado de ponta a ponta. Se uma hospedagem for bloqueada, a mensagem informa o host; acrescente-o em `hosts` da fonte em `pcSources.ts`.
 
 ### ROMs: NXBrew, NSWGF e RomsLab
 

@@ -211,7 +211,7 @@ export default class SideloadLibraryManager implements LibraryManager {
       try {
         void ExternalGames.getInstance().getOrCreateInstallation(game.app_name, game).then(() => {
           if (manifestData) {
-            const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames']
+            const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames', 'gamebounty', 'zeigames', 'kryo', 'astralgames', 'steamunderground']
             const isPiratasEligible = piratasSources.some((s) =>
               (manifestData?.manifest.storeId || '').toLowerCase().includes(s) ||
               (manifestData?.manifest.storeName || '').toLowerCase().includes(s)

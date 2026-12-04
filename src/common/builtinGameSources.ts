@@ -45,5 +45,35 @@ export const builtinGameSources: Array<{
     name: 'RomsLab',
     domain: 'romslab.com',
     config: { catalogPath: '/', platform: 'switch' }
+  },
+  {
+    id: 'com.ghost.gamebounty-source',
+    name: 'GameBounty',
+    domain: 'gamebounty.st',
+    config: { catalogPath: '/', platform: 'windows' }
+  },
+  {
+    id: 'com.ghost.zeigames-source',
+    name: 'ZeiGames',
+    domain: 'zeigames.com',
+    config: { catalogPath: '/all-games/', gamePathPrefix: '/topic/', platform: 'windows' }
+  },
+  {
+    id: 'com.ghost.kryo-source',
+    name: 'Kryoto',
+    domain: 'kryo.to',
+    config: { catalogPath: '/', platform: 'windows' }
+  },
+  {
+    id: 'com.ghost.astralgames-source',
+    name: 'AstralGames',
+    domain: 'astralgames.net',
+    config: { catalogPath: '/all-games', gamePathPrefix: '/game/', platform: 'windows' }
+  },
+  {
+    id: 'com.ghost.steamunderground-source',
+    name: 'SteamUnderground',
+    domain: 'steamunderground.net',
+    config: { catalogPath: '/', platform: 'windows' }
   }
 ]

@@ -1,0 +1,35 @@
+{
+  "id": "com.ghost.kryo-source",
+  "name": "Kryoto",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo público, busca inteligente, detecção de atualizações, backup de saves e instalação automática.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "kryo.to",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "gofile.io",
+    "1fichier.com",
+    "fileditch.com",
+    "fileditchfiles.st",
+    "qiwi.gg",
+    "mediafire.com",
+    "megaup.net",
+    "vikingfile.com",
+    "vik1ngf1le.online",
+    "mocha.my",
+    "filez.stream"
+  ],
+  "homepage": "https://kryo.to",
+  "minGhostVersion": "0.2.7-beta",
+  "icon": "icon.png"
+}

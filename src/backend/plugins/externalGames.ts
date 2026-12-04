@@ -83,6 +83,9 @@ import type {
 import { NetworkGuard } from './networkGuard'
 import { AnkerAccount, ANKER_SOURCE_ID, ANKER_TORRENT_ID, ANKER_DIRECT_ID, ankerGameUrl, STEAMRIP_SOURCE_ID, STEAMRIP_DIRECT_ID, steamripGameUrl } from './ankerAccount'
 import { ROM_DIRECT_ID, romSource, romPageUrl } from './romSources'
+import { PC_DIRECT_ID, PC_TORBOX_ID, pcSource, pcGameUrl } from './pcSources'
+import { pcMirrorLinks } from './pcTorboxLinks'
+import { isTorboxTransport } from 'common/torboxTransport'
 import { OnlineFixAccount, ONLINE_FIX_SOURCE_ID, ONLINE_FIX_TORRENT_ID, onlineFixGameUrl } from './onlineFixAccount'
 import { OnlineFixDirect } from './onlineFixDirect'
 import { ONLINE_FIX_DIRECT_ID, type OnlineFixDownloadedPackage } from './onlineFixHosters'
@@ -114,6 +117,9 @@ interface StoredJob extends ExternalDownloadJob {
   torboxId?: number
   torrentHash?: string
   torboxSubmissionPending?: boolean
+  /** Web Download: espelho enviado ao TorBox e espelhos que falharam. */
+  torboxWebLink?: string
+  torboxWebFailed?: string[]
   torboxWrapped?: boolean
   packageDownloaded?: boolean
   onlineFixPackages?: OnlineFixDownloadedPackage[]
@@ -1377,7 +1383,7 @@ export class ExternalGames {
         remoteStatus: job.remoteStatus,
         oldRemoved: job.oldRemoved || job.removalStarted,
         spacePlan: job.spacePlan,
-        canResume: ['paused', 'error', 'cancelled'].includes(job.status) && !job.commitStarted && (this.canRetryPackage(job) || (!existsSync(job.stage) && Boolean(job.oldRemoved || job.removalStarted || ['torbox', 'anker-direct', 'steamrip-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '')))),
+        canResume: ['paused', 'error', 'cancelled'].includes(job.status) && !job.commitStarted && (this.canRetryPackage(job) || (!existsSync(job.stage) && Boolean(job.oldRemoved || job.removalStarted || ['torbox', 'torbox-web', 'anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '')))),
         candidates: job.candidates
       })),
       installations: this.state.installations,
@@ -1659,14 +1665,18 @@ export class ExternalGames {
     const isAnkerDirect = (manifest.id === ANKER_SOURCE_ID || manifest.id === 'ankergames') && source.id === ANKER_DIRECT_ID
     const isSteamripDirect = (manifest.id === STEAMRIP_SOURCE_ID || manifest.id === 'steamrip') && source.id === STEAMRIP_DIRECT_ID
     const isRomDirect = Boolean(romSource(manifest.id)) && source.id === ROM_DIRECT_ID
+    const isPcDirect = Boolean(pcSource(manifest.id)) && source.id === PC_DIRECT_ID
     const isOnlineFixDirect = manifest.id === ONLINE_FIX_SOURCE_ID && source.id === ONLINE_FIX_DIRECT_ID
-    const viaBrowser = isAnkerDirect || isSteamripDirect || isRomDirect || isOnlineFixDirect
+    const viaBrowser = isAnkerDirect || isSteamripDirect || isPcDirect || isRomDirect || isOnlineFixDirect
     if (isAnkerDirect) ankerGameUrl(source.url)
     if (isSteamripDirect) steamripGameUrl(source.url)
+    if (isPcDirect) pcGameUrl(manifest.id, source.url)
     if (isRomDirect) romPageUrl(manifest.id, source.url)
     if (isOnlineFixDirect) onlineFixGameUrl(source.url)
+    const isPcTorbox = viaTorbox && Boolean(pcSource(manifest.id)) && source.id === PC_TORBOX_ID
     if (viaTorbox) {
-      this.torrentProvider(manifest.id, source.id, source.url)
+      if (isPcTorbox) pcGameUrl(manifest.id, source.url)
+      else this.torrentProvider(manifest.id, source.id, source.url)
       await TorboxClient.saved()
     }
     if (game.platform !== 'windows')
@@ -1802,7 +1812,7 @@ export class ExternalGames {
       stage: join(parent, `.ghost-stage-${id}`),
       archive: join(work, `package${archiveExt}`),
       status: isDirectArchive || viaTorbox || viaBrowser ? 'queued' : 'awaiting-file',
-      transport: viaTorbox ? 'torbox' : isOnlineFixDirect ? 'online-fix-direct' : isSteamripDirect ? 'steamrip-direct' : isRomDirect ? 'rom-direct' : viaBrowser ? 'anker-direct' : undefined,
+      transport: viaTorbox ? (isPcTorbox ? 'torbox-web' : 'torbox') : isOnlineFixDirect ? 'online-fix-direct' : isSteamripDirect ? 'steamrip-direct' : isPcDirect ? 'pc-direct' : isRomDirect ? 'rom-direct' : viaBrowser ? 'anker-direct' : undefined,
       bytes: 0,
       speed: 0,
       candidates: [],
@@ -2000,8 +2010,9 @@ export class ExternalGames {
             continue
           }
           if (job.transport === 'torbox') await this.downloadTorbox(job)
+          else if (job.transport === 'torbox-web') await this.downloadTorboxWeb(job)
           else if (job.transport === 'online-fix-direct') await this.downloadOnlineFixDirect(job)
-          else if (['anker-direct', 'steamrip-direct', 'rom-direct'].includes(job.transport || '')) await this.downloadBrowserDirect(job)
+          else if (['anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct'].includes(job.transport || '')) await this.downloadBrowserDirect(job)
           else await this.download(job)
         } catch (error) {
           if (!['paused', 'cancelled'].includes(job.status)) {
@@ -2070,7 +2081,7 @@ export class ExternalGames {
     const report = this.transferProgress(job)
     const provider = job.transport === 'steamrip-direct' || job.manifest.id === STEAMRIP_SOURCE_ID || job.source.id === STEAMRIP_DIRECT_ID
       ? 'steamrip'
-      : romSource(job.manifest.id) ? job.manifest.id : 'anker'
+      : romSource(job.manifest.id) || pcSource(job.manifest.id) ? job.manifest.id : 'anker'
     const archive = await AnkerAccount.direct(job.source.url, dirname(job.archive), controller.signal, (bytes, total, path) => {
       const started = job.transferPhase !== 'local' || job.archive !== path
       job.bytes = bytes
@@ -2237,6 +2248,152 @@ export class ExternalGames {
     }
   }
 
+  /**
+   * TorBox Web Download (fontes PC): envia um espelho da página ao TorBox,
+   * acompanha o download na nuvem e transfere do CDN do TorBox para o PC.
+   * Se um espelho falhar no TorBox, Retomar tenta o próximo.
+   */
+  /** Etapas do TorBox Web Download no log, sem token nem links assinados. */
+  private torboxWebLog(job: StoredJob, event: string, details: Record<string, unknown> = {}) {
+    void import('backend/logger').then(({ logInfo, LogPrefix }) => {
+      logInfo(JSON.stringify({ jobId: job.id, provider: job.manifest.id, transport: 'torbox-web', event, ...details }), LogPrefix.DownloadManager)
+    }).catch(() => { /* Diagnóstico nunca interrompe o download. */ })
+  }
+
+  private async downloadTorboxWeb(job: StoredJob) {
+    job.status = 'downloading'
+    const controller = new AbortController()
+    this.controllers.set(job.id, controller)
+    const signal = controller.signal
+    const client = await TorboxClient.saved()
+    const page = pcGameUrl(job.manifest.id, job.source.url)
+    if (job.torboxId === undefined) {
+      job.transferPhase = 'torrent'
+      job.remoteStatus = 'Procurando espelhos compatíveis com o TorBox'
+      job.remoteProgress = undefined
+      this.save()
+      const supported = await client.webHosters(signal).catch(() => undefined)
+      const failed = new Set(job.torboxWebFailed || [])
+      const mirrors = (await pcMirrorLinks(job.manifest.id, page, signal, supported)).filter((link) => !failed.has(link))
+      this.torboxWebLog(job, 'mirrors', {
+        supportedHosters: supported?.length ?? 'indisponível',
+        mirrors: mirrors.map((link) => new URL(link).hostname),
+        skipped: [...failed].map((link) => { try { return new URL(link).hostname } catch { return '?' } })
+      })
+      if (!mirrors.length)
+        throw new Error(failed.size
+          ? 'Todos os espelhos compatíveis já falharam no TorBox. Use o download direto desta fonte.'
+          : 'Nenhum espelho desta página é aceito pelo TorBox. Use o download direto desta fonte.')
+      // Reaproveita um envio anterior do mesmo espelho (Retomar/reinstalação).
+      const existing = (await client.listWeb(signal).catch(() => [])).find((item) =>
+        item.original_url && mirrors.includes(item.original_url) && !/error|failed/i.test(item.download_state || ''))
+      if (existing) {
+        job.torboxId = existing.id
+        job.torboxWebLink = existing.original_url
+        this.torboxWebLog(job, 'reused', { webId: existing.id, host: new URL(existing.original_url!).hostname, state: existing.download_state })
+      } else {
+        if (job.torboxSubmissionPending)
+          throw new Error('O envio anterior ao TorBox não foi confirmado. Aguarde e tente novamente para evitar duplicar o download.')
+        let refused: unknown
+        for (const link of mirrors) {
+          signal.throwIfAborted()
+          job.remoteStatus = `Enviando o espelho ${new URL(link).hostname} ao TorBox`
+          job.torboxSubmissionPending = true
+          this.save()
+          try {
+            const created = await client.createWeb(link, signal)
+            job.torboxId = created.id
+            job.torboxWebLink = link
+            this.torboxWebLog(job, 'created', { webId: created.id, host: new URL(link).hostname })
+            break
+          } catch (error) {
+            job.torboxSubmissionPending = false
+            this.torboxWebLog(job, 'create-failed', { host: new URL(link).hostname, rejected: error instanceof TorboxRejectedError, error: (error as Error)?.message })
+            if (!(error instanceof TorboxRejectedError)) throw error
+            refused = error
+            failed.add(link)
+            job.torboxWebFailed = [...failed]
+            this.save()
+          }
+        }
+        job.torboxSubmissionPending = false
+        if (job.torboxId === undefined)
+          throw new Error(`O TorBox recusou os espelhos desta página${refused instanceof Error ? ` (${refused.message})` : ''}. Use o download direto desta fonte.`)
+      }
+      this.save()
+    }
+    job.transferPhase = 'remote'
+    job.remoteStatus = 'Aguardando o TorBox baixar da hospedagem para iniciar a transferência para o PC'
+    job.remoteProgress = undefined
+    this.save()
+    let missingSince: number | undefined
+    while (true) {
+      signal.throwIfAborted()
+      const remote = (await client.listWeb(signal, job.torboxId)).find((item) => item.id === job.torboxId)
+      if (!remote) {
+        missingSince ??= Date.now()
+        if (Date.now() - missingSince >= 600000)
+          throw new Error('O TorBox confirmou o envio, mas não retornou os dados do download. Use Retomar para consultar novamente.')
+        job.remoteStatus = 'Aguardando o TorBox disponibilizar os dados do download'
+        this.save()
+        await waitForRemote(15000, undefined, { signal })
+        continue
+      }
+      missingSince = undefined
+      job.remoteProgress = Number.isFinite(remote.progress) ? Math.max(0, Math.min(1, remote.progress)) : undefined
+      if (remote.download_state !== job.remoteStatus)
+        this.torboxWebLog(job, 'state', { webId: job.torboxId, state: remote.download_state, progress: job.remoteProgress,
+          finished: remote.download_finished, present: remote.download_present })
+      job.remoteStatus = remote.download_state
+      this.save()
+      if (remote.download_finished && remote.download_present) {
+        if (!Array.isArray(remote.files) || !remote.files.length || remote.files.some((file) => !Number.isSafeInteger(file.id) || typeof file.name !== 'string'))
+          throw new Error('O TorBox ainda não disponibilizou uma lista válida de arquivos.')
+        const single = remote.files.length === 1 ? remote.files[0] : undefined
+        this.torboxWebLog(job, 'ready', { webId: job.torboxId, files: remote.files.length,
+          names: remote.files.slice(0, 5).map((file) => file.name), bytes: remote.files.reduce((sum, file) => sum + (Number(file.size) || 0), 0) })
+        const format = single?.name.match(/\.(zip|rar|7z|tar)$/i)?.[1]?.toLowerCase() as GhostDownloadSource['archive']
+        job.torboxWrapped = !format
+        job.archive = join(dirname(job.archive), `package.${format || 'zip'}`)
+        job.transferPhase = 'local'
+        job.remoteProgress = 1
+        this.save()
+        const manifest = { ...job.manifest, permissions: ['network'] as PluginManifest['permissions'], allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS] }
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const url = await client.webLink(job.torboxId!, signal, format ? single?.id : undefined)
+            this.torboxWebLog(job, 'transfer-start', { host: new URL(url).hostname, zip: !format, attempt: attempt + 1 })
+            await this.download(job, { url, manifest }, controller)
+            this.torboxWebLog(job, 'transfer-done', { bytes: job.bytes })
+            return
+          } catch (error) {
+            signal.throwIfAborted()
+            const cause = error as { message?: string; cause?: { code?: string } }
+            if ((cause.message === 'fetch failed' || cause.cause?.code) && attempt < 2) {
+              job.remoteStatus = `Reconectando ao servidor de arquivos do TorBox (${attempt + 1}/2)`
+              this.save()
+              await waitForRemote(1000 * (attempt + 1), undefined, { signal })
+              continue
+            }
+            throw error
+          }
+        }
+        return
+      }
+      if (/error|failed|missing/i.test(remote.download_state || '')) {
+        this.torboxWebLog(job, 'remote-failed', { webId: job.torboxId, state: remote.download_state,
+          host: job.torboxWebLink ? new URL(job.torboxWebLink).hostname : undefined })
+        // Próximo Retomar tenta outro espelho em vez de repetir o que falhou.
+        if (job.torboxWebLink) job.torboxWebFailed = [...new Set([...(job.torboxWebFailed || []), job.torboxWebLink])]
+        job.torboxId = undefined
+        job.torboxWebLink = undefined
+        this.save()
+        throw new Error('O TorBox não conseguiu baixar deste espelho. Use Retomar para tentar o próximo espelho.')
+      }
+      await waitForRemote(15000, undefined, { signal })
+    }
+  }
+
   private async download(job: StoredJob, resolved?: { url: string; manifest: PluginManifest }, activeController?: AbortController) {
     job.packageDownloaded = false
     job.status = 'downloading'
@@ -2387,7 +2544,7 @@ export class ExternalGames {
   }
 
   private canRetryPackage(job: StoredJob): boolean {
-    if (!['torbox', 'anker-direct', 'steamrip-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '') || job.commitStarted || job.removalStarted) return false
+    if (!['torbox', 'torbox-web', 'anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '') || job.commitStarted || job.removalStarted) return false
     try {
       if (job.rangeCheckpointRequired && (!job.total || !job.etag || rangedResumeOffset(job.archive, job.total, job.etag) !== job.total)) return false
       if (job.transport === 'online-fix-direct') {
@@ -2400,7 +2557,7 @@ export class ExternalGames {
       }
       const file = statSync(job.archive)
       return file.isFile() && file.size > 0 && (!job.total || file.size === job.total) && (job.packageDownloaded === true || job.rangeCheckpointRequired === true ||
-        (job.transport === 'torbox' && job.transferPhase === 'local' && Boolean(job.total) && job.bytes === job.total && file.size === job.total))
+        (isTorboxTransport(job.transport) && job.transferPhase === 'local' && Boolean(job.total) && job.bytes === job.total && file.size === job.total))
     } catch { return false }
   }
 
@@ -2844,7 +3001,7 @@ export class ExternalGames {
       sendFrontendMessage('refreshLibrary', 'sideload')
 
       // Atribuição seletiva à loja "Piratas" exclusivamente para SteamRIP, AnkerGames e Online-Fix
-      const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames']
+      const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames', 'gamebounty', 'zeigames', 'kryo', 'astralgames', 'steamunderground']
       const isPiratasEligible = piratasSources.some((s) =>
         (job.game.providerId || '').toLowerCase().includes(s) ||
         (job.game.providerName || '').toLowerCase().includes(s)
@@ -2969,7 +3126,7 @@ export class ExternalGames {
         } else if (action.type === 'resume' && ['error', 'paused'].includes(job.status) && this.canRetryPackage(job)) {
           if (this.controllers.has(job.id)) throw new Error('Aguarde a transferência terminar.')
           await this.retryPackage(job)
-        } else if (action.type === 'resume' && (job.status === 'paused' || (job.status === 'cancelled' && job.oldRemoved) || (job.status === 'error' && (job.oldRemoved || job.removalStarted || ['torbox', 'anker-direct', 'steamrip-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '')) && !existsSync(job.stage)))) {
+        } else if (action.type === 'resume' && (job.status === 'paused' || (job.status === 'cancelled' && job.oldRemoved) || (job.status === 'error' && (job.oldRemoved || job.removalStarted || ['torbox', 'torbox-web', 'anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '')) && !existsSync(job.stage)))) {
           if (this.controllers.has(job.id))
             throw new Error('Aguarde a pausa terminar.')
           if (job.spacePlan) throw new Error('Use as opções de espaço disponíveis nesta tarefa.')
@@ -3104,27 +3261,35 @@ export class ExternalGames {
           const isAnkerDirect = (manifest.id === ANKER_SOURCE_ID || manifest.id === 'ankergames') && newSource.id === ANKER_DIRECT_ID
           const isSteamripDirect = (manifest.id === STEAMRIP_SOURCE_ID || manifest.id === 'steamrip') && newSource.id === STEAMRIP_DIRECT_ID
           const isRomDirect = Boolean(romSource(manifest.id)) && newSource.id === ROM_DIRECT_ID
+          const isPcDirect = Boolean(pcSource(manifest.id)) && newSource.id === PC_DIRECT_ID
           const isOnlineFixDirect = manifest.id === ONLINE_FIX_SOURCE_ID && newSource.id === ONLINE_FIX_DIRECT_ID
-          const viaBrowser = isAnkerDirect || isSteamripDirect || isRomDirect || isOnlineFixDirect
+          const viaBrowser = isAnkerDirect || isSteamripDirect || isPcDirect || isRomDirect || isOnlineFixDirect
 
           if (isAnkerDirect) ankerGameUrl(newSource.url)
           if (isSteamripDirect) steamripGameUrl(newSource.url)
+          if (isPcDirect) pcGameUrl(manifest.id, newSource.url)
           if (isRomDirect) romPageUrl(manifest.id, newSource.url)
           if (isOnlineFixDirect) onlineFixGameUrl(newSource.url)
+          const isPcTorbox = viaTorbox && Boolean(pcSource(manifest.id)) && newSource.id === PC_TORBOX_ID
           if (viaTorbox) {
-            this.torrentProvider(manifest.id, newSource.id, newSource.url)
+            if (isPcTorbox) pcGameUrl(manifest.id, newSource.url)
+            else this.torrentProvider(manifest.id, newSource.id, newSource.url)
             await TorboxClient.saved()
           }
+          job.torboxWebLink = undefined
+          job.torboxWebFailed = undefined
 
           job.onlineFixPackages = undefined
           job.packageDownloaded = false
           job.source = newSource
           job.transport = viaTorbox
-            ? 'torbox'
+            ? (isPcTorbox ? 'torbox-web' : 'torbox')
             : isOnlineFixDirect
             ? 'online-fix-direct'
             : isSteamripDirect
             ? 'steamrip-direct'
+            : isPcDirect
+            ? 'pc-direct'
             : isRomDirect
             ? 'rom-direct'
             : viaBrowser

@@ -230,7 +230,7 @@ export interface ExternalDownloadJob {
   createdAt: string
   error?: string
   candidates: string[]
-  transport?: 'torbox' | 'anker-direct' | 'steamrip-direct' | 'rom-direct' | 'online-fix-direct'
+  transport?: 'torbox' | 'torbox-web' | 'anker-direct' | 'steamrip-direct' | 'pc-direct' | 'rom-direct' | 'online-fix-direct'
   transferPhase?: 'torrent' | 'remote' | 'local'
   remoteProgress?: number
   remoteStatus?: string

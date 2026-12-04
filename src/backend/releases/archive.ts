@@ -1,9 +1,30 @@
-import { mkdir, readFile, stat, writeFile } from 'fs/promises'
+import { mkdir, open, readFile, rm, stat } from 'fs/promises'
 import { join } from 'path'
 import { createHash } from 'crypto'
 import type { ReleaseCatalog, ReleaseProduct } from 'common/types/releases'
 import { isReleaseCatalog, isReleaseProduct } from 'common/releaseValidation'
 import { CalendarYearCache, replaceCalendarFile } from './calendarCache'
+
+function isNullFilled(raw: string): boolean {
+  if (!raw.length) return false
+  for (let i = 0; i < raw.length; i++) {
+    if (raw.charCodeAt(i) !== 0) return false
+  }
+  return true
+}
+
+async function writeFileDurable(
+  filePath: string,
+  content: string
+): Promise<void> {
+  const handle = await open(filePath, 'w')
+  try {
+    await handle.writeFile(content, 'utf8')
+    await handle.sync()
+  } finally {
+    await handle.close()
+  }
+}
 
 type Kind = 'catalog' | 'product'
 type Value = ReleaseCatalog | ReleaseProduct
@@ -89,10 +110,17 @@ export class ReleaseArchive {
       }
     }
     let failure: unknown
+    let allFailuresNullFilled = true
+    const nullFilledPaths: string[] = []
     for (const name of ['archive.json', 'archive.previous.json']) {
       try {
         const filePath = join(this.directory, name)
         const raw = await readFile(filePath, 'utf8')
+        if (isNullFilled(raw)) {
+          nullFilledPaths.push(filePath)
+          failure = new Error('Arquivo de histórico zerado por falha de sistema.')
+          continue
+        }
         const parsed = validateReleaseArchive(JSON.parse(raw), raw.length)
         if (name === 'archive.json') {
           const st = await stat(filePath).catch(() => null)
@@ -106,13 +134,24 @@ export class ReleaseArchive {
         }
         return parsed
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') failure = error
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          allFailuresNullFilled = false
+          failure = error
+        }
       }
     }
-    if (failure)
+    if (failure) {
+      if (allFailuresNullFilled && nullFilledPaths.length > 0) {
+        for (const zeroedPath of nullFilledPaths) {
+          await rm(zeroedPath, { force: true }).catch(() => undefined)
+        }
+        this.memoryCache = undefined
+        return { version: 1, records: [] }
+      }
       throw new Error(
         'Não foi possível ler o histórico de lançamentos. Os arquivos originais foram preservados.'
       )
+    }
     return { version: 1, records: [] }
   }
   private async write(data: ReleaseArchiveData, previousSnapshot?: ReleaseArchiveData) {
@@ -126,20 +165,15 @@ export class ReleaseArchive {
     validateReleaseArchive(data, serialized.length)
     await mkdir(this.directory, { recursive: true })
     const current = previousSnapshot ?? (await this.read())
-    await writeFile(
+    await writeFileDurable(
       join(this.directory, 'previous.tmp'),
-      current.records.length ? JSON.stringify(current) : serialized,
-      'utf8'
+      current.records.length ? JSON.stringify(current) : serialized
     )
     await replaceCalendarFile(
       join(this.directory, 'previous.tmp'),
       join(this.directory, 'archive.previous.json')
     )
-    await writeFile(
-      join(this.directory, 'archive.tmp'),
-      serialized,
-      'utf8'
-    )
+    await writeFileDurable(join(this.directory, 'archive.tmp'), serialized)
     await replaceCalendarFile(
       join(this.directory, 'archive.tmp'),
       join(this.directory, 'archive.json')

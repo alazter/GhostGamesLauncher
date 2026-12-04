@@ -28,6 +28,10 @@ import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/Exter
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
 import steamripLogo from 'frontend/assets/steamrip-logo.png'
 import onlineFixLogo from 'frontend/assets/onlinefix-logo.png'
+import kryotoLogo from 'frontend/assets/kryoto-logo.png'
+import astralGamesLogo from 'frontend/assets/astralgames-logo.png'
+import zeiGamesLogo from 'frontend/assets/zeigames-logo.png'
+import steamUndergroundLogo from 'frontend/assets/steamunderground-logo.png'
 import { useExternalGames } from 'frontend/screens/ExternalGames/shared'
 import CachedImage from 'frontend/components/UI/CachedImage'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
@@ -113,8 +117,18 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         pName.toLowerCase().includes('steamrip') ||
         matchedInstallation.game.pageUrl?.includes('steamrip')
 
-      const resolvedName = isOnlineFix ? 'Online-Fix' : isAnker ? 'AnkerGames' : isSteamrip ? 'SteamRIP' : pName || 'Fonte Externa'
-      const resolvedIcon = isOnlineFix ? onlineFixLogo : isAnker ? ankerLogo : isSteamrip ? steamripLogo : (matchedInstallation.game.providerIcon || undefined)
+      const isKryoto =
+        pId.includes('kryo') ||
+        pName.toLowerCase().includes('kryo') ||
+        Boolean(matchedInstallation.game.pageUrl?.includes('kryo.to'))
+      const sourceText = `${pId} ${pName} ${matchedInstallation.game.pageUrl || ''}`.toLowerCase()
+      const pcStore = [
+        { key: 'astralgames', name: 'AstralGames', icon: astralGamesLogo },
+        { key: 'zeigames', name: 'ZeiGames', icon: zeiGamesLogo },
+        { key: 'steamunderground', name: 'SteamUnderground', icon: steamUndergroundLogo }
+      ].find((store) => sourceText.includes(store.key))
+      const resolvedName = isOnlineFix ? 'Online-Fix' : isAnker ? 'AnkerGames' : isSteamrip ? 'SteamRIP' : isKryoto ? 'Kryoto' : pcStore ? pcStore.name : pName || 'Fonte Externa'
+      const resolvedIcon = isOnlineFix ? onlineFixLogo : isAnker ? ankerLogo : isSteamrip ? steamripLogo : isKryoto ? kryotoLogo : pcStore ? pcStore.icon : (matchedInstallation.game.providerIcon || undefined)
 
       return {
         name: resolvedName,

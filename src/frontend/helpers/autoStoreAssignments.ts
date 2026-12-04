@@ -295,7 +295,7 @@ export async function syncPiratasStoreAssignments(force = false): Promise<void> 
       if (!state?.installations?.length) return
 
       // Exclusive sources allowed for default external games store
-      const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames']
+      const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames', 'gamebounty', 'zeigames', 'kryo', 'astralgames', 'steamunderground']
       const targetStoreId = getDefaultDownloadStoreId()
       const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
       let currentAssignments: Record<string, string> = {}

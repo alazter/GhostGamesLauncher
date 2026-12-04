@@ -609,15 +609,16 @@
 .externalFilterPills {
   display: flex;
   align-items: center;
+  /* Com muitas lojas as pílulas quebram de linha: nenhuma fica escondida
+     numa rolagem sem barra, e borda/brilho não são cortados (sem overflow). */
+  flex-wrap: wrap;
+  row-gap: 8px;
   gap: 6px;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  padding: 4px 2px;
+  overflow: visible;
+  padding: 6px 2px;
 }
 
 .externalFilterPills::-webkit-scrollbar {

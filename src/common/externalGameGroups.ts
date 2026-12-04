@@ -1,6 +1,8 @@
 import { externalTitleKey as cleanTitle, externalTitleGroupKey } from './externalTitle'
 import { isNewerGameRelease } from './utils'
 import type { GhostSearchResult } from './types/plugins'
+import { displayGameTitle } from './gameTitleDisplay'
+import { sortReleasesNewestFirst } from './releaseOrder'
 
 export function getCanonicalGameTitle(title: string): string {
   return title
@@ -33,13 +35,14 @@ export function groupGamesByTitle(games: GhostSearchResult[]): GroupedGameResult
     const key = cleanTitle(game.title)
     if (!key) continue
 
-    const groupKey = externalTitleGroupKey(game.title, game.platform || 'windows')
+    // Chave sobre o nome limpo: "X PC Game Download (v1)" e "X (v2 + Co-op)" são o mesmo jogo.
+    const groupKey = externalTitleGroupKey(displayGameTitle(game.title) || game.title, game.platform || 'windows')
     const existing = groups.get(groupKey)
 
     if (!existing) {
       groups.set(groupKey, {
         key: groupKey,
-        canonicalTitle: getCanonicalGameTitle(game.title),
+        canonicalTitle: displayGameTitle(game.title) || getCanonicalGameTitle(game.title),
         mainGame: game,
         allSources: [game],
         platform: game.platform || 'windows',
@@ -80,12 +83,21 @@ export function groupGamesByTitle(games: GhostSearchResult[]): GroupedGameResult
           description: existing.description || game.description
         }
       }
-      if (game.title.length > existing.mainGame.title.length && !existing.canonicalTitle.includes(':')) {
-        existing.canonicalTitle = getCanonicalGameTitle(game.title)
-      }
+      // Nome do grupo: o mais limpo (curto) entre as fontes, sem versão/plataforma.
+      const candidate = displayGameTitle(game.title)
+      if (candidate && (!existing.canonicalTitle || candidate.length < existing.canonicalTitle.length))
+        existing.canonicalTitle = candidate
     }
   }
 
+  // Fontes da build mais recente para a mais antiga.
+  for (const group of groups.values()) {
+    group.allSources = sortReleasesNewestFirst(group.allSources)
+    // A fonte principal é a mais recente da lista ordenada.
+    const newest = group.allSources[0]
+    if (newest && newest !== group.mainGame)
+      group.mainGame = { ...newest, coverUrl: group.coverUrl || newest.coverUrl, description: group.description || newest.description }
+  }
   // Promise completion order must not decide which platform opens first.
   return Array.from(groups.values()).sort((a, b) =>
     Number(a.platform === 'switch') - Number(b.platform === 'switch'))

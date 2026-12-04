@@ -1,4 +1,5 @@
 import { externalErrorMessage } from 'common/externalErrors'
+import { isTorboxTransport } from 'common/torboxTransport'
 import { torboxTransferMessage } from 'common/externalDownloadStatus'
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -215,8 +216,8 @@ export default function ExternalActiveCard({
     job.old?.appName
   )
 
-  const isRemoteTorbox = job.transport === 'torbox' && job.transferPhase === 'remote'
-  const isLocalTorbox = job.transport === 'torbox' && job.transferPhase === 'local'
+  const isRemoteTorbox = isTorboxTransport(job.transport) && job.transferPhase === 'remote'
+  const isLocalTorbox = isTorboxTransport(job.transport) && job.transferPhase === 'local'
   const transferMessage = torboxTransferMessage(job)
 
   const progress = isRemoteTorbox
@@ -389,7 +390,7 @@ export default function ExternalActiveCard({
                     </>
                   ) : (
                     <>
-                      {job.transport === 'torbox' ? 'via TorBox · ' : ''}
+                      {isTorboxTransport(job.transport) ? 'via TorBox · ' : ''}
                       <span className="dmActiveStatusHighlight">
                         {statusLabels[job.status] || job.status}
                       </span>
@@ -454,7 +455,7 @@ export default function ExternalActiveCard({
             {/* Unified Bottom Actions Row */}
             <div className="dmActiveActionsRow">
               <div className="dmActiveActionsLeft">
-                {job.transport !== 'torbox' && (
+                {!isTorboxTransport(job.transport) && (
                   <button
                     type="button"
                     className="externalSelectArchiveBtn dmActiveSelectArchiveBtn"
@@ -548,7 +549,7 @@ export default function ExternalActiveCard({
                     </>
                   ) : (
                     <>
-                      {job.transport === 'torbox' ? 'via TorBox · ' : ''}
+                      {isTorboxTransport(job.transport) ? 'via TorBox · ' : ''}
                       <span className="dmActiveStatusHighlight">
                         {statusLabels[job.status] || job.status}
                       </span>
@@ -646,7 +647,7 @@ export default function ExternalActiveCard({
                 </p>
               )}
               <DirectDownloadWait job={job} />
-              {job.status === 'downloading' && !job.directWait && ['anker-direct', 'steamrip-direct', 'rom-direct'].includes(job.transport || '') && !job.transferPhase && (
+              {job.status === 'downloading' && !job.directWait && ['anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct'].includes(job.transport || '') && !job.transferPhase && (
                 <p
                   role="status"
                   className="dmExternalNoticeBanner"
@@ -871,7 +872,7 @@ export default function ExternalActiveCard({
                       ? 'TorBox — Torrent'
                       : source.id === 'online-fix-hosters-direct'
                       ? 'Download direto — Jogo e fix'
-                      : ['anker-browser-direct', 'steamrip-browser-direct', 'rom-browser-direct'].includes(source.id)
+                      : ['anker-browser-direct', 'steamrip-browser-direct', 'pc-browser-direct', 'rom-browser-direct'].includes(source.id)
                       ? 'Download direto — Automático'
                       : isExternal
                       ? 'Download direto — Confirmar no site'
@@ -879,7 +880,7 @@ export default function ExternalActiveCard({
                       ? 'Download Direto'
                       : source.name
 
-                    const isCurrent = (isTorbox && job.transport === 'torbox') || (!isTorbox && job.transport !== 'torbox')
+                    const isCurrent = (isTorbox && isTorboxTransport(job.transport)) || (!isTorbox && !isTorboxTransport(job.transport))
 
                     return (
                       <button

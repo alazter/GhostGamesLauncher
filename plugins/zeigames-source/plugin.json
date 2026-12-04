@@ -1,0 +1,32 @@
+{
+  "id": "com.ghost.zeigames-source",
+  "name": "ZeiGames",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo público, busca inteligente, detecção de atualizações, backup de saves e instalação automática.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "zeigames.com",
+    "zeilink.net",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "gofile.io",
+    "1fichier.com",
+    "fileditch.com",
+    "fileditchfiles.st",
+    "qiwi.gg",
+    "mediafire.com",
+    "megaup.net"
+  ],
+  "homepage": "https://zeigames.com",
+  "minGhostVersion": "0.2.7-beta",
+  "icon": "icon.png"
+}

@@ -13,8 +13,9 @@ it('opens the PC results even when a Switch source responds first, keeping each 
   ])
   expect(groups).toHaveLength(2)
   expect(groups[0].platform).toBe('windows')
-  expect(groups[0].allSources.map(source => source.providerId)).toEqual(['anker', 'steamrip'])
-  expect(groups[1].allSources.map(source => source.providerId)).toEqual(['nswgf', 'nxbrew'])
+  // Build mais recente primeiro dentro de cada plataforma.
+  expect(groups[0].allSources.map(source => source.providerId)).toEqual(['steamrip', 'anker'])
+  expect(groups[1].allSources.map(source => source.providerId)).toEqual(['nxbrew', 'nswgf'])
   expect(groups[0].key).not.toBe(groups[1].key)
   // This is the same key comparison the UI uses to show other results.
   expect(groups.filter(group => group.key !== groups[0].key)).toEqual([groups[1]])

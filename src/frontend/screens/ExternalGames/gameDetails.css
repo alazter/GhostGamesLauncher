@@ -393,6 +393,10 @@
   color: var(--gdp-accent);
   overflow-wrap: anywhere;
 }
+.gameDetailsPanel .gdpSourceDate {
+  font-size: 11px;
+  color: var(--gdp-muted);
+}
 .gameDetailsPanel .gdpSourceCredits {
   font-size: 11px;
   color: var(--gdp-muted);

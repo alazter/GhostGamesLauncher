@@ -1,10 +1,10 @@
-export type DirectHoster = 'FileDitch' | 'FileKeeper' | 'Pixeldrain' | 'Gofile' | 'VikingFile' | 'DataNodes'
+export type DirectHoster = 'FileDitch' | 'FileKeeper' | 'Pixeldrain' | 'Gofile' | 'VikingFile' | 'DataNodes' | 'FilesYard' | 'Buzzheavier'
 
 export const DIRECT_HOSTERS: Record<DirectHoster, string[]> = {
   DataNodes: ['datanodes.to'],
   // Real "⬇ Baixar" href observed in the user's UNO landing page on 14/10/2026.
   // The signed relay has an opaque pathname, not the archive's basename.
-  FileDitch: ['fileditch.com', 'fileditchfiles.st', 'blehpooffileditch.org', 'blehpooffileditchstuff.org',
+  FileDitch: ['fileditch.com', 'fileditchfiles.st', 'fileditchfiles.me', 'blehpooffileditch.org', 'blehpooffileditchstuff.org',
     // Final redirect observed from the signed relay during the real fix capture.
     'alpha.struggleditchfr810.st'],
   // Observed final signed download relay from FileKeeper on 14/10/2026.
@@ -12,7 +12,11 @@ export const DIRECT_HOSTERS: Record<DirectHoster, string[]> = {
   Pixeldrain: ['pixeldrain.com'],
   Gofile: ['gofile.io'],
   // Observed redirect from vikingfile.com/f/<id> on 14/10/2026.
-  VikingFile: ['vikingfile.com', 'vik1ngfile.site']
+  // Espelho usado pelo Kryoto em 30/11/2026 (log: request-blocked-navigation).
+  VikingFile: ['vikingfile.com', 'vik1ngfile.site', 'vik1ngf1le.online'],
+  // GameBounty: /api/dl/<slug>/<base64> decodifica para filesyard.com/f/<id>.
+  FilesYard: ['filesyard.com'],
+  Buzzheavier: ['buzzheavier.com', 'bzzhr.to']
 }
 
 export function directHoster(value: string): DirectHoster | undefined {
@@ -82,7 +86,9 @@ export function directHosterScript(name?: string, domains = Object.values(DIRECT
       ? ['#downloadbtn', '#downloadbtn2', '#download-button', '[name="method_free"]', '[data-action="download"]']
       : location.hostname.endsWith('filekeeper.net')
       ? ['#download-button', '#downloadbtn', '#downloadbtn2', '#method_free', '[name="method_free"]']
-      : /(?:vikingfile.com|vik1ngfile.site)$/.test(location.hostname)
+      : location.hostname.endsWith('filesyard.com')
+      ? ['#downloadButton', '#download-button', '#downloadbtn', '[data-action="download"]', 'button[type="submit"]']
+      : /(?:vikingfile.com|vik1ngfile.site|vik1ngf1le.online)$/.test(location.hostname)
         ? ['#downloadButton', '#downloadBtn', '#download-file', '[data-action="download"]']
         : location.hostname.endsWith('gofile.io')
           ? ['[data-testid="download-button"]', '[data-action="download"]', 'button[aria-label="Download"]'] : [];

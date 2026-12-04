@@ -16,6 +16,50 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [04/12/2026 às 04:21] — Expansão de 5 Novas Fontes PC Externas, TorBox Web Download de Espelhos, Download Segmentado Resiliente, Agrupamento/Ordenação de Builds e Encerramento Diário (`pcSources.ts`, `pcSourceApis.ts`, `pcTorboxLinks.ts`, `rangedDownload.ts`, `packageSniff.ts`, `gameTitleDisplay.ts`, `releaseOrder.ts`, `review.md`)
+
+- **📅 Data e Hora**: 04/12/2026 às 04:21
+- **🎯 Título / Funcionalidade**: Consolidação das 5 Novas Fontes PC (GameBounty, ZeiGames, Kryoto, AstralGames, SteamUnderground), TorBox Web Download, Hardening de Downloads Segmentados, Limpeza de Duplicatas e Atualização do `review.md`
+- **💡 Motivação**: Consolidar, validar e versionar todas as melhorias desenvolvidas nos motores de busca/download de fontes externas PC, na tela de Lançamentos e nos controles da Biblioteca, garantindo 0 erros TypeScript, testes verdes e histórico completo em `review.md`.
+- **🛠️ O que foi feito**:
+  1. **5 Novas Fontes PC e APIs Dedicadas (`pcSources.ts`, `pcSourceApis.ts`, `builtinGameSources.ts`, `plugins/*-source/`)**: Integrados adaptadores e pacotes `.ghost` v1.2.0 para GameBounty, Kryoto, AstralGames, ZeiGames e SteamUnderground, com logos oficiais e busca via API nativa de cada site.
+  2. **TorBox Web Download de Espelhos & Hardening de `rangedDownload` (`pcTorboxLinks.ts`, `torboxClient.ts`, `torboxTransport.ts`, `rangedDownload.ts`, `packageSniff.ts`)**: Extração/normalização de espelhos para download via CDN TorBox, retomada por byte com timeout por ociosidade (`idleTimeoutMs`), suporte a validadores fracos verificados por `Content-Range` e classificação segura de volumes divididos.
+  3. **Títulos Limpos & Ordenação por Build Mais Recente (`gameTitleDisplay.ts`, `releaseOrder.ts`, `externalGameGroups.ts`)**: Agrupamento limpo de fontes PC vs Switch priorizando sempre a versão/build mais nova.
+  4. **Higiene de Repositório & Atualização do `review.md` (`review.md`, `.gitignore`)**: Removida pasta temporária duplicada `src/common/_to_delete`, adicionado `/Claude outputs/` ao `.gitignore` e adicionadas as Seções 66 a 69 no `review.md` (data atualizada para `04/12/2026`).
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/pcSources.ts`, `src/backend/plugins/pcSourceApis.ts`, `src/backend/plugins/pcTorboxLinks.ts`, `src/backend/plugins/packageSniff.ts`, `src/backend/plugins/rangedDownload.ts`, `src/backend/plugins/torboxClient.ts`, `src/backend/plugins/externalGames.ts`
+  - `src/common/gameTitleDisplay.ts`, `src/common/releaseOrder.ts`, `src/common/torboxTransport.ts`, `src/common/builtinGameSources.ts`, `src/common/externalGameGroups.ts`
+  - `plugins/{astralgames,gamebounty,kryo,steamunderground,zeigames}-source/` e pacotes `.ghost` v1.2.0
+  - `review.md`, `.gitignore`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Amplia drasticamente a cobertura de jogos PC com downloads mais rápidos e estáveis (direto ou via TorBox Web), remove lixo de testes duplicados e mantém a árvore Git e a documentação 100% sincronizadas.
+
+---
+
+### [04/12/2026 às 04:12] — Auto-Recuperação de `archive.json` Zerado (NUL) e Harmonização da Cor do Rodapé Esquerdo na Tela de Lançamentos (`archive.ts`, `navigation.css`, `native.css`, `resilience.test.ts`)
+
+- **📅 Data e Hora**: 04/12/2026 às 04:12
+- **🎯 Título / Funcionalidade**: Correção do Erro `"Não foi possível ler o histórico de lançamentos"` em Lançamentos (`Releases.com`) + Harmonização da Cor do Rodapé Inferior Esquerdo da Sidebar
+- **💡 Motivação**: Ao acessar a tela de Lançamentos, o usuário encontrou dois problemas visíveis no print: (1) o erro `"Não foi possível consultar a fonte — Não foi possível ler o histórico de lançamentos. Os arquivos originais foram preservados."`, causado por `archive.json` e `archive.previous.json` zerados (`1,4 MB` de bytes NUL `\0` após desligamento abrupto do Windows); e (2) o bloco inferior esquerdo da sidebar (`Estados Unidos` / `Tema claro`) estava com fundo preto sólido `#030405`, destoando visivelmente da cor da barra lateral e do resto da página.
+- **🛠️ O que foi feito**:
+  1. **Escrita Durável (`fsync`) e Auto-Recuperação de Arquivos Zerados (`src/backend/releases/archive.ts`)**:
+     - Adicionado `writeFileDurable()` (`open` → `writeFile` → `sync` → `close`) antes da troca atômica de `archive.previous.json` e `archive.json`, evitando corrupção por bytes NUL em desligamentos abruptos no NTFS.
+     - Adicionado `isNullFilled()` em `ReleaseArchive.read()`: quando todos os arquivos de histórico falham exclusivamente por estarem 100% zerados (`\0`, sem nenhum byte recuperável), remove automaticamente os arquivos zerados e retorna `{ version: 1, records: [] }` para recarregar o catálogo da fonte imediatamente (mantendo a proteção intacta para JSONs corrompidos não-zerados).
+  2. **Harmonização da Cor do Rodapé Inferior Esquerdo (`src/frontend/screens/Releases/navigation.css`, `native.css`)**:
+     - Alterado `.NativeReleases .nr-navigation .nr-nav-footer` de `background: var(--nr-panel)` para `background: transparent`, fazendo o rodapé herdar 100% da cor real da barra lateral (tanto com papel de parede global `globalBg` quanto sem ele).
+     - Ajustado `--nr-panel` em `native.css` de `#030405` (preto puro) para `#110f24`, harmonizado com o fundo `#0d0b22` da página de Lançamentos.
+  3. **Teste Unitário (`src/backend/releases/__tests__/resilience.test.ts`)**:
+     - Adicionado teste cobrindo recuperação automática quando `archive.json` e `archive.previous.json` estão zerados com bytes NUL.
+- **📂 Arquivos Alterados**:
+  - `src/backend/releases/archive.ts`
+  - `src/frontend/screens/Releases/navigation.css`
+  - `src/frontend/screens/Releases/native.css`
+  - `src/backend/releases/__tests__/resilience.test.ts`
+- **🚀 Benefício & Impacto**:
+  - A tela de Lançamentos volta a carregar normalmente sem travar no erro de histórico zerado (e fica blindada contra futuras corrupções NTFS com `fsync`), e o rodapé inferior esquerdo da sidebar agora acompanha perfeitamente o tom da página sem caixa preta destoante.
+
+---
+
 ### [28/11/2026 às 05:03] — Nova Janela de Exclusão / Desinstalação em Massa na Edição em Massa (`BulkUninstallModal`, `GamesList/index.tsx`, `uninstaller.ts`, `main.ts`, `preload/api/library.ts`, `ipc.ts`)
 
 - **📅 Data e Hora**: 28/11/2026 às 05:03

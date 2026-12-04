@@ -1,6 +1,6 @@
 import { isSourceUrl, sourceDomains, canonicalSourceUrl } from './sourceSettings'
 import { BrowserWindow, session, type DownloadItem } from 'electron'
-import { mkdir, readFile, rm } from 'fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'fs/promises'
 import { dirname } from 'path'
 import { setTimeout as delay } from 'timers/promises'
 import { torrentInfoHash } from './torrentMetadata'
@@ -8,8 +8,11 @@ import { loadAnkerPage, evaluateAnkerPage } from './ankerNavigation'
 import { TRUSTED_GAME_MIRROR_DOMAINS, NetworkGuard } from './networkGuard'
 import type { DirectDownloadWait, PluginManifest } from 'common/types/plugins'
 import { romSource, romPageUrl, romManifest } from './romSources'
+import { pcSource, pcGameUrl, pcManifest } from './pcSources'
 import { directDownloadRecovery, type DirectDownloadDiagnostic } from './directDownloadRecovery'
 import { rangedDownload } from './rangedDownload'
+import { UNVERIFIED_PACKAGE_SUFFIX } from './externalFiles'
+import { classifyIncomingDownload, finalizeArchive } from './packageSniff'
 import { DIRECT_HOSTERS, directNonDownloadUrl } from './directHosters'
 import { BrowserDownloadAutomation } from './browserDownloadAutomation'
 import { DirectDownloadLearning } from './directDownloadLearning'
@@ -60,6 +63,13 @@ export function directDownloadManifest(steamrip: boolean): PluginManifest {
     ]
   }
 }
+/** ROMs e fontes Windows genéricas compartilham a mesma janela isolada por fonte. */
+function siteSource(id: string) {
+  return romSource(id) || pcSource(id)
+}
+function siteManifest(id: string): PluginManifest {
+  return romSource(id) ? romManifest(id) : pcManifest(id)
+}
 export function ankerGameUrl(value: string): string {
   const url = new URL(value)
   if (
@@ -84,7 +94,7 @@ export class AnkerAccount {
     onBlocked?: (host: string, resourceType?: string) => void,
     romProvider?: string
   ) {
-    const directManifest = romProvider ? romManifest(romProvider) : directDownloadManifest(steamrip)
+    const directManifest = romProvider ? siteManifest(romProvider) : directDownloadManifest(steamrip)
     const isolated = session.fromPartition(
       romProvider ? `persist:ghost-${romProvider}` : steamrip ? 'persist:ghost-steamrip' : 'persist:ghost-ankergames'
     )
@@ -122,12 +132,12 @@ export class AnkerAccount {
     romProvider?: string,
     onNavigation?: (event: string, url: string) => void
   ) {
-    const directManifest = romProvider ? romManifest(romProvider) : directDownloadManifest(steamrip)
+    const directManifest = romProvider ? siteManifest(romProvider) : directDownloadManifest(steamrip)
     const window = new BrowserWindow({
       width: 1000,
       height: 760,
       show,
-      title: romProvider ? `Ghost — Download ${romSource(romProvider)!.name}` : steamrip
+      title: romProvider ? `Ghost — Download ${siteSource(romProvider)!.name}` : steamrip
         ? 'Ghost — Download SteamRIP'
         : 'Ghost — Conta AnkerGames',
       autoHideMenuBar: true,
@@ -236,15 +246,37 @@ export class AnkerAccount {
     diagnostic: (value: DirectDownloadDiagnostic) => void = () => undefined,
     wait: (state: DirectDownloadWait | undefined) => void = () => undefined
   ): Promise<string> {
+    // Registro de velocidade a cada 30 s (diagnóstico de oscilação/limites).
+    {
+      const report = progress
+      let loggedAt = 0
+      let loggedBytes = 0
+      progress = (bytes, total, archive) => {
+        report(bytes, total, archive)
+        const now = Date.now()
+        if (!loggedAt) { loggedAt = now; loggedBytes = bytes; return }
+        if (now - loggedAt < 30000) return
+        const speed = Math.max(0, Math.round(((bytes - loggedBytes) * 1000) / (now - loggedAt)))
+        loggedAt = now
+        loggedBytes = bytes
+        try {
+          diagnostic({ event: `transfer-progress-${speed}Bps-${archive.includes('package-ranged') ? 'segmented' : 'native'}`,
+            host: transferHost, bytes, total, canResume: false, attempts: 0, at: new Date().toISOString() })
+        } catch { /* Diagnóstico nunca interrompe a transferência. */ }
+      }
+    }
     const rom = romSource(provider)
-    if (!rom && !['anker', 'steamrip'].includes(provider)) throw new Error('Fonte de download inválida.')
-    const directManifest = rom ? romManifest(provider) : directDownloadManifest(provider === 'steamrip')
+    const pc = pcSource(provider)
+    const site = rom || pc
+    if (!site && !['anker', 'steamrip'].includes(provider)) throw new Error('Fonte de download inválida.')
+    const directManifest = site ? siteManifest(provider) : directDownloadManifest(provider === 'steamrip')
     const url =
-      rom ? romPageUrl(provider, page) : provider === 'steamrip' ? steamripGameUrl(page) : ankerGameUrl(page)
+      rom ? romPageUrl(provider, page) : pc ? pcGameUrl(provider, page) : provider === 'steamrip' ? steamripGameUrl(page) : ankerGameUrl(page)
     if (this.busy)
       throw new Error('Conclua a janela de download aberta antes de continuar.')
     await mkdir(directory, { recursive: true })
     let blockedHost = ''
+    let transferHost = ''
     const reported = new Set<string>()
     let observing = true
     const reportNavigation = (event: string, host: string) => {
@@ -262,7 +294,7 @@ export class AnkerAccount {
       if ((!resourceType || ['mainFrame', 'navigation', 'popup'].includes(resourceType)) &&
           /^[a-z0-9.-]{1,253}$/i.test(host)) blockedHost = host
       reportNavigation(`request-blocked-${resourceType || 'unknown'}`, host)
-    }, rom ? provider : undefined, (event, target) => {
+    }, site ? provider : undefined, (event, target) => {
       try { reportNavigation(event, new URL(target).hostname) } catch { /* Invalid URL. */ }
     })
     this.busy = true
@@ -288,15 +320,16 @@ export class AnkerAccount {
           ? `O arquivo não foi recebido. Uma navegação para ${blockedHost} foi bloqueada; ela pode ser uma hospedagem ou publicidade. Informe qual botão de download você escolheu.`
           : 'A janela foi fechada antes de o Ghost receber um arquivo. Escolha a hospedagem e confirme o download do pacote antes de fechar a janela.'
       )
+    let rejectedDownload = ''
     const closed = () => {
-      if (!item) rejectOperation(waitingError())
+      if (!item) rejectOperation(rejectedDownload ? new Error(rejectedDownload) : waitingError())
     }
-    const learning = new DirectDownloadLearning(rom?.id || (provider === 'steamrip' ? STEAMRIP_SOURCE_ID : ANKER_SOURCE_ID),
+    const learning = new DirectDownloadLearning(site?.id || (provider === 'steamrip' ? STEAMRIP_SOURCE_ID : ANKER_SOURCE_ID),
       link => NetworkGuard.validateUrl(link, directManifest).allowed && !directNonDownloadUrl(link), directManifest.allowedDomains || [])
     learning.watch(window)
     const automation = new BrowserDownloadAutomation({ window, family,
-      sourceId: rom?.id || (provider === 'steamrip' ? STEAMRIP_SOURCE_ID : ANKER_SOURCE_ID),
-      sourceName: rom?.name || (provider === 'steamrip' ? 'SteamRIP' : 'AnkerGames'),
+      sourceId: site?.id || (provider === 'steamrip' ? STEAMRIP_SOURCE_ID : ANKER_SOURCE_ID),
+      sourceName: site?.name || (provider === 'steamrip' ? 'SteamRIP' : 'AnkerGames'),
       manifest: directManifest, done: () => Boolean(item) || !observing, learning, gamePage: url,
       fail: error => rejectOperation(error), wait: state => {
         wait(state)
@@ -324,26 +357,34 @@ export class AnkerAccount {
             )
           )
             return
-          const extension = (rom ? /\.(zip|rar|7z|tar|nsp|xci|nsz|xcz)$/i : /\.(zip|rar|7z|tar)$/i)
-            .exec(download.getFilename())?.[1]
-            ?.toLowerCase()
           const link = download.getURLChain?.().at(-1) || download.getURL()
-          if (
-            item ||
-            !extension ||
-            !NetworkGuard.validateUrl(link, directManifest).allowed ||
-            !link.startsWith('https://') || directNonDownloadUrl(link)
-          ) {
+          if (item) {
             download.cancel()
-            if (!item)
-              reject(
-                new Error(
-                  rom ? 'Escolha uma ROM NSP/XCI/NSZ/XCZ ou um pacote ZIP/RAR/7Z/TAR. Torrents não são aceitos nesta opção.' : 'Escolha o download direto de um pacote ZIP, RAR, 7Z ou TAR; esta opção não recebe torrents.'
-                )
-              )
             return
           }
+          // Nome sem extensão (comum em hospedagens) é aceito pelo tipo do
+          // arquivo e conferido pela assinatura ao terminar (packageSniff).
+          const incoming = classifyIncomingDownload(
+            download.getFilename(), download.getMimeType?.() || '', download.getTotalBytes(), Boolean(rom))
+          let host = ''
+          try { host = new URL(link).hostname } catch { /* inválido */ }
+          const reason = 'reason' in incoming ? incoming.reason
+            : !link.startsWith('https://') ? 'not-https'
+              : !NetworkGuard.validateUrl(link, directManifest).allowed ? 'host-not-allowed'
+                : directNonDownloadUrl(link) ? 'non-download-link' : ''
+          if (reason) {
+            download.cancel()
+            // Um arquivo errado (propaganda, instalador, página) não encerra a
+            // operação: a janela continua aguardando o pacote certo.
+            rejectedDownload = rom
+              ? 'Escolha uma ROM NSP/XCI/NSZ/XCZ ou um pacote ZIP/RAR/7Z/TAR. Torrents não são aceitos nesta opção.'
+              : `O arquivo recebido de ${host || 'uma hospedagem'} não é um pacote ZIP, RAR, 7Z ou TAR (${reason}); esta opção não recebe torrents nem instaladores.`
+            reportNavigation(`download-rejected-${reason}`, host || 'unknown')
+            return
+          }
+          const extension = (incoming as { extension: string }).extension
           item = download
+          try { transferHost = new URL(link).hostname } catch { /* sem host */ }
           automation.stop()
           archive = `${directory}/package.${extension}`
           download.setSavePath(archive)
@@ -366,7 +407,9 @@ export class AnkerAccount {
             if (state === 'completed') {
               completed = true
               report()
-              void learning.complete(archive!, download.getTotalBytes()).then(() => resolve(archive!))
+              void learning.complete(archive!, download.getTotalBytes())
+                .then(() => finalizeArchive(archive!))
+                .then((path) => { archive = path; resolve(path) }, reject)
             } else
               reject(
                 new Error(
@@ -376,18 +419,30 @@ export class AnkerAccount {
           })
           // Keep Chromium's authenticated transfer paused as a safe fallback.
           // Only eligible large files with a strong validator use our range path.
-          if (download.getTotalBytes() >= 32 * 1024 * 1024 && /^"[^\r\n]+"$/.test(download.getETag())) {
+          // Pacotes grandes: até 8 conexões. Hospedagens sem ETag forte também
+          // são segmentadas (Content-Range exato + validadores constantes + CRC
+          // conferido antes da instalação). O download nativo continua até a
+          // hospedagem confirmar o suporte a partes: pausar antes poderia
+          // derrubar uma conexão que não permite retomada (ex.: Filez).
+          if (download.getTotalBytes() >= 32 * 1024 * 1024) {
             const nativeArchive = archive
             const segmentedArchive = `${directory}/package-ranged.${extension}`
             const transferSignal = AbortSignal.any([signal, accelerationController.signal])
-            accelerating = true
-            download.pause()
+            const strongValidator = /^"[^\r\n]+"$/.test(download.getETag())
             acceleration = (async () => {
               try {
                 const transferred = await rangedDownload({
                   destination: segmentedArchive,
                   total: download.getTotalBytes(),
                   etag: download.getETag(),
+                  allowWeakValidator: true,
+                  connections: 8,
+                  onAccepted: () => {
+                    if (completed || download.getState() !== 'progressing') return false
+                    accelerating = true
+                    download.pause()
+                    return true
+                  },
                   signal: transferSignal,
                   fetch: async (headers, requestSignal) => {
                     if (!NetworkGuard.validateUrl(link, directManifest).allowed) throw new Error('Servidor de download não permitido.')
@@ -409,12 +464,19 @@ export class AnkerAccount {
                 if (transferred) {
                   completed = true
                   archive = segmentedArchive
+                  if (!strongValidator)
+                    await writeFile(`${segmentedArchive}${UNVERIFIED_PACKAGE_SUFFIX}`, 'crc-check-required').catch(() => undefined)
                   await learning.complete(segmentedArchive, download.getTotalBytes())
                   recovery?.stop()
                   // The package is complete. A disposed browser item must not
                   // send us into the fallback and start another transfer.
                   try { download.cancel() } catch { /* Already closed. */ }
-                  resolve(segmentedArchive)
+                  try {
+                    archive = await finalizeArchive(segmentedArchive)
+                    resolve(archive)
+                  } catch (error) {
+                    reject(error as Error)
+                  }
                   return
                 }
               } catch {
@@ -423,6 +485,7 @@ export class AnkerAccount {
                   bytes: download.getReceivedBytes(), total: download.getTotalBytes(),
                   canResume: download.canResume(), attempts: 0, at: new Date().toISOString() })
               }
+              if (!accelerating) return // A hospedagem recusou partes: o nativo nunca parou.
               archive = nativeArchive
               accelerating = false
               report()
@@ -443,7 +506,7 @@ export class AnkerAccount {
           window,
           url,
           new URL(url).origin,
-          rom?.name || (provider === 'steamrip' ? 'SteamRIP' : 'AnkerGames')
+          site?.name || (provider === 'steamrip' ? 'SteamRIP' : 'AnkerGames')
         ).catch(() => automation.navigationFailed())
       })
     } finally {

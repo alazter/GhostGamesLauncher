@@ -1,4 +1,5 @@
 import { externalTitleKey, externalTitleGroupKey } from 'common/externalTitle'
+import { cleanGameSuggestions } from 'common/gameTitleDisplay'
 import { groupGamesByTitle, getCanonicalGameTitle } from 'common/externalGameGroups'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import PreferredGameCover from 'frontend/components/PreferredGameCover'
@@ -72,6 +73,10 @@ import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
 import steamripLogo from 'frontend/assets/steamrip-logo.png'
 import onlineFixLogo from 'frontend/assets/onlinefix-logo.png'
+import kryotoLogo from 'frontend/assets/kryoto-logo.png'
+import astralGamesLogo from 'frontend/assets/astralgames-logo.png'
+import zeiGamesLogo from 'frontend/assets/zeigames-logo.png'
+import steamUndergroundLogo from 'frontend/assets/steamunderground-logo.png'
 import './index.css'
 import SearchStatus from './SearchStatus'
 import GameDetailsPanel from './GameDetailsPanel'
@@ -131,6 +136,7 @@ export function getCardCracker(src: GhostSearchResult): string {
   if (id.includes('onlinefix') || id.includes('online-fix')) return 'Online-Fix'
   if (id.includes('steamrip')) return 'Clean Steam Files'
   if (id.includes('anker')) return 'OFME / RUNE'
+  if (id.includes('gamebounty') || id.includes('zeigames') || id.includes('kryo') || id.includes('astralgames') || id.includes('steamunderground')) return 'Pré-instalado'
   return 'Comunitário'
 }
 
@@ -379,6 +385,56 @@ export function renderProviderIcon(providerId: string, providerName: string, ico
           display: 'inline-block',
           verticalAlign: 'middle',
           filter: 'drop-shadow(0 0 4px rgba(0, 229, 255, 0.5))'
+        }}
+      />
+    )
+  }
+  if (id.includes('kryo')) {
+    return (
+      <img
+        src={kryotoLogo}
+        alt="Kryoto"
+        style={{
+          width: `${size + 4}px`,
+          height: `${size + 4}px`,
+          objectFit: 'contain',
+          display: 'inline-block',
+          verticalAlign: 'middle',
+          filter: 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.35))'
+        }}
+      />
+    )
+  }
+  if (id.includes('astralgames') || id.includes('zeigames')) {
+    const astral = id.includes('astralgames')
+    return (
+      <img
+        src={astral ? astralGamesLogo : zeiGamesLogo}
+        alt={astral ? 'AstralGames' : 'ZeiGames'}
+        style={{
+          width: `${size + 4}px`,
+          height: `${size + 4}px`,
+          objectFit: 'contain',
+          display: 'inline-block',
+          verticalAlign: 'middle',
+          filter: astral ? 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.35))' : 'drop-shadow(0 0 4px rgba(214, 30, 140, 0.5))'
+        }}
+      />
+    )
+  }
+  if (id.includes('steamunderground')) {
+    // Logo oficial é um letreiro horizontal: usa a altura do ícone e largura proporcional.
+    return (
+      <img
+        src={steamUndergroundLogo}
+        alt="SteamUnderground"
+        style={{
+          height: `${size + 2}px`,
+          width: 'auto',
+          maxWidth: `${(size + 2) * 4.8}px`,
+          objectFit: 'contain',
+          display: 'inline-block',
+          verticalAlign: 'middle'
         }}
       />
     )
@@ -715,6 +771,11 @@ export function resolveCanonicalPluginId(providerId: string, availablePlugins: P
   if (clean.includes('nxbrew')) return 'com.ghost.nxbrew-source'
   if (clean.includes('nswgf')) return 'com.ghost.nswgf-source'
   if (clean.includes('romslab')) return 'com.ghost.romslab-source'
+  if (clean.includes('gamebounty')) return 'com.ghost.gamebounty-source'
+  if (clean.includes('zeigames')) return 'com.ghost.zeigames-source'
+  if (clean.includes('kryo')) return 'com.ghost.kryo-source'
+  if (clean.includes('astralgames')) return 'com.ghost.astralgames-source'
+  if (clean.includes('steamunderground')) return 'com.ghost.steamunderground-source'
   return providerId
 }
 
@@ -757,6 +818,15 @@ export default function ExternalGamesScreen() {
   const [message, setMessage] = useState('')
   const [selected, setSelected] = useState<GhostSearchResult>()
   const [selectedGroupKey, setSelectedGroupKey] = useState('')
+  // Fonte escolhida automaticamente (primeiro grupo que chegou). Diferente de
+  // uma escolha do usuário, não fixa o grupo: resultados que chegam depois
+  // ainda podem levar ao grupo que corresponde à busca (ex.: PC antes do Switch).
+  const autoSelectedRef = useRef<{ providerId: string; id: string; pageUrl?: string } | undefined>(undefined)
+  const isAutoSelected = (game?: GhostSearchResult) => {
+    const auto = autoSelectedRef.current
+    return Boolean(game && auto && isMatchingProvider(game.providerId, auto.providerId) &&
+      (game.id === auto.id || (game.pageUrl && game.pageUrl === auto.pageUrl)))
+  }
   const [sources, setSources] = useState<GhostDownloadSource[]>([])
   const [localGames, setLocalGames] = useState<LocalCandidateGame[]>([])
   const [replacement, setReplacement] = useState(
@@ -1399,7 +1469,7 @@ export default function ExternalGamesScreen() {
       const found = groupedGames.find((g) => g.key === selectedGroupKey)
       if (found) return found
     }
-    if (selected) {
+    if (selected && !isAutoSelected(selected)) {
       const found = groupedGames.find((g) =>
         g.allSources.some((s) => (s.id === selected.id || (s.pageUrl && s.pageUrl === selected.pageUrl)) && isMatchingProvider(s.providerId, selected.providerId))
       )
@@ -1418,7 +1488,8 @@ export default function ExternalGamesScreen() {
     }
     if (query.trim()) {
       const cleanQ = cleanTitle(query.trim())
-      const exactMatch = groupedGames.find((g) => cleanTitle(g.mainGame.title) === cleanQ)
+      // Compara pelo nome limpo do grupo (sem versão/plataforma); PC antes do Switch.
+      const exactMatch = groupedGames.find((g) => cleanTitle(g.canonicalTitle) === cleanQ || cleanTitle(g.mainGame.title) === cleanQ)
       if (exactMatch) return exactMatch
     }
     return groupedGames[0]
@@ -1527,6 +1598,9 @@ export default function ExternalGamesScreen() {
         selected.id !== activeSource.id ||
         selected.providerId !== activeSource.providerId
       ) {
+        // Seleção automática: não fixa o grupo (ver autoSelectedRef).
+        if (!selected || isAutoSelected(selected) || !selectedGroupKey)
+          autoSelectedRef.current = { providerId: activeSource.providerId, id: activeSource.id, pageUrl: activeSource.pageUrl }
         setSelected(activeSource)
         void details(activeSource)
       }
@@ -1733,7 +1807,7 @@ export default function ExternalGamesScreen() {
       if (canonical && matchesTerm(canonical)) set.add(canonical)
     }
 
-    return Array.from(set).slice(0, 7)
+    return cleanGameSuggestions(set, 7).filter(matchesTerm)
   }, [query, apiSuggestions, localGames, search.games])
 
   async function freshInstallationStatus(game: GhostSearchResult) {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isTorboxTransport } from 'common/torboxTransport'
 import DirectDownloadWait from 'frontend/components/DirectDownloadWait'
 import { torboxTransferMessage } from 'common/externalDownloadStatus'
 import { Link } from 'react-router-dom'
@@ -139,12 +140,12 @@ export default function ExternalDownloads({
                   : job.operation === 'update'
                     ? `Atualizando via ${job.game.providerName}`
                     : `Fonte: ${job.game.providerName}`}{' '}
-                · {job.transport === 'torbox' ? 'via TorBox · ' : ''}{labels[job.status]}
+                · {isTorboxTransport(job.transport) ? 'via TorBox · ' : ''}{labels[job.status]}
               </p>
-              {job.transport === 'torbox' && !['completed', 'cancelled'].includes(job.status) && (
+              {isTorboxTransport(job.transport) && !['completed', 'cancelled'].includes(job.status) && (
                 <p>Pausar ou cancelar interrompe a transferência no Ghost. A tarefa na nuvem permanece na sua conta TorBox.</p>
               )}
-              {['anker-direct', 'steamrip-direct', 'rom-direct'].includes(job.transport || '') && (
+              {['anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct'].includes(job.transport || '') && (
                 <p>Download direto pelo Ghost. {job.status === 'downloading' && !job.transferPhase ? 'Obtendo o pacote automaticamente. A janela só aparece se precisar de intervenção.' : 'Ao retomar, o Ghost busca o link novamente; a transferência poderá reiniciar.'}</p>
               )}
               {job.transport === 'online-fix-direct' && (
@@ -217,7 +218,7 @@ export default function ExternalDownloads({
                     Continuar
                   </button>
                 )}
-                {['awaiting-file', 'error'].includes(job.status) && job.transport !== 'torbox' && (
+                {['awaiting-file', 'error'].includes(job.status) && !isTorboxTransport(job.transport) && (
                   <button
                     className="externalSelectArchiveBtn"
                     disabled={disabled}

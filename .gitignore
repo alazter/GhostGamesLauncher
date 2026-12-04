@@ -45,4 +45,5 @@ playwright-report
 /scripts/engines/__pycache__/
 /.engine-build/
 /.system_generated/
+/Claude outputs/
 

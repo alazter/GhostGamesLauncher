@@ -35,5 +35,33 @@
     "version": 1,
     "catalogPath": "/",
     "selector": ".entry-title a"
+  },
+  {
+    "id": "com.ghost.gamebounty-source",
+    "version": 1,
+    "catalogPath": "/"
+  },
+  {
+    "id": "com.ghost.zeigames-source",
+    "version": 1,
+    "catalogPath": "/all-games/",
+    "gamePathPrefix": "/topic/"
+  },
+  {
+    "id": "com.ghost.kryo-source",
+    "version": 1,
+    "catalogPath": "/"
+  },
+  {
+    "id": "com.ghost.astralgames-source",
+    "version": 1,
+    "catalogPath": "/all-games",
+    "gamePathPrefix": "/game/"
+  },
+  {
+    "id": "com.ghost.steamunderground-source",
+    "version": 1,
+    "catalogPath": "/",
+    "selector": ".entry-title a"
   }
 ]

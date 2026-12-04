@@ -90,12 +90,31 @@ export async function regularFiles(root: string): Promise<string[]> {
   return paths
 }
 
+/** Marcador de pacote baixado em partes sem ETag forte: conferir CRC antes de instalar. */
+export const UNVERIFIED_PACKAGE_SUFFIX = '.ghost-crc-check'
+
+/**
+ * RAR e 7Z já têm o CRC conferido pelo 7-Zip/UnRAR durante a extração; o
+ * extract-zip não confere CRC de ZIP. Por isso ZIPs marcados passam por `7z t`.
+ */
+export async function verifyDownloadedPackage(file: string): Promise<void> {
+  if (!existsSync(`${file}${UNVERIFIED_PACKAGE_SUFFIX}`) || !/\.zip$/i.test(file)) return
+  const sevenZip = await resolve7zPath()
+  if (!sevenZip) return
+  try {
+    await archiveCommand({ kind: '7zip', path: sevenZip }, ['t', '-p-', '--', resolve(file)])
+  } catch {
+    throw new Error('O pacote baixado falhou na verificação de integridade (CRC). Use Retomar para baixar novamente.')
+  }
+}
+
 export async function extractGame(
   file: string,
   destination: string,
   password?: string,
   platform: 'windows' | 'switch' = 'windows'
 ): Promise<string[]> {
+  await verifyDownloadedPackage(file)
   const isRarOr7z = /\.(rar|7z|tar|gz|bz2|xz|iso)$/i.test(file)
 
   if (isRarOr7z) {

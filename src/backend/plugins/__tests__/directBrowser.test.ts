@@ -428,14 +428,17 @@ it('records blocked host dependencies and navigation failures without recording 
   }
 })
 
+// O nativo só pausa depois que a hospedagem confirma partes (onAccepted):
+// pausar antes derrubaria hospedagens sem retomada (ex.: Filez).
 it.each([true, false, 'error'])('preserves the native download until the range attempt succeeds (%s)', async (supported) => {
   const directory = await mkdtemp(join(tmpdir(), 'ghost-direct-range-test-'))
   const controller = new AbortController()
   const constructor = jest.mocked(BrowserWindow)
   const before = constructor.mock.results.length
   const ranged = jest.spyOn(rangeTransfer, 'rangedDownload').mockImplementation(async options => {
-    if (supported === 'error') throw new Error('Connection interrupted')
     if (!supported) return false
+    expect(options.onAccepted?.()).toBe(true)
+    if (supported === 'error') throw new Error('Connection interrupted')
     await writeFile(options.destination, 'segmented fixture')
     options.progress(options.total)
     return true
@@ -448,15 +451,24 @@ it.each([true, false, 'error'])('preserves the native download until the range a
     const item = Object.assign(new EventEmitter(), {
       getFilename: () => 'game.zip', getURL: () => 'https://tunnel5.dlproxy.uk/game.zip',
       getTotalBytes: () => 32 * 1024 * 1024, getReceivedBytes: () => 0,
-      getETag: () => '"fixture"', canResume: () => true,
+      getETag: () => '"fixture"', canResume: () => true, getState: () => 'progressing',
       setSavePath: jest.fn(), pause: jest.fn(),
       cancel: jest.fn((): void => { item.emit('done', {}, 'cancelled') }),
       resume: jest.fn((): void => { item.emit('done', {}, 'completed') })
     })
     session.fromPartition('unused').emit('will-download', {}, item, parent.webContents)
+    if (supported === false) {
+      // Sem suporte a partes o nativo nunca parou e termina sozinho.
+      await new Promise(resolve => setTimeout(resolve, 20))
+      item.emit('done', {}, 'completed')
+    }
     const path = await task
-    expect(item.pause).toHaveBeenCalledTimes(1)
-    if (supported === true) {
+    expect(item.pause).toHaveBeenCalledTimes(supported === false ? 0 : 1)
+    if (supported === false) {
+      expect(path).toContain('package.zip')
+      expect(item.cancel).not.toHaveBeenCalled()
+      expect(item.resume).not.toHaveBeenCalled()
+    } else if (supported === true) {
       expect(path).toContain('package-ranged.zip')
       expect(item.cancel).toHaveBeenCalledTimes(1)
       expect(item.resume).not.toHaveBeenCalled()

@@ -4,6 +4,10 @@ import { faStore } from '@fortawesome/free-solid-svg-icons'
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
 import steamripLogo from 'frontend/assets/steamrip-logo.png'
 import onlineFixLogo from 'frontend/assets/onlinefix-logo.png'
+import kryotoLogo from 'frontend/assets/kryoto-logo.png'
+import astralGamesLogo from 'frontend/assets/astralgames-logo.png'
+import zeiGamesLogo from 'frontend/assets/zeigames-logo.png'
+import steamUndergroundLogo from 'frontend/assets/steamunderground-logo.png'
 import './index.css'
 
 interface ExternalStoreLogoProps {
@@ -17,11 +21,16 @@ const KNOWN_STORE_ICONS: Record<string, string> = {
   anker: ankerLogo,
   steamrip: steamripLogo,
   'online-fix': onlineFixLogo,
-  onlinefix: onlineFixLogo
+  onlinefix: onlineFixLogo,
+  kryo: kryotoLogo,
+  astralgames: astralGamesLogo,
+  zeigames: zeiGamesLogo,
+  steamunderground: steamUndergroundLogo
 }
 
 function resolveStoreIcon(icon?: string, name?: string): string | undefined {
-  if (icon === onlineFixLogo || icon === ankerLogo || icon === steamripLogo) {
+  if (icon === onlineFixLogo || icon === ankerLogo || icon === steamripLogo || icon === kryotoLogo ||
+    icon === astralGamesLogo || icon === zeiGamesLogo || icon === steamUndergroundLogo) {
     return icon
   }
   const lowerName = name?.toLowerCase() || ''
@@ -33,6 +42,12 @@ function resolveStoreIcon(icon?: string, name?: string): string | undefined {
   }
   if (lowerName.includes('steamrip') || lowerIcon.includes('steamrip')) {
     return steamripLogo
+  }
+  if (lowerName.includes('kryo') || lowerIcon.includes('kryo')) {
+    return kryotoLogo
+  }
+  for (const [key, logo] of [['astralgames', astralGamesLogo], ['zeigames', zeiGamesLogo], ['steamunderground', steamUndergroundLogo]] as const) {
+    if (lowerName.includes(key) || lowerIcon.includes(key)) return logo
   }
   if (
     lowerName.includes('online-fix') ||

@@ -1,5 +1,6 @@
 import type { ExternalDownloadJob } from './types/plugins'
 
+import { isTorboxTransport } from './torboxTransport'
 export function directDownloadWaitMessage(job: ExternalDownloadJob, now = Date.now()) {
   const state = job.directWait
   if (job.status !== 'downloading' || !state) return undefined
@@ -23,7 +24,7 @@ export function directDownloadWaitMessage(job: ExternalDownloadJob, now = Date.n
 export function torboxTransferMessage(
   job: ExternalDownloadJob
 ): string | undefined {
-  if (job.status !== 'downloading' || job.transport !== 'torbox')
+  if (job.status !== 'downloading' || !isTorboxTransport(job.transport))
     return undefined
   if (job.transferPhase === 'torrent') {
     return `Obtendo o torrent de ${job.game.providerName}…`

@@ -1,0 +1,33 @@
+{
+  "id": "com.ghost.gamebounty-source",
+  "name": "GameBounty",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo público, busca inteligente, detecção de atualizações, backup de saves e instalação automática.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "gamebounty.st",
+    "filesyard.com",
+    "vikingfile.com",
+    "vik1ngfile.site",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "gofile.io",
+    "1fichier.com",
+    "fileditch.com",
+    "fileditchfiles.st",
+    "qiwi.gg",
+    "mediafire.com",
+    "megaup.net"
+  ],
+  "homepage": "https://gamebounty.st",
+  "minGhostVersion": "0.2.7-beta"
+}

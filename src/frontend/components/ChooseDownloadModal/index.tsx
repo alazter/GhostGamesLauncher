@@ -140,6 +140,7 @@ export function ChooseDownloadModalWrapper() {
     const automatic = [
       'anker-browser-direct',
       'steamrip-browser-direct',
+      'pc-browser-direct',
       'rom-browser-direct',
       'online-fix-hosters-direct'
     ].includes(source.id)

@@ -1,4 +1,4 @@
-# Review das Alterações - 22/11/2026
+# Review das Alterações - 04/12/2026
 
 Compilado de todas as modificações de estilo, alinhamento, estrutura e novas funcionalidades aplicadas no Ghost Games Launcher hoje e nas últimas sessões.
 
@@ -927,6 +927,38 @@ Compilado de todas as modificações de estilo, alinhamento, estrutura e novas f
     - Inclusão do ícone `mac-icon.icns` espelhado em `win_icon.icns` para evitar falha de recurso no empacotamento do macOS.
     - Adição de `--publish=never` e mapeamento de tokens nos passos de build do Windows no GitHub Actions, garantindo pipelines de compilação 100% verdes em todos os sistemas operacionais.
   - **Qualidade & Testes**: `pnpm run codecheck` com 0 erros TypeScript (`tsc --noEmit`), 81/81 testes de jogos externos e DRM aprovados, e Regra Canônica 62 preservada.
+
+---
+
+### 66. Releases `v0.4.4-beta`, `v0.4.5-beta` e `v0.4.6-beta`: Backup Condicional do Ghost IPTV, Congelamento Automático de Capas Animadas e Melhorias de UX na Biblioteca (Conquistas 271 a 273)
+* **Problema:** Usuários com Alazterflix e Ghost IPTV precisavam preservar automaticamente suas fontes e listas M3U personalizadas no `.GhostBackup`; capas animadas (WebP, GIF, APNG) continuavam consumindo CPU/GPU mesmo com outro software focado ou sobreposto; softwares/jogos compartilhando o mesmo executável falhavam ao adicionar manualmente; e o botão `X` no seletor de capas induzia erro ao parecer fechar toda a janela de adição.
+* **Solução:**
+  - **Backup & Restauração Condicional do Ghost IPTV (`ghostIptvBackup.ts`, `ghostIptvServer.ts`, `backupHelper.ts`, Conquista 271)**: Exporta e restaura automaticamente fontes e listas `.m3u` personalizadas somente quando Alazterflix + Ghost IPTV estão instalados e há listas cadastradas, hidratando o iframe ao vivo via `ghostTvPlaylistsChanged` sem reiniciar.
+  - **Adição Manual de Títulos no Mesmo Executável & Seta Voltar no Seletor de Capas (`SideloadDialog`, `sideload/library.ts`, `SteamGridDBPicker`, Conquista 272)**: Adicionado `allowDuplicateExecutable` com retorno assíncrono do `app_name` real salvo, e substituído `faTimes` (`X`) por `faArrowLeft` (`←`) no cabeçalho do seletor de capas.
+  - **Congelamento Automático de Capas Animadas em Segundo Plano (`animatedImageDetector.ts`, `images_cache.ts`, `animatedCoverFreeze.ts`, `CachedImage`, Conquista 273)**: Detecção binária ultra-rápida (<0,05ms) de WebP animado (`VP8X`/`ANIM`), APNG (`acTL`) e GIF multi-frame com cabeçalho `X-Ghost-Animated`, congelando exclusivamente capas animadas em um frame estático (cache LRU de 150 itens) ao perder foco e retomando em 0ms ao voltar, preservando integralmente a Regra Canônica 62 (`173/275`).
+
+### 67. Correção Definitiva de "Deletar do Computador" / "Remover da Biblioteca", Limpeza de Updates Pendentes, Filtro por HD/Drive e Nova Janela de Desinstalação em Massa (`BulkUninstallModal`) (Conquistas 274 a 277)
+* **Problema:** O botão "Deletar do Computador" podia falhar em caminhos com aspas residuais ou subpastas técnicas (`Launcher`, `bin`, `win64`), e jogos deletados continuavam listados como atualizações pendentes (`UPDATE`); não havia filtro por HD/Drive na Biblioteca; e a desinstalação em massa dependia de 3 caixas genéricas `window.confirm()`.
+* **Solução:**
+  - **Resolução da Pasta Raiz e Exclusão Física Confiável (`gameInstallDirectory.ts`, `externalGames.ts`, `sideload/games.ts`, `UninstallModal`, `InlineGameSettings`, Conquista 274)**: Sanitização de aspas, subida inteligente até a pasta raiz real do jogo respeitando containers protegidos (`Alazter Games`, `Jogos`, `Games`, `Program Files`), encerramento de processos ativos + `rm` com 5 tentativas e verificação pós-exclusão; remoção de atalhos antes de apagar do `libraryStore` e suporte completo a "Remover da Biblioteca" mesmo em cards `"Arquivos indisponíveis"`.
+  - **Remoção Automática de Jogos Deletados das Atualizações Pendentes (`externalGames.ts`, `pluginManager.ts`, `GameCard`, `ActionIcons`, `LibraryHeader`, Conquista 275)**: Limpeza imediata de `availableUpdate` ao deletar do PC e bloqueio de re-detecção no polling/verificação de updates, preservando a capa na Biblioteca.
+  - **Filtro por HD / Drive na Biblioteca (`drives.ts`, `storeFiltersStorage.ts`, `LibraryFilters`, `LibraryHeader`, Conquista 276)**: Nova seção **"💾 Filtrar por HD / Drive"** com letra + nome real do volume do Windows em UTF-8 (`Drive: E — NVME 2 Kingston`), `ToggleSwitch`, botão `only`, pílula de limpeza rápida e persistência por loja.
+  - **Nova Janela de Exclusão / Desinstalação em Massa (`BulkUninstallModal`, `GamesList`, `uninstaller.ts`, Conquista 277)**: Modal horizontal (`1160px`) com miniaturas reais `40×56px`, pasta raiz, badge do Drive, cálculo assíncrono real de espaço em GB (`getGameFolderSize`), 3 modos rápidos (`Deletar do PC`, `Remover (Salvar Dados)`, `Apagar Tudo`), 4 checkboxes granulares, proteção GhostShield e progresso ao vivo.
+
+### 68. Expansão para 5 Novas Fontes PC Externas (GameBounty, ZeiGames, Kryoto, AstralGames e SteamUnderground), TorBox Web Download de Espelhos, Download Segmentado Resiliente e Agrupamento por Build Mais Recente
+* **Problema:** A busca de jogos externos precisava ampliar a cobertura de catálogos Windows, suportar aceleração via TorBox Web Download para espelhos de hospedagens gratuitas (eliminando captchas e limites por conexão), resistir a interrupções/ETags fracos em downloads segmentados e apresentar nomes limpos com as builds mais recentes sempre no topo.
+* **Solução:**
+  - **5 Novas Fontes PC Integradas (`pcSources.ts`, `pcSourceApis.ts`, `builtinGameSources.ts`, `plugins/*-source/` + pacotes `.ghost` v1.2.0)**: Suporte completo a **GameBounty** (API Next.js `/api/v1/search`), **Kryoto** (`/api/games/cards`), **AstralGames** (descoberta automática de `Next-Action` em chunks estáticos com cache de 6h), **ZeiGames** (busca paginada no fórum agrupada por tópico) e **SteamUnderground** (WordPress), com logos oficiais dedicadas e fallback via Obscura/HTML.
+  - **TorBox Web Download de Espelhos (`pcTorboxLinks.ts`, `torboxClient.ts`, `torboxTransport.ts`)**: Extração e decodificação de links de hospedagens (incluindo `/api/dl/<slug>/<base64url>` do GameBounty e normalização de domínios espelho VikingFile), ordenação por estabilidade no TorBox e transferência direta via CDN da nuvem.
+  - **Download Segmentado Resiliente (`rangedDownload.ts`) e Classificação Binária de Pacotes (`packageSniff.ts`)**: Partes dinâmicas (8–64 MiB), gravação contínua em disco com retomada exata por byte, timeout apenas por ociosidade (`idleTimeoutMs`), suporte opcional a validadores fracos validados por `Content-Range` e classificação segura de pacotes/volumes divididos (`.7z.001`, `.part1.rar`, detecção por assinatura binária).
+  - **Títulos Limpos e Ordenação por Build Mais Recente (`gameTitleDisplay.ts`, `releaseOrder.ts`, `externalGameGroups.ts`)**: Remoção de sufixos redundantes de versão/plataforma nas sugestões e cabeçalhos, separando grupos PC × Switch e priorizando sempre a Steam Build / versão semântica / data mais recente.
+  - **Qualidade & Testes**: 12/12 suítes Jest (174/174 testes) aprovadas (`pcSources`, `pcSourceApis`, `torboxWeb`, `rangedDownload`, `packageSniff`, `gameTitleDisplay`, `releaseOrder`, `externalGameGroups`, `directBrowser`, `searchTerraria`, `externalGames`, `resilience`).
+
+### 69. Auto-Recuperação Durável (`fsync`) de `archive.json` Zerado (NUL) e Harmonização Visual do Rodapé da Tela de Lançamentos (`Releases`) (Conquista 278)
+* **Problema:** Após desligamentos abruptos no Windows (NTFS), `archive.json` e `archive.previous.json` podiam ficar 100% preenchidos com bytes NUL (` `), exibindo o erro *"Não foi possível ler o histórico de lançamentos"* e travando a tela de Lançamentos; além disso, o rodapé inferior esquerdo da sidebar (`.nr-nav-footer`) exibia um bloco preto sólido `#030405` destoando do restante da interface.
+* **Solução:**
+  - **Escrita Durável (`fsync`) e Auto-Recuperação (`src/backend/releases/archive.ts`, `resilience.test.ts`)**: Adicionado `writeFileDurable()` (`open` → `writeFile` → `sync` → `close`) antes da troca atômica e `isNullFilled()` em `ReleaseArchive.read()` para limpar automaticamente arquivos 100% zerados e recarregar o catálogo sem perda de proteção para JSONs corrompidos parciais.
+  - **Harmonização do Rodapé Esquerdo (`src/frontend/screens/Releases/navigation.css`, `native.css`)**: Alterado `.nr-nav-footer` para `background: transparent` herdando a cor da barra lateral e ajustado `--nr-panel` de `#030405` para `#110f24`.
 
 ---
 

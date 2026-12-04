@@ -1,0 +1,31 @@
+{
+  "id": "com.ghost.astralgames-source",
+  "name": "AstralGames",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo público, busca inteligente, detecção de atualizações, backup de saves e instalação automática.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "astralgames.net",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "gofile.io",
+    "1fichier.com",
+    "fileditch.com",
+    "fileditchfiles.st",
+    "qiwi.gg",
+    "mediafire.com",
+    "megaup.net"
+  ],
+  "homepage": "https://astralgames.net",
+  "minGhostVersion": "0.2.7-beta",
+  "icon": "icon.png"
+}

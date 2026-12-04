@@ -1,4 +1,6 @@
 import { sourceRuleConfig } from './sourceRules'
+import { pcSource } from './pcSources'
+import { enrichPostedDates, pcApiSearch, pcRenderedSearchUrl, parseZeiTopics } from './pcSourceApis'
 import { hasRequestedTitleNumbers } from 'common/externalTitle'
 import { adaptiveGames, experimentalPage } from './adaptiveSource'
 import { sourceCandidates, canonicalSourceUrl, markSourceAvailable } from './sourceSettings'
@@ -312,6 +314,8 @@ export function extractGameMetadataFromHtml(
     uploader = 'SteamRIP'
   } else if (/online-?fix/i.test(providerId)) {
     uploader = 'Online-Fix'
+  } else if (pcSource(providerId)) {
+    uploader = pcSource(providerId)!.name
   }
 
   // 3. Official Release Date (Lançamento Oficial do Jogo)
@@ -852,6 +856,11 @@ export function websiteSource(
     throw failure
   }
   async function parseCatalog(html: string) {
+    // ZeiGames é um fórum: cada comentário tem link próprio para o tópico.
+    if (/zeigames\.com/i.test(base!)) {
+      const topics = parseZeiTopics(html, base!, manifest)
+      if (topics.length) return topics
+    }
     const known = parseWebsiteGames(html, base!, config, manifest)
     if (known.length) return known
     try {
@@ -920,6 +929,40 @@ export function websiteSource(
       const gamesMap = new Map<string, GhostSearchResult>()
       let readAnyPage = false
       let lastError: unknown
+      const matchesAny = (title: string) =>
+        matchesQuery(title, query) || variants.some((variant) => matchesQuery(title, variant))
+
+      // 0. Fontes Windows com API própria (catálogo renderizado no cliente ou fórum).
+      if (pcSource(manifest.id)) {
+        for (const v of variants) {
+          if (signal.aborted) break
+          try {
+            const found = await pcApiSearch(manifest, base, v, signal)
+            if (found === undefined) break
+            readAnyPage = true
+            for (const game of found)
+              if (matchesAny(game.title) && !gamesMap.has(game.id)) gamesMap.set(game.id, game)
+            if (gamesMap.size) break
+          } catch (error) {
+            lastError = error
+          }
+        }
+        // 0b. API indisponível: renderiza a busca do site com o Obscura (se ativo).
+        const rendered = gamesMap.size === 0 && !signal.aborted ? pcRenderedSearchUrl(base, query) : undefined
+        if (rendered) {
+          try {
+            const html = await experimentalPage(rendered, manifest)
+            if (html && !/cf-chl-|Just a moment|Checking your browser/i.test(html)) {
+              readAnyPage = true
+              for (const game of await parseCatalog(html))
+                if (matchesAny(game.title) && !gamesMap.has(game.id)) gamesMap.set(game.id, game)
+            }
+          } catch (error) {
+            lastError = lastError || error
+          }
+        }
+        if (gamesMap.size) return enrichPostedDates(manifest, base, Array.from(gamesMap.values()).slice(0, 100), signal)
+      }
 
       for (const v of variants) {
         if (signal.aborted) break
@@ -929,8 +972,21 @@ export function websiteSource(
           searchTargets.push(new URL(`/games-list?q=${encodeURIComponent(v)}`, base).href)
         } else if (/online-fix\.me/i.test(base)) {
           searchTargets.push(new URL(`/index.php?do=search&subaction=search&story=${encodeURIComponent(v)}`, base).href)
-        } else if (/steamrip\.com|nxbrew\.net|nswgf\.com|romslab\.com/i.test(base)) {
+        } else if (/steamrip\.com|nxbrew\.net|nswgf\.com|romslab\.com|steamunderground\.net/i.test(base)) {
           searchTargets.push(new URL(`/?s=${encodeURIComponent(v)}`, base).href)
+        } else if (/zeigames\.com/i.test(base)) {
+          // Invision Community: busca restrita a tópicos (cada jogo é um tópico).
+          searchTargets.push(new URL(`/search/?q=${encodeURIComponent(v)}&quick=1&type=forums_topic`, base).href)
+          searchTargets.push(new URL(`/search/?q=${encodeURIComponent(v)}`, base).href)
+        } else if (/gamebounty\.st|astralgames\.net|kryo\.to/i.test(base)) {
+          // Sites Next.js/SPA: a busca é renderizada no cliente. Tentamos as
+          // rotas de busca conhecidas e, sem resultado, o catálogo renderizado.
+          searchTargets.push(new URL(`/search?q=${encodeURIComponent(v)}`, base).href)
+          searchTargets.push(new URL(`/?search=${encodeURIComponent(v)}`, base).href)
+          if (/astralgames\.net/i.test(base))
+            searchTargets.push(new URL(`/all-games?search=${encodeURIComponent(v)}`, base).href)
+          if (/kryo\.to/i.test(base))
+            searchTargets.push(new URL(`/?s=${encodeURIComponent(v)}`, base).href)
         }
 
         for (const target of searchTargets) {
@@ -980,9 +1036,11 @@ export function websiteSource(
       }
 
       const allFound = Array.from(gamesMap.values())
-      return allFound
+      const found = allFound
         .filter((game) => matchesQuery(game.title, query))
         .slice(0, 100)
+      // Data de postagem para fontes cuja busca não a informa (ex.: SteamUnderground).
+      return pcSource(manifest.id) ? enrichPostedDates(manifest, base, found, signal) : found
     },
     async getCatalog(options?: { letter?: string; page?: number; theme?: string }) {
       const signal = AbortSignal.timeout(22000)
@@ -1048,6 +1106,18 @@ export function websiteSource(
             targetUrls.push(new URL(`/games-list-page/page/${pageNum}/`, base).href)
             targetUrls.push(new URL(`/page/${pageNum}/`, base).href)
           }
+        }
+      } else if (pcSource(manifest.id)) {
+        const catalogPath = config.catalogPath || '/'
+        if (pageNum === 1) {
+          targetUrls.push(new URL(catalogPath, base).href)
+          if (catalogPath !== '/') targetUrls.push(new URL('/', base).href)
+        } else if (/zeigames\.com/i.test(base)) {
+          targetUrls.push(new URL(`${catalogPath.replace(/\/$/, '')}/page/${pageNum}/`, base).href)
+        } else if (/steamunderground\.net/i.test(base)) {
+          targetUrls.push(new URL(`/page/${pageNum}/`, base).href)
+        } else {
+          targetUrls.push(new URL(`${catalogPath}${catalogPath.includes('?') ? '&' : '?'}page=${pageNum}`, base).href)
         }
       } else {
         if (pageNum === 1) {
@@ -1122,7 +1192,21 @@ export function websiteSource(
     },
     async getDetails(id) {
       const html = await page(id, false)
-      const rawTitle = cleanGameTitle(plain(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || ''))
+      const pc = pcSource(manifest.id)
+      // Alguns sites (GameBounty) não renderizam <h1> no servidor: usa og:title/<title>.
+      const headingTitle = plain(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || '')
+      const documentTitle = pc && !headingTitle
+        ? plain(
+            html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i)?.[1] ||
+            html.match(/<title>([^<]*)<\/title>/i)?.[1] || ''
+          )
+            .replace(/\s*[|~–-]\s*(?:GameBounty|ZeiGames|Kryoto|AstralGames|SteamUnderground)\s*$/i, '')
+            .replace(/^(?:AstralGames|Kryoto)\s*[~|–-]\s*/i, '')
+        : ''
+      const pcVersionHint = pc ? /\(([^)]*\d[^)]*)\)/.exec(headingTitle || documentTitle)?.[1] : undefined
+      const rawTitle = cleanGameTitle(
+        pc ? (headingTitle || documentTitle).replace(/\([^)]*\)/g, '').replace(/\s+-\s+VR$/i, '').trim() : headingTitle
+      )
       if (!rawTitle)
         throw new Error('Não foi possível identificar este jogo na fonte.')
 
@@ -1192,6 +1276,28 @@ export function websiteSource(
         }
       }
 
+      // 3b. GAMEBOUNTY / ZEIGAMES / KRYOTO / ASTRALGAMES / STEAMUNDERGROUND
+      // Rótulos visíveis: "Version: Build 71086", "Game Version Build 2108907",
+      // "Current Build 17459173". Nunca lê requisitos de sistema.
+      if (!version && pcSource(manifest.id)) {
+        const visible = plain(html.replace(/<\/[^>]+>/g, '$& '))
+          .split(/System Requirements|Requisitos|Minimum:/i)[0]
+        const labeled = visible.match(/\b(?:Game\s+Version|Current\s+Version|Version)\s*[:：]?\s*((?:Build\s*)?v?\d[\w.\-]*)/i)?.[1] ||
+          visible.match(/\bCurrent\s+Build\s*[:：]?\s*(\d{3,})/i)?.[1]?.replace(/^/, 'Build ')
+        if (labeled) {
+          version = /^build/i.test(labeled) ? labeled.replace(/^build\s*/i, 'Build ') : (extractVersionFromText(labeled) || labeled)
+        }
+        if (!version && pcVersionHint) version = extractVersionFromText(pcVersionHint) || (/build\s*\d+/i.test(pcVersionHint) ? pcVersionHint.match(/build\s*\d+/i)![0].replace(/build\s*/i, 'Build ') : undefined)
+        if (!version) {
+          const softwareVersion = html.match(/"softwareVersion"\s*:\s*"([^"]+)"/i)?.[1]
+          if (softwareVersion) version = /^v/i.test(softwareVersion) ? softwareVersion : extractVersionFromText(softwareVersion)
+        }
+        if (!version) {
+          const titleVersion = html.match(/<title>[^<]*?\((?:v(?:er)?\.?\s*)?((?:Build\s*)?[v\d][^)]*)\)/i)?.[1]?.trim()
+          if (titleVersion) version = /^build/i.test(titleVersion) ? titleVersion : (extractVersionFromText(titleVersion) || undefined)
+        }
+      }
+
       // 4. FALLBACK NO TÍTULO / H1 (Ex: Assassin's Creed Black Flag Resynced V 1.0.4)
       if (!version) {
         version = extractVersionFromText(rawTitle)
@@ -1224,6 +1330,14 @@ export function websiteSource(
         } catch {
           // ignore
         }
+      }
+      // ZeiGames: a capa é a primeira imagem do post original. Sem ela, o
+      // og:image do fórum é um papel de parede genérico; deixa o resolvedor
+      // de capas externas (Steam/SteamGridDB) escolher.
+      if (/zeigames\.com/i.test(base)) {
+        const post = html.slice(Math.max(0, html.indexOf('data-role="commentContent"')))
+        const postImage = /<img\b[^>]*(?:data-src|src)=["']([^"']+\/(?:uploads\/[^"']+|store_item_assets\/[^"']+|steam\/apps\/[^"']+))["']/i.exec(post)?.[1]
+        coverUrl = postImage ? new URL(postImage.replace(/&amp;/g, '&'), id).href : (coverUrl && /\/uploads\/monthly_/i.test(coverUrl) ? coverUrl : undefined)
       }
 
       return {
