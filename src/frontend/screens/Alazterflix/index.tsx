@@ -27,7 +27,6 @@ import {
   faClosedCaptioning,
   faHeadphones,
   faShieldHalved,
-  faGlobe,
   faMicrochip,
   faLayerGroup,
   faPuzzlePiece,
@@ -83,7 +82,6 @@ import {
   getPreferredVideoPlayer,
   loadNuvioPlayerPreferences,
   NuvioPlayerPreferences,
-  saveNuvioPlayerPreferences,
   setPreferredVideoPlayer
 } from './nuvioPlayerConfig'
 import SubtitleStyleSettings from './SubtitleStyleSettings'
@@ -135,7 +133,7 @@ interface EditMovieModalProps {
 function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
   const [title, setTitle] = useState(movie.customTitle || movie.title || '')
   const [showTitle, setShowTitle] = useState(movie.showTitle || '')
-  const [mediaCategory, setMediaCategory] = useState<GhostMediaCategory>(
+  const [mediaCategory, _setMediaCategory] = useState<GhostMediaCategory>(
     movie.mediaCategory || (movie.isSeries ? 'series' : 'movie')
   )
   const [coverUrl, setCoverUrl] = useState(
@@ -231,7 +229,8 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
     return [movie.mediaCategory || (movie.isSeries ? 'series' : 'movie')]
   }, [movie.categories, movie.mediaCategory, movie.isSeries])
 
-  const [categories, setCategories] = useState<GhostMediaCategory[]>(initialCategories)
+  const [categories, setCategories] =
+    useState<GhostMediaCategory[]>(initialCategories)
   const [deleteOldArtwork, setDeleteOldArtwork] = useState(false)
 
   const toggleCategory = (cat: GhostMediaCategory) => {
@@ -256,7 +255,9 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
         setSearchFeedback('Nenhuma capa oficial encontrada.')
       }
     } catch (err) {
-      setSearchFeedback('Erro ao buscar capa oficial: ' + describeMediaError(err))
+      setSearchFeedback(
+        'Erro ao buscar capa oficial: ' + describeMediaError(err)
+      )
     } finally {
       setIsSearching(false)
     }
@@ -267,7 +268,8 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
     setSearchFeedback('Consultando Cinemeta / Stremio…')
     try {
       const res = await window.api.cinemaRevalidateWithStremio(movie.id)
-      const updated = res?.movies?.find((m) => m.id === movie.id) || res?.movies?.[0]
+      const updated =
+        res?.movies?.find((m) => m.id === movie.id) || res?.movies?.[0]
       if (updated) {
         if (updated.customCoverUrl || updated.coverUrl) {
           setCoverUrl(updated.customCoverUrl || updated.coverUrl || '')
@@ -276,16 +278,23 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
         if (updated.cleanTitle || updated.title) {
           setTitle(updated.customTitle || updated.cleanTitle || updated.title)
         }
-        if (updated.showTitle) setShowTitle(updated.customShowTitle || updated.showTitle)
+        if (updated.showTitle)
+          setShowTitle(updated.customShowTitle || updated.showTitle)
         if (updated.synopsis) setSynopsis(updated.synopsis)
         if (updated.year) setYear(String(updated.year))
         if (updated.rating) setRating(String(updated.rating))
-        setSearchFeedback('✓ Metadados e arte revalidados com o Stremio! Clique em Salvar.')
+        setSearchFeedback(
+          '✓ Metadados e arte revalidados com o Stremio! Clique em Salvar.'
+        )
       } else {
-        setSearchFeedback('Nenhum resultado encontrado no Cinemeta para esta mídia.')
+        setSearchFeedback(
+          'Nenhum resultado encontrado no Cinemeta para esta mídia.'
+        )
       }
     } catch (err) {
-      setSearchFeedback('Erro ao revalidar com Stremio: ' + describeMediaError(err))
+      setSearchFeedback(
+        'Erro ao revalidar com Stremio: ' + describeMediaError(err)
+      )
     } finally {
       setIsSearching(false)
     }
@@ -413,9 +422,7 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
         : undefined)
 
     const parsedRating =
-      rating.trim() !== ''
-        ? Number(rating.trim().replace(',', '.'))
-        : null
+      rating.trim() !== '' ? Number(rating.trim().replace(',', '.')) : null
     if (
       rating.trim() !== '' &&
       (parsedRating === null ||
@@ -577,7 +584,9 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                     ) {
                       setCoverUrl(trimmed)
                       setArtworkLanguage('local')
-                      setSearchFeedback('✓ Link detectado! Aplicando como capa…')
+                      setSearchFeedback(
+                        '✓ Link detectado! Aplicando como capa…'
+                      )
                     }
                   }}
                   placeholder="Ex: 1917, Batman ou https://www.imdb.com/.../rm..."
@@ -638,8 +647,13 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
               </div>
 
               {/* CAMPOS EXPLÍCITOS DE LINK DE CAPA E IMAGEM DE FUNDO */}
-              <div className="form-group form-group-artwork-url" style={{ marginTop: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}>
+              <div
+                className="form-group form-group-artwork-url"
+                style={{ marginTop: 12 }}
+              >
+                <label
+                  style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}
+                >
                   URL / Link da Capa (Pôster 2:3 ou link IMDb):
                 </label>
                 <input
@@ -661,12 +675,21 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                 />
               </div>
 
-              <div className="form-group form-group-artwork-url" style={{ marginTop: 10 }}>
+              <div
+                className="form-group form-group-artwork-url"
+                style={{ marginTop: 10 }}
+              >
                 <div
                   className="label-row"
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                  }}
                 >
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}>
+                  <label
+                    style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}
+                  >
                     Imagem de Fundo (Backdrop 16:9):
                   </label>
                   <button
@@ -875,7 +898,10 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                     className={`btn-type-pill ${!isSeries ? 'active' : ''}`}
                     onClick={() => {
                       setIsSeries(false)
-                      if (categories.includes('anime') && !categories.includes('movie')) {
+                      if (
+                        categories.includes('anime') &&
+                        !categories.includes('movie')
+                      ) {
                         setCategories((prev) => [...prev, 'movie'])
                       }
                     }}
@@ -888,7 +914,11 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                     className={`btn-type-pill ${isSeries ? 'active' : ''}`}
                     onClick={() => {
                       setIsSeries(true)
-                      if (!categories.some((c) => ['series', 'anime', 'cartoon'].includes(c))) {
+                      if (
+                        !categories.some((c) =>
+                          ['series', 'anime', 'cartoon'].includes(c)
+                        )
+                      ) {
                         setCategories((prev) => [...prev, 'series'])
                       }
                       if (!showTitle) setShowTitle(title)
@@ -995,7 +1025,8 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                     className="btn-toggle-to-series"
                     onClick={() => {
                       setIsSeries(true)
-                      if (!categories.includes('series')) setCategories((prev) => [...prev, 'series'])
+                      if (!categories.includes('series'))
+                        setCategories((prev) => [...prev, 'series'])
                       if (!showTitle) setShowTitle(title)
                       if (!season) setSeason('1')
                       if (!episode) setEpisode('1')
@@ -1003,7 +1034,10 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                     title="Definir este arquivo como episódio de uma série ou anime"
                   >
                     <FontAwesomeIcon icon={faTv} />
-                    <span>É um episódio de série ou anime? Definir número e nome do episódio</span>
+                    <span>
+                      É um episódio de série ou anime? Definir número e nome do
+                      episódio
+                    </span>
                   </button>
                 </div>
               )}
@@ -1078,7 +1112,9 @@ function EditMovieModal({ movie, onClose, onSave }: EditMovieModalProps) {
                   <input
                     type="checkbox"
                     checked={deleteOldArtwork}
-                    onChange={(event) => setDeleteOldArtwork(event.target.checked)}
+                    onChange={(event) =>
+                      setDeleteOldArtwork(event.target.checked)
+                    }
                   />{' '}
                   Excluir imagem antiga do disco ao trocar capa
                 </label>
@@ -1188,7 +1224,11 @@ function ShowDetailsModal({
         case 'series':
           return { key: cat, label: '📺 Série', className: 'badge-cat-series' }
         case 'cartoon':
-          return { key: cat, label: '🎨 Desenho', className: 'badge-cat-cartoon' }
+          return {
+            key: cat,
+            label: '🎨 Desenho',
+            className: 'badge-cat-cartoon'
+          }
         case 'documentary':
           return { key: cat, label: '🌍 Doc', className: 'badge-cat-doc' }
         case 'ova':
@@ -1294,7 +1334,10 @@ function ShowDetailsModal({
             <h2>{show.showTitle}</h2>
             <div className="modal-badges-row">
               {categoryBadges.map((badge) => (
-                <span key={badge.key} className={`tag-badge ${badge.className}`}>
+                <span
+                  key={badge.key}
+                  className={`tag-badge ${badge.className}`}
+                >
                   {badge.label}
                 </span>
               ))}
@@ -1313,7 +1356,8 @@ function ShowDetailsModal({
               </span>
               {mediaTmdbRating(show.sampleMovie) !== undefined && (
                 <span className="tag-badge tag-rating">
-                  <FontAwesomeIcon icon={faStar} /> {mediaTmdbRating(show.sampleMovie)} · TMDB
+                  <FontAwesomeIcon icon={faStar} />{' '}
+                  {mediaTmdbRating(show.sampleMovie)} · TMDB
                 </span>
               )}
               {show.sampleMovie.userRating !== undefined && (
@@ -1552,7 +1596,12 @@ function StremioSeriesPlayModal({
     if (!videoSearch.trim()) return activeSeason.episodes
     const q = videoSearch.toLowerCase().trim()
     return activeSeason.episodes.filter((ep) => {
-      const title = (ep.customTitle || ep.title || ep.fileName || '').toLowerCase()
+      const title = (
+        ep.customTitle ||
+        ep.title ||
+        ep.fileName ||
+        ''
+      ).toLowerCase()
       const num = String(ep.episode ?? '')
       return title.includes(q) || num.includes(q)
     })
@@ -1564,7 +1613,10 @@ function StremioSeriesPlayModal({
       if (match) return match
     }
     if (activeSeason && activeSeason.episodes.length > 0) {
-      return activeSeason.episodes.find((ep) => !ep.isWatched) || activeSeason.episodes[0]
+      return (
+        activeSeason.episodes.find((ep) => !ep.isWatched) ||
+        activeSeason.episodes[0]
+      )
     }
     return show.sampleMovie
   }, [selectedEpId, activeSeason, show.sampleMovie])
@@ -1586,15 +1638,25 @@ function StremioSeriesPlayModal({
     if (show.sampleMovie.genres && show.sampleMovie.genres.length > 0) {
       return show.sampleMovie.genres
     }
-    const cats = show.categories && show.categories.length > 0 ? show.categories : [show.mediaCategory]
+    const cats =
+      show.categories && show.categories.length > 0
+        ? show.categories
+        : [show.mediaCategory]
     return cats.map((c) => {
       switch (c) {
-        case 'anime': return 'Animation'
-        case 'series': return 'Series'
-        case 'cartoon': return 'Cartoon'
-        case 'documentary': return 'Documentary'
-        case 'ova': return 'OVA'
-        case 'movie': default: return 'Action'
+        case 'anime':
+          return 'Animation'
+        case 'series':
+          return 'Series'
+        case 'cartoon':
+          return 'Cartoon'
+        case 'documentary':
+          return 'Documentary'
+        case 'ova':
+          return 'OVA'
+        case 'movie':
+        default:
+          return 'Action'
       }
     })
   }, [show.sampleMovie.genres, show.categories, show.mediaCategory])
@@ -1603,12 +1665,21 @@ function StremioSeriesPlayModal({
     if (show.sampleMovie.cast && show.sampleMovie.cast.length > 0) {
       return show.sampleMovie.cast
     }
-    return ['Áudio Original', 'Dual Áudio', '5.1 Surround', 'GPU Acelerada', 'GhostShield']
+    return [
+      'Áudio Original',
+      'Dual Áudio',
+      '5.1 Surround',
+      'GPU Acelerada',
+      'GhostShield'
+    ]
   }, [show.sampleMovie.cast])
 
   const handleOpenTrailer = () => {
     const query = encodeURIComponent(`${show.showTitle} Official Trailer`)
-    window.open(`https://www.youtube.com/results?search_query=${query}`, '_blank')
+    window.open(
+      `https://www.youtube.com/results?search_query=${query}`,
+      '_blank'
+    )
   }
 
   const handleShare = () => {
@@ -1656,7 +1727,10 @@ function StremioSeriesPlayModal({
           >
             <FontAwesomeIcon icon={faExpand} />
           </button>
-          <div className="stremio-user-avatar-badge" title="Biblioteca Local Ghost">
+          <div
+            className="stremio-user-avatar-badge"
+            title="Biblioteca Local Ghost"
+          >
             <FontAwesomeIcon icon={faUser} />
           </div>
         </div>
@@ -1678,12 +1752,13 @@ function StremioSeriesPlayModal({
             <span className="meta-runtime">
               {show.isSeries || show.episodesCount > 1
                 ? `${show.seasonsCount} Temp • ${show.episodesCount} Eps`
-                : (show.sampleMovie.runtime || 'Filme Standalone')}
+                : show.sampleMovie.runtime || 'Filme Standalone'}
             </span>
             <span className="meta-year">
               {show.year || show.sampleMovie.year || '2019'}
             </span>
-            {(mediaTmdbRating(show.sampleMovie) !== undefined || show.rating) && (
+            {(mediaTmdbRating(show.sampleMovie) !== undefined ||
+              show.rating) && (
               <div className="meta-imdb-pill">
                 <span className="imdb-score">
                   {mediaTmdbRating(show.sampleMovie) ?? show.rating}
@@ -1769,7 +1844,11 @@ function StremioSeriesPlayModal({
                 type="button"
                 className={`btn-action-circle ${isWatched ? 'active' : ''}`}
                 onClick={onToggleWatched}
-                title={isWatched ? 'Desmarcar como Assistido' : 'Marcar como Assistido'}
+                title={
+                  isWatched
+                    ? 'Desmarcar como Assistido'
+                    : 'Marcar como Assistido'
+                }
               >
                 <FontAwesomeIcon icon={faEye} />
               </button>
@@ -1812,7 +1891,8 @@ function StremioSeriesPlayModal({
             >
               <FontAwesomeIcon icon={faPlay} />
               <span>
-                Reproduzir Arquivo Local ({firstPlayableEpisode.resolution || show.resolution || 'HD'})
+                Reproduzir Arquivo Local (
+                {firstPlayableEpisode.resolution || show.resolution || 'HD'})
               </span>
             </button>
           </div>
@@ -1844,7 +1924,9 @@ function StremioSeriesPlayModal({
                     onClick={() => setSeasonDropdownOpen(!seasonDropdownOpen)}
                   >
                     <span>
-                      {activeSeason ? activeSeason.seasonLabel : `Season ${activeSeasonNumber}`}
+                      {activeSeason
+                        ? activeSeason.seasonLabel
+                        : `Season ${activeSeasonNumber}`}
                     </span>
                     <FontAwesomeIcon
                       icon={seasonDropdownOpen ? faChevronUp : faChevronDown}
@@ -1904,7 +1986,8 @@ function StremioSeriesPlayModal({
             <div className="stremio-episodes-cards-scroll">
               {filteredEpisodes.map((ep, idx) => {
                 const epNum = ep.episode !== undefined ? ep.episode : idx + 1
-                const epTitle = ep.customTitle || ep.title || `Episódio ${epNum}`
+                const epTitle =
+                  ep.customTitle || ep.title || `Episódio ${epNum}`
                 const epThumb =
                   getMediaImageUrl(
                     ep.backdropUrl ||
@@ -1978,7 +2061,7 @@ function StremioSeriesPlayModal({
                     fontSize: 13
                   }}
                 >
-                  Nenhum episódio encontrado para "{videoSearch}".
+                  Nenhum episódio encontrado para &quot;{videoSearch}&quot;.
                 </div>
               )}
             </div>
@@ -2000,7 +2083,9 @@ export default function AlazterflixScreen() {
   const [ghostIptvState, setGhostIptvState] = useState<GhostIptvUpdateState>()
   const [iptvReloadNonce, setIptvReloadNonce] = useState(0)
   const [tvViewMode, setTvViewMode] = useState<'app' | 'hub'>(() => {
-    return (localStorage.getItem('alazterflix_tv_mode') as 'app' | 'hub') || 'app'
+    return (
+      (localStorage.getItem('alazterflix_tv_mode') as 'app' | 'hub') || 'app'
+    )
   })
   const [state, setState] = useState<CinemaLibraryState>({
     isPluginActive: false,
@@ -2031,13 +2116,19 @@ export default function AlazterflixScreen() {
     | 'portugueseArtwork'
   >('all')
   const [viewMode, setViewMode] = useState<'shows' | 'allFiles'>('shows')
-  const [settingsSubTab, setSettingsSubTab] = useState<'catalog' | 'tv' | 'stremio'>('catalog')
+  const [settingsSubTab, setSettingsSubTab] = useState<
+    'catalog' | 'tv' | 'stremio'
+  >('catalog')
   const [preferredPlayer, setPreferredPlayerState] =
     useState<AlazterflixVideoPlayerId>(() => getPreferredVideoPlayer())
-  const [stremioPlayer, setStremioPlayer] = useState<'nuvio' | 'external' | 'internal'>(() => {
-    return (localStorage.getItem('ghost_stremio_preferred_player') as any) || 'nuvio'
+  const [stremioPlayer, setStremioPlayer] = useState<
+    'nuvio' | 'external' | 'internal'
+  >(() => {
+    return (
+      (localStorage.getItem('ghost_stremio_preferred_player') as any) || 'nuvio'
+    )
   })
-  const [nuvioPrefs, setNuvioPrefs] = useState<NuvioPlayerPreferences>(() =>
+  const [_nuvioPrefs, setNuvioPrefs] = useState<NuvioPlayerPreferences>(() =>
     loadNuvioPlayerPreferences()
   )
   const [nuvioUpdate, setNuvioUpdate] = useState<NuvioAddonUpdateState>()
@@ -2052,19 +2143,34 @@ export default function AlazterflixScreen() {
 
   useEffect(() => {
     if (window.api?.pluginsNuvioAddonState) {
-      window.api.pluginsNuvioAddonState().then(setNuvioUpdate).catch(() => {})
+      window.api
+        .pluginsNuvioAddonState()
+        .then(setNuvioUpdate)
+        .catch(() => {})
     }
     if (window.api?.pluginsGhostIptvState) {
-      window.api.pluginsGhostIptvState().then(setGhostIptvState).catch(() => {})
+      window.api
+        .pluginsGhostIptvState()
+        .then(setGhostIptvState)
+        .catch(() => {})
     }
     if (window.api?.cinemaGetDownloadDirectories) {
-      window.api.cinemaGetDownloadDirectories().then(setDownloadDirs).catch(() => {})
+      window.api
+        .cinemaGetDownloadDirectories()
+        .then(setDownloadDirs)
+        .catch(() => {})
     }
   }, [])
 
   useEffect(() => {
-    if ((activeTab === 'tv' || activeTab === 'settings') && window.api?.pluginsGhostIptvState) {
-      window.api.pluginsGhostIptvState().then(setGhostIptvState).catch(() => {})
+    if (
+      (activeTab === 'tv' || activeTab === 'settings') &&
+      window.api?.pluginsGhostIptvState
+    ) {
+      window.api
+        .pluginsGhostIptvState()
+        .then(setGhostIptvState)
+        .catch(() => {})
     }
   }, [activeTab])
 
@@ -2073,7 +2179,8 @@ export default function AlazterflixScreen() {
       setIptvReloadNonce((n) => n + 1)
     }
     window.addEventListener('ghostTvPlaylistsChanged', handleIptvRestored)
-    return () => window.removeEventListener('ghostTvPlaylistsChanged', handleIptvRestored)
+    return () =>
+      window.removeEventListener('ghostTvPlaylistsChanged', handleIptvRestored)
   }, [])
 
   // Debounce da pesquisa por 150ms para eliminar qualquer travamento ao digitar
@@ -2086,7 +2193,7 @@ export default function AlazterflixScreen() {
 
   // Trava scroll na página na aba TV ao Vivo (somente o conteúdo interno rola)
   useEffect(() => {
-    const contentEl = document.querySelector('.App .content') as HTMLElement | null
+    const contentEl = document.querySelector<HTMLElement>('.App .content')
     if (!contentEl) return
 
     if (activeTab === 'tv') {
@@ -2108,7 +2215,7 @@ export default function AlazterflixScreen() {
   const [selectedMovie, setSelectedMovie] = useState<GhostMovie | null>(null)
   // Editing Movie for metadata/catalog modal
   const [editingMovie, setEditingMovie] = useState<GhostMovie | null>(null)
-  const [isCataloging, setIsCataloging] = useState(false)
+  const [_isCataloging, setIsCataloging] = useState(false)
   const [catalogFeedback, setCatalogFeedback] = useState<string | null>(null)
 
   // Auto-dismiss do feedback de catálogo para não ficar travado na tela para sempre
@@ -2124,10 +2231,12 @@ export default function AlazterflixScreen() {
   }, [catalogFeedback])
 
   // Stremio Catalog state
-  const [stremioCatalog, setStremioCatalog] = useState<StremioMetaPreview[]>([])
-  const [selectedCatalogId, setSelectedCatalogId] = useState('top')
-  const [stremioSearch, setStremioSearch] = useState('')
-  const [stremioLoading, setStremioLoading] = useState(false)
+  const [_stremioCatalog, setStremioCatalog] = useState<StremioMetaPreview[]>(
+    []
+  )
+  const [_selectedCatalogId, _setSelectedCatalogId] = useState('top')
+  const [_stremioSearch, _setStremioSearch] = useState('')
+  const [_stremioLoading, setStremioLoading] = useState(false)
   const [selectedStremioItem, setSelectedStremioItem] =
     useState<StremioMetaPreview | null>(null)
   const [availableStreams, setAvailableStreams] = useState<StremioStreamItem[]>(
@@ -2168,7 +2277,9 @@ export default function AlazterflixScreen() {
 
   // Subtitles & Audio States
   const [subtitlesMenuOpen, setSubtitlesMenuOpen] = useState(false)
-  const [subtitlesTab, setSubtitlesTab] = useState<'local' | 'remote' | 'settings'>('local')
+  const [subtitlesTab, setSubtitlesTab] = useState<
+    'local' | 'remote' | 'settings'
+  >('local')
   const [subtitlesList, setSubtitlesList] = useState<{
     local: Array<{
       name: string
@@ -2186,8 +2297,11 @@ export default function AlazterflixScreen() {
     }>
   }>({ local: [], remote: [] })
   const [loadingSubs, setLoadingSubs] = useState(false)
-  const [activeSubtitleUrl, setActiveSubtitleUrl] = useState<string | null>(null)
-  const [activeSubtitleLabel, setActiveSubtitleLabel] = useState<string>('Desativada')
+  const [activeSubtitleUrl, setActiveSubtitleUrl] = useState<string | null>(
+    null
+  )
+  const [_activeSubtitleLabel, setActiveSubtitleLabel] =
+    useState<string>('Desativada')
   const [subtitleDelay, setSubtitleDelay] = useState(0)
   const subtitleDelayRef = useRef(0)
   const [customDelayInput, setCustomDelayInput] = useState('')
@@ -2199,7 +2313,9 @@ export default function AlazterflixScreen() {
 
   // Motor dedicado de renderização de legendas (Cinema Overlay)
   const parsedCuesRef = useRef<ParsedSubtitleCue[]>([])
-  const subtitleCuesCacheRef = useRef<Map<string, ParsedSubtitleCue[]>>(new Map())
+  const subtitleCuesCacheRef = useRef<Map<string, ParsedSubtitleCue[]>>(
+    new Map()
+  )
   const [activeCueText, setActiveCueText] = useState<string | null>(null)
   const currentCueTextRef = useRef<string | null>(null)
 
@@ -2276,7 +2392,10 @@ export default function AlazterflixScreen() {
         }
       }
     } catch (err) {
-      console.warn('[Alazterflix] Erro ao carregar configurações de legenda:', err)
+      console.warn(
+        '[Alazterflix] Erro ao carregar configurações de legenda:',
+        err
+      )
     }
   }, [])
 
@@ -2324,7 +2443,10 @@ export default function AlazterflixScreen() {
         // Dispara evento 'storage' para sincronizar com todos os componentes e abas
         window.dispatchEvent(new Event('storage'))
       } catch (err) {
-        console.warn('[Alazterflix] Erro ao persistir configurações de legenda:', err)
+        console.warn(
+          '[Alazterflix] Erro ao persistir configurações de legenda:',
+          err
+        )
       }
     },
     [subFontSize, subColor, subBgStyle, subPosition]
@@ -2343,7 +2465,11 @@ export default function AlazterflixScreen() {
   useEffect(() => {
     if (!playerMovie) return
     loadAndApplySavedSubSettings()
-  }, [playerMovie?.streamUrl, playerMovie?.movieId, loadAndApplySavedSubSettings])
+  }, [
+    playerMovie?.streamUrl,
+    playerMovie?.movieId,
+    loadAndApplySavedSubSettings
+  ])
 
   // Episodes Drawer state
   const [episodesDrawerOpen, setEpisodesDrawerOpen] = useState(false)
@@ -2351,7 +2477,9 @@ export default function AlazterflixScreen() {
   const drawerOpenedByHoverRef = useRef<boolean>(false)
   const drawerCloseTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const seasonsBarRef = useRef<HTMLDivElement | null>(null)
-  const [autoPlayCountdown, setAutoPlayCountdown] = useState<number | null>(null)
+  const [autoPlayCountdown, setAutoPlayCountdown] = useState<number | null>(
+    null
+  )
   const [edgeArrowTabVisible, setEdgeArrowTabVisible] = useState(false)
   const edgeTabTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -2361,9 +2489,11 @@ export default function AlazterflixScreen() {
     'dropdown' | 'pills' | 'accordion' | 'stepper'
   >(() => {
     return (
-      (localStorage.getItem(
-        'ghost_alazterflix_season_drawer_layout'
-      ) as 'dropdown' | 'pills' | 'accordion' | 'stepper') || 'stepper'
+      (localStorage.getItem('ghost_alazterflix_season_drawer_layout') as
+        | 'dropdown'
+        | 'pills'
+        | 'accordion'
+        | 'stepper') || 'stepper'
     )
   })
   const [customSeasonDropdownOpen, setCustomSeasonDropdownOpen] =
@@ -2388,7 +2518,9 @@ export default function AlazterflixScreen() {
         e.newValue &&
         ['dropdown', 'pills', 'accordion', 'stepper'].includes(e.newValue)
       ) {
-        setSeasonDrawerLayout(e.newValue as 'dropdown' | 'pills' | 'accordion' | 'stepper')
+        setSeasonDrawerLayout(
+          e.newValue as 'dropdown' | 'pills' | 'accordion' | 'stepper'
+        )
       }
     }
     window.addEventListener('storage', handleStorageChange)
@@ -2516,7 +2648,7 @@ export default function AlazterflixScreen() {
       )
     }
   }
-  const handleCancelMetadata = async () => {
+  const _handleCancelMetadata = async () => {
     try {
       const job = await window.api.cinemaCancelMetadataRefresh()
       setState((previous) => ({ ...previous, metadataJob: job }))
@@ -2532,50 +2664,74 @@ export default function AlazterflixScreen() {
     }
   }
 
-  const updateMediaPreferences = useCallback(async (movieIds: string[], preferences: CinemaMediaPreferences) => {
-    const updated = await window.api.cinemaUpdateMediaPreferences(movieIds, preferences)
-    setState(updated)
-    setSelectedMovie((current) => current ? updated.movies.find((movie) => movie.id === current.id) || null : null)
-    setSelectedShow((current) => current ? groupMoviesIntoShows(updated.movies).find((show) => show.id === current.id) || null : null)
-    setStremioPlayShow((current) => current ? groupMoviesIntoShows(updated.movies).find((show) => show.id === current.id) || null : null)
+  const updateMediaPreferences = useCallback(
+    async (movieIds: string[], preferences: CinemaMediaPreferences) => {
+      const updated = await window.api.cinemaUpdateMediaPreferences(
+        movieIds,
+        preferences
+      )
+      setState(updated)
+      setSelectedMovie((current) =>
+        current
+          ? updated.movies.find((movie) => movie.id === current.id) || null
+          : null
+      )
+      setSelectedShow((current) =>
+        current
+          ? groupMoviesIntoShows(updated.movies).find(
+              (show) => show.id === current.id
+            ) || null
+          : null
+      )
+      setStremioPlayShow((current) =>
+        current
+          ? groupMoviesIntoShows(updated.movies).find(
+              (show) => show.id === current.id
+            ) || null
+          : null
+      )
 
-    if (preferences.isWatched !== undefined) {
-      const targetIdSet = new Set(movieIds)
-      const affected = updated.movies.filter((m) => targetIdSet.has(m.id))
-      const seenStremioIds = new Set<string>()
-      for (const m of affected) {
-        const stremioId =
-          m.imdbId ||
-          (m.id.startsWith('tt') || m.id.startsWith('kitsu:') ? m.id : undefined)
-        if (!stremioId || seenStremioIds.has(stremioId)) continue
-        seenStremioIds.add(stremioId)
-        const stremioType =
-          m.mediaCategory === 'anime'
-            ? 'anime'
-            : m.isSeries
-              ? 'series'
-              : 'movie'
-        void window.api
-          .cinemaStremioUpsertLibraryItem({
-            id: stremioId,
-            type: stremioType,
-            name: m.showTitle || m.customTitle || m.cleanTitle || m.title,
-            poster: m.coverUrl,
-            background: m.backdropUrl,
-            year: m.year ? String(m.year) : undefined,
-            isWatched: preferences.isWatched,
-            lastWatchedAt: new Date().toISOString()
-          })
-          .then(() =>
-            window.api.cinemaStremioToggleWatched(
-              stremioId,
-              Boolean(preferences.isWatched)
+      if (preferences.isWatched !== undefined) {
+        const targetIdSet = new Set(movieIds)
+        const affected = updated.movies.filter((m) => targetIdSet.has(m.id))
+        const seenStremioIds = new Set<string>()
+        for (const m of affected) {
+          const stremioId =
+            m.imdbId ||
+            (m.id.startsWith('tt') || m.id.startsWith('kitsu:')
+              ? m.id
+              : undefined)
+          if (!stremioId || seenStremioIds.has(stremioId)) continue
+          seenStremioIds.add(stremioId)
+          const stremioType =
+            m.mediaCategory === 'anime'
+              ? 'anime'
+              : m.isSeries
+                ? 'series'
+                : 'movie'
+          void window.api
+            .cinemaStremioUpsertLibraryItem({
+              id: stremioId,
+              type: stremioType,
+              name: m.showTitle || m.customTitle || m.cleanTitle || m.title,
+              poster: m.coverUrl,
+              background: m.backdropUrl,
+              year: m.year ? String(m.year) : undefined,
+              isWatched: preferences.isWatched,
+              lastWatchedAt: new Date().toISOString()
+            })
+            .then(() =>
+              window.api.cinemaStremioToggleWatched(
+                stremioId,
+                Boolean(preferences.isWatched)
+              )
             )
-          )
-          .catch(() => {})
+            .catch(() => {})
+        }
       }
-    }
-  }, [])
+    },
+    []
+  )
 
   // Local Folder Handlers
   const handleSelectVideoPlayer = (player: AlazterflixVideoPlayerId) => {
@@ -2589,7 +2745,9 @@ export default function AlazterflixScreen() {
     )
   }
 
-  const handleSelectStremioPlayer = (player: 'nuvio' | 'external' | 'internal') => {
+  const handleSelectStremioPlayer = (
+    player: 'nuvio' | 'external' | 'internal'
+  ) => {
     setStremioPlayer(player)
     localStorage.setItem('ghost_stremio_preferred_player', player)
     setCatalogFeedback(
@@ -2605,42 +2763,63 @@ export default function AlazterflixScreen() {
     try {
       if (window.api?.cinemaOpenAddonsFolder) {
         const res = await window.api.cinemaOpenAddonsFolder()
-        setCatalogFeedback(`✓ Pasta de Addons aberta no Windows Explorer: ${res?.path || ''}`)
+        setCatalogFeedback(
+          `✓ Pasta de Addons aberta no Windows Explorer: ${res?.path || ''}`
+        )
       } else {
         setCatalogFeedback('✓ Abrindo pasta de addons no Windows Explorer...')
       }
     } catch (err) {
-      setCatalogFeedback(`Erro ao abrir pasta de addons: ${describeMediaError(err)}`)
+      setCatalogFeedback(
+        `Erro ao abrir pasta de addons: ${describeMediaError(err)}`
+      )
     }
   }
 
   const handleShareAddons = () => {
     try {
       const enabledAddons = state.addons.filter((a) => a.isEnabled !== false)
-      const urls = enabledAddons.map((a) => (a as any).transportUrl || (a as any).manifestUrl || a.id).filter(Boolean)
-      const textToCopy = urls.length > 0
-        ? `👻 Ghost / Alazterflix - Stremio Addons:\n${urls.join('\n')}`
-        : 'Nenhum addon customizado ativo para compartilhar.'
+      const urls = enabledAddons
+        .map((a) => (a as any).transportUrl || (a as any).manifestUrl || a.id)
+        .filter(Boolean)
+      const textToCopy =
+        urls.length > 0
+          ? `👻 Ghost / Alazterflix - Stremio Addons:\n${urls.join('\n')}`
+          : 'Nenhum addon customizado ativo para compartilhar.'
       navigator.clipboard.writeText(textToCopy)
-      setCatalogFeedback(`✓ Links de ${urls.length} addon(s) copiados para a área de transferência!`)
+      setCatalogFeedback(
+        `✓ Links de ${urls.length} addon(s) copiados para a área de transferência!`
+      )
     } catch {
-      setCatalogFeedback('Não foi possível copiar os links para a área de transferência.')
+      setCatalogFeedback(
+        'Não foi possível copiar os links para a área de transferência.'
+      )
     }
   }
 
-  const handlePickDownloadDir = async (type: 'movies' | 'series' | 'animes') => {
+  const handlePickDownloadDir = async (
+    type: 'movies' | 'series' | 'animes'
+  ) => {
     if (!window.api?.cinemaPickFolder) return
     try {
       const picked = await window.api.cinemaPickFolder()
       if (picked) {
-        const patch = { [type === 'movies' ? 'moviesDir' : type === 'series' ? 'seriesDir' : 'animesDir']: picked }
+        const patch = {
+          [type === 'movies'
+            ? 'moviesDir'
+            : type === 'series'
+              ? 'seriesDir'
+              : 'animesDir']: picked
+        }
         const updated = await window.api.cinemaSetDownloadDirectories(patch)
         setDownloadDirs(updated)
         if (window.api?.cinemaAddFolder) {
           const newState = await window.api.cinemaAddFolder(picked)
           setState(newState)
         }
-        setCatalogFeedback(`✓ Pasta de ${type} salva e adicionada à biblioteca monitorada!`)
+        setCatalogFeedback(
+          `✓ Pasta de ${type} salva e adicionada à biblioteca monitorada!`
+        )
       }
     } catch {
       setCatalogFeedback('Erro ao selecionar pasta no HD.')
@@ -2653,7 +2832,9 @@ export default function AlazterflixScreen() {
     try {
       const res = await window.api.pluginsNuvioAddonAction({ type: 'check' })
       if (res.state) setNuvioUpdate(res.state)
-      setCatalogFeedback(res.state?.message || '✓ Consulta ao GitHub oficial concluída.')
+      setCatalogFeedback(
+        res.state?.message || '✓ Consulta ao GitHub oficial concluída.'
+      )
     } catch {
       setCatalogFeedback('Erro ao consultar atualizações no GitHub oficial.')
     } finally {
@@ -2667,7 +2848,9 @@ export default function AlazterflixScreen() {
     try {
       const res = await window.api.pluginsNuvioAddonAction({ type: 'install' })
       if (res.state) setNuvioUpdate(res.state)
-      setCatalogFeedback(res.state?.message || '✓ Nuvio Addon atualizado com sucesso!')
+      setCatalogFeedback(
+        res.state?.message || '✓ Nuvio Addon atualizado com sucesso!'
+      )
     } catch {
       setCatalogFeedback('Erro ao instalar atualização do Nuvio Addon.')
     } finally {
@@ -2681,7 +2864,9 @@ export default function AlazterflixScreen() {
     try {
       const res = await window.api.pluginsNuvioAddonAction({ type: 'restore' })
       if (res.state) setNuvioUpdate(res.state)
-      setCatalogFeedback(res.state?.message || '✓ Versão anterior restaurada com sucesso!')
+      setCatalogFeedback(
+        res.state?.message || '✓ Versão anterior restaurada com sucesso!'
+      )
     } catch {
       setCatalogFeedback('Erro ao restaurar versão anterior.')
     } finally {
@@ -2692,7 +2877,9 @@ export default function AlazterflixScreen() {
   const handleFullScan = async () => {
     try {
       setIsFullScanning(true)
-      setCatalogFeedback('Iniciando Scan Completo: revalidando pastas e buscando capas...')
+      setCatalogFeedback(
+        'Iniciando Scan Completo: revalidando pastas e buscando capas...'
+      )
       const movies = await window.api.cinemaAutoCatalog()
       setState((prev) => ({ ...prev, movies }))
       setCatalogFeedback(
@@ -2708,7 +2895,9 @@ export default function AlazterflixScreen() {
   const handleRevalidateWithStremio = async () => {
     try {
       setIsStremioRevalidating(true)
-      setCatalogFeedback('Iniciando revalidação Stremio: buscando títulos oficiais e capas via Cinemeta...')
+      setCatalogFeedback(
+        'Iniciando revalidação Stremio: buscando títulos oficiais e capas via Cinemeta...'
+      )
       const res = await window.api.cinemaRevalidateWithStremio()
       if (res && Array.isArray(res.movies)) {
         setState((prev) => ({ ...prev, movies: res.movies }))
@@ -2719,13 +2908,18 @@ export default function AlazterflixScreen() {
         setCatalogFeedback('✓ Revalidação Stremio concluída!')
       }
     } catch (err) {
-      setCatalogFeedback(`Erro ao revalidar com Stremio: ${describeMediaError(err)}`)
+      setCatalogFeedback(
+        `Erro ao revalidar com Stremio: ${describeMediaError(err)}`
+      )
     } finally {
       setIsStremioRevalidating(false)
     }
   }
 
-  const handleToggleAddon = async (addonId: string, currentEnabled: boolean) => {
+  const handleToggleAddon = async (
+    addonId: string,
+    currentEnabled: boolean
+  ) => {
     try {
       if (window.api?.cinemaStremioToggleAddon) {
         await window.api.cinemaStremioToggleAddon(addonId, !currentEnabled)
@@ -2736,9 +2930,13 @@ export default function AlazterflixScreen() {
           a.id === addonId ? { ...a, isEnabled: !currentEnabled } : a
         )
       }))
-      setCatalogFeedback(`✓ Addon ${!currentEnabled ? 'ativado' : 'desativado'} com sucesso!`)
+      setCatalogFeedback(
+        `✓ Addon ${!currentEnabled ? 'ativado' : 'desativado'} com sucesso!`
+      )
     } catch (err) {
-      setCatalogFeedback(`Erro ao alterar status do addon: ${describeMediaError(err)}`)
+      setCatalogFeedback(
+        `Erro ao alterar status do addon: ${describeMediaError(err)}`
+      )
     }
   }
 
@@ -2801,13 +2999,13 @@ export default function AlazterflixScreen() {
       setSelectedMovie((previous) =>
         previous?.id === saved.id ? saved : previous
       )
-    setStremioPlayShow((current) =>
-      current
-        ? groupMoviesIntoShows(data.movies).find(
-            (show) => show.id === current.id
-          ) || null
-        : null
-    )
+      setStremioPlayShow((current) =>
+        current
+          ? groupMoviesIntoShows(data.movies).find(
+              (show) => show.id === current.id
+            ) || null
+          : null
+      )
       setPlayerMovie((prev) => {
         if (!prev) return null
         if (prev.movieId === saved.id || prev.filePath === saved.filePath) {
@@ -2865,7 +3063,7 @@ export default function AlazterflixScreen() {
     }
   }, [])
 
-  const handleAutoCatalogAll = useCallback(async () => {
+  const _handleAutoCatalogAll = useCallback(async () => {
     try {
       setIsCataloging(true)
       setCatalogFeedback(
@@ -3034,7 +3232,7 @@ export default function AlazterflixScreen() {
   }, [])
 
   // Stremio Catalog Handler
-  const loadStremioCatalog = useCallback(
+  const _loadStremioCatalog = useCallback(
     async (catalogId: string, search?: string) => {
       if (!state.addons || state.addons.length === 0) return
       const primaryAddon =
@@ -3061,7 +3259,7 @@ export default function AlazterflixScreen() {
   )
 
   // Stremio Streams Resolver (legacy fallback modal)
-  const handleOpenStremioItem = async (item: StremioMetaPreview) => {
+  const _handleOpenStremioItem = async (item: StremioMetaPreview) => {
     setSelectedStremioItem(item)
     setLoadingStreams(true)
     setAvailableStreams([])
@@ -3088,7 +3286,12 @@ export default function AlazterflixScreen() {
   const handlePlayStremioStream = async (
     stream: StremioStreamItem,
     item: StremioMetaPreview,
-    episodeInfo?: { videoId: string; season: number; episode: number; title: string }
+    episodeInfo?: {
+      videoId: string
+      season: number
+      episode: number
+      title: string
+    }
   ) => {
     let resolvedUrl = stream.url
     if (!resolvedUrl && stream.infoHash) {
@@ -3109,10 +3312,18 @@ export default function AlazterflixScreen() {
     }
 
     const customStreamHeaders =
-      stream.behaviorHints?.headers || stream.behaviorHints?.proxyHeaders?.request
-    if (customStreamHeaders && Object.keys(customStreamHeaders).length > 0 && window.api?.cinemaSetStreamHeaders) {
+      stream.behaviorHints?.headers ||
+      stream.behaviorHints?.proxyHeaders?.request
+    if (
+      customStreamHeaders &&
+      Object.keys(customStreamHeaders).length > 0 &&
+      window.api?.cinemaSetStreamHeaders
+    ) {
       try {
-        await window.api.cinemaSetStreamHeaders(resolvedUrl, customStreamHeaders)
+        await window.api.cinemaSetStreamHeaders(
+          resolvedUrl,
+          customStreamHeaders
+        )
       } catch {}
     }
 
@@ -3324,14 +3535,14 @@ export default function AlazterflixScreen() {
   }, [episodesDrawerOpen, drawerSeasonNumber, scrollSeasonTabIntoView])
 
   // Navegação horizontal por botões ‹ e › na barra de temporadas
-  const handleScrollSeasons = useCallback((direction: 'left' | 'right') => {
+  const _handleScrollSeasons = useCallback((direction: 'left' | 'right') => {
     if (!seasonsBarRef.current) return
     const amount = direction === 'left' ? -140 : 140
     seasonsBarRef.current.scrollBy({ left: amount, behavior: 'smooth' })
   }, [])
 
   // Suporte a scroll horizontal suave com a roda do mouse na barra de temporadas
-  const handleSeasonsBarWheel = useCallback(
+  const _handleSeasonsBarWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
       e.stopPropagation()
       if (seasonsBarRef.current) {
@@ -3413,8 +3624,7 @@ export default function AlazterflixScreen() {
   const renderDrawerEpCard = useCallback(
     (ep: GhostMovie) => {
       const isCurrent =
-        ep.id === playerMovie?.movieId ||
-        ep.filePath === playerMovie?.filePath
+        ep.id === playerMovie?.movieId || ep.filePath === playerMovie?.filePath
       const epNum =
         ep.episode !== undefined
           ? `E${String(ep.episode).padStart(2, '0')}`
@@ -3456,10 +3666,7 @@ export default function AlazterflixScreen() {
 
           {/* DETALHES DO EPISÓDIO */}
           <div className="ep-card-info">
-            <div
-              className="ep-card-title"
-              title={ep.customTitle || ep.title}
-            >
+            <div className="ep-card-title" title={ep.customTitle || ep.title}>
               {ep.customTitle || ep.title}
             </div>
             <div className="ep-card-sub">
@@ -3517,8 +3724,11 @@ export default function AlazterflixScreen() {
 
       // Atualiza o estado React imediatamente para reatividade instantânea (0ms)
       setState((prev) => {
-        const current = prev.movies.find((movie) => movie.id === movieId || movie.filePath === movieId)
-        const isWatched = current?.manualWatched === true || automaticallyWatched
+        const current = prev.movies.find(
+          (movie) => movie.id === movieId || movie.filePath === movieId
+        )
+        const isWatched =
+          current?.manualWatched === true || automaticallyWatched
         const updatedMovies = prev.movies.map((m) => {
           if (m.id === movieId || m.filePath === movieId) {
             return {
@@ -3554,7 +3764,10 @@ export default function AlazterflixScreen() {
       try {
         await window.api.cinemaSaveProgress(movieId, curTime, durTime)
       } catch (err) {
-        console.warn('[Alazterflix] Erro ao salvar progresso de reprodução:', err)
+        console.warn(
+          '[Alazterflix] Erro ao salvar progresso de reprodução:',
+          err
+        )
       }
 
       if (stremioPlayingMetaRef.current) {
@@ -3667,7 +3880,8 @@ export default function AlazterflixScreen() {
         // 5. Legenda remota do Stremio em PT (completa)
         const ptRemote =
           subs.remote.find(
-            (s) => isPortuguese(s.lang, s.name) && !isForcedTrack(s.lang, s.name)
+            (s) =>
+              isPortuguese(s.lang, s.name) && !isForcedTrack(s.lang, s.name)
           ) || subs.remote[0]
 
         const autoSub =
@@ -3706,7 +3920,8 @@ export default function AlazterflixScreen() {
     }
 
     if (subtitleCuesCacheRef.current.has(activeSubtitleUrl)) {
-      parsedCuesRef.current = subtitleCuesCacheRef.current.get(activeSubtitleUrl)!
+      parsedCuesRef.current =
+        subtitleCuesCacheRef.current.get(activeSubtitleUrl)!
       updateActiveCue()
       return
     }
@@ -3838,7 +4053,9 @@ export default function AlazterflixScreen() {
       setSubtitleDelay(rounded)
       setCustomDelayInput(String(rounded))
       updateActiveCue()
-      setSubtitleToast(`Legenda: ${rounded > 0 ? `+${rounded}s` : `${rounded}s`}`)
+      setSubtitleToast(
+        `Legenda: ${rounded > 0 ? `+${rounded}s` : `${rounded}s`}`
+      )
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current)
       toastTimeoutRef.current = setTimeout(() => setSubtitleToast(null), 2000)
     }
@@ -4096,12 +4313,12 @@ export default function AlazterflixScreen() {
         ? streamStartTimeRef.current + video.currentTime
         : video.currentTime
       const effectiveDur =
-        durationRef.current || duration || playerMovie.duration || video.duration || 0
-      await updatePlaybackProgress(
-        playerMovie.movieId,
-        saveTime,
-        effectiveDur
-      )
+        durationRef.current ||
+        duration ||
+        playerMovie.duration ||
+        video.duration ||
+        0
+      await updatePlaybackProgress(playerMovie.movieId, saveTime, effectiveDur)
     }
     if (drawerCloseTimeoutRef.current) {
       clearTimeout(drawerCloseTimeoutRef.current)
@@ -4143,7 +4360,10 @@ export default function AlazterflixScreen() {
       if (isTranscodingRef.current) {
         // Em modo transcode FMP4, o browser calcula video.duration apenas com base no fragmento inicial (~4s).
         // Preservamos estritamente a duração real obtida via probe/metadados da obra.
-        if ((!durationRef.current || durationRef.current <= 0) && playerMovie.duration) {
+        if (
+          (!durationRef.current || durationRef.current <= 0) &&
+          playerMovie.duration
+        ) {
           durationRef.current = playerMovie.duration
           setDuration(playerMovie.duration)
         }
@@ -4157,10 +4377,7 @@ export default function AlazterflixScreen() {
           durationRef.current = playerMovie.duration
           setDuration(playerMovie.duration)
         }
-        if (
-          playerMovie.initialProgress &&
-          playerMovie.initialProgress > 0
-        ) {
+        if (playerMovie.initialProgress && playerMovie.initialProgress > 0) {
           video.currentTime = playerMovie.initialProgress
         }
       }
@@ -4190,7 +4407,11 @@ export default function AlazterflixScreen() {
       }
 
       const effectiveDuration =
-        durationRef.current || duration || playerMovie.duration || video.duration || 0
+        durationRef.current ||
+        duration ||
+        playerMovie.duration ||
+        video.duration ||
+        0
       if (playerMovie.movieId && effectiveDuration > 0) {
         updatePlaybackProgress(
           playerMovie.movieId,
@@ -4212,7 +4433,11 @@ export default function AlazterflixScreen() {
       updateActiveCue(actualCurrent)
 
       const currentDur =
-        durationRef.current || duration || playerMovie.duration || video.duration || 0
+        durationRef.current ||
+        duration ||
+        playerMovie.duration ||
+        video.duration ||
+        0
       if (currentDur > 30 && nextEpisode) {
         const remaining = Math.round(currentDur - actualCurrent)
         if (remaining <= 20 && remaining > 0) {
@@ -4230,21 +4455,25 @@ export default function AlazterflixScreen() {
         ? streamStartTimeRef.current + video.currentTime
         : video.currentTime
       const curDur =
-        durationRef.current || duration || playerMovie.duration || video.duration || 0
+        durationRef.current ||
+        duration ||
+        playerMovie.duration ||
+        video.duration ||
+        0
 
       // Se estiver em modo transcode e o tempo atual ainda estiver distante do fim da obra,
       // o evento 'ended' disparado pelo Chromium é um falso término decorrente do buffer de fragmento fmp4.
       // Ignoramos o falso término para não pausar nem avançar precocemente o episódio aos 4s.
-      if (isTranscodingRef.current && curDur > 10 && actualCurrent < curDur - 5) {
+      if (
+        isTranscodingRef.current &&
+        curDur > 10 &&
+        actualCurrent < curDur - 5
+      ) {
         return
       }
 
       setIsPlaying(false)
-      updatePlaybackProgress(
-        playerMovie.movieId,
-        curDur,
-        curDur
-      )
+      updatePlaybackProgress(playerMovie.movieId, curDur, curDur)
       if (nextEpisode) {
         handlePlayMovie(nextEpisode)
       }
@@ -4286,13 +4515,13 @@ export default function AlazterflixScreen() {
           ? streamStartTimeRef.current + video.currentTime
           : video.currentTime
         const curDur =
-          durationRef.current || duration || playerMovie.duration || video.duration || 0
+          durationRef.current ||
+          duration ||
+          playerMovie.duration ||
+          video.duration ||
+          0
         if (curDur > 0) {
-          updatePlaybackProgress(
-            playerMovie.movieId,
-            curTime,
-            curDur
-          )
+          updatePlaybackProgress(playerMovie.movieId, curTime, curDur)
         }
       }
     }, 15000)
@@ -4426,7 +4655,9 @@ export default function AlazterflixScreen() {
       countShowsAnime: a,
       countShowsCartoon: c,
       countShowsDoc: d,
-      countShowsOva: allShows.filter((s) => s.mediaCategory === 'ova' || s.categories?.includes('ova')).length,
+      countShowsOva: allShows.filter(
+        (s) => s.mediaCategory === 'ova' || s.categories?.includes('ova')
+      ).length,
       countShowsTv: 0
     }
   }, [allShows])
@@ -4758,22 +4989,21 @@ export default function AlazterflixScreen() {
       return prog > 0 && !watched && !hist?.continueHidden
     })
 
-    return withProgress
-      .sort((a, b) => {
-        const histA =
-          state.playbackHistory?.[a.id] ||
-          (a.filePath ? state.playbackHistory?.[a.filePath] : undefined)
-        const histB =
-          state.playbackHistory?.[b.id] ||
-          (b.filePath ? state.playbackHistory?.[b.filePath] : undefined)
-        const dateA = new Date(
-          histA?.lastWatchedAt || histA?.lastWatched || a.lastWatchedAt || 0
-        ).getTime()
-        const dateB = new Date(
-          histB?.lastWatchedAt || histB?.lastWatched || b.lastWatchedAt || 0
-        ).getTime()
-        return dateB - dateA
-      })
+    return withProgress.sort((a, b) => {
+      const histA =
+        state.playbackHistory?.[a.id] ||
+        (a.filePath ? state.playbackHistory?.[a.filePath] : undefined)
+      const histB =
+        state.playbackHistory?.[b.id] ||
+        (b.filePath ? state.playbackHistory?.[b.filePath] : undefined)
+      const dateA = new Date(
+        histA?.lastWatchedAt || histA?.lastWatched || a.lastWatchedAt || 0
+      ).getTime()
+      const dateB = new Date(
+        histB?.lastWatchedAt || histB?.lastWatched || b.lastWatchedAt || 0
+      ).getTime()
+      return dateB - dateA
+    })
   }, [state.movies, state.playbackHistory])
 
   const featured = useFeaturedCatalog(
@@ -4795,7 +5025,9 @@ export default function AlazterflixScreen() {
       setCatalogFeedback(null)
     } catch (error) {
       setCatalogFeedback(
-        error instanceof Error ? error.message : 'Não foi possível limpar a lista.'
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível limpar a lista.'
       )
     } finally {
       setClearingContinue(false)
@@ -4827,10 +5059,12 @@ export default function AlazterflixScreen() {
             </button>
           </h1>
           {activeTab !== 'tv' && (
-            <p className="header-slogan">Seu cinema. Seu ritmo. Seu universo.</p>
+            <p className="header-slogan">
+              Seu cinema. Seu ritmo. Seu universo.
+            </p>
           )}
         </div>
-  
+
         {activeTab === 'local' && (
           <label className="header-search">
             <FontAwesomeIcon icon={faSearch} />
@@ -4852,7 +5086,7 @@ export default function AlazterflixScreen() {
             )}
           </label>
         )}
-  
+
         <div className="header-right-actions">
           {activeTab === 'settings' ? (
             <button
@@ -4866,7 +5100,10 @@ export default function AlazterflixScreen() {
             </button>
           ) : (
             <>
-              <nav className="header-nav-tabs" aria-label="Biblioteca e serviços">
+              <nav
+                className="header-nav-tabs"
+                aria-label="Biblioteca e serviços"
+              >
                 {activeTab !== 'local' && (
                   <button
                     type="button"
@@ -4910,7 +5147,7 @@ export default function AlazterflixScreen() {
           )}
         </div>
       </header>
-  
+
       {activeTab === 'local' && (
         <CatalogNavigation
           selectedCategory={selectedCategory}
@@ -4926,14 +5163,21 @@ export default function AlazterflixScreen() {
             movie: viewMode === 'shows' ? countShowsMovies : countCatMovies,
             documentary: viewMode === 'shows' ? countShowsDoc : countCatDoc,
             cartoon: viewMode === 'shows' ? countShowsCartoon : countCatCartoon,
-            ova: viewMode === 'shows'
-              ? allShows.filter((s) => s.mediaCategory === 'ova' || s.categories?.includes('ova')).length
-              : state.movies.filter((m) => m.mediaCategory === 'ova' || m.categories?.includes('ova')).length,
+            ova:
+              viewMode === 'shows'
+                ? allShows.filter(
+                    (s) =>
+                      s.mediaCategory === 'ova' || s.categories?.includes('ova')
+                  ).length
+                : state.movies.filter(
+                    (m) =>
+                      m.mediaCategory === 'ova' || m.categories?.includes('ova')
+                  ).length,
             tv: 0
           }}
         />
       )}
-  
+
       {catalogFeedback && (
         <div
           className="alazter-global-toast"
@@ -4964,7 +5208,7 @@ export default function AlazterflixScreen() {
           </button>
         </div>
       )}
-  
+
       {/* =========================================================================
                  TAB 1: MEUS FILMES (JELLYFIN STYLE COMPLETO)
                  ========================================================================= */}
@@ -5022,7 +5266,8 @@ export default function AlazterflixScreen() {
                       <div className="hero-tags">
                         {mediaTmdbRating(heroMovie) !== undefined && (
                           <span className="tag-badge tag-rating">
-                            <FontAwesomeIcon icon={faStar} /> {mediaTmdbRating(heroMovie)} · TMDB
+                            <FontAwesomeIcon icon={faStar} />{' '}
+                            {mediaTmdbRating(heroMovie)} · TMDB
                           </span>
                         )}
                         <span className="hero-meta-text">
@@ -5045,7 +5290,7 @@ export default function AlazterflixScreen() {
                       <p className="hero-synopsis">
                         {heroMovie.synopsis || 'Sinopse indisponível.'}
                       </p>
-                      </div>
+                    </div>
                     <div className="hero-actions">
                       <button
                         className="btn-play-hero"
@@ -5083,11 +5328,17 @@ export default function AlazterflixScreen() {
                       <button
                         type="button"
                         className="hero-rotation-toggle"
-                        aria-label={featured.paused ? 'Retomar rotação dos destaques' : 'Pausar rotação dos destaques'}
+                        aria-label={
+                          featured.paused
+                            ? 'Retomar rotação dos destaques'
+                            : 'Pausar rotação dos destaques'
+                        }
                         aria-pressed={featured.paused}
                         onClick={featured.togglePaused}
                       >
-                        <FontAwesomeIcon icon={featured.paused ? faPlay : faPause} />
+                        <FontAwesomeIcon
+                          icon={featured.paused ? faPlay : faPause}
+                        />
                       </button>
                     )}
                     {featured.movies.map((movie, index) => (
@@ -5102,144 +5353,148 @@ export default function AlazterflixScreen() {
                   </nav>
                 </div>
               )}
-  
+
               {/* CONTINUAR ASSISTINDO */}
-              {selectedCategory === 'forYou' && continueWatchingList.length > 0 && (
-                <div className="continue-section">
-                  <div className="section-header">
-                    <h3 className="section-title">Continue de onde parou</h3>
-                    <div className="continue-actions">
-                      {showAllContinue && (
+              {selectedCategory === 'forYou' &&
+                continueWatchingList.length > 0 && (
+                  <div className="continue-section">
+                    <div className="section-header">
+                      <h3 className="section-title">Continue de onde parou</h3>
+                      <div className="continue-actions">
+                        {showAllContinue && (
+                          <button
+                            type="button"
+                            className="catalog-text-button"
+                            disabled={clearingContinue}
+                            title="Retira os vídeos desta lista e mantém o ponto de reprodução. Eles voltam ao assistir novamente."
+                            onClick={() => void handleClearContinue()}
+                          >
+                            {clearingContinue ? 'Limpando…' : 'Limpar lista'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="catalog-text-button"
-                          disabled={clearingContinue}
-                          title="Retira os vídeos desta lista e mantém o ponto de reprodução. Eles voltam ao assistir novamente."
-                          onClick={() => void handleClearContinue()}
+                          onClick={() =>
+                            setShowAllContinue((previous) => !previous)
+                          }
                         >
-                          {clearingContinue ? 'Limpando…' : 'Limpar lista'}
+                          {showAllContinue ? 'Mostrar menos' : 'Ver todos'}
+                          <FontAwesomeIcon icon={faArrowRight} />
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="catalog-text-button"
-                        onClick={() => setShowAllContinue((previous) => !previous)}
-                      >
-                        {showAllContinue ? 'Mostrar menos' : 'Ver todos'}
-                        <FontAwesomeIcon icon={faArrowRight} />
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                  <div className="continue-row">
-                    {(showAllContinue
-                      ? continueWatchingList
-                      : continueWatchingList.slice(0, 3)
-                    ).map((movie) => {
-                      const hist =
-                        state.playbackHistory?.[movie.id] ||
-                        (movie.filePath
-                          ? state.playbackHistory?.[movie.filePath]
-                          : undefined)
-                      const prog =
-                        hist?.progressSeconds ?? movie.progressSeconds ?? 0
-                      const dur = hist?.durationSeconds || movie.duration || 0
-                      const pct =
-                        dur > 0
-                          ? Math.min(100, Math.round((prog / dur) * 100))
-                          : 0
-                      const displayTitle = movie.customTitle || movie.title
-                      const seasonEpTag =
-                        movie.isSeries && movie.season !== undefined
-                          ? `T${movie.season}${movie.episode !== undefined ? ` · E${movie.episode}` : ''}`
-                          : null
-  
-                      return (
-                        <button
-                          type="button"
-                          key={movie.id}
-                          className="continue-card"
-                          aria-label={`Continuar ${displayTitle}`}
-                          onClick={() => handlePlayMovie(movie)}
-                        >
-                          <div className="continue-thumb-box">
-                            {getMediaImageUrl(
-                              movie.backdropUrl ||
-                                (movie.localBackdropPath
-                                  ? `imagecache://localhost/${encodeURIComponent(movie.localBackdropPath)}`
-                                  : undefined) ||
-                                movie.coverUrl ||
-                                (movie.localCoverPath
-                                  ? `imagecache://localhost/${encodeURIComponent(movie.localCoverPath)}`
-                                  : undefined)
-                            ) ? (
-                              <img
-                                src={getMediaImageUrl(
-                                  movie.backdropUrl ||
-                                    (movie.localBackdropPath
-                                      ? `imagecache://localhost/${encodeURIComponent(movie.localBackdropPath)}`
-                                      : undefined) ||
-                                    movie.coverUrl ||
-                                    (movie.localCoverPath
-                                      ? `imagecache://localhost/${encodeURIComponent(movie.localCoverPath)}`
-                                      : undefined)
-                                )}
-                                alt={displayTitle}
-                              />
-                            ) : (
+                    <div className="continue-row">
+                      {(showAllContinue
+                        ? continueWatchingList
+                        : continueWatchingList.slice(0, 3)
+                      ).map((movie) => {
+                        const hist =
+                          state.playbackHistory?.[movie.id] ||
+                          (movie.filePath
+                            ? state.playbackHistory?.[movie.filePath]
+                            : undefined)
+                        const prog =
+                          hist?.progressSeconds ?? movie.progressSeconds ?? 0
+                        const dur = hist?.durationSeconds || movie.duration || 0
+                        const pct =
+                          dur > 0
+                            ? Math.min(100, Math.round((prog / dur) * 100))
+                            : 0
+                        const displayTitle = movie.customTitle || movie.title
+                        const seasonEpTag =
+                          movie.isSeries && movie.season !== undefined
+                            ? `T${movie.season}${movie.episode !== undefined ? ` · E${movie.episode}` : ''}`
+                            : null
+
+                        return (
+                          <button
+                            type="button"
+                            key={movie.id}
+                            className="continue-card"
+                            aria-label={`Continuar ${displayTitle}`}
+                            onClick={() => handlePlayMovie(movie)}
+                          >
+                            <div className="continue-thumb-box">
+                              {getMediaImageUrl(
+                                movie.backdropUrl ||
+                                  (movie.localBackdropPath
+                                    ? `imagecache://localhost/${encodeURIComponent(movie.localBackdropPath)}`
+                                    : undefined) ||
+                                  movie.coverUrl ||
+                                  (movie.localCoverPath
+                                    ? `imagecache://localhost/${encodeURIComponent(movie.localCoverPath)}`
+                                    : undefined)
+                              ) ? (
+                                <img
+                                  src={getMediaImageUrl(
+                                    movie.backdropUrl ||
+                                      (movie.localBackdropPath
+                                        ? `imagecache://localhost/${encodeURIComponent(movie.localBackdropPath)}`
+                                        : undefined) ||
+                                      movie.coverUrl ||
+                                      (movie.localCoverPath
+                                        ? `imagecache://localhost/${encodeURIComponent(movie.localCoverPath)}`
+                                        : undefined)
+                                  )}
+                                  alt={displayTitle}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    background:
+                                      'linear-gradient(135deg, #16202e, #0c121a)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: 'rgba(255,255,255,0.2)'
+                                  }}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faFilm}
+                                    style={{ fontSize: 38 }}
+                                  />
+                                </div>
+                              )}
+                              <div className="play-overlay-icon">
+                                <FontAwesomeIcon icon={faPlay} />
+                              </div>
                               <div
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  background:
-                                    'linear-gradient(135deg, #16202e, #0c121a)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  color: 'rgba(255,255,255,0.2)'
-                                }}
+                                className="progress-bar-container"
+                                role="progressbar"
+                                aria-label={`Progresso em ${displayTitle}`}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={dur > 0 ? pct : undefined}
                               >
-                                <FontAwesomeIcon
-                                  icon={faFilm}
-                                  style={{ fontSize: 38 }}
+                                <div
+                                  className="progress-bar-fill"
+                                  style={{ width: `${pct}%` }}
                                 />
                               </div>
-                            )}
-                            <div className="play-overlay-icon">
-                              <FontAwesomeIcon icon={faPlay} />
                             </div>
-                            <div
-                              className="progress-bar-container"
-                              role="progressbar"
-                              aria-label={`Progresso em ${displayTitle}`}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={dur > 0 ? pct : undefined}
-                            >
-                              <div
-                                className="progress-bar-fill"
-                                style={{ width: `${pct}%` }}
-                              />
+                            <div className="continue-info">
+                              <h4>{displayTitle}</h4>
+                              <div className="continue-meta">
+                                {seasonEpTag && <span>{seasonEpTag}</span>}
+                                <span>
+                                  {dur > 0
+                                    ? `${Math.max(0, Math.ceil((dur - prog) / 60))} min restantes`
+                                    : 'Em andamento'}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                          <div className="continue-info">
-                            <h4>{displayTitle}</h4>
-                            <div className="continue-meta">
-                              {seasonEpTag && <span>{seasonEpTag}</span>}
-                              <span>
-                                {dur > 0
-                                  ? `${Math.max(0, Math.ceil((dur - prog) / 60))} min restantes`
-                                  : 'Em andamento'}
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      )
-                    })}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
-  
-              {(selectedCategory === 'all' || selectedCategory === 'forYou') && (
+                )}
+
+              {(selectedCategory === 'all' ||
+                selectedCategory === 'forYou') && (
                 <section className="category-shortcuts-section">
                   <div className="section-header">
                     <h3 className="section-title">Qual é o seu universo?</h3>
@@ -5250,7 +5505,7 @@ export default function AlazterflixScreen() {
                   <CategoryShortcuts onSelect={setSelectedCategory} />
                 </section>
               )}
-  
+
               {/* CATÁLOGO EM GRID (PROGRESSIVO ULTRA-FLUIDO A 60-120 FPS) */}
               <div className="home-catalog-section">
                 <div className="section-header">
@@ -5284,7 +5539,7 @@ export default function AlazterflixScreen() {
                     />
                   </div>
                 </div>
-  
+
                 <div className="movies-grid" data-cover-size={coverSize}>
                   {viewMode === 'shows'
                     ? visibleShows.map((show) => (
@@ -5292,14 +5547,47 @@ export default function AlazterflixScreen() {
                           key={show.id}
                           show={show}
                           onSelect={handleSelectShow}
-                          onPlayShow={(targetShow) => setStremioPlayShow(targetShow)}
+                          onPlayShow={(targetShow) =>
+                            setStremioPlayShow(targetShow)
+                          }
                           isFavorite={favorites.includes(show.sampleMovie.id)}
                           onToggleFavorite={toggleFavorite}
                           preferences={cardPreferences}
-                          isWatched={show.seasons.every((season) => season.episodes.every((episode) => episode.isWatched))}
-                          onToggleWatched={() => updateMediaPreferences(show.seasons.flatMap((season) => season.episodes.map((episode) => episode.id)), { isWatched: !show.seasons.every((season) => season.episodes.every((episode) => episode.isWatched)) })}
-                          onRate={(userRating) => updateMediaPreferences(show.seasons.flatMap((season) => season.episodes.map((episode) => episode.id)), { userRating })}
-                          onPlay={() => handlePlayMovie(show.seasons.flatMap((season) => season.episodes).find((episode) => !episode.isWatched) || show.sampleMovie)}
+                          isWatched={show.seasons.every((season) =>
+                            season.episodes.every(
+                              (episode) => episode.isWatched
+                            )
+                          )}
+                          onToggleWatched={() =>
+                            updateMediaPreferences(
+                              show.seasons.flatMap((season) =>
+                                season.episodes.map((episode) => episode.id)
+                              ),
+                              {
+                                isWatched: !show.seasons.every((season) =>
+                                  season.episodes.every(
+                                    (episode) => episode.isWatched
+                                  )
+                                )
+                              }
+                            )
+                          }
+                          onRate={(userRating) =>
+                            updateMediaPreferences(
+                              show.seasons.flatMap((season) =>
+                                season.episodes.map((episode) => episode.id)
+                              ),
+                              { userRating }
+                            )
+                          }
+                          onPlay={() =>
+                            handlePlayMovie(
+                              show.seasons
+                                .flatMap((season) => season.episodes)
+                                .find((episode) => !episode.isWatched) ||
+                                show.sampleMovie
+                            )
+                          }
                         />
                       ))
                     : visibleMovies.map((movie) => (
@@ -5311,13 +5599,19 @@ export default function AlazterflixScreen() {
                           onToggleFavorite={toggleFavorite}
                           preferences={cardPreferences}
                           isWatched={movie.isWatched}
-                          onToggleWatched={() => updateMediaPreferences([movie.id], { isWatched: !movie.isWatched })}
-                          onRate={(userRating) => updateMediaPreferences([movie.id], { userRating })}
+                          onToggleWatched={() =>
+                            updateMediaPreferences([movie.id], {
+                              isWatched: !movie.isWatched
+                            })
+                          }
+                          onRate={(userRating) =>
+                            updateMediaPreferences([movie.id], { userRating })
+                          }
                           onPlay={handlePlayMovie}
                         />
                       ))}
                 </div>
-  
+
                 {currentTotalCount === 0 && (
                   <p className="catalog-empty-results" role="status">
                     {selectedCategory === 'forYou'
@@ -5325,14 +5619,14 @@ export default function AlazterflixScreen() {
                       : 'Nenhum título encontrado com os filtros atuais.'}
                   </p>
                 )}
-  
+
                 {/* SENTINEL PARA CARREGAMENTO PROGRESSIVO VIA INTERSECTIONOBSERVER */}
                 <div
                   ref={sentinelRef}
                   className="catalog-load-sentinel"
                   aria-hidden="true"
                 />
-  
+
                 {visibleCount < currentTotalCount && (
                   <button
                     type="button"
@@ -5343,7 +5637,8 @@ export default function AlazterflixScreen() {
                       )
                     }
                   >
-                    Carregar mais títulos <FontAwesomeIcon icon={faChevronDown} />
+                    Carregar mais títulos{' '}
+                    <FontAwesomeIcon icon={faChevronDown} />
                   </button>
                 )}
               </div>
@@ -5351,7 +5646,7 @@ export default function AlazterflixScreen() {
           )}
         </section>
       )}
-  
+
       {/* =========================================================================
                  TAB 2: STREMIO & CATÁLOGO (BIBLIOTECA + CALENDÁRIO + EXPLORAR)
                  ========================================================================= */}
@@ -5368,7 +5663,9 @@ export default function AlazterflixScreen() {
             onPlayLocalMovie={handlePlayMovie}
             onFeedback={(msg) => setCatalogFeedback(msg)}
             onAddonsChanged={async () => {
-              const freshAddons = await window.api.cinemaStremioGetAddons().catch(() => null)
+              const freshAddons = await window.api
+                .cinemaStremioGetAddons()
+                .catch(() => null)
               if (freshAddons) {
                 setState((prev) => ({ ...prev, addons: freshAddons }))
               }
@@ -5376,7 +5673,7 @@ export default function AlazterflixScreen() {
           />
         </section>
       )}
-  
+
       {/* =========================================================================
                  TAB TV: TV AO VIVO & IPTV (GHOST IPTV APP)
                  ========================================================================= */}
@@ -5388,7 +5685,10 @@ export default function AlazterflixScreen() {
               <iframe
                 key={`${ghostIptvState?.webUrl || 'ghost-iptv-iframe'}-${iptvReloadNonce}`}
                 title="Ghost IPTV TV Box Player"
-                src={ghostIptvState?.webUrl || 'http://127.0.0.1:8888/alazterflix_tv.html?v=2.4.8'}
+                src={
+                  ghostIptvState?.webUrl ||
+                  'http://127.0.0.1:8888/alazterflix_tv.html?v=2.4.8'
+                }
                 style={{
                   width: '100%',
                   height: '100%',
@@ -5428,7 +5728,15 @@ export default function AlazterflixScreen() {
                  ========================================================================= */}
       {activeTab === 'settings' && (
         <section className="view-container settings-view">
-          <div className="settings-header-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          <div
+            className="settings-header-banner"
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 20
+            }}
+          >
             <div>
               <button
                 type="button"
@@ -5443,7 +5751,18 @@ export default function AlazterflixScreen() {
                 <h3 className="section-title">
                   <FontAwesomeIcon icon={faSlidersH} />
                   <span>Configurações do Alazterflix</span>
-                  <span style={{ fontSize: 11, background: 'rgba(0, 229, 255, 0.15)', border: '1px solid var(--alazter-cyan)', color: 'var(--alazter-cyan)', padding: '2px 8px', borderRadius: 4, fontWeight: 700, marginLeft: 8 }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: 'rgba(0, 229, 255, 0.15)',
+                      border: '1px solid var(--alazter-cyan)',
+                      color: 'var(--alazter-cyan)',
+                      padding: '2px 8px',
+                      borderRadius: 4,
+                      fontWeight: 700,
+                      marginLeft: 8
+                    }}
+                  >
                     CYBER-NEON 3.0
                   </span>
                 </h3>
@@ -5453,7 +5772,11 @@ export default function AlazterflixScreen() {
 
           {/* BARRA DE ABAS ESTILO NAVEGADOR (BROWSER TABS) */}
           <div className="browser-tabs-container">
-            <div className="browser-tabs-strip" role="tablist" aria-label="Abas de Configurações">
+            <div
+              className="browser-tabs-strip"
+              role="tablist"
+              aria-label="Abas de Configurações"
+            >
               <button
                 type="button"
                 role="tab"
@@ -5491,684 +5814,1428 @@ export default function AlazterflixScreen() {
             </div>
 
             <div className="browser-tabs-content" role="tabpanel">
-
-          {/* =========================================================================
+              {/* =========================================================================
              ABA 1: CATÁLOGO LOCAL
              ========================================================================= */}
-          {settingsSubTab === 'catalog' && (
-            <div className="settings-grid">
-              {/* SELETOR DE PLAYER PARA AS MÍDIAS DO CATÁLOGO */}
-              <div className="settings-card" style={{ gridColumn: '1 / -1', borderColor: 'rgba(0, 229, 255, 0.3)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3>
-                    <FontAwesomeIcon icon={faCirclePlay} />
-                    <span>Player de Vídeo para as Mídias do Catálogo</span>
-                  </h3>
-                  <span style={{ fontSize: 11, background: 'rgba(0, 229, 255, 0.2)', border: '1px solid var(--alazter-cyan)', color: 'var(--alazter-cyan)', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
-                    {preferredPlayer === 'nuvio' ? 'Nuvio Media Player Ativo' : 'Alazterflix Cyber Player Ativo'}
-                  </span>
-                </div>
-                <p>
-                  Defina o reprodutor padrão para filmes, animes e séries locais da sua biblioteca:
-                </p>
-                <div className="player-selector-grid">
+              {settingsSubTab === 'catalog' && (
+                <div className="settings-grid">
+                  {/* SELETOR DE PLAYER PARA AS MÍDIAS DO CATÁLOGO */}
                   <div
-                    className={`player-option ${preferredPlayer === 'nuvio' ? 'active' : ''}`}
-                    onClick={() => handleSelectVideoPlayer('nuvio')}
+                    className="settings-card"
+                    style={{
+                      gridColumn: '1 / -1',
+                      borderColor: 'rgba(0, 229, 255, 0.3)'
+                    }}
                   >
-                    <div className="player-option-top">
-                      <span className="player-name">Nuvio Media Player (Recomendado)</span>
-                      <span className="player-badge nuvio">GPU + 4K REMUX</span>
-                    </div>
-                    <p className="player-desc">
-                      Aceleração de hardware GPU nativa, Web Audio API, buffer dinâmico de 128MB e remuxing FFmpeg em tempo real.
-                    </p>
-                  </div>
-
-                  <div
-                    className={`player-option ${preferredPlayer === 'alazterflix' ? 'active' : ''}`}
-                    onClick={() => handleSelectVideoPlayer('alazterflix')}
-                  >
-                    <div className="player-option-top">
-                      <span className="player-name">Alazterflix Cyber Player</span>
-                      <span className="player-badge neon">Interno</span>
-                    </div>
-                    <p className="player-desc">
-                      Player clássico com controles minimalistas, overlay neon translúcido e atalhos customizados.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* PASTAS LOCAIS DE FILMES & SCAN */}
-              <div className="settings-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3>
-                    <FontAwesomeIcon icon={faFolder} />
-                    <span>Pastas Locais de Filmes &amp; Séries ({state.folders.length})</span>
-                  </h3>
-                  <button className="btn-action primary" onClick={handleAddFolder} style={{ fontSize: 11, padding: '4px 10px' }}>
-                    <FontAwesomeIcon icon={faFolderPlus} />
-                    <span>Adicionar Pasta</span>
-                  </button>
-                </div>
-                <p>
-                  Pastas monitoradas onde o Alazterflix procura arquivos de vídeo (.mkv, .mp4, etc.):
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {state.folders.map((folder) => (
-                    <div key={folder} className="folder-item">
-                      <span className="folder-path" title={folder}>
-                        {folder}
-                      </span>
-                      <button
-                        className="btn-icon-danger"
-                        onClick={() => handleRemoveFolder(folder)}
-                        title="Remover pasta"
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <h3>
+                        <FontAwesomeIcon icon={faCirclePlay} />
+                        <span>Player de Vídeo para as Mídias do Catálogo</span>
+                      </h3>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          background: 'rgba(0, 229, 255, 0.2)',
+                          border: '1px solid var(--alazter-cyan)',
+                          color: 'var(--alazter-cyan)',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          fontWeight: 700
+                        }}
                       >
-                        <FontAwesomeIcon icon={faTrashAlt} />
+                        {preferredPlayer === 'nuvio'
+                          ? 'Nuvio Media Player Ativo'
+                          : 'Alazterflix Cyber Player Ativo'}
+                      </span>
+                    </div>
+                    <p>
+                      Defina o reprodutor padrão para filmes, animes e séries
+                      locais da sua biblioteca:
+                    </p>
+                    <div className="player-selector-grid">
+                      <div
+                        className={`player-option ${preferredPlayer === 'nuvio' ? 'active' : ''}`}
+                        onClick={() => handleSelectVideoPlayer('nuvio')}
+                      >
+                        <div className="player-option-top">
+                          <span className="player-name">
+                            Nuvio Media Player (Recomendado)
+                          </span>
+                          <span className="player-badge nuvio">
+                            GPU + 4K REMUX
+                          </span>
+                        </div>
+                        <p className="player-desc">
+                          Aceleração de hardware GPU nativa, Web Audio API,
+                          buffer dinâmico de 128MB e remuxing FFmpeg em tempo
+                          real.
+                        </p>
+                      </div>
+
+                      <div
+                        className={`player-option ${preferredPlayer === 'alazterflix' ? 'active' : ''}`}
+                        onClick={() => handleSelectVideoPlayer('alazterflix')}
+                      >
+                        <div className="player-option-top">
+                          <span className="player-name">
+                            Alazterflix Cyber Player
+                          </span>
+                          <span className="player-badge neon">Interno</span>
+                        </div>
+                        <p className="player-desc">
+                          Player clássico com controles minimalistas, overlay
+                          neon translúcido e atalhos customizados.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* PASTAS LOCAIS DE FILMES & SCAN */}
+                  <div className="settings-card">
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <h3>
+                        <FontAwesomeIcon icon={faFolder} />
+                        <span>
+                          Pastas Locais de Filmes &amp; Séries (
+                          {state.folders.length})
+                        </span>
+                      </h3>
+                      <button
+                        className="btn-action primary"
+                        onClick={handleAddFolder}
+                        style={{ fontSize: 11, padding: '4px 10px' }}
+                      >
+                        <FontAwesomeIcon icon={faFolderPlus} />
+                        <span>Adicionar Pasta</span>
                       </button>
                     </div>
-                  ))}
-                  {state.folders.length === 0 && (
-                    <div style={{ color: 'var(--alazter-text-muted)', fontSize: 12, padding: '8px 0' }}>
-                      Nenhuma pasta local cadastrada. Clique em "Adicionar Pasta" acima para monitorar seus arquivos.
+                    <p>
+                      Pastas monitoradas onde o Alazterflix procura arquivos de
+                      vídeo (.mkv, .mp4, etc.):
+                    </p>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8
+                      }}
+                    >
+                      {state.folders.map((folder) => (
+                        <div key={folder} className="folder-item">
+                          <span className="folder-path" title={folder}>
+                            {folder}
+                          </span>
+                          <button
+                            className="btn-icon-danger"
+                            onClick={() => handleRemoveFolder(folder)}
+                            title="Remover pasta"
+                          >
+                            <FontAwesomeIcon icon={faTrashAlt} />
+                          </button>
+                        </div>
+                      ))}
+                      {state.folders.length === 0 && (
+                        <div
+                          style={{
+                            color: 'var(--alazter-text-muted)',
+                            fontSize: 12,
+                            padding: '8px 0'
+                          }}
+                        >
+                          Nenhuma pasta local cadastrada. Clique em
+                          &quot;Adicionar Pasta&quot; acima para monitorar seus
+                          arquivos.
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                  <button className="btn-action" onClick={handleRescan} title="Revalidar caminhos locais no HD">
-                    <FontAwesomeIcon icon={faRotate} />
-                    <span>Re-escanear</span>
-                  </button>
-                  <button className="btn-action primary" onClick={handleFullScan} disabled={isFullScanning} title="Scan Completo com busca de capas">
-                    <FontAwesomeIcon icon={faLayerGroup} spin={isFullScanning} />
-                    <span>{isFullScanning ? 'Escaneando...' : 'Scan Completo & Capas'}</span>
-                  </button>
-                  <button
-                    className="btn-action"
-                    onClick={handleRevalidateWithStremio}
-                    disabled={isStremioRevalidating}
-                    style={{ background: 'rgba(168, 85, 247, 0.15)', borderColor: '#a855f7', color: '#d8b4fe' }}
-                    title="Revalidar títulos e capas com Stremio / Cinemeta"
-                  >
-                    <FontAwesomeIcon icon={faWandMagicSparkles} spin={isStremioRevalidating} />
-                    <span>Revalidar Stremio</span>
-                  </button>
-                </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                        marginTop: 8
+                      }}
+                    >
+                      <button
+                        className="btn-action"
+                        onClick={handleRescan}
+                        title="Revalidar caminhos locais no HD"
+                      >
+                        <FontAwesomeIcon icon={faRotate} />
+                        <span>Re-escanear</span>
+                      </button>
+                      <button
+                        className="btn-action primary"
+                        onClick={handleFullScan}
+                        disabled={isFullScanning}
+                        title="Scan Completo com busca de capas"
+                      >
+                        <FontAwesomeIcon
+                          icon={faLayerGroup}
+                          spin={isFullScanning}
+                        />
+                        <span>
+                          {isFullScanning
+                            ? 'Escaneando...'
+                            : 'Scan Completo & Capas'}
+                        </span>
+                      </button>
+                      <button
+                        className="btn-action"
+                        onClick={handleRevalidateWithStremio}
+                        disabled={isStremioRevalidating}
+                        style={{
+                          background: 'rgba(168, 85, 247, 0.15)',
+                          borderColor: '#a855f7',
+                          color: '#d8b4fe'
+                        }}
+                        title="Revalidar títulos e capas com Stremio / Cinemeta"
+                      >
+                        <FontAwesomeIcon
+                          icon={faWandMagicSparkles}
+                          spin={isStremioRevalidating}
+                        />
+                        <span>Revalidar Stremio</span>
+                      </button>
+                    </div>
 
-                {/* PASTAS DE DOWNLOAD DEDICADAS */}
-                <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
-                  <div style={{ fontWeight: 700, color: '#fff' }}>Diretórios de Download Automático:</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: 'var(--alazter-text-muted)' }}>Filmes: {downloadDirs.moviesDir || 'Padrão do Sistema'}</span>
-                    <button className="btn-action" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => handlePickDownloadDir('movies')}>Alterar</button>
+                    {/* PASTAS DE DOWNLOAD DEDICADAS */}
+                    <div
+                      style={{
+                        marginTop: 12,
+                        paddingTop: 12,
+                        borderTop: '1px solid rgba(255,255,255,0.08)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        fontSize: 12
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, color: '#fff' }}>
+                        Diretórios de Download Automático:
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
+                        }}
+                      >
+                        <span style={{ color: 'var(--alazter-text-muted)' }}>
+                          Filmes:{' '}
+                          {downloadDirs.moviesDir || 'Padrão do Sistema'}
+                        </span>
+                        <button
+                          className="btn-action"
+                          style={{ fontSize: 11, padding: '2px 8px' }}
+                          onClick={() => handlePickDownloadDir('movies')}
+                        >
+                          Alterar
+                        </button>
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
+                        }}
+                      >
+                        <span style={{ color: 'var(--alazter-text-muted)' }}>
+                          Séries:{' '}
+                          {downloadDirs.seriesDir || 'Padrão do Sistema'}
+                        </span>
+                        <button
+                          className="btn-action"
+                          style={{ fontSize: 11, padding: '2px 8px' }}
+                          onClick={() => handlePickDownloadDir('series')}
+                        >
+                          Alterar
+                        </button>
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
+                        }}
+                      >
+                        <span style={{ color: 'var(--alazter-text-muted)' }}>
+                          Animes:{' '}
+                          {downloadDirs.animesDir || 'Padrão do Sistema'}
+                        </span>
+                        <button
+                          className="btn-action"
+                          style={{ fontSize: 11, padding: '2px 8px' }}
+                          onClick={() => handlePickDownloadDir('animes')}
+                        >
+                          Alterar
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: 'var(--alazter-text-muted)' }}>Séries: {downloadDirs.seriesDir || 'Padrão do Sistema'}</span>
-                    <button className="btn-action" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => handlePickDownloadDir('series')}>Alterar</button>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: 'var(--alazter-text-muted)' }}>Animes: {downloadDirs.animesDir || 'Padrão do Sistema'}</span>
-                    <button className="btn-action" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => handlePickDownloadDir('animes')}>Alterar</button>
-                  </div>
-                </div>
-              </div>
 
-              {/* CONFIGURAÇÕES DE CAPAS E ESTILO DO CARD */}
-              <div className="settings-card">
-                <h3>
-                  <FontAwesomeIcon icon={faImage} />
-                  <span>Configurações de Capas &amp; Estilo do Catálogo</span>
-                </h3>
-                <p>Personalize o visual e a densidade das capas no catálogo de filmes:</p>
-                <CatalogCardSettings movie={state.movies.find((movie) => mediaPoster(movie)) || state.movies[0]} />
-                <CatalogCoverSize size={coverSize} onChange={changeCoverSize} />
-
-                {/* BANNER TOAST DE FEEDBACK DE CATALOGAÇÃO E POSTERS PT-BR */}
-                {state.isPluginActive && state.movies.length > 0 && (
-                  <div className="alazter-artwork-library" style={{ marginTop: 8 }}>
-                    <div className="artwork-library-summary">
-                      <strong>
-                        <FontAwesomeIcon icon={faImage} /> Capas em português do Brasil
-                      </strong>
+                  {/* CONFIGURAÇÕES DE CAPAS E ESTILO DO CARD */}
+                  <div className="settings-card">
+                    <h3>
+                      <FontAwesomeIcon icon={faImage} />
                       <span>
-                        {allShows.length} obras · {state.movies.length} vídeos
+                        Configurações de Capas &amp; Estilo do Catálogo
                       </span>
-                      <button
-                        type="button"
-                        className={selectedQualityFilter === 'missingArtwork' ? 'active' : ''}
-                        onClick={() => {
-                          setSelectedQualityFilter(selectedQualityFilter === 'missingArtwork' ? 'all' : 'missingArtwork')
-                          setSelectedCategory('all')
-                          setSearchInput('')
-                          setActiveTab('local')
+                    </h3>
+                    <p>
+                      Personalize o visual e a densidade das capas no catálogo
+                      de filmes:
+                    </p>
+                    <CatalogCardSettings
+                      movie={
+                        state.movies.find((movie) => mediaPoster(movie)) ||
+                        state.movies[0]
+                      }
+                    />
+                    <CatalogCoverSize
+                      size={coverSize}
+                      onChange={changeCoverSize}
+                    />
+
+                    {/* BANNER TOAST DE FEEDBACK DE CATALOGAÇÃO E POSTERS PT-BR */}
+                    {state.isPluginActive && state.movies.length > 0 && (
+                      <div
+                        className="alazter-artwork-library"
+                        style={{ marginTop: 8 }}
+                      >
+                        <div className="artwork-library-summary">
+                          <strong>
+                            <FontAwesomeIcon icon={faImage} /> Capas em
+                            português do Brasil
+                          </strong>
+                          <span>
+                            {allShows.length} obras · {state.movies.length}{' '}
+                            vídeos
+                          </span>
+                          <button
+                            type="button"
+                            className={
+                              selectedQualityFilter === 'missingArtwork'
+                                ? 'active'
+                                : ''
+                            }
+                            onClick={() => {
+                              setSelectedQualityFilter(
+                                selectedQualityFilter === 'missingArtwork'
+                                  ? 'all'
+                                  : 'missingArtwork'
+                              )
+                              setSelectedCategory('all')
+                              setSearchInput('')
+                              setActiveTab('local')
+                            }}
+                          >
+                            Sem capa (
+                            {
+                              allShows.filter(
+                                (s) =>
+                                  !s.coverUrl || s.sampleMovie.artworkMissing
+                              ).length
+                            }
+                            )
+                          </button>
+                          <button
+                            type="button"
+                            className={
+                              selectedQualityFilter === 'unidentified'
+                                ? 'active'
+                                : ''
+                            }
+                            onClick={() => {
+                              setSelectedQualityFilter(
+                                selectedQualityFilter === 'unidentified'
+                                  ? 'all'
+                                  : 'unidentified'
+                              )
+                              setSelectedCategory('all')
+                              setSearchInput('')
+                              setActiveTab('local')
+                            }}
+                          >
+                            Revisar (
+                            {
+                              allShows.filter((s) =>
+                                ['needs-identification', 'error'].includes(
+                                  s.sampleMovie.metadataStatus || ''
+                                )
+                              ).length
+                            }
+                            )
+                          </button>
+                        </div>
+                        <div
+                          className="artwork-library-actions"
+                          style={{
+                            marginTop: 8,
+                            display: 'flex',
+                            gap: 6,
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          <button
+                            type="button"
+                            className="btn-action"
+                            onClick={() => handleRefreshMetadata('portuguese')}
+                            disabled={state.metadataJob?.running}
+                          >
+                            Buscar capas em português
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-action"
+                            onClick={() => handleRefreshMetadata('missing')}
+                            disabled={state.metadataJob?.running}
+                          >
+                            Completar ausentes
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ESTILO DE LEGENDAS */}
+                  <SubtitleStyleSettings />
+
+                  {/* REPRODUÇÃO & HARDWARE */}
+                  <div className="settings-card">
+                    <h3>
+                      <FontAwesomeIcon icon={faMicrochip} />
+                      <span>Reprodução &amp; Hardware</span>
+                    </h3>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 12,
+                        fontSize: 13
+                      }}
+                    >
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
                         }}
                       >
-                        Sem capa ({allShows.filter((s) => !s.coverUrl || s.sampleMovie.artworkMissing).length})
+                        <span>Aceleração de Hardware GPU (NVDEC / VAAPI)</span>
+                        <input type="checkbox" defaultChecked />
+                      </label>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span>Salvar Progresso de Vídeo Automaticamente</span>
+                        <input type="checkbox" defaultChecked />
+                      </label>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span>
+                          Buscar Legendas em Português Automaticamente
+                        </span>
+                        <input type="checkbox" defaultChecked />
+                      </label>
+
+                      {/* Layout de Temporadas no Player */}
+                      <div
+                        className="settings-season-layout-group"
+                        style={{
+                          marginTop: 10,
+                          paddingTop: 14,
+                          borderTop: '1px solid rgba(255,255,255,0.08)'
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            color: '#fff',
+                            marginBottom: 4,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8
+                          }}
+                        >
+                          <FontAwesomeIcon
+                            icon={faListUl}
+                            style={{ color: 'var(--alazter-cyan)' }}
+                          />
+                          <span>Layout das Temporadas na Gaveta do Player</span>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: '#94a3b8',
+                            marginBottom: 10
+                          }}
+                        >
+                          Escolha o estilo de exibição dos botões de temporada
+                          na gaveta lateral:
+                        </div>
+                        <div className="season-layout-options-grid">
+                          <div
+                            className={`season-layout-option-card ${seasonDrawerLayout === 'stepper' ? 'active' : ''}`}
+                            onClick={() =>
+                              handleUpdateSeasonDrawerLayout('stepper')
+                            }
+                          >
+                            <div
+                              className="layout-card-badge"
+                              style={{
+                                background: 'rgba(0, 229, 255, 0.25)',
+                                borderColor: '#00e5ff',
+                                color: '#00e5ff'
+                              }}
+                            >
+                              Padrão
+                            </div>
+                            <div className="layout-card-title">
+                              <FontAwesomeIcon icon={faArrowsLeftRight} />
+                              <span>Stepper (&lt; 3ª TEMPORADA &gt;)</span>
+                            </div>
+                            <div className="layout-card-desc">
+                              Navegação linear por setas (&lt; e &gt;) com
+                              temporada no centro.
+                            </div>
+                          </div>
+
+                          <div
+                            className={`season-layout-option-card ${seasonDrawerLayout === 'dropdown' ? 'active' : ''}`}
+                            onClick={() =>
+                              handleUpdateSeasonDrawerLayout('dropdown')
+                            }
+                          >
+                            <div className="layout-card-title">
+                              <FontAwesomeIcon icon={faLayerGroup} />
+                              <span>Dropdown Stremio</span>
+                            </div>
+                            <div className="layout-card-desc">
+                              Menu suspenso elegante no topo (Apple TV style).
+                            </div>
+                          </div>
+
+                          <div
+                            className={`season-layout-option-card ${seasonDrawerLayout === 'pills' ? 'active' : ''}`}
+                            onClick={() =>
+                              handleUpdateSeasonDrawerLayout('pills')
+                            }
+                          >
+                            <div className="layout-card-title">
+                              <FontAwesomeIcon icon={faTags} />
+                              <span>Pílulas Netflix</span>
+                            </div>
+                            <div className="layout-card-desc">
+                              Chips horizontais flexíveis lado a lado.
+                            </div>
+                          </div>
+
+                          <div
+                            className={`season-layout-option-card ${seasonDrawerLayout === 'accordion' ? 'active' : ''}`}
+                            onClick={() =>
+                              handleUpdateSeasonDrawerLayout('accordion')
+                            }
+                          >
+                            <div className="layout-card-title">
+                              <FontAwesomeIcon icon={faBarsStaggered} />
+                              <span>Sanfona Jellyfin</span>
+                            </div>
+                            <div className="layout-card-desc">
+                              Seções colapsáveis na própria lista de episódios.
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CONFIGURAÇÕES DO TMDB */}
+                  <MetadataSettings
+                    settings={state.metadataSettings}
+                    onSaved={(metadataSettings) =>
+                      setState((previous) => ({
+                        ...previous,
+                        metadataSettings
+                      }))
+                    }
+                  />
+
+                  {/* ESTILO DO CATÁLOGO E FILTROS PADRÃO */}
+                  <div className="settings-card">
+                    <h3>
+                      <FontAwesomeIcon icon={faLayerGroup} />
+                      <span>Modo de Exibição &amp; Filtros do Catálogo</span>
+                    </h3>
+                    <p>
+                      Selecione a visualização principal e os filtros de
+                      qualidade do catálogo:
+                    </p>
+                    <div
+                      className="view-mode-toggle"
+                      style={{ display: 'flex', gap: 8, marginTop: 4 }}
+                    >
+                      <button
+                        type="button"
+                        className={`view-mode-btn ${viewMode === 'shows' ? 'active' : ''}`}
+                        onClick={() => setViewMode('shows')}
+                        title="Agrupamento inteligente Jellyfin (1 card por anime/série/filme)"
+                      >
+                        <FontAwesomeIcon icon={faLayerGroup} />
+                        <span>Obras Agrupadas ({allShows.length})</span>
                       </button>
                       <button
                         type="button"
-                        className={selectedQualityFilter === 'unidentified' ? 'active' : ''}
-                        onClick={() => {
-                          setSelectedQualityFilter(selectedQualityFilter === 'unidentified' ? 'all' : 'unidentified')
-                          setSelectedCategory('all')
-                          setSearchInput('')
-                          setActiveTab('local')
-                        }}
+                        className={`view-mode-btn ${viewMode === 'allFiles' ? 'active' : ''}`}
+                        onClick={() => setViewMode('allFiles')}
+                        title="Exibir todos os arquivos de vídeo"
                       >
-                        Revisar ({allShows.filter((s) => ['needs-identification', 'error'].includes(s.sampleMovie.metadataStatus || '')).length})
+                        <FontAwesomeIcon icon={faFilm} />
+                        <span>Todos os Episódios ({state.movies.length})</span>
                       </button>
                     </div>
-                    <div className="artwork-library-actions" style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <button type="button" className="btn-action" onClick={() => handleRefreshMetadata('portuguese')} disabled={state.metadataJob?.running}>
-                        Buscar capas em português
+                    <div
+                      className="sub-filters-row"
+                      style={{
+                        display: 'flex',
+                        gap: 6,
+                        flexWrap: 'wrap',
+                        marginTop: 12
+                      }}
+                    >
+                      <span className="sub-filters-label">Qualidade:</span>
+                      <button
+                        type="button"
+                        className={`chip-btn ${selectedQualityFilter === 'all' ? 'active' : ''}`}
+                        onClick={() => setSelectedQualityFilter('all')}
+                      >
+                        Qualquer
                       </button>
-                      <button type="button" className="btn-action" onClick={() => handleRefreshMetadata('missing')} disabled={state.metadataJob?.running}>
-                        Completar ausentes
+                      <button
+                        type="button"
+                        className={`chip-btn ${selectedQualityFilter === '4k' ? 'active' : ''}`}
+                        onClick={() => setSelectedQualityFilter('4k')}
+                      >
+                        4K UHD ({count4k})
+                      </button>
+                      <button
+                        type="button"
+                        className={`chip-btn ${selectedQualityFilter === '1080p' ? 'active' : ''}`}
+                        onClick={() => setSelectedQualityFilter('1080p')}
+                      >
+                        1080p ({count1080p})
+                      </button>
+                      <button
+                        type="button"
+                        className={`chip-btn ${selectedQualityFilter === 'unwatched' ? 'active' : ''}`}
+                        onClick={() => setSelectedQualityFilter('unwatched')}
+                      >
+                        Não Assistidos ({countUnwatched})
+                      </button>
+                      <button
+                        type="button"
+                        className={`chip-btn ${selectedQualityFilter === 'watched' ? 'active' : ''}`}
+                        onClick={() => setSelectedQualityFilter('watched')}
+                      >
+                        Assistidos ({countWatched})
                       </button>
                     </div>
                   </div>
-                )}
-              </div>
-
-              {/* ESTILO DE LEGENDAS */}
-              <SubtitleStyleSettings />
-
-              {/* REPRODUÇÃO & HARDWARE */}
-              <div className="settings-card">
-                <h3>
-                  <FontAwesomeIcon icon={faMicrochip} />
-                  <span>Reprodução &amp; Hardware</span>
-                </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span>Aceleração de Hardware GPU (NVDEC / VAAPI)</span>
-                    <input type="checkbox" defaultChecked />
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span>Salvar Progresso de Vídeo Automaticamente</span>
-                    <input type="checkbox" defaultChecked />
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span>Buscar Legendas em Português Automaticamente</span>
-                    <input type="checkbox" defaultChecked />
-                  </label>
-
-                  {/* Layout de Temporadas no Player */}
-                  <div className="settings-season-layout-group" style={{ marginTop: 10, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                    <div style={{ fontWeight: 700, color: '#fff', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <FontAwesomeIcon icon={faListUl} style={{ color: 'var(--alazter-cyan)' }} />
-                      <span>Layout das Temporadas na Gaveta do Player</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 10 }}>
-                      Escolha o estilo de exibição dos botões de temporada na gaveta lateral:
-                    </div>
-                    <div className="season-layout-options-grid">
-                      <div
-                        className={`season-layout-option-card ${seasonDrawerLayout === 'stepper' ? 'active' : ''}`}
-                        onClick={() => handleUpdateSeasonDrawerLayout('stepper')}
-                      >
-                        <div className="layout-card-badge" style={{ background: 'rgba(0, 229, 255, 0.25)', borderColor: '#00e5ff', color: '#00e5ff' }}>
-                          Padrão
-                        </div>
-                        <div className="layout-card-title">
-                          <FontAwesomeIcon icon={faArrowsLeftRight} />
-                          <span>Stepper (&lt; 3ª TEMPORADA &gt;)</span>
-                        </div>
-                        <div className="layout-card-desc">
-                          Navegação linear por setas (&lt; e &gt;) com temporada no centro.
-                        </div>
-                      </div>
-
-                      <div
-                        className={`season-layout-option-card ${seasonDrawerLayout === 'dropdown' ? 'active' : ''}`}
-                        onClick={() => handleUpdateSeasonDrawerLayout('dropdown')}
-                      >
-                        <div className="layout-card-title">
-                          <FontAwesomeIcon icon={faLayerGroup} />
-                          <span>Dropdown Stremio</span>
-                        </div>
-                        <div className="layout-card-desc">
-                          Menu suspenso elegante no topo (Apple TV style).
-                        </div>
-                      </div>
-
-                      <div
-                        className={`season-layout-option-card ${seasonDrawerLayout === 'pills' ? 'active' : ''}`}
-                        onClick={() => handleUpdateSeasonDrawerLayout('pills')}
-                      >
-                        <div className="layout-card-title">
-                          <FontAwesomeIcon icon={faTags} />
-                          <span>Pílulas Netflix</span>
-                        </div>
-                        <div className="layout-card-desc">
-                          Chips horizontais flexíveis lado a lado.
-                        </div>
-                      </div>
-
-                      <div
-                        className={`season-layout-option-card ${seasonDrawerLayout === 'accordion' ? 'active' : ''}`}
-                        onClick={() => handleUpdateSeasonDrawerLayout('accordion')}
-                      >
-                        <div className="layout-card-title">
-                          <FontAwesomeIcon icon={faBarsStaggered} />
-                          <span>Sanfona Jellyfin</span>
-                        </div>
-                        <div className="layout-card-desc">
-                          Seções colapsáveis na própria lista de episódios.
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* CONFIGURAÇÕES DO TMDB */}
-              <MetadataSettings
-                settings={state.metadataSettings}
-                onSaved={(metadataSettings) =>
-                  setState((previous) => ({ ...previous, metadataSettings }))
-                }
-              />
-
-              {/* ESTILO DO CATÁLOGO E FILTROS PADRÃO */}
-              <div className="settings-card">
-                <h3>
-                  <FontAwesomeIcon icon={faLayerGroup} />
-                  <span>Modo de Exibição &amp; Filtros do Catálogo</span>
-                </h3>
-                <p>Selecione a visualização principal e os filtros de qualidade do catálogo:</p>
-                <div className="view-mode-toggle" style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'shows' ? 'active' : ''}`}
-                    onClick={() => setViewMode('shows')}
-                    title="Agrupamento inteligente Jellyfin (1 card por anime/série/filme)"
-                  >
-                    <FontAwesomeIcon icon={faLayerGroup} />
-                    <span>Obras Agrupadas ({allShows.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'allFiles' ? 'active' : ''}`}
-                    onClick={() => setViewMode('allFiles')}
-                    title="Exibir todos os arquivos de vídeo"
-                  >
-                    <FontAwesomeIcon icon={faFilm} />
-                    <span>Todos os Episódios ({state.movies.length})</span>
-                  </button>
-                </div>
-                <div className="sub-filters-row" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
-                  <span className="sub-filters-label">Qualidade:</span>
-                  <button type="button" className={`chip-btn ${selectedQualityFilter === 'all' ? 'active' : ''}`} onClick={() => setSelectedQualityFilter('all')}>Qualquer</button>
-                  <button type="button" className={`chip-btn ${selectedQualityFilter === '4k' ? 'active' : ''}`} onClick={() => setSelectedQualityFilter('4k')}>4K UHD ({count4k})</button>
-                  <button type="button" className={`chip-btn ${selectedQualityFilter === '1080p' ? 'active' : ''}`} onClick={() => setSelectedQualityFilter('1080p')}>1080p ({count1080p})</button>
-                  <button type="button" className={`chip-btn ${selectedQualityFilter === 'unwatched' ? 'active' : ''}`} onClick={() => setSelectedQualityFilter('unwatched')}>Não Assistidos ({countUnwatched})</button>
-                  <button type="button" className={`chip-btn ${selectedQualityFilter === 'watched' ? 'active' : ''}`} onClick={() => setSelectedQualityFilter('watched')}>Assistidos ({countWatched})</button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* =========================================================================
+              {/* =========================================================================
              ABA 2: TV AO VIVO & IPTV
              ========================================================================= */}
-          {settingsSubTab === 'tv' && (
-            <div className="settings-tv-view" style={{ animation: 'fadeIn 0.25s ease', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {/* SELETOR DE MODO DE VISUALIZAÇÃO DA TV AO VIVO (MOVIDO DA TELA PRINCIPAL) */}
-              <div className="settings-card" style={{ borderColor: 'rgba(0, 229, 255, 0.3)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 10,
-                      background: 'rgba(0, 229, 255, 0.15)',
-                      border: '1px solid var(--alazter-cyan)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--alazter-cyan)',
-                      fontSize: 16
-                    }}>
-                      <FontAwesomeIcon icon={faTowerBroadcast} />
-                    </div>
-                    <div>
-                      <h3 style={{ margin: 0, fontSize: 16, color: '#ffffff' }}>Modo de Visualização da TV ao Vivo</h3>
-                      <p style={{ margin: 0, fontSize: 12.5, color: 'var(--alazter-text-muted)' }}>Escolha a interface padrão para a reprodução de canais e transmissões ao vivo</p>
-                    </div>
-                  </div>
-                  <span style={{ fontSize: 11, background: 'rgba(0, 229, 255, 0.15)', border: '1px solid var(--alazter-cyan)', color: 'var(--alazter-cyan)', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
-                    Ghost IPTV v{ghostIptvState?.installed || '2.4.6'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTvViewMode('app')
-                      localStorage.setItem('alazterflix_tv_mode', 'app')
-                    }}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8,
-                      padding: '14px 18px',
-                      borderRadius: 12,
-                      background: tvViewMode === 'app' ? 'rgba(0, 229, 255, 0.12)' : 'rgba(255, 255, 255, 0.03)',
-                      border: `1.5px solid ${tvViewMode === 'app' ? 'var(--alazter-cyan)' : 'rgba(255, 255, 255, 0.1)'}`,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 0.2s ease',
-                      boxShadow: tvViewMode === 'app' ? '0 0 16px rgba(0, 229, 255, 0.2)' : 'none'
-                    }}
+              {settingsSubTab === 'tv' && (
+                <div
+                  className="settings-tv-view"
+                  style={{
+                    animation: 'fadeIn 0.25s ease',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 20
+                  }}
+                >
+                  {/* SELETOR DE MODO DE VISUALIZAÇÃO DA TV AO VIVO (MOVIDO DA TELA PRINCIPAL) */}
+                  <div
+                    className="settings-card"
+                    style={{ borderColor: 'rgba(0, 229, 255, 0.3)' }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <FontAwesomeIcon icon={faTv} style={{ color: tvViewMode === 'app' ? 'var(--alazter-cyan)' : '#94a3b8', fontSize: 16 }} />
-                        <strong style={{ color: tvViewMode === 'app' ? '#ffffff' : '#cbd5e1', fontSize: 14 }}>App TV Box Completo (PC)</strong>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: 14,
+                        flexWrap: 'wrap',
+                        gap: 10
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: 10,
+                            background: 'rgba(0, 229, 255, 0.15)',
+                            border: '1px solid var(--alazter-cyan)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'var(--alazter-cyan)',
+                            fontSize: 16
+                          }}
+                        >
+                          <FontAwesomeIcon icon={faTowerBroadcast} />
+                        </div>
+                        <div>
+                          <h3
+                            style={{
+                              margin: 0,
+                              fontSize: 16,
+                              color: '#ffffff'
+                            }}
+                          >
+                            Modo de Visualização da TV ao Vivo
+                          </h3>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: 12.5,
+                              color: 'var(--alazter-text-muted)'
+                            }}
+                          >
+                            Escolha a interface padrão para a reprodução de
+                            canais e transmissões ao vivo
+                          </p>
+                        </div>
                       </div>
-                      {tvViewMode === 'app' && (
-                        <span style={{ fontSize: 10, background: 'var(--alazter-cyan)', color: '#030812', fontWeight: 800, padding: '2px 6px', borderRadius: 4 }}>ATIVO</span>
-                      )}
+                      <span
+                        style={{
+                          fontSize: 11,
+                          background: 'rgba(0, 229, 255, 0.15)',
+                          border: '1px solid var(--alazter-cyan)',
+                          color: 'var(--alazter-cyan)',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          fontWeight: 700
+                        }}
+                      >
+                        Ghost IPTV v{ghostIptvState?.installed || '2.4.6'}
+                      </span>
                     </div>
-                    <p style={{ margin: 0, fontSize: 12, color: 'var(--alazter-text-muted)', lineHeight: 1.4 }}>
-                      Player HLS ultra-rápido com InfoBar translúcido, EPG perpétuo e 68 canais em tela ampla e proporção quadrada otimizada.
-                    </p>
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTvViewMode('hub')
-                      localStorage.setItem('alazterflix_tv_mode', 'hub')
-                    }}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8,
-                      padding: '14px 18px',
-                      borderRadius: 12,
-                      background: tvViewMode === 'hub' ? 'rgba(0, 229, 255, 0.12)' : 'rgba(255, 255, 255, 0.03)',
-                      border: `1.5px solid ${tvViewMode === 'hub' ? 'var(--alazter-cyan)' : 'rgba(255, 255, 255, 0.1)'}`,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 0.2s ease',
-                      boxShadow: tvViewMode === 'hub' ? '0 0 16px rgba(0, 229, 255, 0.2)' : 'none'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <FontAwesomeIcon icon={faBarsStaggered} style={{ color: tvViewMode === 'hub' ? 'var(--alazter-cyan)' : '#94a3b8', fontSize: 16 }} />
-                        <strong style={{ color: tvViewMode === 'hub' ? '#ffffff' : '#cbd5e1', fontSize: 14 }}>Grade &amp; Listas Nativas</strong>
-                      </div>
-                      {tvViewMode === 'hub' && (
-                        <span style={{ fontSize: 10, background: 'var(--alazter-cyan)', color: '#030812', fontWeight: 800, padding: '2px 6px', borderRadius: 4 }}>ATIVO</span>
-                      )}
-                    </div>
-                    <p style={{ margin: 0, fontSize: 12, color: 'var(--alazter-text-muted)', lineHeight: 1.4 }}>
-                      Grade de canais clássica do Ghost com categorias, favoritos e integração nativa com o player do launcher.
-                    </p>
-                  </button>
-                </div>
-              </div>
-
-              {/* LISTAS M3U, EPG E CONFIGURAÇÕES DE IPTV */}
-              <IptvPlaylistsSettings />
-            </div>
-          )}
-
-          {/* =========================================================================
-             ABA 3: STREMIO & ADDONS
-             ========================================================================= */}
-          {settingsSubTab === 'stremio' && (
-            <div className="settings-grid" style={{ animation: 'fadeIn 0.25s ease' }}>
-              {/* SELETOR DE PLAYER PARA MÍDIAS DO STREMIO */}
-              <div className="settings-card" style={{ gridColumn: '1 / -1', borderColor: 'rgba(0, 229, 255, 0.3)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3>
-                    <FontAwesomeIcon icon={faPlay} />
-                    <span>Player de Vídeo para as Mídias do Stremio</span>
-                  </h3>
-                  <span style={{ fontSize: 11, background: 'rgba(0, 229, 255, 0.2)', border: '1px solid var(--alazter-cyan)', color: 'var(--alazter-cyan)', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
-                    {stremioPlayer === 'nuvio' ? 'Nuvio Media Player' : stremioPlayer === 'external' ? 'Player Externo' : 'Cyber Player'}
-                  </span>
-                </div>
-                <p>
-                  Escolha qual reprodutor executará os torrents, links HTTP e transmissões online dos Addons do Stremio:
-                </p>
-                <div className="player-selector-grid">
-                  <div
-                    className={`player-option ${stremioPlayer === 'nuvio' ? 'active' : ''}`}
-                    onClick={() => handleSelectStremioPlayer('nuvio')}
-                  >
-                    <div className="player-option-top">
-                      <span className="player-name">Nuvio Media Player (Recomendado)</span>
-                      <span className="player-badge nuvio">GPU + TORRENTIO</span>
-                    </div>
-                    <p className="player-desc">
-                      Aceleração por GPU, buffer ultra-rápido, legendas integradas via IA e compatibilidade total com HLS e MP4.
-                    </p>
-                  </div>
-
-                  <div
-                    className={`player-option ${stremioPlayer === 'external' ? 'active' : ''}`}
-                    onClick={() => handleSelectStremioPlayer('external')}
-                  >
-                    <div className="player-option-top">
-                      <span className="player-name">Player Externo (VLC / MPV)</span>
-                      <span className="player-badge external">Desktop</span>
-                    </div>
-                    <p className="player-desc">
-                      Transfere a reprodução diretamente para o aplicativo VLC ou MPV instalado no seu Windows.
-                    </p>
-                  </div>
-
-                  <div
-                    className={`player-option ${stremioPlayer === 'internal' ? 'active' : ''}`}
-                    onClick={() => handleSelectStremioPlayer('internal')}
-                  >
-                    <div className="player-option-top">
-                      <span className="player-name">Alazterflix Cyber Player</span>
-                      <span className="player-badge neon">Interno</span>
-                    </div>
-                    <p className="player-desc">
-                      Reprodutor minimalista embutido dentro da janela do launcher.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* INSTALAR ADDON VIA URL & BOTÕES SHARE E PASTA LOCAL */}
-              <div className="settings-card" style={{ gridColumn: '1 / -1' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                  <h3>
-                    <FontAwesomeIcon icon={faPuzzlePiece} />
-                    <span>Carregar Addon através de URL ou Compartilhar</span>
-                  </h3>
-                  <div className="settings-action-bar">
-                    <button className="btn-action" onClick={handleShareAddons} title="Compartilhar lista de links dos addons">
-                      <FontAwesomeIcon icon={faShareNodes} />
-                      <span>Share / Compartilhar Addons</span>
-                    </button>
-                    <button className="btn-action primary" onClick={handleOpenAddonsFolder} title="Abrir pasta de addons no Windows Explorer para acessar e modificar">
-                      <FontAwesomeIcon icon={faFolderOpen} />
-                      <span>Local da Pasta de Addons</span>
-                    </button>
-                  </div>
-                </div>
-                <p>
-                  Cole a URL do manifesto de qualquer addon Stremio v3 (ex: https://torrentio.strem.fun/manifest.json) ou repositório de fontes Nuvio/Prism (manifest.json com scrapers):
-                </p>
-                <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-                  <input
-                    type="text"
-                    placeholder="Cole aqui a URL do manifesto Stremio v3 ou Nuvio..."
-                    value={newAddonUrl}
-                    onChange={(e) => setNewAddonUrl(e.target.value)}
-                    style={{
-                      background: 'rgba(0,0,0,0.5)',
-                      border: '1px solid var(--alazter-border-subtle)',
-                      padding: '8px 14px',
-                      borderRadius: 8,
-                      color: '#fff',
-                      fontSize: 13,
-                      flex: 1
-                    }}
-                  />
-                  <button className="btn-action primary" onClick={() => handleInstallAddon()}>
-                    <FontAwesomeIcon icon={faPlus} />
-                    <span>Instalar Addon</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* ADDONS INSTALADOS */}
-              <div className="settings-card" style={{ gridColumn: '1 / -1' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3>
-                    <FontAwesomeIcon icon={faPuzzlePiece} />
-                    <span>Addons Stremio Instalados ({state.addons.length})</span>
-                  </h3>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
-                  {state.addons.map((addon) => (
-                    <div key={addon.id} className="folder-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, padding: 14 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <strong style={{ color: '#fff', fontSize: 14 }}>{addon.name}</strong>
-                          {addon.pluginFormat === 'nuvio-scrapers' && (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          'repeat(auto-fit, minmax(280px, 1fr))',
+                        gap: 14
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTvViewMode('app')
+                          localStorage.setItem('alazterflix_tv_mode', 'app')
+                        }}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                          padding: '14px 18px',
+                          borderRadius: 12,
+                          background:
+                            tvViewMode === 'app'
+                              ? 'rgba(0, 229, 255, 0.12)'
+                              : 'rgba(255, 255, 255, 0.03)',
+                          border: `1.5px solid ${tvViewMode === 'app' ? 'var(--alazter-cyan)' : 'rgba(255, 255, 255, 0.1)'}`,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'all 0.2s ease',
+                          boxShadow:
+                            tvViewMode === 'app'
+                              ? '0 0 16px rgba(0, 229, 255, 0.2)'
+                              : 'none'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 10
+                            }}
+                          >
+                            <FontAwesomeIcon
+                              icon={faTv}
+                              style={{
+                                color:
+                                  tvViewMode === 'app'
+                                    ? 'var(--alazter-cyan)'
+                                    : '#94a3b8',
+                                fontSize: 16
+                              }}
+                            />
+                            <strong
+                              style={{
+                                color:
+                                  tvViewMode === 'app' ? '#ffffff' : '#cbd5e1',
+                                fontSize: 14
+                              }}
+                            >
+                              App TV Box Completo (PC)
+                            </strong>
+                          </div>
+                          {tvViewMode === 'app' && (
                             <span
                               style={{
                                 fontSize: 10,
-                                padding: '2px 7px',
-                                borderRadius: 99,
-                                background: 'rgba(123, 91, 245, 0.22)',
-                                border: '1px solid rgba(156, 130, 255, 0.5)',
-                                color: '#d8ccff',
-                                fontWeight: 700
+                                background: 'var(--alazter-cyan)',
+                                color: '#030812',
+                                fontWeight: 800,
+                                padding: '2px 6px',
+                                borderRadius: 4
                               }}
                             >
-                              NUVIO · {addon.scrapers?.length || 0} FONTES
+                              ATIVO
                             </span>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          className="btn-action"
+                        <p
                           style={{
-                            fontSize: 10,
-                            padding: '2px 8px',
-                            background: addon.isEnabled !== false ? 'rgba(74, 222, 128, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                            borderColor: addon.isEnabled !== false ? '#4ade80' : '#ef4444',
-                            color: addon.isEnabled !== false ? '#4ade80' : '#ef4444'
+                            margin: 0,
+                            fontSize: 12,
+                            color: 'var(--alazter-text-muted)',
+                            lineHeight: 1.4
                           }}
-                          onClick={() => handleToggleAddon(addon.id, addon.isEnabled !== false)}
                         >
-                          {addon.isEnabled !== false ? 'ATIVO' : 'DESATIVADO'}
-                        </button>
-                      </div>
-                      <p style={{ margin: 0, fontSize: 12, color: 'var(--alazter-text-muted)', lineHeight: 1.4 }}>
-                        {addon.description || 'Addon oficial do ecossistema Stremio v3.'}
-                      </p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                        <span style={{ fontSize: 11, color: 'var(--alazter-text-muted)' }}>
-                          ID: <code>{addon.id}</code>
-                        </span>
-                        {addon.id !== 'org.stremio.cinemeta' && (
-                          <button
-                            className="btn-action"
-                            style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)', fontSize: 11, padding: '3px 8px' }}
-                            onClick={() => handleRemoveAddon(addon.id)}
-                            title="Remover addon"
-                          >
-                            <FontAwesomeIcon icon={faTrashAlt} />
-                            <span>Remover</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  {state.addons.length === 0 && (
-                    <div style={{ color: 'var(--alazter-text-muted)', fontSize: 13, padding: 12 }}>
-                      Nenhum addon instalado no momento. Instale via URL ou escolha na vitrine abaixo.
-                    </div>
-                  )}
-                </div>
-              </div>
+                          Player HLS ultra-rápido com InfoBar translúcido, EPG
+                          perpétuo e 68 canais em tela ampla e proporção
+                          quadrada otimizada.
+                        </p>
+                      </button>
 
-              {/* VITRINE DE ADDONS RECOMENDADOS */}
-              <div className="settings-card" style={{ gridColumn: '1 / -1' }}>
-                <h3>
-                  <FontAwesomeIcon icon={faStar} style={{ color: '#fbbf24' }} />
-                  <span>Addons Recomendados da Comunidade Stremio</span>
-                </h3>
-                <p>Instale com 1 clique os melhores complementos para animes, filmes, legendas em PT-BR e scrapers:</p>
-                <div className="recommended-addons-grid">
-                  {RECOMMENDED_STREMIO_ADDONS.map((rec) => {
-                    const isInstalled = state.addons.some((a) => a.id === rec.id)
-                    return (
-                      <div key={rec.id} className="recommended-addon-card">
-                        <div className="addon-header-row">
-                          <strong>{rec.name}</strong>
-                          <span className="badge">{rec.category || 'Mídia'}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTvViewMode('hub')
+                          localStorage.setItem('alazterflix_tv_mode', 'hub')
+                        }}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                          padding: '14px 18px',
+                          borderRadius: 12,
+                          background:
+                            tvViewMode === 'hub'
+                              ? 'rgba(0, 229, 255, 0.12)'
+                              : 'rgba(255, 255, 255, 0.03)',
+                          border: `1.5px solid ${tvViewMode === 'hub' ? 'var(--alazter-cyan)' : 'rgba(255, 255, 255, 0.1)'}`,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'all 0.2s ease',
+                          boxShadow:
+                            tvViewMode === 'hub'
+                              ? '0 0 16px rgba(0, 229, 255, 0.2)'
+                              : 'none'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 10
+                            }}
+                          >
+                            <FontAwesomeIcon
+                              icon={faBarsStaggered}
+                              style={{
+                                color:
+                                  tvViewMode === 'hub'
+                                    ? 'var(--alazter-cyan)'
+                                    : '#94a3b8',
+                                fontSize: 16
+                              }}
+                            />
+                            <strong
+                              style={{
+                                color:
+                                  tvViewMode === 'hub' ? '#ffffff' : '#cbd5e1',
+                                fontSize: 14
+                              }}
+                            >
+                              Grade &amp; Listas Nativas
+                            </strong>
+                          </div>
+                          {tvViewMode === 'hub' && (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                background: 'var(--alazter-cyan)',
+                                color: '#030812',
+                                fontWeight: 800,
+                                padding: '2px 6px',
+                                borderRadius: 4
+                              }}
+                            >
+                              ATIVO
+                            </span>
+                          )}
                         </div>
-                        <p>{rec.description}</p>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: 12,
+                            color: 'var(--alazter-text-muted)',
+                            lineHeight: 1.4
+                          }}
+                        >
+                          Grade de canais clássica do Ghost com categorias,
+                          favoritos e integração nativa com o player do
+                          launcher.
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* LISTAS M3U, EPG E CONFIGURAÇÕES DE IPTV */}
+                  <IptvPlaylistsSettings />
+                </div>
+              )}
+
+              {/* =========================================================================
+             ABA 3: STREMIO & ADDONS
+             ========================================================================= */}
+              {settingsSubTab === 'stremio' && (
+                <div
+                  className="settings-grid"
+                  style={{ animation: 'fadeIn 0.25s ease' }}
+                >
+                  {/* SELETOR DE PLAYER PARA MÍDIAS DO STREMIO */}
+                  <div
+                    className="settings-card"
+                    style={{
+                      gridColumn: '1 / -1',
+                      borderColor: 'rgba(0, 229, 255, 0.3)'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <h3>
+                        <FontAwesomeIcon icon={faPlay} />
+                        <span>Player de Vídeo para as Mídias do Stremio</span>
+                      </h3>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          background: 'rgba(0, 229, 255, 0.2)',
+                          border: '1px solid var(--alazter-cyan)',
+                          color: 'var(--alazter-cyan)',
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          fontWeight: 700
+                        }}
+                      >
+                        {stremioPlayer === 'nuvio'
+                          ? 'Nuvio Media Player'
+                          : stremioPlayer === 'external'
+                            ? 'Player Externo'
+                            : 'Cyber Player'}
+                      </span>
+                    </div>
+                    <p>
+                      Escolha qual reprodutor executará os torrents, links HTTP
+                      e transmissões online dos Addons do Stremio:
+                    </p>
+                    <div className="player-selector-grid">
+                      <div
+                        className={`player-option ${stremioPlayer === 'nuvio' ? 'active' : ''}`}
+                        onClick={() => handleSelectStremioPlayer('nuvio')}
+                      >
+                        <div className="player-option-top">
+                          <span className="player-name">
+                            Nuvio Media Player (Recomendado)
+                          </span>
+                          <span className="player-badge nuvio">
+                            GPU + TORRENTIO
+                          </span>
+                        </div>
+                        <p className="player-desc">
+                          Aceleração por GPU, buffer ultra-rápido, legendas
+                          integradas via IA e compatibilidade total com HLS e
+                          MP4.
+                        </p>
+                      </div>
+
+                      <div
+                        className={`player-option ${stremioPlayer === 'external' ? 'active' : ''}`}
+                        onClick={() => handleSelectStremioPlayer('external')}
+                      >
+                        <div className="player-option-top">
+                          <span className="player-name">
+                            Player Externo (VLC / MPV)
+                          </span>
+                          <span className="player-badge external">Desktop</span>
+                        </div>
+                        <p className="player-desc">
+                          Transfere a reprodução diretamente para o aplicativo
+                          VLC ou MPV instalado no seu Windows.
+                        </p>
+                      </div>
+
+                      <div
+                        className={`player-option ${stremioPlayer === 'internal' ? 'active' : ''}`}
+                        onClick={() => handleSelectStremioPlayer('internal')}
+                      >
+                        <div className="player-option-top">
+                          <span className="player-name">
+                            Alazterflix Cyber Player
+                          </span>
+                          <span className="player-badge neon">Interno</span>
+                        </div>
+                        <p className="player-desc">
+                          Reprodutor minimalista embutido dentro da janela do
+                          launcher.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* INSTALAR ADDON VIA URL & BOTÕES SHARE E PASTA LOCAL */}
+                  <div
+                    className="settings-card"
+                    style={{ gridColumn: '1 / -1' }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 10
+                      }}
+                    >
+                      <h3>
+                        <FontAwesomeIcon icon={faPuzzlePiece} />
+                        <span>
+                          Carregar Addon através de URL ou Compartilhar
+                        </span>
+                      </h3>
+                      <div className="settings-action-bar">
+                        <button
+                          className="btn-action"
+                          onClick={handleShareAddons}
+                          title="Compartilhar lista de links dos addons"
+                        >
+                          <FontAwesomeIcon icon={faShareNodes} />
+                          <span>Share / Compartilhar Addons</span>
+                        </button>
                         <button
                           className="btn-action primary"
-                          style={{ marginTop: 'auto', fontSize: 11.5, padding: '5px 10px', width: '100%', justifyContent: 'center' }}
-                          disabled={isInstalled}
-                          onClick={() => handleInstallAddon(rec.manifestUrl)}
+                          onClick={handleOpenAddonsFolder}
+                          title="Abrir pasta de addons no Windows Explorer para acessar e modificar"
                         >
-                          <FontAwesomeIcon icon={isInstalled ? faCheck : faPlus} />
-                          <span>{isInstalled ? 'Já Instalado' : 'Instalar no Ghost'}</span>
+                          <FontAwesomeIcon icon={faFolderOpen} />
+                          <span>Local da Pasta de Addons</span>
                         </button>
                       </div>
-                    )
-                  })}
-                </div>
-              </div>
+                    </div>
+                    <p>
+                      Cole a URL do manifesto de qualquer addon Stremio v3 (ex:
+                      https://torrentio.strem.fun/manifest.json) ou repositório
+                      de fontes Nuvio/Prism (manifest.json com scrapers):
+                    </p>
+                    <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                      <input
+                        type="text"
+                        placeholder="Cole aqui a URL do manifesto Stremio v3 ou Nuvio..."
+                        value={newAddonUrl}
+                        onChange={(e) => setNewAddonUrl(e.target.value)}
+                        style={{
+                          background: 'rgba(0,0,0,0.5)',
+                          border: '1px solid var(--alazter-border-subtle)',
+                          padding: '8px 14px',
+                          borderRadius: 8,
+                          color: '#fff',
+                          fontSize: 13,
+                          flex: 1
+                        }}
+                      />
+                      <button
+                        className="btn-action primary"
+                        onClick={() => handleInstallAddon()}
+                      >
+                        <FontAwesomeIcon icon={faPlus} />
+                        <span>Instalar Addon</span>
+                      </button>
+                    </div>
+                  </div>
 
-              {/* ATUALIZAÇÕES DO NUVIO ADDON & SANDBOX GHOSTSHIELD */}
-              <div className="settings-card" style={{ gridColumn: '1 / -1' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3>
-                    <FontAwesomeIcon icon={faShieldHalved} />
-                    <span>Sandbox GhostShield &amp; Atualizações do Nuvio Addon</span>
-                  </h3>
-                  <span style={{ fontSize: 11, color: '#4ade80', background: 'rgba(74, 222, 128, 0.1)', border: '1px solid #4ade80', padding: '2px 8px', borderRadius: 4 }}>
-                    🛡️ Sandbox Tier 1 Ativa
-                  </span>
+                  {/* ADDONS INSTALADOS */}
+                  <div
+                    className="settings-card"
+                    style={{ gridColumn: '1 / -1' }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <h3>
+                        <FontAwesomeIcon icon={faPuzzlePiece} />
+                        <span>
+                          Addons Stremio Instalados ({state.addons.length})
+                        </span>
+                      </h3>
+                    </div>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          'repeat(auto-fit, minmax(300px, 1fr))',
+                        gap: 14
+                      }}
+                    >
+                      {state.addons.map((addon) => (
+                        <div
+                          key={addon.id}
+                          className="folder-item"
+                          style={{
+                            flexDirection: 'column',
+                            alignItems: 'stretch',
+                            gap: 10,
+                            padding: 14
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: 8
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                flexWrap: 'wrap'
+                              }}
+                            >
+                              <strong style={{ color: '#fff', fontSize: 14 }}>
+                                {addon.name}
+                              </strong>
+                              {addon.pluginFormat === 'nuvio-scrapers' && (
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    padding: '2px 7px',
+                                    borderRadius: 99,
+                                    background: 'rgba(123, 91, 245, 0.22)',
+                                    border:
+                                      '1px solid rgba(156, 130, 255, 0.5)',
+                                    color: '#d8ccff',
+                                    fontWeight: 700
+                                  }}
+                                >
+                                  NUVIO · {addon.scrapers?.length || 0} FONTES
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-action"
+                              style={{
+                                fontSize: 10,
+                                padding: '2px 8px',
+                                background:
+                                  addon.isEnabled !== false
+                                    ? 'rgba(74, 222, 128, 0.15)'
+                                    : 'rgba(239, 68, 68, 0.15)',
+                                borderColor:
+                                  addon.isEnabled !== false
+                                    ? '#4ade80'
+                                    : '#ef4444',
+                                color:
+                                  addon.isEnabled !== false
+                                    ? '#4ade80'
+                                    : '#ef4444'
+                              }}
+                              onClick={() =>
+                                handleToggleAddon(
+                                  addon.id,
+                                  addon.isEnabled !== false
+                                )
+                              }
+                            >
+                              {addon.isEnabled !== false
+                                ? 'ATIVO'
+                                : 'DESATIVADO'}
+                            </button>
+                          </div>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: 12,
+                              color: 'var(--alazter-text-muted)',
+                              lineHeight: 1.4
+                            }}
+                          >
+                            {addon.description ||
+                              'Addon oficial do ecossistema Stremio v3.'}
+                          </p>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              marginTop: 'auto',
+                              paddingTop: 8,
+                              borderTop: '1px solid rgba(255,255,255,0.06)'
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: 11,
+                                color: 'var(--alazter-text-muted)'
+                              }}
+                            >
+                              ID: <code>{addon.id}</code>
+                            </span>
+                            {addon.id !== 'org.stremio.cinemeta' && (
+                              <button
+                                className="btn-action"
+                                style={{
+                                  color: '#ef4444',
+                                  borderColor: 'rgba(239,68,68,0.4)',
+                                  fontSize: 11,
+                                  padding: '3px 8px'
+                                }}
+                                onClick={() => handleRemoveAddon(addon.id)}
+                                title="Remover addon"
+                              >
+                                <FontAwesomeIcon icon={faTrashAlt} />
+                                <span>Remover</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      {state.addons.length === 0 && (
+                        <div
+                          style={{
+                            color: 'var(--alazter-text-muted)',
+                            fontSize: 13,
+                            padding: 12
+                          }}
+                        >
+                          Nenhum addon instalado no momento. Instale via URL ou
+                          escolha na vitrine abaixo.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* VITRINE DE ADDONS RECOMENDADOS */}
+                  <div
+                    className="settings-card"
+                    style={{ gridColumn: '1 / -1' }}
+                  >
+                    <h3>
+                      <FontAwesomeIcon
+                        icon={faStar}
+                        style={{ color: '#fbbf24' }}
+                      />
+                      <span>Addons Recomendados da Comunidade Stremio</span>
+                    </h3>
+                    <p>
+                      Instale com 1 clique os melhores complementos para animes,
+                      filmes, legendas em PT-BR e scrapers:
+                    </p>
+                    <div className="recommended-addons-grid">
+                      {RECOMMENDED_STREMIO_ADDONS.map((rec) => {
+                        const isInstalled = state.addons.some(
+                          (a) => a.id === rec.id
+                        )
+                        return (
+                          <div key={rec.id} className="recommended-addon-card">
+                            <div className="addon-header-row">
+                              <strong>{rec.name}</strong>
+                              <span className="badge">
+                                {rec.category || 'Mídia'}
+                              </span>
+                            </div>
+                            <p>{rec.description}</p>
+                            <button
+                              className="btn-action primary"
+                              style={{
+                                marginTop: 'auto',
+                                fontSize: 11.5,
+                                padding: '5px 10px',
+                                width: '100%',
+                                justifyContent: 'center'
+                              }}
+                              disabled={isInstalled}
+                              onClick={() =>
+                                handleInstallAddon(rec.manifestUrl)
+                              }
+                            >
+                              <FontAwesomeIcon
+                                icon={isInstalled ? faCheck : faPlus}
+                              />
+                              <span>
+                                {isInstalled
+                                  ? 'Já Instalado'
+                                  : 'Instalar no Ghost'}
+                              </span>
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* ATUALIZAÇÕES DO NUVIO ADDON & SANDBOX GHOSTSHIELD */}
+                  <div
+                    className="settings-card"
+                    style={{ gridColumn: '1 / -1' }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <h3>
+                        <FontAwesomeIcon icon={faShieldHalved} />
+                        <span>
+                          Sandbox GhostShield &amp; Atualizações do Nuvio Addon
+                        </span>
+                      </h3>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: '#4ade80',
+                          background: 'rgba(74, 222, 128, 0.1)',
+                          border: '1px solid #4ade80',
+                          padding: '2px 8px',
+                          borderRadius: 4
+                        }}
+                      >
+                        🛡️ Sandbox Tier 1 Ativa
+                      </span>
+                    </div>
+                    <p>
+                      Status de segurança do ambiente isolado e verificação de
+                      atualizações oficiais no GitHub:
+                    </p>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 10,
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        marginTop: 4
+                      }}
+                    >
+                      <button
+                        className="btn-action"
+                        onClick={handleCheckNuvioUpdates}
+                        disabled={checkingNuvio}
+                      >
+                        <FontAwesomeIcon icon={faRotate} spin={checkingNuvio} />
+                        <span>
+                          {checkingNuvio
+                            ? 'Verificando GitHub...'
+                            : 'Checar Atualizações no GitHub'}
+                        </span>
+                      </button>
+                      {nuvioUpdate?.updateAvailable && (
+                        <button
+                          className="btn-action primary"
+                          onClick={handleInstallNuvioUpdate}
+                          disabled={checkingNuvio}
+                        >
+                          <FontAwesomeIcon icon={faDownload} />
+                          <span>Instalar Nova Versão</span>
+                        </button>
+                      )}
+                      {Boolean(nuvioUpdate?.previous) && (
+                        <button
+                          className="btn-action"
+                          onClick={handleRestoreNuvioUpdate}
+                          disabled={checkingNuvio}
+                          style={{ color: '#fbbf24', borderColor: '#fbbf24' }}
+                        >
+                          <FontAwesomeIcon icon={faRotate} />
+                          <span>Restaurar Versão Anterior</span>
+                        </button>
+                      )}
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--alazter-text-muted)'
+                        }}
+                      >
+                        Versão atual:{' '}
+                        {nuvioUpdate?.installed || 'v1.0.0 (Estável)'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <p>
-                  Status de segurança do ambiente isolado e verificação de atualizações oficiais no GitHub:
-                </p>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
-                  <button className="btn-action" onClick={handleCheckNuvioUpdates} disabled={checkingNuvio}>
-                    <FontAwesomeIcon icon={faRotate} spin={checkingNuvio} />
-                    <span>{checkingNuvio ? 'Verificando GitHub...' : 'Checar Atualizações no GitHub'}</span>
-                  </button>
-                  {nuvioUpdate?.updateAvailable && (
-                    <button className="btn-action primary" onClick={handleInstallNuvioUpdate} disabled={checkingNuvio}>
-                      <FontAwesomeIcon icon={faDownload} />
-                      <span>Instalar Nova Versão</span>
-                    </button>
-                  )}
-                  {Boolean(nuvioUpdate?.previous) && (
-                    <button className="btn-action" onClick={handleRestoreNuvioUpdate} disabled={checkingNuvio} style={{ color: '#fbbf24', borderColor: '#fbbf24' }}>
-                      <FontAwesomeIcon icon={faRotate} />
-                      <span>Restaurar Versão Anterior</span>
-                    </button>
-                  )}
-                  <span style={{ fontSize: 12, color: 'var(--alazter-text-muted)' }}>
-                    Versão atual: {nuvioUpdate?.installed || 'v1.0.0 (Estável)'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
+              )}
             </div>
           </div>
         </section>
@@ -6211,11 +7278,19 @@ export default function AlazterflixScreen() {
           onPlayEpisode={handlePlayMovie}
           onEditMovie={handleOpenEditMovie}
           isFavorite={favorites.includes(stremioPlayShow.sampleMovie.id)}
-          onToggleFavorite={() => toggleFavorite(stremioPlayShow.sampleMovie.id)}
-          isWatched={stremioPlayShow.seasons.every((s) => s.episodes.every((e) => e.isWatched))}
+          onToggleFavorite={() =>
+            toggleFavorite(stremioPlayShow.sampleMovie.id)
+          }
+          isWatched={stremioPlayShow.seasons.every((s) =>
+            s.episodes.every((e) => e.isWatched)
+          )}
           onToggleWatched={() => {
-            const allIds = stremioPlayShow.seasons.flatMap((s) => s.episodes.map((e) => e.id))
-            const newWatched = !stremioPlayShow.seasons.every((s) => s.episodes.every((e) => e.isWatched))
+            const allIds = stremioPlayShow.seasons.flatMap((s) =>
+              s.episodes.map((e) => e.id)
+            )
+            const newWatched = !stremioPlayShow.seasons.every((s) =>
+              s.episodes.every((e) => e.isWatched)
+            )
             updateMediaPreferences(allIds, { isWatched: newWatched })
           }}
           playerActive={Boolean(playerMovie)}
@@ -6318,11 +7393,17 @@ export default function AlazterflixScreen() {
                   <span className="tag-badge tag-4k">
                     {selectedMovie.resolution} REMUX
                   </span>
-                  {mediaTmdbRating(selectedMovie) !== undefined && <span className="tag-badge tag-rating">
-                    <FontAwesomeIcon icon={faStar} />{' '}
-                    {mediaTmdbRating(selectedMovie)} · TMDB
-                  </span>}
-                  {selectedMovie.userRating !== undefined && <span className="tag-badge tag-rating">Sua nota: {selectedMovie.userRating}/10</span>}
+                  {mediaTmdbRating(selectedMovie) !== undefined && (
+                    <span className="tag-badge tag-rating">
+                      <FontAwesomeIcon icon={faStar} />{' '}
+                      {mediaTmdbRating(selectedMovie)} · TMDB
+                    </span>
+                  )}
+                  {selectedMovie.userRating !== undefined && (
+                    <span className="tag-badge tag-rating">
+                      Sua nota: {selectedMovie.userRating}/10
+                    </span>
+                  )}
                   <span
                     style={{ fontSize: 12, color: 'var(--alazter-text-muted)' }}
                   >
@@ -6625,7 +7706,9 @@ export default function AlazterflixScreen() {
                     fontSize: subFontSize,
                     color: subColor,
                     backgroundColor:
-                      subBgStyle === 'box' ? 'rgba(0, 0, 0, 0.85)' : 'transparent',
+                      subBgStyle === 'box'
+                        ? 'rgba(0, 0, 0, 0.85)'
+                        : 'transparent',
                     textShadow:
                       subBgStyle === 'box'
                         ? 'none'
@@ -6706,9 +7789,7 @@ export default function AlazterflixScreen() {
                     icon={faListUl}
                     style={{ color: 'var(--alazter-red)' }}
                   />
-                  <span>
-                    {currentPlayingShow.showTitle} &bull; Episódios
-                  </span>
+                  <span>{currentPlayingShow.showTitle} &bull; Episódios</span>
                 </div>
                 <button
                   className="btn-close-drawer"
@@ -6745,9 +7826,7 @@ export default function AlazterflixScreen() {
                     </span>
                     <FontAwesomeIcon
                       icon={
-                        customSeasonDropdownOpen
-                          ? faChevronUp
-                          : faChevronDown
+                        customSeasonDropdownOpen ? faChevronUp : faChevronDown
                       }
                       style={{ fontSize: 11, color: '#94a3b8' }}
                     />
@@ -6768,8 +7847,8 @@ export default function AlazterflixScreen() {
                           }}
                         >
                           <span>
-                            {season.seasonLabel} &bull;{' '}
-                            {season.episodes.length} episódios
+                            {season.seasonLabel} &bull; {season.episodes.length}{' '}
+                            episódios
                           </span>
                           {drawerSeasonNumber === season.seasonNumber && (
                             <FontAwesomeIcon
@@ -6788,66 +7867,80 @@ export default function AlazterflixScreen() {
               )}
 
               {/* LAYOUT 4 (STEPPER STYLE): < 3ª TEMPORADA > NAVEGAÇÃO SEQUENCIAL COM DESATIVAÇÃO NO INÍCIO E FIM */}
-              {seasonDrawerLayout === 'stepper' && (() => {
-                const seasons = currentPlayingShow.seasons
-                const foundIdx = seasons.findIndex(
-                  (s) => s.seasonNumber === drawerSeasonNumber
-                )
-                const currentIdx = foundIdx >= 0 ? foundIdx : 0
-                const isFirst = currentIdx <= 0
-                const isLast = currentIdx >= seasons.length - 1
-                const activeSeason = seasons[currentIdx] || currentSeasonObj || seasons[0]
-                const seasonTitleDisplay =
-                  activeSeason.seasonNumber > 0
-                    ? `${activeSeason.seasonNumber}ª TEMPORADA`
-                    : activeSeason.seasonLabel.toUpperCase()
+              {seasonDrawerLayout === 'stepper' &&
+                (() => {
+                  const seasons = currentPlayingShow.seasons
+                  const foundIdx = seasons.findIndex(
+                    (s) => s.seasonNumber === drawerSeasonNumber
+                  )
+                  const currentIdx = foundIdx >= 0 ? foundIdx : 0
+                  const isFirst = currentIdx <= 0
+                  const isLast = currentIdx >= seasons.length - 1
+                  const activeSeason =
+                    seasons[currentIdx] || currentSeasonObj || seasons[0]
+                  const seasonTitleDisplay =
+                    activeSeason.seasonNumber > 0
+                      ? `${activeSeason.seasonNumber}ª TEMPORADA`
+                      : activeSeason.seasonLabel.toUpperCase()
 
-                return (
-                  <div className="drawer-seasons-stepper-wrapper">
-                    <button
-                      type="button"
-                      className={`season-stepper-btn prev ${isFirst ? 'disabled' : ''}`}
-                      disabled={isFirst}
-                      onClick={() => {
-                        if (!isFirst && currentIdx > 0) {
-                          setDrawerSeasonNumber(seasons[currentIdx - 1].seasonNumber)
+                  return (
+                    <div className="drawer-seasons-stepper-wrapper">
+                      <button
+                        type="button"
+                        className={`season-stepper-btn prev ${isFirst ? 'disabled' : ''}`}
+                        disabled={isFirst}
+                        onClick={() => {
+                          if (!isFirst && currentIdx > 0) {
+                            setDrawerSeasonNumber(
+                              seasons[currentIdx - 1].seasonNumber
+                            )
+                          }
+                        }}
+                        title={
+                          isFirst
+                            ? 'Início das temporadas (não há anterior)'
+                            : 'Temporada anterior'
                         }
-                      }}
-                      title={isFirst ? 'Início das temporadas (não há anterior)' : 'Temporada anterior'}
-                    >
-                      <FontAwesomeIcon icon={faChevronLeft} />
-                    </button>
+                      >
+                        <FontAwesomeIcon icon={faChevronLeft} />
+                      </button>
 
-                    <div className="season-stepper-content">
-                      <div className="season-stepper-title">
-                        <span>{seasonTitleDisplay}</span>
+                      <div className="season-stepper-content">
+                        <div className="season-stepper-title">
+                          <span>{seasonTitleDisplay}</span>
+                        </div>
+                        <div className="season-stepper-meta">
+                          <span className="season-stepper-badge">
+                            {activeSeason.episodes.length} episódios
+                          </span>
+                          <span className="season-stepper-count">
+                            (Temp. {currentIdx + 1} de {seasons.length})
+                          </span>
+                        </div>
                       </div>
-                      <div className="season-stepper-meta">
-                        <span className="season-stepper-badge">
-                          {activeSeason.episodes.length} episódios
-                        </span>
-                        <span className="season-stepper-count">
-                          (Temp. {currentIdx + 1} de {seasons.length})
-                        </span>
-                      </div>
+
+                      <button
+                        type="button"
+                        className={`season-stepper-btn next ${isLast ? 'disabled' : ''}`}
+                        disabled={isLast}
+                        onClick={() => {
+                          if (!isLast && currentIdx < seasons.length - 1) {
+                            setDrawerSeasonNumber(
+                              seasons[currentIdx + 1].seasonNumber
+                            )
+                          }
+                        }}
+                        title={
+                          isLast
+                            ? 'Última temporada (não há posterior)'
+                            : 'Próxima temporada'
+                        }
+                      >
+                        <FontAwesomeIcon icon={faChevronRight} />
+                      </button>
                     </div>
-
-                    <button
-                      type="button"
-                      className={`season-stepper-btn next ${isLast ? 'disabled' : ''}`}
-                      disabled={isLast}
-                      onClick={() => {
-                        if (!isLast && currentIdx < seasons.length - 1) {
-                          setDrawerSeasonNumber(seasons[currentIdx + 1].seasonNumber)
-                        }
-                      }}
-                      title={isLast ? 'Última temporada (não há posterior)' : 'Próxima temporada'}
-                    >
-                      <FontAwesomeIcon icon={faChevronRight} />
-                    </button>
-                  </div>
-                )
-              })()}
+                  )
+                })()}
 
               {/* LAYOUT 1 (NETFLIX STYLE): PÍLULAS COMPACTAS FLEXÍVEIS */}
               {seasonDrawerLayout === 'pills' && (
@@ -6871,59 +7964,57 @@ export default function AlazterflixScreen() {
 
               {/* LISTA DE EPISÓDIOS COM THUMBNAIL 16:9, BADGE E OVERLAY (OU MODO ACCORDION) */}
               <div className="drawer-episodes-list">
-                {seasonDrawerLayout === 'accordion' ? (
-                  currentPlayingShow.seasons.map((season) => {
-                    const isOpen =
-                      accordionOpenSeasons[season.seasonNumber] ??
-                      (season.seasonNumber === drawerSeasonNumber)
-                    return (
-                      <div
-                        key={season.seasonNumber}
-                        className="drawer-accordion-season-group"
-                      >
+                {seasonDrawerLayout === 'accordion'
+                  ? currentPlayingShow.seasons.map((season) => {
+                      const isOpen =
+                        accordionOpenSeasons[season.seasonNumber] ??
+                        season.seasonNumber === drawerSeasonNumber
+                      return (
                         <div
-                          className={`drawer-accordion-season-header ${
-                            isOpen ? 'active' : ''
-                          }`}
-                          onClick={() => {
-                            setAccordionOpenSeasons((prev) => ({
-                              ...prev,
-                              [season.seasonNumber]: !isOpen
-                            }))
-                          }}
+                          key={season.seasonNumber}
+                          className="drawer-accordion-season-group"
                         >
-                          <div className="accordion-title-left">
-                            <FontAwesomeIcon
-                              icon={isOpen ? faChevronDown : faChevronRight}
-                              style={{
-                                fontSize: 11,
-                                color: 'var(--alazter-cyan)'
-                              }}
-                            />
-                            <span className="accordion-season-label">
-                              {season.seasonLabel}
-                            </span>
-                            <span className="accordion-count-badge">
-                              {season.episodes.length} eps
-                            </span>
+                          <div
+                            className={`drawer-accordion-season-header ${
+                              isOpen ? 'active' : ''
+                            }`}
+                            onClick={() => {
+                              setAccordionOpenSeasons((prev) => ({
+                                ...prev,
+                                [season.seasonNumber]: !isOpen
+                              }))
+                            }}
+                          >
+                            <div className="accordion-title-left">
+                              <FontAwesomeIcon
+                                icon={isOpen ? faChevronDown : faChevronRight}
+                                style={{
+                                  fontSize: 11,
+                                  color: 'var(--alazter-cyan)'
+                                }}
+                              />
+                              <span className="accordion-season-label">
+                                {season.seasonLabel}
+                              </span>
+                              <span className="accordion-count-badge">
+                                {season.episodes.length} eps
+                              </span>
+                            </div>
+                            {season.seasonNumber === drawerSeasonNumber && (
+                              <span className="accordion-current-badge">
+                                Temporada Atual
+                              </span>
+                            )}
                           </div>
-                          {season.seasonNumber === drawerSeasonNumber && (
-                            <span className="accordion-current-badge">
-                              Temporada Atual
-                            </span>
+                          {isOpen && (
+                            <div className="drawer-accordion-episodes-list">
+                              {season.episodes.map(renderDrawerEpCard)}
+                            </div>
                           )}
                         </div>
-                        {isOpen && (
-                          <div className="drawer-accordion-episodes-list">
-                            {season.episodes.map(renderDrawerEpCard)}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })
-                ) : (
-                  (currentSeasonObj?.episodes || []).map(renderDrawerEpCard)
-                )}
+                      )
+                    })
+                  : (currentSeasonObj?.episodes || []).map(renderDrawerEpCard)}
               </div>
             </div>
           )}
@@ -6968,9 +8059,7 @@ export default function AlazterflixScreen() {
                     handleSelectSubtitle(null, 'Desativada')
                   }}
                 >
-                  <span className="sub-name-text">
-                    🚫 Desativar legendas
-                  </span>
+                  <span className="sub-name-text">🚫 Desativar legendas</span>
                   {activeSubtitleUrl === null && (
                     <FontAwesomeIcon icon={faCheck} />
                   )}
@@ -6987,7 +8076,8 @@ export default function AlazterflixScreen() {
                           fontSize: 13
                         }}
                       >
-                        Nenhuma legenda local ou embutida encontrada para este vídeo.
+                        Nenhuma legenda local ou embutida encontrada para este
+                        vídeo.
                       </div>
                     ) : (
                       subtitlesList.local.map((sub, i) => {
@@ -7027,7 +8117,13 @@ export default function AlazterflixScreen() {
                                 </span>
                               )}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6
+                              }}
+                            >
                               <span className="sub-lang-badge">
                                 {sub.lang.toUpperCase()}
                               </span>
@@ -7081,7 +8177,13 @@ export default function AlazterflixScreen() {
                             }}
                           >
                             <span className="sub-name-text">{sub.name}</span>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6
+                              }}
+                            >
                               <span className="sub-lang-badge">
                                 {sub.lang.toUpperCase()}
                               </span>
@@ -7219,7 +8321,9 @@ export default function AlazterflixScreen() {
                     <div className="settings-group">
                       <div className="settings-label">
                         <span>Tamanho do Texto</span>
-                        <span className="settings-val-badge">{subFontSize}</span>
+                        <span className="settings-val-badge">
+                          {subFontSize}
+                        </span>
                       </div>
                       <div className="pills-options-row">
                         {[
@@ -7250,8 +8354,16 @@ export default function AlazterflixScreen() {
                       <div className="pills-options-row">
                         {[
                           { label: 'Branco', val: '#ffffff', color: '#ffffff' },
-                          { label: 'Amarelo Stremio', val: '#ffd700', color: '#ffd700' },
-                          { label: 'Ciano Neon', val: '#00e5ff', color: '#00e5ff' }
+                          {
+                            label: 'Amarelo Stremio',
+                            val: '#ffd700',
+                            color: '#ffd700'
+                          },
+                          {
+                            label: 'Ciano Neon',
+                            val: '#00e5ff',
+                            color: '#00e5ff'
+                          }
                         ].map((opt) => (
                           <button
                             key={opt.val}
@@ -7342,7 +8454,10 @@ export default function AlazterflixScreen() {
                           onClick={() => applySubtitlePosition(subPosition - 5)}
                           title="Subir legenda 5% em direção ao topo"
                         >
-                          <FontAwesomeIcon icon={faChevronUp} style={{ marginRight: 4 }} />
+                          <FontAwesomeIcon
+                            icon={faChevronUp}
+                            style={{ marginRight: 4 }}
+                          />
                           Subir (-5%)
                         </button>
                         <button
@@ -7368,7 +8483,10 @@ export default function AlazterflixScreen() {
                           onClick={() => applySubtitlePosition(subPosition + 5)}
                           title="Descer legenda 5% em direção ao rodapé"
                         >
-                          <FontAwesomeIcon icon={faChevronDown} style={{ marginRight: 4 }} />
+                          <FontAwesomeIcon
+                            icon={faChevronDown}
+                            style={{ marginRight: 4 }}
+                          />
                           Descer (+5%)
                         </button>
                       </div>
@@ -7382,7 +8500,10 @@ export default function AlazterflixScreen() {
                           gap: 6
                         }}
                       >
-                        <span>💡 <b>Atalhos:</b> Shift + ↑ sobe a legenda, Shift + ↓ desce a legenda no player</span>
+                        <span>
+                          💡 <b>Atalhos:</b> Shift + ↑ sobe a legenda, Shift + ↓
+                          desce a legenda no player
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -7422,7 +8543,13 @@ export default function AlazterflixScreen() {
                       className={`sub-option-btn ${isSelected ? 'active' : ''}`}
                       onClick={() => handleSelectAudioTrack(track.index)}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6
+                        }}
+                      >
                         <span className="sub-name-text">{track.label}</span>
                         {isTranscoded && (
                           <span
@@ -7439,7 +8566,13 @@ export default function AlazterflixScreen() {
                           </span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6
+                        }}
+                      >
                         <span className="sub-lang-badge">
                           {track.language.toUpperCase()}
                         </span>

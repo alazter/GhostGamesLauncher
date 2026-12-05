@@ -21,7 +21,9 @@ describe('Stremio Streaming Server Manager', () => {
       const running = await isStremioServerRunning()
       expect(running).toBe(true)
 
-      global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED')) as any
+      global.fetch = jest
+        .fn()
+        .mockRejectedValue(new Error('ECONNREFUSED')) as any
       const notRunning = await isStremioServerRunning()
       expect(notRunning).toBe(false)
     } finally {

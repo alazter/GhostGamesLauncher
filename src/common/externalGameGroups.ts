@@ -1,4 +1,7 @@
-import { externalTitleKey as cleanTitle, externalTitleGroupKey } from './externalTitle'
+import {
+  externalTitleKey as cleanTitle,
+  externalTitleGroupKey
+} from './externalTitle'
 import { isNewerGameRelease } from './utils'
 import type { GhostSearchResult } from './types/plugins'
 import { displayGameTitle } from './gameTitleDisplay'
@@ -6,15 +9,18 @@ import { sortReleasesNewestFirst } from './releaseOrder'
 
 export function getCanonicalGameTitle(title: string): string {
   return title
-    .replace(/[\[\(].*?[\]\)]/g, ' ')
-    .replace(/\b(?:ofme|rune|tenoke|codex|skidrow|flt|reloaded|hoodlum|empress|cpy|elamigos|fitgirl|dodi|goldberg|clean steam files|own csf)\b/gi, ' ')
+    .replace(/[[(].*?[\])]/g, ' ')
+    .replace(
+      /\b(?:ofme|rune|tenoke|codex|skidrow|flt|reloaded|hoodlum|empress|cpy|elamigos|fitgirl|dodi|goldberg|clean steam files|own csf)\b/gi,
+      ' '
+    )
     .replace(/\b(?:build\s*)?\d{5,}\b/gi, ' ')
     .replace(/\b(?:v|ver|version)?\s*\d+(?:\.\d+)+\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
-export interface GroupedGameResult {
+interface GroupedGameResult {
   key: string
   canonicalTitle: string
   mainGame: GhostSearchResult
@@ -28,7 +34,9 @@ export interface GroupedGameResult {
   youtubeVideoId?: string
 }
 
-export function groupGamesByTitle(games: GhostSearchResult[]): GroupedGameResult[] {
+export function groupGamesByTitle(
+  games: GhostSearchResult[]
+): GroupedGameResult[] {
   const groups = new Map<string, GroupedGameResult>()
 
   for (const game of games) {
@@ -36,13 +44,17 @@ export function groupGamesByTitle(games: GhostSearchResult[]): GroupedGameResult
     if (!key) continue
 
     // Chave sobre o nome limpo: "X PC Game Download (v1)" e "X (v2 + Co-op)" são o mesmo jogo.
-    const groupKey = externalTitleGroupKey(displayGameTitle(game.title) || game.title, game.platform || 'windows')
+    const groupKey = externalTitleGroupKey(
+      displayGameTitle(game.title) || game.title,
+      game.platform || 'windows'
+    )
     const existing = groups.get(groupKey)
 
     if (!existing) {
       groups.set(groupKey, {
         key: groupKey,
-        canonicalTitle: displayGameTitle(game.title) || getCanonicalGameTitle(game.title),
+        canonicalTitle:
+          displayGameTitle(game.title) || getCanonicalGameTitle(game.title),
         mainGame: game,
         allSources: [game],
         platform: game.platform || 'windows',
@@ -85,7 +97,11 @@ export function groupGamesByTitle(games: GhostSearchResult[]): GroupedGameResult
       }
       // Nome do grupo: o mais limpo (curto) entre as fontes, sem versão/plataforma.
       const candidate = displayGameTitle(game.title)
-      if (candidate && (!existing.canonicalTitle || candidate.length < existing.canonicalTitle.length))
+      if (
+        candidate &&
+        (!existing.canonicalTitle ||
+          candidate.length < existing.canonicalTitle.length)
+      )
         existing.canonicalTitle = candidate
     }
   }
@@ -96,10 +112,14 @@ export function groupGamesByTitle(games: GhostSearchResult[]): GroupedGameResult
     // A fonte principal é a mais recente da lista ordenada.
     const newest = group.allSources[0]
     if (newest && newest !== group.mainGame)
-      group.mainGame = { ...newest, coverUrl: group.coverUrl || newest.coverUrl, description: group.description || newest.description }
+      group.mainGame = {
+        ...newest,
+        coverUrl: group.coverUrl || newest.coverUrl,
+        description: group.description || newest.description
+      }
   }
   // Promise completion order must not decide which platform opens first.
-  return Array.from(groups.values()).sort((a, b) =>
-    Number(a.platform === 'switch') - Number(b.platform === 'switch'))
+  return Array.from(groups.values()).sort(
+    (a, b) => Number(a.platform === 'switch') - Number(b.platform === 'switch')
+  )
 }
-

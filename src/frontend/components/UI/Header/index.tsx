@@ -37,36 +37,67 @@ export default function Header() {
   }, [])
 
   const [duplicatesVersion, setDuplicatesVersion] = useState(0)
-  const [headerButtonsGlowMode, setHeaderButtonsGlowMode] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_buttons_glow_mode') || 'disabled'
-  })
+  const [headerButtonsGlowMode, setHeaderButtonsGlowMode] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_header_buttons_glow_mode') || 'disabled'
+      )
+    }
+  )
   const [headerButtonsColor1, setHeaderButtonsColor1] = useState<string>(() => {
     return localStorage.getItem('heroic_header_buttons_color1') || '#00ffff'
   })
   const [headerButtonsColor2, setHeaderButtonsColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_header_buttons_color2') || '#38d9e6'
   })
-  const [headerButtonsGradient, setHeaderButtonsGradient] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_header_buttons_gradient') === 'true'
+  const [headerButtonsGradient, setHeaderButtonsGradient] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_header_buttons_gradient') === 'true'
+    }
+  )
+  const [headerButtonsOpacity, setHeaderButtonsOpacity] = useState<number>(
+    () => {
+      return Number(
+        localStorage.getItem('heroic_header_buttons_opacity') || '1'
+      )
+    }
+  )
+  const [headerButtonsGlowStrength, setHeaderButtonsGlowStrength] =
+    useState<number>(() => {
+      return Number(
+        localStorage.getItem('heroic_header_buttons_glow_strength') || '8'
+      )
+    })
+  const [headerButtonsGlowColor, setHeaderButtonsGlowColor] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
+      )
+    }
+  )
+  const [
+    _headerButtonsSyncGlowWithGradient,
+    setHeaderButtonsSyncGlowWithGradient
+  ] = useState<boolean>(() => {
+    return (
+      localStorage.getItem('heroic_header_buttons_sync_glow_with_gradient') !==
+      'false'
+    )
   })
-  const [headerButtonsOpacity, setHeaderButtonsOpacity] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_header_buttons_opacity') || '1')
-  })
-  const [headerButtonsGlowStrength, setHeaderButtonsGlowStrength] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_header_buttons_glow_strength') || '8')
-  })
-  const [headerButtonsGlowColor, setHeaderButtonsGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
-  })
-  const [headerButtonsSyncGlowWithGradient, setHeaderButtonsSyncGlowWithGradient] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_header_buttons_sync_glow_with_gradient') !== 'false'
-  })
-  const [headerButtonsDefaultBgColor, setHeaderButtonsDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_buttons_default_bg_color') || '#ffffff'
-  })
-  const [headerButtonsDefaultBgOpacity, setHeaderButtonsDefaultBgOpacity] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_header_buttons_default_bg_opacity') || '0.05')
-  })
+  const [headerButtonsDefaultBgColor, setHeaderButtonsDefaultBgColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_header_buttons_default_bg_color') ||
+        '#ffffff'
+      )
+    })
+  const [headerButtonsDefaultBgOpacity, setHeaderButtonsDefaultBgOpacity] =
+    useState<number>(() => {
+      return Number(
+        localStorage.getItem('heroic_header_buttons_default_bg_opacity') ||
+          '0.05'
+      )
+    })
 
   // Sincronização e herança das configurações de ActionIcons (ícones da esquerda usados como modelo)
   const [actionIconsGlowMode, setActionIconsGlowMode] = useState<string>(() => {
@@ -78,44 +109,100 @@ export default function Header() {
   const [actionIconsColor2, setActionIconsColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_action_icons_color2') || '#38d9e6'
   })
-  const [actionIconsGradient, setActionIconsGradient] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_action_icons_gradient') === 'true'
-  })
+  const [actionIconsGradient, setActionIconsGradient] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_action_icons_gradient') === 'true'
+    }
+  )
   const [actionIconsOpacity, setActionIconsOpacity] = useState<number>(() => {
     return Number(localStorage.getItem('heroic_action_icons_opacity') || '1')
   })
-  const [actionIconsGlowStrength, setActionIconsGlowStrength] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_action_icons_glow_strength') || '8')
-  })
-  const [actionIconsGlowColor, setActionIconsGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff'
-  })
-  const [actionIconsSyncGlowWithGradient, setActionIconsSyncGlowWithGradient] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !== 'false'
-  })
+  const [actionIconsGlowStrength, setActionIconsGlowStrength] =
+    useState<number>(() => {
+      return Number(
+        localStorage.getItem('heroic_action_icons_glow_strength') || '8'
+      )
+    })
+  const [actionIconsGlowColor, setActionIconsGlowColor] = useState<string>(
+    () => {
+      return localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff'
+    }
+  )
+  const [actionIconsSyncGlowWithGradient, setActionIconsSyncGlowWithGradient] =
+    useState<boolean>(() => {
+      return (
+        localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !==
+        'false'
+      )
+    })
 
   useEffect(() => {
     const handleDupChange = () => setDuplicatesVersion((v) => v + 1)
     const handleSettingsChange = () => {
-      setHeaderButtonsGlowMode(localStorage.getItem('heroic_header_buttons_glow_mode') || 'disabled')
-      setHeaderButtonsColor1(localStorage.getItem('heroic_header_buttons_color1') || '#00ffff')
-      setHeaderButtonsColor2(localStorage.getItem('heroic_header_buttons_color2') || '#38d9e6')
-      setHeaderButtonsGradient(localStorage.getItem('heroic_header_buttons_gradient') === 'true')
-      setHeaderButtonsOpacity(Number(localStorage.getItem('heroic_header_buttons_opacity') || '1'))
-      setHeaderButtonsGlowStrength(Number(localStorage.getItem('heroic_header_buttons_glow_strength') || '8'))
-      setHeaderButtonsGlowColor(localStorage.getItem('heroic_header_buttons_glow_color') || '#00ffff')
-      setHeaderButtonsSyncGlowWithGradient(localStorage.getItem('heroic_header_buttons_sync_glow_with_gradient') !== 'false')
-      setHeaderButtonsDefaultBgColor(localStorage.getItem('heroic_header_buttons_default_bg_color') || '#ffffff')
-      setHeaderButtonsDefaultBgOpacity(Number(localStorage.getItem('heroic_header_buttons_default_bg_opacity') || '0.05'))
+      setHeaderButtonsGlowMode(
+        localStorage.getItem('heroic_header_buttons_glow_mode') || 'disabled'
+      )
+      setHeaderButtonsColor1(
+        localStorage.getItem('heroic_header_buttons_color1') || '#00ffff'
+      )
+      setHeaderButtonsColor2(
+        localStorage.getItem('heroic_header_buttons_color2') || '#38d9e6'
+      )
+      setHeaderButtonsGradient(
+        localStorage.getItem('heroic_header_buttons_gradient') === 'true'
+      )
+      setHeaderButtonsOpacity(
+        Number(localStorage.getItem('heroic_header_buttons_opacity') || '1')
+      )
+      setHeaderButtonsGlowStrength(
+        Number(
+          localStorage.getItem('heroic_header_buttons_glow_strength') || '8'
+        )
+      )
+      setHeaderButtonsGlowColor(
+        localStorage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
+      )
+      setHeaderButtonsSyncGlowWithGradient(
+        localStorage.getItem(
+          'heroic_header_buttons_sync_glow_with_gradient'
+        ) !== 'false'
+      )
+      setHeaderButtonsDefaultBgColor(
+        localStorage.getItem('heroic_header_buttons_default_bg_color') ||
+          '#ffffff'
+      )
+      setHeaderButtonsDefaultBgOpacity(
+        Number(
+          localStorage.getItem('heroic_header_buttons_default_bg_opacity') ||
+            '0.05'
+        )
+      )
 
-      setActionIconsGlowMode(localStorage.getItem('heroic_action_icons_glow_mode') || 'disabled')
-      setActionIconsColor1(localStorage.getItem('heroic_action_icons_color1') || '#00ffff')
-      setActionIconsColor2(localStorage.getItem('heroic_action_icons_color2') || '#38d9e6')
-      setActionIconsGradient(localStorage.getItem('heroic_action_icons_gradient') === 'true')
-      setActionIconsOpacity(Number(localStorage.getItem('heroic_action_icons_opacity') || '1'))
-      setActionIconsGlowStrength(Number(localStorage.getItem('heroic_action_icons_glow_strength') || '8'))
-      setActionIconsGlowColor(localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff')
-      setActionIconsSyncGlowWithGradient(localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !== 'false')
+      setActionIconsGlowMode(
+        localStorage.getItem('heroic_action_icons_glow_mode') || 'disabled'
+      )
+      setActionIconsColor1(
+        localStorage.getItem('heroic_action_icons_color1') || '#00ffff'
+      )
+      setActionIconsColor2(
+        localStorage.getItem('heroic_action_icons_color2') || '#38d9e6'
+      )
+      setActionIconsGradient(
+        localStorage.getItem('heroic_action_icons_gradient') === 'true'
+      )
+      setActionIconsOpacity(
+        Number(localStorage.getItem('heroic_action_icons_opacity') || '1')
+      )
+      setActionIconsGlowStrength(
+        Number(localStorage.getItem('heroic_action_icons_glow_strength') || '8')
+      )
+      setActionIconsGlowColor(
+        localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff'
+      )
+      setActionIconsSyncGlowWithGradient(
+        localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !==
+          'false'
+      )
     }
     window.addEventListener('heroicDuplicatesChanged', handleDupChange)
     window.addEventListener('heroicSettingsChanged', handleSettingsChange)
@@ -322,10 +409,12 @@ export default function Header() {
     }
   }, [isUnclassifiedActive, isDuplicatesActive])
 
-
   const hexToRgb = (hex: string) => {
     const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
-    const fullHex = hex.replace(shorthandRegex, (_, r: string, g: string, b: string) => r + r + g + g + b + b)
+    const fullHex = hex.replace(
+      shorthandRegex,
+      (_, r: string, g: string, b: string) => r + r + g + g + b + b
+    )
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex)
     return result
       ? {
@@ -337,14 +426,20 @@ export default function Header() {
   }
 
   // Paridade Absoluta: Adota as cores e modo do ActionIcons para garantir que ambos os lados repliquem exatamente o mesmo efeito
-  const isNeon = actionIconsGlowMode === 'neon' || headerButtonsGlowMode === 'neon'
+  const isNeon =
+    actionIconsGlowMode === 'neon' || headerButtonsGlowMode === 'neon'
   const isGradient = actionIconsGradient || headerButtonsGradient
 
-  const effectiveColor1 = actionIconsGradient ? actionIconsColor1 : (headerButtonsColor1 || actionIconsColor1)
-  const effectiveColor2 = actionIconsGradient ? actionIconsColor2 : (headerButtonsColor2 || actionIconsColor2)
+  const effectiveColor1 = actionIconsGradient
+    ? actionIconsColor1
+    : headerButtonsColor1 || actionIconsColor1
+  const effectiveColor2 = actionIconsGradient
+    ? actionIconsColor2
+    : headerButtonsColor2 || actionIconsColor2
   const effectiveGlowColor = actionIconsGlowColor || headerButtonsGlowColor
   const effectiveOpacity = actionIconsOpacity || headerButtonsOpacity
-  const effectiveGlowStrength = actionIconsGlowStrength || headerButtonsGlowStrength
+  const effectiveGlowStrength =
+    actionIconsGlowStrength || headerButtonsGlowStrength
   const effectiveSyncGlow = actionIconsSyncGlowWithGradient
 
   const rgb1 = hexToRgb(effectiveColor1)
@@ -352,49 +447,76 @@ export default function Header() {
   const rgbGlow = hexToRgb(effectiveGlowColor)
   const rgbHeaderDefaultBg = hexToRgb(headerButtonsDefaultBgColor)
 
-  const effectiveGlow1 = effectiveSyncGlow ? effectiveColor1 : effectiveGlowColor
-  const effectiveGlow2 = effectiveSyncGlow ? effectiveColor2 : effectiveGlowColor
+  const effectiveGlow1 = effectiveSyncGlow
+    ? effectiveColor1
+    : effectiveGlowColor
+  const effectiveGlow2 = effectiveSyncGlow
+    ? effectiveColor2
+    : effectiveGlowColor
   const effectiveRgbGlow1 = effectiveSyncGlow ? rgb1 : rgbGlow
   const effectiveRgbGlow2 = effectiveSyncGlow ? rgb2 : rgbGlow
 
   return (
     <>
       <div className="Header" style={{ display: 'block' }}>
-        <LibrarySearchBar isUnclassifiedActive={isUnclassifiedActive || isDuplicatesActive}>
-          <span 
+        <LibrarySearchBar
+          isUnclassifiedActive={isUnclassifiedActive || isDuplicatesActive}
+        >
+          <span
             className={classNames('Header__filters', {
               'header-buttons--neon': isNeon,
               'header-buttons--gradient': isGradient,
               'action-icons--neon': isNeon,
               'action-icons--gradient': isGradient
             })}
-            style={{
-              '--action-color-1': effectiveColor1,
-              '--action-color-2': effectiveColor2,
-              '--action-glow-color-1': effectiveGlow1,
-              '--action-glow-color-2': effectiveGlow2,
-              '--action-opacity': effectiveOpacity,
-              '--action-glow-strength': `${effectiveGlowStrength}px`,
-              '--action-glow-rgba-1': `rgba(${effectiveRgbGlow1.r}, ${effectiveRgbGlow1.g}, ${effectiveRgbGlow1.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
-              '--action-glow-rgba-2': `rgba(${effectiveRgbGlow2.r}, ${effectiveRgbGlow2.g}, ${effectiveRgbGlow2.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
-              '--header-btn-color-1': effectiveColor1,
-              '--header-btn-color-2': effectiveColor2,
-              '--header-btn-glow-color-1': effectiveGlow1,
-              '--header-btn-glow-color-2': effectiveGlow2,
-              '--header-btn-opacity': effectiveOpacity,
-              '--header-btn-glow-strength': `${effectiveGlowStrength}px`,
-              '--header-btn-glow-rgba-1': `rgba(${effectiveRgbGlow1.r}, ${effectiveRgbGlow1.g}, ${effectiveRgbGlow1.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
-              '--header-btn-glow-rgba-2': `rgba(${effectiveRgbGlow2.r}, ${effectiveRgbGlow2.g}, ${effectiveRgbGlow2.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
-              '--header-btn-default-bg-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${headerButtonsDefaultBgOpacity})`,
-              '--header-btn-default-border-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${Math.min(1, headerButtonsDefaultBgOpacity * 3)})`
-            } as React.CSSProperties}
+            style={
+              {
+                '--action-color-1': effectiveColor1,
+                '--action-color-2': effectiveColor2,
+                '--action-glow-color-1': effectiveGlow1,
+                '--action-glow-color-2': effectiveGlow2,
+                '--action-opacity': effectiveOpacity,
+                '--action-glow-strength': `${effectiveGlowStrength}px`,
+                '--action-glow-rgba-1': `rgba(${effectiveRgbGlow1.r}, ${effectiveRgbGlow1.g}, ${effectiveRgbGlow1.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
+                '--action-glow-rgba-2': `rgba(${effectiveRgbGlow2.r}, ${effectiveRgbGlow2.g}, ${effectiveRgbGlow2.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
+                '--header-btn-color-1': effectiveColor1,
+                '--header-btn-color-2': effectiveColor2,
+                '--header-btn-glow-color-1': effectiveGlow1,
+                '--header-btn-glow-color-2': effectiveGlow2,
+                '--header-btn-opacity': effectiveOpacity,
+                '--header-btn-glow-strength': `${effectiveGlowStrength}px`,
+                '--header-btn-glow-rgba-1': `rgba(${effectiveRgbGlow1.r}, ${effectiveRgbGlow1.g}, ${effectiveRgbGlow1.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
+                '--header-btn-glow-rgba-2': `rgba(${effectiveRgbGlow2.r}, ${effectiveRgbGlow2.g}, ${effectiveRgbGlow2.b}, ${Math.min(1, 0.9 * effectiveOpacity)})`,
+                '--header-btn-default-bg-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${headerButtonsDefaultBgOpacity})`,
+                '--header-btn-default-border-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${Math.min(1, headerButtonsDefaultBgOpacity * 3)})`
+              } as React.CSSProperties
+            }
           >
             {/* Definição Nativa de Gradiente para Ícones SVG do Header */}
-            <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
+            <svg
+              width="0"
+              height="0"
+              style={{ position: 'absolute', pointerEvents: 'none' }}
+              aria-hidden="true"
+            >
               <defs>
-                <linearGradient id="headerIconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={effectiveColor1} stopOpacity={effectiveOpacity} />
-                  <stop offset="100%" stopColor={effectiveColor2} stopOpacity={effectiveOpacity} />
+                <linearGradient
+                  id="headerIconGradient"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="100%"
+                >
+                  <stop
+                    offset="0%"
+                    stopColor={effectiveColor1}
+                    stopOpacity={effectiveOpacity}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={effectiveColor2}
+                    stopOpacity={effectiveOpacity}
+                  />
                 </linearGradient>
               </defs>
             </svg>
@@ -407,10 +529,19 @@ export default function Header() {
                   'is-duplicates': true
                 })}
                 onClick={toggleDuplicatesFilter}
-                title={isDuplicatesActive ? 'Sair da Edição (Duplicados Ativo)' : 'Jogos Duplicados'}
-                aria-label={isDuplicatesActive ? 'Sair da Edição' : 'Jogos Duplicados'}
+                title={
+                  isDuplicatesActive
+                    ? 'Sair da Edição (Duplicados Ativo)'
+                    : 'Jogos Duplicados'
+                }
+                aria-label={
+                  isDuplicatesActive ? 'Sair da Edição' : 'Jogos Duplicados'
+                }
               >
-                <FontAwesomeIcon icon={faClone} className="Header__actionIcon" />
+                <FontAwesomeIcon
+                  icon={faClone}
+                  className="Header__actionIcon"
+                />
               </button>
             )}
 
@@ -422,8 +553,16 @@ export default function Header() {
                   'is-unclassified': true
                 })}
                 onClick={toggleUnclassifiedFilter}
-                title={isUnclassifiedActive ? 'Sair da Edição (Sem Classificação Ativo)' : 'Jogos Sem Classificação'}
-                aria-label={isUnclassifiedActive ? 'Sair da Edição' : 'Jogos Sem Classificação'}
+                title={
+                  isUnclassifiedActive
+                    ? 'Sair da Edição (Sem Classificação Ativo)'
+                    : 'Jogos Sem Classificação'
+                }
+                aria-label={
+                  isUnclassifiedActive
+                    ? 'Sair da Edição'
+                    : 'Jogos Sem Classificação'
+                }
               >
                 <FontAwesomeIcon icon={faTags} className="Header__actionIcon" />
               </button>
@@ -437,10 +576,19 @@ export default function Header() {
                   'is-mass-edit': true
                 })}
                 onClick={toggleMassEdit}
-                title={isMassEditMode ? 'Cancelar Edição em Massa' : 'Edição em Massa'}
-                aria-label={isMassEditMode ? 'Cancelar Edição' : 'Edição em Massa'}
+                title={
+                  isMassEditMode
+                    ? 'Cancelar Edição em Massa'
+                    : 'Edição em Massa'
+                }
+                aria-label={
+                  isMassEditMode ? 'Cancelar Edição' : 'Edição em Massa'
+                }
               >
-                <FontAwesomeIcon icon={faPenToSquare} className="Header__actionIcon" />
+                <FontAwesomeIcon
+                  icon={faPenToSquare}
+                  className="Header__actionIcon"
+                />
               </button>
             )}
 

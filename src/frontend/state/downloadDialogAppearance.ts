@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 export type DownloadDialogLayout = 'compact' | 'cover'
-export const downloadDialogLayoutKey = 'ghost_download_dialog_layout'
+const downloadDialogLayoutKey = 'ghost_download_dialog_layout'
 
-export function readDownloadDialogLayout(): DownloadDialogLayout {
+function readDownloadDialogLayout(): DownloadDialogLayout {
   const value = window.localStorage.getItem(downloadDialogLayoutKey)
   return value === 'cover' ? 'cover' : 'compact'
 }

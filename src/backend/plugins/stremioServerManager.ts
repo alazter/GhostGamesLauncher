@@ -16,7 +16,10 @@ export async function isStremioServerRunning(): Promise<boolean> {
   }
 }
 
-export function findStremioExecutable(): { runtime?: string; serverJs?: string } {
+export function findStremioExecutable(): {
+  runtime?: string
+  serverJs?: string
+} {
   const localAppData = process.env.LOCALAPPDATA || ''
   const candidates = [
     {
@@ -24,12 +27,32 @@ export function findStremioExecutable(): { runtime?: string; serverJs?: string }
       serverJs: join(localAppData, 'Programs', 'Stremio', 'server.js')
     },
     {
-      runtime: join(localAppData, 'Programs', 'LNV', 'Stremio-4', 'stremio-runtime.exe'),
+      runtime: join(
+        localAppData,
+        'Programs',
+        'LNV',
+        'Stremio-4',
+        'stremio-runtime.exe'
+      ),
       serverJs: join(localAppData, 'Programs', 'LNV', 'Stremio-4', 'server.js')
     },
     {
-      runtime: join(homedir(), 'AppData', 'Local', 'Programs', 'Stremio', 'stremio-runtime.exe'),
-      serverJs: join(homedir(), 'AppData', 'Local', 'Programs', 'Stremio', 'server.js')
+      runtime: join(
+        homedir(),
+        'AppData',
+        'Local',
+        'Programs',
+        'Stremio',
+        'stremio-runtime.exe'
+      ),
+      serverJs: join(
+        homedir(),
+        'AppData',
+        'Local',
+        'Programs',
+        'Stremio',
+        'server.js'
+      )
     }
   ]
 

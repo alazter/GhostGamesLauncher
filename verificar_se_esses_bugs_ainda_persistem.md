@@ -41,6 +41,7 @@ Implementamos uma sincronização síncrona **imediatamente antes das chamadas d
 Aqui está o passo a passo para testar e garantir que o problema não volte a acontecer:
 
 ### 🧪 Teste 1: Edição Instantânea e Troca de Foco
+
 1. Abra as **Configurações** de um jogo (ex: um sideloaded).
 2. Altere o nome dele no campo de texto (ex: mude de `"Arma"` para `"Arma 111222"`).
 3. Sem fechar a aba de configurações, clique em **outro jogo aleatório** na biblioteca (grade da direita).
@@ -49,18 +50,21 @@ Aqui está o passo a passo para testar e garantir que o problema não volte a ac
 6. **Resultado Esperado**: O título deve carregar instantaneamente como `"Arma 111222"`, tanto na barra de título do painel, quanto no campo de texto e na capa.
 
 ### 🧪 Teste 2: Fechamento Abrupto (Botão "X")
+
 1. Entre nas configurações do jogo e digite um novo nome.
 2. Clique imediatamente no **botão "X"** no canto superior direito para fechar o painel de configurações (isso força a desmontagem abrupta do componente).
 3. Selecione qualquer outro jogo e clique de volta.
 4. **Resultado Esperado**: O nome editado deve ser persistido perfeitamente (o gancho de `useEffect` de limpeza de desmontagem garantiu a sincronia do cache local).
 
 ### 🧪 Teste 3: Reinicialização Completa do Aplicativo
+
 1. Altere o nome de um jogo.
 2. Feche o Heroic Games Launcher por completo.
 3. Abra o launcher novamente.
 4. **Resultado Esperado**: O jogo alterado deve carregar com o novo nome editado, provando que a gravação em disco foi consolidada de forma íntegra.
 
 ### 🧪 Teste 4: Edição Tradicional (Via Modal)
+
 1. Clique com o botão direito no card do jogo na biblioteca e selecione **Editar Jogo** (isso abrirá a modal clássica de edição).
 2. Altere o título na modal e clique em **Salvar**.
 3. Navegue entre outros jogos.

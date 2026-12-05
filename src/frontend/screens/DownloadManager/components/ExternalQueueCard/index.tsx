@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import ExternalStoreLogo from '../ExternalStoreLogo'
 import { useExternalGameCover } from '../../hooks/useExternalGameCover'
@@ -78,9 +78,32 @@ export default function ExternalQueueCard({
           title="Remover da Fila"
         >
           <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-            <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-            <line x1="13.5" y1="13.5" x2="24.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="24.5" y1="13.5" x2="13.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            <circle
+              cx="19"
+              cy="19"
+              r="16.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+            />
+            <line
+              x1="13.5"
+              y1="13.5"
+              x2="24.5"
+              y2="24.5"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="24.5"
+              y1="13.5"
+              x2="13.5"
+              y2="24.5"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
           </svg>
         </button>
       </div>

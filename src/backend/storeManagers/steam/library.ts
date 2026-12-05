@@ -1,7 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'graceful-fs'
 import { join } from 'path'
 import * as VDF from '@node-steam/vdf'
-import { ExecResult, GameInfo, InstallInfo, InstallPlatform, LaunchOption } from 'common/types'
+import {
+  ExecResult,
+  GameInfo,
+  InstallInfo,
+  InstallPlatform,
+  LaunchOption
+} from 'common/types'
 import { LibraryManager } from 'common/types/game_manager'
 import SteamGame from './games'
 import { SteamUser } from './user'
@@ -15,7 +21,7 @@ import {
 } from './constants'
 import { logInfo, logError, LogPrefix } from 'backend/logger'
 import { SteamDownloader } from './downloader'
-import { SteamWebApi, SteamApiGame } from './webApi'
+import { SteamWebApi } from './webApi'
 import { tsStore } from 'backend/constants/key_value_stores'
 
 const APPID_MARKER = Buffer.from([0x02, 0x01, 0x00, 0x00, 0x00])
@@ -26,7 +32,9 @@ let cachedAppInfoVdf: {
   map: Map<string, { title: string; type: string }>
 } | null = null
 
-function parseAppInfoVdf(appinfoPath: string): Map<string, { title: string; type: string }> {
+function parseAppInfoVdf(
+  appinfoPath: string
+): Map<string, { title: string; type: string }> {
   const map = new Map<string, { title: string; type: string }>()
   if (!existsSync(appinfoPath)) return map
 
@@ -44,6 +52,7 @@ function parseAppInfoVdf(appinfoPath: string): Map<string, { title: string; type
     const buf = readFileSync(appinfoPath)
     const str = buf.toString('latin1')
 
+    // eslint-disable-next-line no-control-regex -- matching control bytes on purpose
     const regex = /\x01\x04\x00\x00\x00([^\x00]{2,120})\x00/g
     let match: RegExpExecArray | null
 
@@ -59,9 +68,15 @@ function parseAppInfoVdf(appinfoPath: string): Map<string, { title: string; type
 
         const forwardChunk = str.substring(pos, Math.min(str.length, pos + 250))
         let type = 'game'
-        const typeM = forwardChunk.match(/\x01(?:type|\x05\x00\x00\x00)\x00([^\x00]+)\x00/i)
+        const typeM = forwardChunk.match(
+          // eslint-disable-next-line no-control-regex -- matching control bytes on purpose
+          /\x01(?:type|\x05\x00\x00\x00)\x00([^\x00]+)\x00/i
+        )
         if (typeM) {
-          type = Buffer.from(typeM[1], 'latin1').toString('utf8').trim().toLowerCase()
+          type = Buffer.from(typeM[1], 'latin1')
+            .toString('utf8')
+            .trim()
+            .toLowerCase()
         }
 
         if (appId && title && !map.has(appId)) {
@@ -103,10 +118,16 @@ export default class SteamLibraryManager implements LibraryManager {
   }
 
   async refresh(): Promise<ExecResult | null> {
-    logInfo('Refreshing Steam games library (Triple-Tier System)...', LogPrefix.Steam)
+    logInfo(
+      'Refreshing Steam games library (Triple-Tier System)...',
+      LogPrefix.Steam
+    )
     const isLoggedIn = await SteamUser.isLoggedIn()
     if (!isLoggedIn) {
-      logInfo('Steam user is logged out. Clearing Steam library.', LogPrefix.Steam)
+      logInfo(
+        'Steam user is logged out. Clearing Steam library.',
+        LogPrefix.Steam
+      )
       libraryStore.set('games', [])
       return { stdout: '', stderr: '' }
     }
@@ -121,7 +142,9 @@ export default class SteamLibraryManager implements LibraryManager {
     const { steamPath, steamId32, steamId64 } = account
     const syncMode = configStore.get('syncMode', 'all')
     const apiKey = decryptSteamSecret(configStore.get('apiKey', ''))
-    const sessionCookie = decryptSteamSecret(configStore.get('sessionCookie', ''))
+    const sessionCookie = decryptSteamSecret(
+      configStore.get('sessionCookie', '')
+    )
 
     // 1. Detect all Library folders from libraryfolders.vdf via AST VDF Parser
     const vdfPath = join(steamPath, 'steamapps', 'libraryfolders.vdf')
@@ -130,7 +153,7 @@ export default class SteamLibraryManager implements LibraryManager {
     if (existsSync(vdfPath)) {
       try {
         const vdfContent = readFileSync(vdfPath, 'utf8')
-        const parsed = VDF.parse(vdfContent) as any
+        const parsed = VDF.parse(vdfContent)
         const folders = parsed.libraryfolders || parsed
         if (folders && typeof folders === 'object') {
           for (const key of Object.keys(folders)) {
@@ -144,12 +167,18 @@ export default class SteamLibraryManager implements LibraryManager {
           }
         }
       } catch (err) {
-        logError(['Error parsing libraryfolders.vdf with @node-steam/vdf', err], LogPrefix.Steam)
+        logError(
+          ['Error parsing libraryfolders.vdf with @node-steam/vdf', err],
+          LogPrefix.Steam
+        )
       }
     }
 
     // 2. Discover all installed games via appmanifest_*.acf using AST VDF Parser
-    const installedMap = new Map<string, { title: string; installDir: string; size: number }>()
+    const installedMap = new Map<
+      string,
+      { title: string; installDir: string; size: number }
+    >()
 
     for (const libPath of libraryPaths) {
       const steamappsDir = join(libPath, 'steamapps')
@@ -164,15 +193,34 @@ export default class SteamLibraryManager implements LibraryManager {
           const appid = match[1]
           try {
             const acfContent = readFileSync(join(steamappsDir, file), 'utf8')
-            const parsedAcf = VDF.parse(acfContent) as any
-            const appState = parsedAcf.AppState || parsedAcf.appstate || parsedAcf
+            const parsedAcf = VDF.parse(acfContent)
+            const appState =
+              parsedAcf.AppState || parsedAcf.appstate || parsedAcf
             const title = (appState.name || appState.Name || '').trim()
-            const installDirName = (appState.installdir || appState.installdir || '').trim()
-            const installDir = installDirName ? join(steamappsDir, 'common', installDirName) : ''
-            const size = parseInt(appState.SizeOnDisk || appState.sizeondisk || '0', 10) || 0
-            const stateFlags = parseInt(appState.StateFlags || appState.stateflags || '0', 10) || 0
-            const bytesDownloaded = parseInt(appState.BytesDownloaded || appState.bytesdownloaded || '0', 10) || 0
-            const bytesToDownload = parseInt(appState.BytesToDownload || appState.bytestodownload || '0', 10) || 0
+            const installDirName = (
+              appState.installdir ||
+              appState.installdir ||
+              ''
+            ).trim()
+            const installDir = installDirName
+              ? join(steamappsDir, 'common', installDirName)
+              : ''
+            const size =
+              parseInt(appState.SizeOnDisk || appState.sizeondisk || '0', 10) ||
+              0
+            const stateFlags =
+              parseInt(appState.StateFlags || appState.stateflags || '0', 10) ||
+              0
+            const bytesDownloaded =
+              parseInt(
+                appState.BytesDownloaded || appState.bytesdownloaded || '0',
+                10
+              ) || 0
+            const bytesToDownload =
+              parseInt(
+                appState.BytesToDownload || appState.bytestodownload || '0',
+                10
+              ) || 0
 
             const lowerTitle = title.toLowerCase()
             if (
@@ -216,7 +264,8 @@ export default class SteamLibraryManager implements LibraryManager {
         installedGames.push({
           runner: 'steam',
           app_name: appid,
-          title: inst.title || KNOWN_STEAM_TITLES[appid] || `Steam Game ${appid}`,
+          title:
+            inst.title || KNOWN_STEAM_TITLES[appid] || `Steam Game ${appid}`,
           is_installed: true,
           canRunOffline: true,
           art_square: STEAM_CDN.verticalCover(appid),
@@ -255,21 +304,30 @@ export default class SteamLibraryManager implements LibraryManager {
           }
         }
       } catch (err) {
-        logError(['Steam Web API fetch failed in library refresh', err], LogPrefix.Steam)
+        logError(
+          ['Steam Web API fetch failed in library refresh', err],
+          LogPrefix.Steam
+        )
       }
     }
 
     // Via A: Sessão Webview Cookie
     if (sessionCookie) {
       try {
-        const webGames = await SteamWebApi.fetchGamesByWebSession(sessionCookie, steamId64)
+        const webGames = await SteamWebApi.fetchGamesByWebSession(
+          sessionCookie,
+          steamId64
+        )
         for (const g of webGames) {
           if (!ownedMap.has(g.appId)) {
             ownedMap.set(g.appId, { title: g.title })
           }
         }
       } catch (err) {
-        logError(['Steam Web Session fetch failed in library refresh', err], LogPrefix.Steam)
+        logError(
+          ['Steam Web Session fetch failed in library refresh', err],
+          LogPrefix.Steam
+        )
       }
     }
 
@@ -283,11 +341,15 @@ export default class SteamLibraryManager implements LibraryManager {
     if (existsSync(sharedConfigPath)) {
       try {
         const content = readFileSync(sharedConfigPath, 'utf8')
-        for (const m of content.matchAll(/"(\d{3,9})"\s*\{/g)) localAppIds.add(m[1])
+        for (const m of content.matchAll(/"(\d{3,9})"\s*\{/g))
+          localAppIds.add(m[1])
       } catch {}
     }
 
-    const playtimeMap = new Map<string, { playTime: number; lastPlayed: number }>()
+    const playtimeMap = new Map<
+      string,
+      { playTime: number; lastPlayed: number }
+    >()
     const localconfigPath = join(userDir, 'config', 'localconfig.vdf')
     if (existsSync(localconfigPath)) {
       try {
@@ -298,7 +360,9 @@ export default class SteamLibraryManager implements LibraryManager {
           const appId = match[1]
           localAppIds.add(appId)
           const block = match[2]
-          const ptMatch = block.match(/"(?:playTime|PlayTime|Playtime)"\s*"(\d+)"/i)
+          const ptMatch = block.match(
+            /"(?:playTime|PlayTime|Playtime)"\s*"(\d+)"/i
+          )
           const lpMatch = block.match(/"(?:lastPlayed|LastPlayed)"\s*"(\d+)"/i)
           const playTime = ptMatch ? parseInt(ptMatch[1], 10) : 0
           const lastPlayed = lpMatch ? parseInt(lpMatch[1], 10) : 0
@@ -379,7 +443,12 @@ export default class SteamLibraryManager implements LibraryManager {
         }
       }
 
-      const title = item.title || installed?.title || KNOWN_STEAM_TITLES[appid] || appinfo?.title || ''
+      const title =
+        item.title ||
+        installed?.title ||
+        KNOWN_STEAM_TITLES[appid] ||
+        appinfo?.title ||
+        ''
 
       if (!title || title.length <= 2 || /^\d+$/.test(title)) {
         continue
@@ -422,13 +491,22 @@ export default class SteamLibraryManager implements LibraryManager {
             const full = join(localAppCache, f)
             if (f === 'library_600x900.jpg' || f === 'library_capsule.jpg') {
               localSquare = full
-            } else if (f === 'header.jpg' || f === 'library_header.jpg' || f === 'capsule_616x353.jpg') {
+            } else if (
+              f === 'header.jpg' ||
+              f === 'library_header.jpg' ||
+              f === 'capsule_616x353.jpg'
+            ) {
               localCover = full
             } else if (f === 'library_hero.jpg') {
               localHero = full
             } else if (f === 'logo.png') {
               localLogo = full
-            } else if (f.endsWith('.jpg') && !localSquare && !localCover && !f.includes('hero')) {
+            } else if (
+              f.endsWith('.jpg') &&
+              !localSquare &&
+              !localCover &&
+              !f.includes('hero')
+            ) {
               localSquare = full
             }
           }
@@ -437,8 +515,9 @@ export default class SteamLibraryManager implements LibraryManager {
 
       const art_square = hasLocalGrid
         ? localGridPath
-        : localSquare || (STEAM_MISSING_600x900.has(appid)
-            ? (localCover || STEAM_CDN.horizontalBanner(appid))
+        : localSquare ||
+          (STEAM_MISSING_600x900.has(appid)
+            ? localCover || STEAM_CDN.horizontalBanner(appid)
             : STEAM_CDN.verticalCover(appid))
 
       const art_cover = localCover || STEAM_CDN.horizontalBanner(appid)
@@ -451,8 +530,13 @@ export default class SteamLibraryManager implements LibraryManager {
         : undefined
 
       if (playtimeData && playtimeData.playTime > 0) {
-        const currentTs = tsStore.get_nodefault(appid) as { totalPlayed?: number } | undefined
-        if (!currentTs || (currentTs.totalPlayed || 0) < playtimeData.playTime) {
+        const currentTs = tsStore.get_nodefault(appid) as
+          | { totalPlayed?: number }
+          | undefined
+        if (
+          !currentTs ||
+          (currentTs.totalPlayed || 0) < playtimeData.playTime
+        ) {
           tsUpdates[`${appid}.totalPlayed`] = playtimeData.playTime
           if (lastPlayedDate) {
             tsUpdates[`${appid}.lastPlayed`] = lastPlayedDate
@@ -476,7 +560,9 @@ export default class SteamLibraryManager implements LibraryManager {
           is_dlc: false,
           executable: installed?.installDir || undefined,
           install_path: installed?.installDir || undefined,
-          install_size: installed?.size ? `${(installed.size / (1024 * 1024 * 1024)).toFixed(1)} GB` : undefined
+          install_size: installed?.size
+            ? `${(installed.size / (1024 * 1024 * 1024)).toFixed(1)} GB`
+            : undefined
         }
       }
 
@@ -499,8 +585,8 @@ export default class SteamLibraryManager implements LibraryManager {
 
   async getInstallInfo(
     appName: string,
-    installPlatform: InstallPlatform,
-    options?: {
+    _installPlatform: InstallPlatform,
+    _options?: {
       branch?: string
       build?: string
       lang?: string
@@ -548,7 +634,10 @@ export default class SteamLibraryManager implements LibraryManager {
           }
         }
       } catch (err) {
-        logError(['Error reading libraryfolders.vdf in listUpdateableGames', err], LogPrefix.Steam)
+        logError(
+          ['Error reading libraryfolders.vdf in listUpdateableGames', err],
+          LogPrefix.Steam
+        )
       }
     }
 
@@ -581,38 +670,74 @@ export default class SteamLibraryManager implements LibraryManager {
             }
 
             const stateMatch = acfContent.match(/"StateFlags"\s+"([^"]+)"/i)
-            const downloadedMatch = acfContent.match(/"BytesDownloaded"\s+"([^"]+)"/i)
-            const toDownloadMatch = acfContent.match(/"BytesToDownload"\s+"([^"]+)"/i)
+            const downloadedMatch = acfContent.match(
+              /"BytesDownloaded"\s+"([^"]+)"/i
+            )
+            const toDownloadMatch = acfContent.match(
+              /"BytesToDownload"\s+"([^"]+)"/i
+            )
             const sizeMatch = acfContent.match(/"SizeOnDisk"\s+"([^"]+)"/i)
             const buildMatch = acfContent.match(/"buildid"\s+"([^"]+)"/i)
-            const targetBuildMatch = acfContent.match(/"TargetBuildID"\s+"([^"]+)"/i)
+            const targetBuildMatch = acfContent.match(
+              /"TargetBuildID"\s+"([^"]+)"/i
+            )
 
             const stateFlags = stateMatch ? parseInt(stateMatch[1], 10) : 0
-            const bytesDownloaded = downloadedMatch ? parseInt(downloadedMatch[1], 10) : 0
-            const bytesToDownload = toDownloadMatch ? parseInt(toDownloadMatch[1], 10) : 0
+            const bytesDownloaded = downloadedMatch
+              ? parseInt(downloadedMatch[1], 10)
+              : 0
+            const bytesToDownload = toDownloadMatch
+              ? parseInt(toDownloadMatch[1], 10)
+              : 0
             const sizeOnDisk = sizeMatch ? parseInt(sizeMatch[1], 10) : 0
             const buildId = buildMatch ? buildMatch[1].trim() : ''
-            const targetBuildId = targetBuildMatch ? targetBuildMatch[1].trim() : ''
+            const targetBuildId = targetBuildMatch
+              ? targetBuildMatch[1].trim()
+              : ''
 
             const isInstalled = (stateFlags & 4) !== 0 || sizeOnDisk > 0
             const hasUpdateRequiredFlag = (stateFlags & 2) !== 0
-            const hasTargetBuildDiff = Boolean(targetBuildId && targetBuildId !== '0' && targetBuildId !== buildId)
-            const hasPendingDownload = bytesToDownload > 0 && bytesDownloaded < bytesToDownload && stateFlags !== 4
+            const hasTargetBuildDiff = Boolean(
+              targetBuildId &&
+              targetBuildId !== '0' &&
+              targetBuildId !== buildId
+            )
+            const hasPendingDownload =
+              bytesToDownload > 0 &&
+              bytesDownloaded < bytesToDownload &&
+              stateFlags !== 4
 
-            if (isInstalled && (hasUpdateRequiredFlag || hasTargetBuildDiff || hasPendingDownload)) {
-              logInfo(`Steam game update available for AppID ${appid} (${nameMatch ? nameMatch[1] : appid})`, LogPrefix.Steam)
+            if (
+              isInstalled &&
+              (hasUpdateRequiredFlag ||
+                hasTargetBuildDiff ||
+                hasPendingDownload)
+            ) {
+              logInfo(
+                `Steam game update available for AppID ${appid} (${nameMatch ? nameMatch[1] : appid})`,
+                LogPrefix.Steam
+              )
               updateableGames.push(appid)
             }
           } catch (err) {
-            logError([`Error checking update state for ${file}:`, err], LogPrefix.Steam)
+            logError(
+              [`Error checking update state for ${file}:`, err],
+              LogPrefix.Steam
+            )
           }
         }
       } catch (err) {
-        logError([`Error reading library folder ${steamappsDir}:`, err], LogPrefix.Steam)
+        logError(
+          [`Error reading library folder ${steamappsDir}:`, err],
+          LogPrefix.Steam
+        )
       }
     }
 
-    logInfo(`Found ${updateableGames.length} Steam games with updates available`, LogPrefix.Steam)
+    logInfo(
+      `Found ${updateableGames.length} Steam games with updates available`,
+      LogPrefix.Steam
+    )
     return updateableGames
   }
 
@@ -620,7 +745,7 @@ export default class SteamLibraryManager implements LibraryManager {
   changeVersionPinnedStatus(): void {}
   installState(): void {}
 
-  getLaunchOptions(appName: string): LaunchOption[] {
+  getLaunchOptions(_appName: string): LaunchOption[] {
     return []
   }
 }

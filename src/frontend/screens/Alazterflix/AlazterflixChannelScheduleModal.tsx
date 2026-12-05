@@ -1,4 +1,3 @@
-import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faCalendarDays,
@@ -54,11 +53,7 @@ export default function AlazterflixChannelScheduleModal({
               <FontAwesomeIcon icon={faGear} />
               <span>Atribuir EPG</span>
             </button>
-            <button
-              type="button"
-              className="btn-close-modal"
-              onClick={onClose}
-            >
+            <button type="button" className="btn-close-modal" onClick={onClose}>
               <FontAwesomeIcon icon={faXmark} />
             </button>
           </div>
@@ -91,7 +86,8 @@ export default function AlazterflixChannelScheduleModal({
                   <span>NO AR AGORA</span>
                 </div>
                 <div className="current-show-name">
-                  {currentProgram.title} ({currentProgram.startFormatted} - {currentProgram.stopFormatted})
+                  {currentProgram.title} ({currentProgram.startFormatted} -{' '}
+                  {currentProgram.stopFormatted})
                 </div>
                 {currentProgram.description && (
                   <p className="current-show-desc">
@@ -109,7 +105,9 @@ export default function AlazterflixChannelScheduleModal({
               </div>
             ) : (
               <div className="hero-no-epg-hint">
-                <span>Nenhum programa no ar no momento ou dados de EPG ausentes.</span>
+                <span>
+                  Nenhum programa no ar no momento ou dados de EPG ausentes.
+                </span>
               </div>
             )}
           </div>
@@ -149,7 +147,7 @@ export default function AlazterflixChannelScheduleModal({
               {schedule.map((prog, idx) => {
                 const isPast = prog.stop <= now
                 const isCurrent = prog.start <= now && prog.stop > now
-                const isFuture = prog.start > now
+                const _isFuture = prog.start > now
 
                 return (
                   <div
@@ -160,7 +158,9 @@ export default function AlazterflixChannelScheduleModal({
                       <span className="item-start-time">
                         {prog.startFormatted}
                       </span>
-                      <span className="item-stop-time">{prog.stopFormatted}</span>
+                      <span className="item-stop-time">
+                        {prog.stopFormatted}
+                      </span>
                       {isCurrent && (
                         <span className="badge-item-live">NO AR</span>
                       )}

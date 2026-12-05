@@ -46,7 +46,9 @@ export default React.memo(function NewLogin() {
     Boolean(amazon.user_id)
   )
   const [isZoomLoggedIn, setIsZoomLoggedIn] = useState(Boolean(zoom.username))
-  const [isSteamLoggedIn, setIsSteamLoggedIn] = useState(Boolean(steam.username))
+  const [isSteamLoggedIn, setIsSteamLoggedIn] = useState(
+    Boolean(steam.username)
+  )
 
   const systemInfo = useAwaited(window.api.systemInfo.get)
 
@@ -79,7 +81,14 @@ export default React.memo(function NewLogin() {
     setIsAmazonLoggedIn(Boolean(amazon.user_id))
     setIsZoomLoggedIn(Boolean(zoom.username))
     setIsSteamLoggedIn(Boolean(steam.username))
-  }, [epic.username, gog.username, amazon.user_id, zoom.username, steam.username, t])
+  }, [
+    epic.username,
+    gog.username,
+    amazon.user_id,
+    zoom.username,
+    steam.username,
+    t
+  ])
 
   async function handleLibraryClick() {
     await refreshLibrary({ runInBackground: false })

@@ -69,7 +69,15 @@ function SettingsModal({ gameInfo, type }: Props) {
     } else if (type === 'category') {
       openGameCategoriesModal(targetGame)
     }
-  }, [showNavArrows, currentIndex, gameList, type, openGameSettingsModal, openGameLogsModal, openGameCategoriesModal])
+  }, [
+    showNavArrows,
+    currentIndex,
+    gameList,
+    type,
+    openGameSettingsModal,
+    openGameLogsModal,
+    openGameCategoriesModal
+  ])
 
   const handleNextGame = useCallback(() => {
     if (!showNavArrows) return
@@ -82,7 +90,15 @@ function SettingsModal({ gameInfo, type }: Props) {
     } else if (type === 'category') {
       openGameCategoriesModal(targetGame)
     }
-  }, [showNavArrows, currentIndex, gameList, type, openGameSettingsModal, openGameLogsModal, openGameCategoriesModal])
+  }, [
+    showNavArrows,
+    currentIndex,
+    gameList,
+    type,
+    openGameSettingsModal,
+    openGameLogsModal,
+    openGameCategoriesModal
+  ])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -129,10 +145,35 @@ function SettingsModal({ gameInfo, type }: Props) {
       className={'InstallModal__dialog'}
     >
       <DialogHeader onClose={() => closeSettingsModal()}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minWidth: 0 }}>
-          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '16px' }}>{`${title} (${titleType})`}</span>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+            minWidth: 0
+          }}
+        >
+          <span
+            style={{
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              marginRight: '16px'
+            }}
+          >{`${title} (${titleType})`}</span>
           {showNavArrows && (
-            <div className="settings-nav-arrows" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginRight: '58px', flexShrink: 0 }}>
+            <div
+              className="settings-nav-arrows"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                marginRight: '58px',
+                flexShrink: 0
+              }}
+            >
               <button
                 onClick={handlePrevGame}
                 title="Jogo Anterior"

@@ -20,7 +20,7 @@ import { compare, valid } from 'semver'
 import type { PluginManifest } from 'common/types/plugins'
 import { PluginPacker } from './pluginPacker'
 
-export interface PluginInstallation {
+interface PluginInstallation {
   manifest: PluginManifest
   installedPath: string
 }

@@ -3,9 +3,18 @@ import { mkdir, readFile, rm } from 'fs/promises'
 import { dirname } from 'path'
 import { torrentInfoHash } from './torrentMetadata'
 import { loadAnkerPage, evaluateAnkerPage } from './ankerNavigation'
-import { onlineFixGameUrl, onlineFixDownloadUrl, isOnlineFixTorrentUrl } from './onlineFixUrls'
+import {
+  onlineFixGameUrl,
+  onlineFixDownloadUrl,
+  isOnlineFixTorrentUrl
+} from './onlineFixUrls'
 import { resolveOnlineFixTorrentLink } from './onlineFixTorrent'
-export { ONLINE_FIX_SOURCE_ID, ONLINE_FIX_TORRENT_ID, onlineFixGameUrl, onlineFixDownloadUrl } from './onlineFixUrls'
+export {
+  ONLINE_FIX_SOURCE_ID,
+  ONLINE_FIX_TORRENT_ID,
+  onlineFixGameUrl,
+  onlineFixDownloadUrl
+} from './onlineFixUrls'
 
 function requiresOnlineFixInteraction(html: string): boolean {
   return /challenges\.cloudflare\.com|cf-turnstile|Just a moment\.\.\.|Verify you are human|<form[^>]+(?:name="login"|action*="login")|Login required|Faça login para baixar/i.test(
@@ -22,7 +31,9 @@ export class OnlineFixAccount {
   ): Promise<Buffer> {
     const url = onlineFixGameUrl(page)
     if (this.busy)
-      throw new Error('Aguarde a obtenção do torrent Online-Fix em andamento antes de continuar.')
+      throw new Error(
+        'Aguarde a obtenção do torrent Online-Fix em andamento antes de continuar.'
+      )
     await mkdir(dirname(destination), { recursive: true })
     const isolated = session.fromPartition('persist:ghost-online-fix')
     isolated.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -64,16 +75,33 @@ export class OnlineFixAccount {
       }
     }, 8000)
     const automate = async (member: BrowserWindow) => {
-      if (!active || item || member.isDestroyed() || resolving.has(member.webContents.id)) return
+      if (
+        !active ||
+        item ||
+        member.isDestroyed() ||
+        resolving.has(member.webContents.id)
+      )
+        return
       resolving.add(member.webContents.id)
       let navigated = false
       try {
-        const snapshot = await evaluateAnkerPage(member,
-          `({ url: location.href, html: document.documentElement.outerHTML.slice(0, 8388608) })`)
-        if (!snapshot || typeof snapshot !== 'object' ||
-            !('url' in snapshot) || typeof snapshot.url !== 'string' ||
-            !('html' in snapshot) || typeof snapshot.html !== 'string') return
-        const target = await resolveOnlineFixTorrentLink(snapshot.html, snapshot.url)
+        const snapshot = await evaluateAnkerPage(
+          member,
+          `({ url: location.href, html: document.documentElement.outerHTML.slice(0, 8388608) })`
+        )
+        if (
+          !snapshot ||
+          typeof snapshot !== 'object' ||
+          !('url' in snapshot) ||
+          typeof snapshot.url !== 'string' ||
+          !('html' in snapshot) ||
+          typeof snapshot.html !== 'string'
+        )
+          return
+        const target = await resolveOnlineFixTorrentLink(
+          snapshot.html,
+          snapshot.url
+        )
         if (!active || item || member.isDestroyed() || signal.aborted) return
         if (member.webContents.getURL() !== snapshot.url) return
         if (!target) {
@@ -101,14 +129,24 @@ export class OnlineFixAccount {
         resolving.delete(member.webContents.id)
         // dom-ready can fire while loadURL is still pending. Resolve the newly
         // loaded directory after releasing the per-window operation lock.
-        if (navigated && active && !item && !member.isDestroyed() && !signal.aborted) {
+        if (
+          navigated &&
+          active &&
+          !item &&
+          !member.isDestroyed() &&
+          !signal.aborted
+        ) {
           void automate(member)
         }
       }
     }
     const configure = (member: BrowserWindow) => {
-      member.webContents.on('dom-ready', () => { void automate(member) })
-      member.webContents.on('did-finish-load', () => { void automate(member) })
+      member.webContents.on('dom-ready', () => {
+        void automate(member)
+      })
+      member.webContents.on('did-finish-load', () => {
+        void automate(member)
+      })
       member.webContents.setWindowOpenHandler(({ url: target }) =>
         onlineFixDownloadUrl(target)
           ? {
@@ -172,7 +210,9 @@ export class OnlineFixAccount {
             return
           if (
             item ||
-            !isOnlineFixTorrentUrl(download.getURLChain?.().at(-1) || download.getURL()) ||
+            !isOnlineFixTorrentUrl(
+              download.getURLChain?.().at(-1) || download.getURL()
+            ) ||
             !/\.torrent$/i.test(download.getFilename()) ||
             download.getTotalBytes() > 16 * 1024 * 1024
           ) {

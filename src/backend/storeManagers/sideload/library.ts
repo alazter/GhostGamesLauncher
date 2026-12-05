@@ -2,11 +2,10 @@ import { ExecResult, GameInfo } from 'common/types'
 import { readdirSync, existsSync } from 'graceful-fs'
 import { dirname, join } from 'path'
 import { libraryStore } from './electronStores'
-import { logWarning, logInfo, logError } from 'backend/logger'
+import { logWarning } from 'backend/logger'
 import { addShortcuts } from 'backend/shortcuts/shortcuts/shortcuts'
 import { sendFrontendMessage } from 'backend/ipc'
 import { isMac } from 'backend/constants/environment'
-import { getApiKey, fetchCoverFromSteamGridDB } from './steamgridHelper'
 import { LibraryManager } from 'common/types/game_manager'
 import SideloadGame from './games'
 import { findManifestForExecutable } from 'backend/plugins/ghostManifest'
@@ -36,14 +35,24 @@ export default class SideloadLibraryManager implements LibraryManager {
     const executable = sanitizeInstallPathString(rawExecutable) || rawExecutable
     const current = libraryStore.get('games', [])
     const normTitle = (title || '').trim().toLowerCase()
-    const cleanTargetTitle = (title || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-    const targetDirNorm = executable ? dirname(executable).toLowerCase() : undefined
-    const normExe = executable ? executable.trim().toLowerCase().replace(/\\/g, '/') : ''
+    const cleanTargetTitle = (title || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+    const targetDirNorm = executable
+      ? dirname(executable).toLowerCase()
+      : undefined
+    const normExe = executable
+      ? executable.trim().toLowerCase().replace(/\\/g, '/')
+      : ''
 
     const hasRealExecutable = Boolean(
-      executable && typeof executable === 'string' && executable.trim().length > 0
+      executable &&
+      typeof executable === 'string' &&
+      executable.trim().length > 0
     )
-    const exeFileExists = Boolean(hasRealExecutable && executable && existsSync(executable))
+    const exeFileExists = Boolean(
+      hasRealExecutable && executable && existsSync(executable)
+    )
 
     // Se o executável existir no disco, busca pelo manifesto físico Ghost (.ghost-manifest.json)
     let manifestData: ReturnType<typeof findManifestForExecutable> = null
@@ -58,7 +67,9 @@ export default class SideloadLibraryManager implements LibraryManager {
       }
 
       const valTitleNorm = (value.title || '').trim().toLowerCase()
-      const valTitleClean = (value.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const valTitleClean = (value.title || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
       const titleMatches =
         value.runner === 'sideload' &&
         ((Boolean(normTitle) && valTitleNorm === normTitle) ||
@@ -94,7 +105,9 @@ export default class SideloadLibraryManager implements LibraryManager {
       // 4. Coincidência de título para itens do runner sideload
       if (titleMatches) {
         // Se o título for idêntico, só considera o mesmo se estiver na mesma pasta ou não tiver pasta definida
-        const valDirNorm = value.folder_name ? value.folder_name.toLowerCase() : undefined
+        const valDirNorm = value.folder_name
+          ? value.folder_name.toLowerCase()
+          : undefined
         if (!targetDirNorm || !valDirNorm || targetDirNorm === valDirNorm) {
           return true
         }
@@ -111,7 +124,11 @@ export default class SideloadLibraryManager implements LibraryManager {
       // Jogos de contas conectadas (Battle.net, Xbox, EA, Ubisoft) NUNCA podem ser marcados como
       // instalados a menos que possuam executável real e existente em disco.
       computedIsInstalled = exeFileExists
-        ? Boolean(is_installed !== undefined ? is_installed : (existing?.is_installed ?? true))
+        ? Boolean(
+            is_installed !== undefined
+              ? is_installed
+              : (existing?.is_installed ?? true)
+          )
         : false
     } else if (is_installed !== undefined) {
       computedIsInstalled = is_installed
@@ -129,9 +146,16 @@ export default class SideloadLibraryManager implements LibraryManager {
       existing?.title ||
       title ||
       'Sideload Game'
-    const resolvedVersion = manifestData?.manifest.version || existing?.version || '1.0'
-    const resolvedCover = art_cover || existing?.art_cover || manifestData?.manifest.coverUrl || ''
-    const resolvedSquare = art_square || existing?.art_square || manifestData?.manifest.coverUrl || existing?.art_cover || ''
+    const resolvedVersion =
+      manifestData?.manifest.version || existing?.version || '1.0'
+    const resolvedCover =
+      art_cover || existing?.art_cover || manifestData?.manifest.coverUrl || ''
+    const resolvedSquare =
+      art_square ||
+      existing?.art_square ||
+      manifestData?.manifest.coverUrl ||
+      existing?.art_cover ||
+      ''
 
     const game: GameInfo = {
       ...existing,
@@ -144,9 +168,10 @@ export default class SideloadLibraryManager implements LibraryManager {
         platform,
         is_dlc: false
       },
-      folder_name: hasRealExecutable && executable
-        ? (manifestData?.manifestDir || dirname(executable))
-        : undefined,
+      folder_name:
+        hasRealExecutable && executable
+          ? manifestData?.manifestDir || dirname(executable)
+          : undefined,
       art_cover: resolvedCover || '',
       is_installed: computedIsInstalled,
       art_square: resolvedSquare || '',
@@ -187,9 +212,12 @@ export default class SideloadLibraryManager implements LibraryManager {
         ...current[gameIndex],
         ...game,
         is_installed: computedIsInstalled,
-        folder_name: hasRealExecutable && executable
-          ? (manifestData?.manifestDir || dirname(executable))
-          : (existing?.folder_name && existing.folder_name !== '.' ? existing.folder_name : undefined)
+        folder_name:
+          hasRealExecutable && executable
+            ? manifestData?.manifestDir || dirname(executable)
+            : existing?.folder_name && existing.folder_name !== '.'
+              ? existing.folder_name
+              : undefined
       }
     } else {
       current.push(game)
@@ -209,20 +237,41 @@ export default class SideloadLibraryManager implements LibraryManager {
     // Registra a instalação no ExternalGames e vincula à loja do manifesto
     if (computedIsInstalled && executable && exeFileExists) {
       try {
-        void ExternalGames.getInstance().getOrCreateInstallation(game.app_name, game).then(() => {
-          if (manifestData) {
-            const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames', 'gamebounty', 'zeigames', 'kryo', 'astralgames', 'steamunderground']
-            const isPiratasEligible = piratasSources.some((s) =>
-              (manifestData?.manifest.storeId || '').toLowerCase().includes(s) ||
-              (manifestData?.manifest.storeName || '').toLowerCase().includes(s)
-            )
-            if (isPiratasEligible) {
-              sendFrontendMessage('external-games-assign-piratas', { appName: game.app_name })
+        void ExternalGames.getInstance()
+          .getOrCreateInstallation(game.app_name, game)
+          .then(() => {
+            if (manifestData) {
+              const piratasSources = [
+                'anker',
+                'steamrip',
+                'online-fix',
+                'ankergames',
+                'gamebounty',
+                'zeigames',
+                'kryo',
+                'astralgames',
+                'steamunderground'
+              ]
+              const isPiratasEligible = piratasSources.some(
+                (s) =>
+                  (manifestData?.manifest.storeId || '')
+                    .toLowerCase()
+                    .includes(s) ||
+                  (manifestData?.manifest.storeName || '')
+                    .toLowerCase()
+                    .includes(s)
+              )
+              if (isPiratasEligible) {
+                sendFrontendMessage('external-games-assign-piratas', {
+                  appName: game.app_name
+                })
+              }
             }
-          }
-        })
+          })
       } catch (err) {
-        logWarning(`Erro ao registrar instalação Ghost para ${game.app_name}: ${err}`)
+        logWarning(
+          `Erro ao registrar instalação Ghost para ${game.app_name}: ${err}`
+        )
       }
     }
 
@@ -285,134 +334,6 @@ export default class SideloadLibraryManager implements LibraryManager {
     )
   }
 }
-
-import { sanitizeExistingSideloadLibrary } from './scanner'
-
-let isRefreshingCovers = false
-
-export async function refresh() {
-  sanitizeExistingSideloadLibrary()
-  if (isRefreshingCovers) {
-    return null
-  }
-  const apiKey = getApiKey()
-  if (!apiKey) {
-    logInfo('[Sideload Library] Skip cover auto-update: SteamGridDB API key is missing.')
-    return null
-  }
-
-  const games = libraryStore.get('games', []) as GameInfo[]
-  const gamesToUpdate = games.filter((game) => {
-    const hasNoCover = !game.art_cover || game.art_cover.includes('heroic-icon.svg') || game.art_cover.includes('heroic_card.jpg')
-    const hasNoSquare = !game.art_square || game.art_square.includes('heroic-icon.svg') || game.art_square.includes('heroic_card.jpg')
-    return (hasNoCover || hasNoSquare) && game.title
-  })
-
-  if (gamesToUpdate.length === 0) {
-    return null
-  }
-
-  // Execute the cover fetching in background to avoid blocking launcher startup
-  isRefreshingCovers = true
-  const runBackgroundRefresh = async () => {
-    try {
-      const resolvedCovers = new Map<
-        string,
-        { art_cover: string; art_square: string }
-      >()
-      const pool = new Set<Promise<void>>()
-      const concurrencyLimit = 12
-
-      for (const game of gamesToUpdate) {
-        const promise: Promise<void> = (async () => {
-          logInfo(`[Sideload Library] Searching SteamGridDB cover for: ${game.title}`)
-          try {
-            const coverData = await fetchCoverFromSteamGridDB(apiKey, game.title)
-            if (coverData) {
-              resolvedCovers.set(game.app_name, {
-                art_cover: coverData.art_cover,
-                art_square: coverData.art_square
-              })
-              logInfo(`[Sideload Library] Applied SteamGridDB cover for: ${game.title}`)
-            }
-          } catch (err) {
-            logError([`[Sideload Library] Failed fetching SteamGridDB cover for ${game.title}:`, err])
-          }
-        })().then(() => {
-          pool.delete(promise)
-        })
-
-        pool.add(promise)
-        if (pool.size >= concurrencyLimit) {
-          await Promise.race(pool)
-        }
-      }
-
-      await Promise.all(pool)
-
-      if (resolvedCovers.size > 0) {
-        const latestGames = libraryStore.get('games', []) as GameInfo[]
-        const merged = latestGames.map((item) => {
-          const found = resolvedCovers.get(item.app_name)
-          return found
-            ? {
-                ...item,
-                art_cover: found.art_cover,
-                art_square: found.art_square
-              }
-            : item
-        })
-        libraryStore.set('games', merged)
-        sendFrontendMessage('refreshLibrary', 'sideload')
-      }
-    } finally {
-      isRefreshingCovers = false
-    }
-  }
-
-  runBackgroundRefresh().catch((err) => {
-    logError([`[Sideload Library] Error in background cover refresh:`, err])
-  })
-
-  return null
-}
-
-export function getGameInfo(): GameInfo {
-  logWarning(`getGameInfo not implemented on Sideload Library Manager`)
-  return {
-    app_name: '',
-    runner: 'sideload',
-    art_cover: '',
-    art_square: '',
-    install: {},
-    is_installed: false,
-    title: '',
-    canRunOffline: false
-  }
-}
-
-export async function listUpdateableGames(): Promise<string[]> {
-  logWarning(`listUpdateableGames not implemented on Sideload Library Manager`)
-  return []
-}
-
-export async function runRunnerCommand(): Promise<ExecResult> {
-  logWarning(`runRunnerCommand not implemented on Sideload Library Manager`)
-  return { stdout: '', stderr: '' }
-}
-
-export async function changeGameInstallPath(): Promise<void> {
-  logWarning(
-    `changeGameInstallPath not implemented on Sideload Library Manager`
-  )
-}
-
-export async function getInstallInfo(): Promise<undefined> {
-  logWarning(`getInstallInfo not implemented on Sideload Library Manager`)
-  return undefined
-}
-
-export const getLaunchOptions = () => []
 
 export function updateSideloadedApps(appsToUpdate: GameInfo[]): void {
   const current = libraryStore.get('games', [])

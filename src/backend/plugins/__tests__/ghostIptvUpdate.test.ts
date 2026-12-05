@@ -75,7 +75,10 @@ describe('Ghost IPTV GitHub & Local Update Engine (alazter/ghost-iptv)', () => {
       path.join(mockPluginDir, 'web', 'alazterflix_tv.html'),
       '<!DOCTYPE html><html><head></head><body><span class="version-badge" id="headerVersionBadge">v2.4.6</span></body></html>'
     )
-    fs.writeFileSync(path.join(mockPluginDir, 'index.js'), '// Ghost IPTV Plugin')
+    fs.writeFileSync(
+      path.join(mockPluginDir, 'index.js'),
+      '// Ghost IPTV Plugin'
+    )
 
     const electronMock = jest.requireMock('electron')
     electronMock.app.getPath.mockReturnValue(tempDir)
@@ -134,7 +137,9 @@ describe('Ghost IPTV GitHub & Local Update Engine (alazter/ghost-iptv)', () => {
   })
 
   test('synchronizes full web/ and assets/ payload from local dev repo during update and supports rollback', async () => {
-    fs.mkdirSync(path.join(mockLocalDevDir, 'web', 'assets'), { recursive: true })
+    fs.mkdirSync(path.join(mockLocalDevDir, 'web', 'assets'), {
+      recursive: true
+    })
     fs.mkdirSync(path.join(mockLocalDevDir, 'assets'), { recursive: true })
     fs.writeFileSync(
       path.join(mockLocalDevDir, 'version.json'),

@@ -70,7 +70,7 @@
 
 .downloadManagerAutoUpdateWrapper .premium-slider:before {
   position: absolute;
-  content: "";
+  content: '';
   height: 18px;
   width: 18px;
   left: 3px;
@@ -81,13 +81,19 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
 }
 
-.downloadManagerAutoUpdateWrapper .premium-switch input:checked + .premium-slider {
+.downloadManagerAutoUpdateWrapper
+  .premium-switch
+  input:checked
+  + .premium-slider {
   background-color: #00d2ff;
   border-color: #00ffff;
   box-shadow: 0 0 16px rgba(0, 255, 255, 0.6);
 }
 
-.downloadManagerAutoUpdateWrapper .premium-switch input:checked + .premium-slider:before {
+.downloadManagerAutoUpdateWrapper
+  .premium-switch
+  input:checked
+  + .premium-slider:before {
   transform: translateX(21px);
   background-color: #ffffff;
 }
@@ -389,7 +395,9 @@
   border-color: #00ffff;
   border-style: solid;
   color: #ffffff;
-  box-shadow: 0 0 20px rgba(0, 255, 255, 0.25), inset 0 0 15px rgba(0, 255, 255, 0.05);
+  box-shadow:
+    0 0 20px rgba(0, 255, 255, 0.25),
+    inset 0 0 15px rgba(0, 255, 255, 0.05);
   transform: translateY(-2px);
 }
 
@@ -524,5 +532,3 @@
     grid-template-columns: 1fr !important;
   }
 }
-
-

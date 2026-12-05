@@ -43,10 +43,45 @@ function getSystemLanguage(): string {
   const shortLang = navLang.split('_')[0]
   if (shortLang === 'pt') return 'pt_BR'
   const supported = [
-    'ar', 'az', 'be', 'bg', 'bs', 'ca', 'cs', 'de', 'el', 'en', 'es',
-    'et', 'eu', 'fa', 'fi', 'fr', 'ga', 'gl', 'he', 'hr', 'hu', 'ja',
-    'ko', 'lt', 'id', 'it', 'ml', 'nl', 'pl', 'pt', 'ro', 'ru', 'sr',
-    'sk', 'sv', 'ta', 'tr', 'uk', 'vi'
+    'ar',
+    'az',
+    'be',
+    'bg',
+    'bs',
+    'ca',
+    'cs',
+    'de',
+    'el',
+    'en',
+    'es',
+    'et',
+    'eu',
+    'fa',
+    'fi',
+    'fr',
+    'ga',
+    'gl',
+    'he',
+    'hr',
+    'hu',
+    'ja',
+    'ko',
+    'lt',
+    'id',
+    'it',
+    'ml',
+    'nl',
+    'pl',
+    'pt',
+    'ro',
+    'ru',
+    'sr',
+    'sk',
+    'sv',
+    'ta',
+    'tr',
+    'uk',
+    'vi'
   ]
   if (supported.includes(shortLang)) {
     return shortLang
@@ -63,7 +98,10 @@ document.querySelector('html')?.setAttribute('lang', languageCode)
 
 // 2. Replicate official Ghost customization as factory defaults on clean installations
 if (!storage.getItem('heroic_custom_stores')) {
-  storage.setItem('heroic_custom_stores', JSON.stringify(DEFAULT_GHOST_CUSTOM_STORES))
+  storage.setItem(
+    'heroic_custom_stores',
+    JSON.stringify(DEFAULT_GHOST_CUSTOM_STORES)
+  )
 }
 if (!storage.getItem('sidebar-width')) {
   storage.setItem('sidebar-width', '68')
@@ -218,11 +256,17 @@ if (!storage.getItem('heroic_store_btn_sync_glow_with_gradient')) {
   storage.setItem('heroic_store_btn_sync_glow_with_gradient', 'true')
 }
 if (storage.getItem('heroic_store_btn_default_bg_color') === null) {
-  storage.setItem('heroic_store_btn_default_bg_color', storage.getItem('heroic_store_btn_bg_color') || '#ffffff')
+  storage.setItem(
+    'heroic_store_btn_default_bg_color',
+    storage.getItem('heroic_store_btn_bg_color') || '#ffffff'
+  )
 }
 if (storage.getItem('heroic_store_btn_default_bg_opacity') === null) {
   const legacyOpacity = storage.getItem('heroic_store_btn_bg_opacity')
-  storage.setItem('heroic_store_btn_default_bg_opacity', legacyOpacity !== null ? legacyOpacity : '0')
+  storage.setItem(
+    'heroic_store_btn_default_bg_opacity',
+    legacyOpacity !== null ? legacyOpacity : '0'
+  )
 }
 
 // Configurações Globais: Filtro Alfabético & Contador
@@ -336,143 +380,262 @@ if (!storage.getItem('heroic_sidebar_default_bg_opacity')) {
 function applyGlobalPersonalizationStyles() {
   const hexToRgb = (hex: string) => {
     const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
-    const fullHex = hex.replace(shorthandRegex, (_, r: string, g: string, b: string) => r + r + g + g + b + b)
+    const fullHex = hex.replace(
+      shorthandRegex,
+      (_, r: string, g: string, b: string) => r + r + g + g + b + b
+    )
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex)
     return result
-      ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) }
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16)
+        }
       : { r: 0, g: 255, b: 255 }
   }
 
   // 1. Action Icons
-  const actionGlowMode = storage.getItem('heroic_action_icons_glow_mode') || 'disabled'
-  const actionColor1 = storage.getItem('heroic_action_icons_color1') || '#00ffff'
-  const actionColor2 = storage.getItem('heroic_action_icons_color2') || '#38d9e6'
+  const actionGlowMode =
+    storage.getItem('heroic_action_icons_glow_mode') || 'disabled'
+  const actionColor1 =
+    storage.getItem('heroic_action_icons_color1') || '#00ffff'
+  const actionColor2 =
+    storage.getItem('heroic_action_icons_color2') || '#38d9e6'
   const actionGrad = storage.getItem('heroic_action_icons_gradient') === 'true'
-  const actionOpacity = Number(storage.getItem('heroic_action_icons_opacity') || '1')
+  const actionOpacity = Number(
+    storage.getItem('heroic_action_icons_opacity') || '1'
+  )
   const actionGlowStrength = `${storage.getItem('heroic_action_icons_glow_strength') || '8'}px`
-  const actionGlowColor = storage.getItem('heroic_action_icons_glow_color') || '#00ffff'
-  const actionSyncGlow = storage.getItem('heroic_action_icons_sync_glow_with_gradient') !== 'false'
-  const actionDefaultBgColor = storage.getItem('heroic_action_icons_default_bg_color') || '#ffffff'
-  const actionDefaultBgOpacity = Number(storage.getItem('heroic_action_icons_default_bg_opacity') || '0.05')
+  const actionGlowColor =
+    storage.getItem('heroic_action_icons_glow_color') || '#00ffff'
+  const actionSyncGlow =
+    storage.getItem('heroic_action_icons_sync_glow_with_gradient') !== 'false'
+  const actionDefaultBgColor =
+    storage.getItem('heroic_action_icons_default_bg_color') || '#ffffff'
+  const actionDefaultBgOpacity = Number(
+    storage.getItem('heroic_action_icons_default_bg_opacity') || '0.05'
+  )
   const rgbActionDefault = hexToRgb(actionDefaultBgColor)
   const rgbAction1 = hexToRgb(actionColor1)
   const rgbAction2 = hexToRgb(actionColor2)
   const rgbActionGlow = hexToRgb(actionGlowColor)
   const actionGlowCol1 = actionSyncGlow ? actionColor1 : actionGlowColor
-  const actionGlowRgba1 = actionSyncGlow ? `rgba(${rgbAction1.r}, ${rgbAction1.g}, ${rgbAction1.b}, 0.85)` : `rgba(${rgbActionGlow.r}, ${rgbActionGlow.g}, ${rgbActionGlow.b}, 0.85)`
-  const actionGlowRgba2 = actionSyncGlow ? `rgba(${rgbAction2.r}, ${rgbAction2.g}, ${rgbAction2.b}, 0.85)` : `rgba(${rgbActionGlow.r}, ${rgbActionGlow.g}, ${rgbActionGlow.b}, 0.85)`
+  const actionGlowRgba1 = actionSyncGlow
+    ? `rgba(${rgbAction1.r}, ${rgbAction1.g}, ${rgbAction1.b}, 0.85)`
+    : `rgba(${rgbActionGlow.r}, ${rgbActionGlow.g}, ${rgbActionGlow.b}, 0.85)`
+  const actionGlowRgba2 = actionSyncGlow
+    ? `rgba(${rgbAction2.r}, ${rgbAction2.g}, ${rgbAction2.b}, 0.85)`
+    : `rgba(${rgbActionGlow.r}, ${rgbActionGlow.g}, ${rgbActionGlow.b}, 0.85)`
 
   // 2. Header Buttons
-  const headerBtnGlowMode = storage.getItem('heroic_header_buttons_glow_mode') || 'disabled'
-  const headerBtnColor1 = storage.getItem('heroic_header_buttons_color1') || '#00ffff'
-  const headerBtnColor2 = storage.getItem('heroic_header_buttons_color2') || '#38d9e6'
-  const headerBtnGrad = storage.getItem('heroic_header_buttons_gradient') === 'true'
-  const headerBtnOpacity = Number(storage.getItem('heroic_header_buttons_opacity') || '1')
-  const headerBtnGlowStrength = `${storage.getItem('heroic_header_buttons_glow_strength') || '8'}px`
-  const headerBtnGlowColor = storage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
-  const headerBtnSyncGlow = storage.getItem('heroic_header_buttons_sync_glow_with_gradient') !== 'false'
-  const headerBtnDefaultBgColor = storage.getItem('heroic_header_buttons_default_bg_color') || '#ffffff'
-  const headerBtnDefaultBgOpacity = Number(storage.getItem('heroic_header_buttons_default_bg_opacity') || '0.05')
+  const headerBtnGlowMode =
+    storage.getItem('heroic_header_buttons_glow_mode') || 'disabled'
+  const headerBtnColor1 =
+    storage.getItem('heroic_header_buttons_color1') || '#00ffff'
+  const headerBtnColor2 =
+    storage.getItem('heroic_header_buttons_color2') || '#38d9e6'
+  const _headerBtnGrad =
+    storage.getItem('heroic_header_buttons_gradient') === 'true'
+  const _headerBtnOpacity = Number(
+    storage.getItem('heroic_header_buttons_opacity') || '1'
+  )
+  const _headerBtnGlowStrength = `${storage.getItem('heroic_header_buttons_glow_strength') || '8'}px`
+  const headerBtnGlowColor =
+    storage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
+  const headerBtnSyncGlow =
+    storage.getItem('heroic_header_buttons_sync_glow_with_gradient') !== 'false'
+  const headerBtnDefaultBgColor =
+    storage.getItem('heroic_header_buttons_default_bg_color') || '#ffffff'
+  const headerBtnDefaultBgOpacity = Number(
+    storage.getItem('heroic_header_buttons_default_bg_opacity') || '0.05'
+  )
   const rgbHeaderDefault = hexToRgb(headerBtnDefaultBgColor)
   const rgbHeader1 = hexToRgb(headerBtnColor1)
   const rgbHeader2 = hexToRgb(headerBtnColor2)
   const rgbHeaderGlow = hexToRgb(headerBtnGlowColor)
-  const headerGlowRgba1 = headerBtnSyncGlow ? `rgba(${rgbHeader1.r}, ${rgbHeader1.g}, ${rgbHeader1.b}, 0.5)` : `rgba(${rgbHeaderGlow.r}, ${rgbHeaderGlow.g}, ${rgbHeaderGlow.b}, 0.5)`
-  const headerGlowRgba2 = headerBtnSyncGlow ? `rgba(${rgbHeader2.r}, ${rgbHeader2.g}, ${rgbHeader2.b}, 0.5)` : `rgba(${rgbHeaderGlow.r}, ${rgbHeaderGlow.g}, ${rgbHeaderGlow.b}, 0.5)`
+  const _headerGlowRgba1 = headerBtnSyncGlow
+    ? `rgba(${rgbHeader1.r}, ${rgbHeader1.g}, ${rgbHeader1.b}, 0.5)`
+    : `rgba(${rgbHeaderGlow.r}, ${rgbHeaderGlow.g}, ${rgbHeaderGlow.b}, 0.5)`
+  const _headerGlowRgba2 = headerBtnSyncGlow
+    ? `rgba(${rgbHeader2.r}, ${rgbHeader2.g}, ${rgbHeader2.b}, 0.5)`
+    : `rgba(${rgbHeaderGlow.r}, ${rgbHeaderGlow.g}, ${rgbHeaderGlow.b}, 0.5)`
 
   // 3. Store Filter Bar
-  const storeGlowMode = storage.getItem('heroic_store_filter_glow_mode') || 'disabled'
+  const storeGlowMode =
+    storage.getItem('heroic_store_filter_glow_mode') || 'disabled'
   const storeColor1 = storage.getItem('heroic_store_btn_color1') || '#00ffff'
   const storeColor2 = storage.getItem('heroic_store_btn_color2') || '#38d9e6'
-  const storeGrad = (storage.getItem('heroic_store_btn_gradient') ?? storage.getItem('heroic_store_btn_gradient_enabled')) === 'true'
+  const storeGrad =
+    (storage.getItem('heroic_store_btn_gradient') ??
+      storage.getItem('heroic_store_btn_gradient_enabled')) === 'true'
   const storeGlowStrength = `${storage.getItem('heroic_store_btn_glow_strength') || '8'}px`
-  const storeGlowColor = storage.getItem('heroic_store_btn_glow_color') || '#00ffff'
-  const storeSyncGlow = storage.getItem('heroic_store_btn_sync_glow_with_gradient') !== 'false'
-  const storeDefaultBgGradient = storage.getItem('heroic_store_btn_default_bg_gradient') === 'true'
-  const storeDefaultBgColor = storage.getItem('heroic_store_btn_default_bg_color') || storage.getItem('heroic_store_btn_bg_color') || '#ffffff'
-  const storeDefaultBgColor2 = storage.getItem('heroic_store_btn_default_bg_color_2') || storage.getItem('heroic_store_btn_bg_color_2') || '#38d9e6'
-  const storeDefaultBgGlowColor = storage.getItem('heroic_store_btn_default_bg_glow_color') || storage.getItem('heroic_store_btn_glow_color') || '#00ffff'
-  const storeDefaultBgSyncGlow = (storage.getItem('heroic_store_btn_default_bg_sync_glow') ?? storage.getItem('heroic_store_btn_sync_glow_with_gradient')) !== 'false'
-  const rawStoreBgOpacity = storage.getItem('heroic_store_btn_default_bg_opacity') ?? storage.getItem('heroic_store_btn_bg_opacity')
-  const storeDefaultBgOpacity = rawStoreBgOpacity !== null ? Number(rawStoreBgOpacity) : 0
-  const storeBorderRadius = storage.getItem('heroic_store_btn_border_radius') || '12'
+  const storeGlowColor =
+    storage.getItem('heroic_store_btn_glow_color') || '#00ffff'
+  const storeSyncGlow =
+    storage.getItem('heroic_store_btn_sync_glow_with_gradient') !== 'false'
+  const storeDefaultBgGradient =
+    storage.getItem('heroic_store_btn_default_bg_gradient') === 'true'
+  const storeDefaultBgColor =
+    storage.getItem('heroic_store_btn_default_bg_color') ||
+    storage.getItem('heroic_store_btn_bg_color') ||
+    '#ffffff'
+  const storeDefaultBgColor2 =
+    storage.getItem('heroic_store_btn_default_bg_color_2') ||
+    storage.getItem('heroic_store_btn_bg_color_2') ||
+    '#38d9e6'
+  const storeDefaultBgGlowColor =
+    storage.getItem('heroic_store_btn_default_bg_glow_color') ||
+    storage.getItem('heroic_store_btn_glow_color') ||
+    '#00ffff'
+  const storeDefaultBgSyncGlow =
+    (storage.getItem('heroic_store_btn_default_bg_sync_glow') ??
+      storage.getItem('heroic_store_btn_sync_glow_with_gradient')) !== 'false'
+  const rawStoreBgOpacity =
+    storage.getItem('heroic_store_btn_default_bg_opacity') ??
+    storage.getItem('heroic_store_btn_bg_opacity')
+  const storeDefaultBgOpacity =
+    rawStoreBgOpacity !== null ? Number(rawStoreBgOpacity) : 0
+  const storeBorderRadius =
+    storage.getItem('heroic_store_btn_border_radius') || '12'
   const rgbStoreDefault1 = hexToRgb(storeDefaultBgColor)
   const rgbStoreDefault2 = hexToRgb(storeDefaultBgColor2)
-  const effectiveStoreDefaultBgGlow = storeDefaultBgSyncGlow ? storeDefaultBgColor : storeDefaultBgGlowColor
+  const effectiveStoreDefaultBgGlow = storeDefaultBgSyncGlow
+    ? storeDefaultBgColor
+    : storeDefaultBgGlowColor
   const rgbStoreDefaultGlow = hexToRgb(effectiveStoreDefaultBgGlow)
   const rgbStore1 = hexToRgb(storeColor1)
   const rgbStore2 = hexToRgb(storeColor2)
   const rgbStoreGlow = hexToRgb(storeGlowColor)
   const storeGlowCol1 = storeSyncGlow ? storeColor1 : storeGlowColor
-  const storeGlowCol2 = storeSyncGlow ? storeColor2 : storeGlowColor
-  const storeGlowRgba1 = storeSyncGlow ? `rgba(${rgbStore1.r}, ${rgbStore1.g}, ${rgbStore1.b}, 0.5)` : `rgba(${rgbStoreGlow.r}, ${rgbStoreGlow.g}, ${rgbStoreGlow.b}, 0.5)`
-  const storeGlowRgba2 = storeSyncGlow ? `rgba(${rgbStore2.r}, ${rgbStore2.g}, ${rgbStore2.b}, 0.5)` : `rgba(${rgbStoreGlow.r}, ${rgbStoreGlow.g}, ${rgbStoreGlow.b}, 0.5)`
+  const _storeGlowCol2 = storeSyncGlow ? storeColor2 : storeGlowColor
+  const storeGlowRgba1 = storeSyncGlow
+    ? `rgba(${rgbStore1.r}, ${rgbStore1.g}, ${rgbStore1.b}, 0.5)`
+    : `rgba(${rgbStoreGlow.r}, ${rgbStoreGlow.g}, ${rgbStoreGlow.b}, 0.5)`
+  const storeGlowRgba2 = storeSyncGlow
+    ? `rgba(${rgbStore2.r}, ${rgbStore2.g}, ${rgbStore2.b}, 0.5)`
+    : `rgba(${rgbStoreGlow.r}, ${rgbStoreGlow.g}, ${rgbStoreGlow.b}, 0.5)`
 
   // 4. Alphabet Filter
-  const alphabetGlowMode = storage.getItem('heroic_alphabet_glow_mode') || 'disabled'
-  const alphabetColor1 = storage.getItem('heroic_alphabet_btn_color1') || '#00ffff'
-  const alphabetColor2 = storage.getItem('heroic_alphabet_btn_color2') || '#38d9e6'
-  const alphabetGrad = (storage.getItem('heroic_alphabet_btn_gradient') ?? storage.getItem('heroic_alphabet_btn_gradient_enabled')) === 'true'
+  const alphabetGlowMode =
+    storage.getItem('heroic_alphabet_glow_mode') || 'disabled'
+  const alphabetColor1 =
+    storage.getItem('heroic_alphabet_btn_color1') || '#00ffff'
+  const alphabetColor2 =
+    storage.getItem('heroic_alphabet_btn_color2') || '#38d9e6'
+  const alphabetGrad =
+    (storage.getItem('heroic_alphabet_btn_gradient') ??
+      storage.getItem('heroic_alphabet_btn_gradient_enabled')) === 'true'
   const alphabetGlowStrength = `${storage.getItem('heroic_alphabet_btn_glow_strength') || '8'}px`
-  const alphabetGlowColor = storage.getItem('heroic_alphabet_btn_glow_color') || '#00ffff'
-  const alphabetSyncGlow = storage.getItem('heroic_alphabet_btn_sync_glow_with_gradient') !== 'false'
-  const alphabetDefaultBgGradient = storage.getItem('heroic_alphabet_btn_default_bg_gradient') === 'true'
-  const alphabetDefaultBgColor = storage.getItem('heroic_alphabet_btn_default_bg_color') || storage.getItem('heroic_alphabet_color') || '#ffffff'
-  const alphabetDefaultBgColor2 = storage.getItem('heroic_alphabet_btn_default_bg_color_2') || storage.getItem('heroic_alphabet_btn_bg_color_2') || '#38d9e6'
-  const alphabetDefaultBgGlowColor = storage.getItem('heroic_alphabet_btn_default_bg_glow_color') || storage.getItem('heroic_alphabet_btn_glow_color') || '#00ffff'
-  const alphabetDefaultBgSyncGlow = (storage.getItem('heroic_alphabet_btn_default_bg_sync_glow') ?? storage.getItem('heroic_alphabet_btn_sync_glow_with_gradient')) !== 'false'
-  const rawAlphabetBgOpacity = storage.getItem('heroic_alphabet_btn_default_bg_opacity') ?? storage.getItem('heroic_alphabet_btn_opacity')
-  const alphabetDefaultBgOpacity = rawAlphabetBgOpacity !== null ? Number(rawAlphabetBgOpacity) : 0.05
-  const alphabetBorderRadius = storage.getItem('heroic_alphabet_btn_border_radius') || '18'
+  const alphabetGlowColor =
+    storage.getItem('heroic_alphabet_btn_glow_color') || '#00ffff'
+  const alphabetSyncGlow =
+    storage.getItem('heroic_alphabet_btn_sync_glow_with_gradient') !== 'false'
+  const alphabetDefaultBgGradient =
+    storage.getItem('heroic_alphabet_btn_default_bg_gradient') === 'true'
+  const alphabetDefaultBgColor =
+    storage.getItem('heroic_alphabet_btn_default_bg_color') ||
+    storage.getItem('heroic_alphabet_color') ||
+    '#ffffff'
+  const alphabetDefaultBgColor2 =
+    storage.getItem('heroic_alphabet_btn_default_bg_color_2') ||
+    storage.getItem('heroic_alphabet_btn_bg_color_2') ||
+    '#38d9e6'
+  const alphabetDefaultBgGlowColor =
+    storage.getItem('heroic_alphabet_btn_default_bg_glow_color') ||
+    storage.getItem('heroic_alphabet_btn_glow_color') ||
+    '#00ffff'
+  const alphabetDefaultBgSyncGlow =
+    (storage.getItem('heroic_alphabet_btn_default_bg_sync_glow') ??
+      storage.getItem('heroic_alphabet_btn_sync_glow_with_gradient')) !==
+    'false'
+  const rawAlphabetBgOpacity =
+    storage.getItem('heroic_alphabet_btn_default_bg_opacity') ??
+    storage.getItem('heroic_alphabet_btn_opacity')
+  const alphabetDefaultBgOpacity =
+    rawAlphabetBgOpacity !== null ? Number(rawAlphabetBgOpacity) : 0.05
+  const _alphabetBorderRadius =
+    storage.getItem('heroic_alphabet_btn_border_radius') || '18'
   const isAlphabetZeroBg = alphabetDefaultBgOpacity <= 0.001
   const rgbAlphabetDefault1 = hexToRgb(alphabetDefaultBgColor)
   const rgbAlphabetDefault2 = hexToRgb(alphabetDefaultBgColor2)
-  const effectiveAlphabetDefaultBgGlow = alphabetDefaultBgSyncGlow ? alphabetDefaultBgColor : alphabetDefaultBgGlowColor
+  const effectiveAlphabetDefaultBgGlow = alphabetDefaultBgSyncGlow
+    ? alphabetDefaultBgColor
+    : alphabetDefaultBgGlowColor
   const rgbAlphabetDefaultGlow = hexToRgb(effectiveAlphabetDefaultBgGlow)
   const rgbAlphabet1 = hexToRgb(alphabetColor1)
   const rgbAlphabet2 = hexToRgb(alphabetColor2)
   const rgbAlphabetGlow = hexToRgb(alphabetGlowColor)
   const alphabetGlowCol1 = alphabetSyncGlow ? alphabetColor1 : alphabetGlowColor
-  const alphabetGlowCol2 = alphabetSyncGlow ? alphabetColor2 : alphabetGlowColor
-  const alphabetGlowRgba1 = alphabetSyncGlow ? `rgba(${rgbAlphabet1.r}, ${rgbAlphabet1.g}, ${rgbAlphabet1.b}, 0.5)` : `rgba(${rgbAlphabetGlow.r}, ${rgbAlphabetGlow.g}, ${rgbAlphabetGlow.b}, 0.5)`
-  const alphabetGlowRgba2 = alphabetSyncGlow ? `rgba(${rgbAlphabet2.r}, ${rgbAlphabet2.g}, ${rgbAlphabet2.b}, 0.5)` : `rgba(${rgbAlphabetGlow.r}, ${rgbAlphabetGlow.g}, ${rgbAlphabetGlow.b}, 0.5)`
+  const _alphabetGlowCol2 = alphabetSyncGlow
+    ? alphabetColor2
+    : alphabetGlowColor
+  const alphabetGlowRgba1 = alphabetSyncGlow
+    ? `rgba(${rgbAlphabet1.r}, ${rgbAlphabet1.g}, ${rgbAlphabet1.b}, 0.5)`
+    : `rgba(${rgbAlphabetGlow.r}, ${rgbAlphabetGlow.g}, ${rgbAlphabetGlow.b}, 0.5)`
+  const alphabetGlowRgba2 = alphabetSyncGlow
+    ? `rgba(${rgbAlphabet2.r}, ${rgbAlphabet2.g}, ${rgbAlphabet2.b}, 0.5)`
+    : `rgba(${rgbAlphabetGlow.r}, ${rgbAlphabetGlow.g}, ${rgbAlphabetGlow.b}, 0.5)`
 
   // 5. Header Search & Add Game
-  const searchGlowMode = storage.getItem('heroic_header_search_glow_mode') || 'disabled'
-  const searchColor1 = storage.getItem('heroic_header_search_color1') || '#00ffff'
-  const searchColor2 = storage.getItem('heroic_header_search_color2') || '#38d9e6'
+  const searchGlowMode =
+    storage.getItem('heroic_header_search_glow_mode') || 'disabled'
+  const searchColor1 =
+    storage.getItem('heroic_header_search_color1') || '#00ffff'
+  const searchColor2 =
+    storage.getItem('heroic_header_search_color2') || '#38d9e6'
   const searchGrad = storage.getItem('heroic_header_search_gradient') === 'true'
   const searchGlowStrength = `${storage.getItem('heroic_header_search_glow_strength') || '8'}px`
-  const searchGlowColor = storage.getItem('heroic_header_search_glow_color') || '#00ffff'
-  const searchSyncGlow = storage.getItem('heroic_header_search_sync_glow_with_gradient') !== 'false'
-  const searchDefaultBgColor = storage.getItem('heroic_header_search_default_bg_color') || '#ffffff'
-  const searchDefaultBgOpacity = Number(storage.getItem('heroic_header_search_default_bg_opacity') || '0.05')
+  const searchGlowColor =
+    storage.getItem('heroic_header_search_glow_color') || '#00ffff'
+  const searchSyncGlow =
+    storage.getItem('heroic_header_search_sync_glow_with_gradient') !== 'false'
+  const searchDefaultBgColor =
+    storage.getItem('heroic_header_search_default_bg_color') || '#ffffff'
+  const searchDefaultBgOpacity = Number(
+    storage.getItem('heroic_header_search_default_bg_opacity') || '0.05'
+  )
   const rgbSearchDefault = hexToRgb(searchDefaultBgColor)
   const rgbSearch1 = hexToRgb(searchColor1)
   const rgbSearch2 = hexToRgb(searchColor2)
   const rgbSearchGlow = hexToRgb(searchGlowColor)
   const searchGlowCol1 = searchSyncGlow ? searchColor1 : searchGlowColor
-  const searchGlowRgba1 = searchSyncGlow ? `rgba(${rgbSearch1.r}, ${rgbSearch1.g}, ${rgbSearch1.b}, 0.5)` : `rgba(${rgbSearchGlow.r}, ${rgbSearchGlow.g}, ${rgbSearchGlow.b}, 0.5)`
-  const searchGlowRgba2 = searchSyncGlow ? `rgba(${rgbSearch2.r}, ${rgbSearch2.g}, ${rgbSearch2.b}, 0.5)` : `rgba(${rgbSearchGlow.r}, ${rgbSearchGlow.g}, ${rgbSearchGlow.b}, 0.5)`
+  const searchGlowRgba1 = searchSyncGlow
+    ? `rgba(${rgbSearch1.r}, ${rgbSearch1.g}, ${rgbSearch1.b}, 0.5)`
+    : `rgba(${rgbSearchGlow.r}, ${rgbSearchGlow.g}, ${rgbSearchGlow.b}, 0.5)`
+  const searchGlowRgba2 = searchSyncGlow
+    ? `rgba(${rgbSearch2.r}, ${rgbSearch2.g}, ${rgbSearch2.b}, 0.5)`
+    : `rgba(${rgbSearchGlow.r}, ${rgbSearchGlow.g}, ${rgbSearchGlow.b}, 0.5)`
 
   // 6. Left Sidebar
-  const sidebarGlowMode = storage.getItem('heroic_sidebar_glow_mode') || 'disabled'
+  const sidebarGlowMode =
+    storage.getItem('heroic_sidebar_glow_mode') || 'disabled'
   const sidebarColor1 = storage.getItem('heroic_sidebar_color1') || '#00ffff'
   const sidebarColor2 = storage.getItem('heroic_sidebar_color2') || '#38d9e6'
   const sidebarGrad = storage.getItem('heroic_sidebar_gradient') === 'true'
-  const sidebarOpacity = Number(storage.getItem('heroic_sidebar_opacity') || '1')
+  const sidebarOpacity = Number(
+    storage.getItem('heroic_sidebar_opacity') || '1'
+  )
   const sidebarGlowStrength = `${storage.getItem('heroic_sidebar_glow_strength') || '8'}px`
-  const sidebarGlowColor = storage.getItem('heroic_sidebar_glow_color') || '#00ffff'
-  const sidebarSyncGlow = storage.getItem('heroic_sidebar_sync_glow_with_gradient') !== 'false'
-  const sidebarDefaultBgColor = storage.getItem('heroic_sidebar_default_bg_color') || '#ffffff'
-  const sidebarDefaultBgOpacity = Number(storage.getItem('heroic_sidebar_default_bg_opacity') || '0.05')
+  const sidebarGlowColor =
+    storage.getItem('heroic_sidebar_glow_color') || '#00ffff'
+  const sidebarSyncGlow =
+    storage.getItem('heroic_sidebar_sync_glow_with_gradient') !== 'false'
+  const sidebarDefaultBgColor =
+    storage.getItem('heroic_sidebar_default_bg_color') || '#ffffff'
+  const sidebarDefaultBgOpacity = Number(
+    storage.getItem('heroic_sidebar_default_bg_opacity') || '0.05'
+  )
   const rgbSidebarDefault = hexToRgb(sidebarDefaultBgColor)
   const rgbSidebar1 = hexToRgb(sidebarColor1)
   const rgbSidebar2 = hexToRgb(sidebarColor2)
   const rgbSidebarGlow = hexToRgb(sidebarGlowColor)
   const sidebarGlowCol1 = sidebarSyncGlow ? sidebarColor1 : sidebarGlowColor
-  const sidebarGlowRgba1 = sidebarSyncGlow ? `rgba(${rgbSidebar1.r}, ${rgbSidebar1.g}, ${rgbSidebar1.b}, 0.85)` : `rgba(${rgbSidebarGlow.r}, ${rgbSidebarGlow.g}, ${rgbSidebarGlow.b}, 0.85)`
-  const sidebarGlowRgba2 = sidebarSyncGlow ? `rgba(${rgbSidebar2.r}, ${rgbSidebar2.g}, ${rgbSidebar2.b}, 0.85)` : `rgba(${rgbSidebarGlow.r}, ${rgbSidebarGlow.g}, ${rgbSidebarGlow.b}, 0.85)`
+  const sidebarGlowRgba1 = sidebarSyncGlow
+    ? `rgba(${rgbSidebar1.r}, ${rgbSidebar1.g}, ${rgbSidebar1.b}, 0.85)`
+    : `rgba(${rgbSidebarGlow.r}, ${rgbSidebarGlow.g}, ${rgbSidebarGlow.b}, 0.85)`
+  const sidebarGlowRgba2 = sidebarSyncGlow
+    ? `rgba(${rgbSidebar2.r}, ${rgbSidebar2.g}, ${rgbSidebar2.b}, 0.85)`
+    : `rgba(${rgbSidebarGlow.r}, ${rgbSidebarGlow.g}, ${rgbSidebarGlow.b}, 0.85)`
 
   let css = `/* === GHOST GLOBAL PERSONALIZATION STYLES === */\n`
 
@@ -557,7 +720,11 @@ function applyGlobalPersonalizationStyles() {
   }
 
   // 3. Store Filter Bar
-  const storeGlowTarget = (storage.getItem('heroic_store_filter_glow_target') as 'logo' | 'text' | 'both') || 'both'
+  const storeGlowTarget =
+    (storage.getItem('heroic_store_filter_glow_target') as
+      | 'logo'
+      | 'text'
+      | 'both') || 'both'
   const isStoreZeroBg = storeDefaultBgOpacity <= 0.001
 
   const storeBgStyle = isStoreZeroBg
@@ -1056,8 +1223,13 @@ function applyGlobalPersonalizationStyles() {
 }
 
 applyGlobalPersonalizationStyles()
-;(window as unknown as { applyGlobalPersonalizationStyles: () => void }).applyGlobalPersonalizationStyles = applyGlobalPersonalizationStyles
-window.addEventListener('heroicSettingsChanged', applyGlobalPersonalizationStyles)
+;(
+  window as unknown as { applyGlobalPersonalizationStyles: () => void }
+).applyGlobalPersonalizationStyles = applyGlobalPersonalizationStyles
+window.addEventListener(
+  'heroicSettingsChanged',
+  applyGlobalPersonalizationStyles
+)
 
 window.setCustomCSS = (cssString: string) => {
   const style = document.createElement('style')

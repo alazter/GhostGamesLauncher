@@ -19,7 +19,7 @@ const MonitorSteamDownloads = () => {
         'Monitorar downloads e atualizações da Steam em segundo plano'
       )}
       description={t(
-        'setting.monitorSteamDownloads.description',
+        'setting.monitorSteamDownloads-description',
         'Exibe o progresso em tempo real no Gerenciador de Downloads do Ghost quando jogos estiverem baixando na Steam.'
       )}
     />

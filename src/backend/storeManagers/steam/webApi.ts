@@ -1,7 +1,7 @@
 import https from 'https'
 import { logInfo, logError, LogPrefix } from 'backend/logger'
 
-export interface SteamApiGame {
+interface SteamApiGame {
   appId: string
   title: string
   playtimeForever?: number
@@ -26,7 +26,10 @@ export class SteamWebApi {
       cleanId
     )}&include_appinfo=1&include_played_free_games=1&include_free_sub=1&skip_unvetted_apps=0&format=json`
 
-    logInfo(`Fetching owned games via Steam Web API for ${cleanId}`, LogPrefix.Steam)
+    logInfo(
+      `Fetching owned games via Steam Web API for ${cleanId}`,
+      LogPrefix.Steam
+    )
 
     return new Promise((resolve) => {
       let settled = false
@@ -69,7 +72,10 @@ export class SteamWebApi {
                 }
                 finish([])
               } catch (err) {
-                logError(['Failed to parse Steam Web API response', err], LogPrefix.Steam)
+                logError(
+                  ['Failed to parse Steam Web API response', err],
+                  LogPrefix.Steam
+                )
                 finish([])
               }
             })
@@ -79,7 +85,10 @@ export class SteamWebApi {
           req.destroy(new Error('Steam Web API request timed out'))
         })
         .on('error', (err) => {
-          logError(['Steam Web API network request failed', err], LogPrefix.Steam)
+          logError(
+            ['Steam Web API network request failed', err],
+            LogPrefix.Steam
+          )
           finish([])
         })
     })
@@ -99,7 +108,10 @@ export class SteamWebApi {
       ? `https://steamcommunity.com/profiles/${encodeURIComponent(steamId64)}/games?xml=1`
       : 'https://steamcommunity.com/my/games/?xml=1'
 
-    logInfo(`Fetching owned games via Steam Community Web Session`, LogPrefix.Steam)
+    logInfo(
+      `Fetching owned games via Steam Community Web Session`,
+      LogPrefix.Steam
+    )
 
     return new Promise((resolve) => {
       let settled = false
@@ -118,7 +130,8 @@ export class SteamWebApi {
           targetUrl,
           {
             headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
               Cookie: cookieHeader
             },
             timeout: 15000
@@ -168,7 +181,10 @@ export class SteamWebApi {
           req.destroy(new Error('Steam Community session request timed out'))
         })
         .on('error', (err) => {
-          logError(['Steam Community session request failed', err], LogPrefix.Steam)
+          logError(
+            ['Steam Community session request failed', err],
+            LogPrefix.Steam
+          )
           finish([])
         })
     })

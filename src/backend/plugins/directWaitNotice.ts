@@ -12,7 +12,11 @@ export interface DirectHosterAttempt {
 }
 
 /** Ghost's notice is informative and leaves the hoster's download controls usable. */
-export function directWaitNoticeScript(deadline: number, context: DirectHosterAttempt, id = 'ghost-direct-download-wait-notice'): string {
+export function directWaitNoticeScript(
+  deadline: number,
+  context: DirectHosterAttempt,
+  id = 'ghost-direct-download-wait-notice'
+): string {
   return `(() => {
     const id = ${JSON.stringify(id)};
     const deadline = ${JSON.stringify(deadline)};

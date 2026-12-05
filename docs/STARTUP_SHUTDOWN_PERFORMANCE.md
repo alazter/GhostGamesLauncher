@@ -47,13 +47,13 @@ no objeto iterador não cancelava as operações; agora percorre as chaves com
 
 Electron real, perfil temporário, Scrapling 0.4.15 e Obscura 0.2.4 instalados:
 
-| Etapa | Resultado |
-| --- | --- |
-| Inicialização com self-tests antes da janela | 6.792 ms |
-| Inicialização apenas dos metadados | 6,37 ms |
-| Ocultação no teste de saída | 0,16 ms |
-| Backup local controlado iniciado/concluído | 14,69 ms |
-| Saída com presença propositalmente travada | 1.524 ms |
+| Etapa                                        | Resultado |
+| -------------------------------------------- | --------- |
+| Inicialização com self-tests antes da janela | 6.792 ms  |
+| Inicialização apenas dos metadados           | 6,37 ms   |
+| Ocultação no teste de saída                  | 0,16 ms   |
+| Backup local controlado iniciado/concluído   | 14,69 ms  |
+| Saída com presença propositalmente travada   | 1.524 ms  |
 
 Esses tempos medem as etapas isoladas acima, não todo o arranque do Ghost no
 Windows. O teste confirmou o worker real validado e executado no primeiro uso.

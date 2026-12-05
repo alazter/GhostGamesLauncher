@@ -21,19 +21,19 @@
   bottom: 0;
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  transition: .3s;
+  transition: 0.3s;
   border-radius: 24px;
 }
 
 .premium-slider:before {
   position: absolute;
-  content: "";
+  content: '';
   height: 16px;
   width: 16px;
   left: 3px;
   bottom: 3px;
   background-color: rgba(255, 255, 255, 0.8);
-  transition: .3s;
+  transition: 0.3s;
   border-radius: 50%;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
@@ -72,8 +72,12 @@
 /* ========================================= */
 .preview-sidebar:not(.preview-sidebar--neon) .preview-sidebar-item:hover,
 .preview-sidebar:not(.preview-sidebar--neon) .preview-sidebar-item.active {
-  background: var(--preview-sidebar-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
-  border: 1px solid var(--preview-sidebar-default-border-color, rgba(255, 255, 255, 0.1)) !important;
+  background: var(
+    --preview-sidebar-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
+  border: 1px solid
+    var(--preview-sidebar-default-border-color, rgba(255, 255, 255, 0.1)) !important;
   border-radius: 8px !important;
 }
 
@@ -83,24 +87,59 @@
   border: none !important;
 }
 
-.preview-sidebar--neon:not(.preview-sidebar--gradient) .preview-sidebar-item:hover svg,
-.preview-sidebar--neon:not(.preview-sidebar--gradient) .preview-sidebar-item.active svg {
+.preview-sidebar--neon:not(.preview-sidebar--gradient)
+  .preview-sidebar-item:hover
+  svg,
+.preview-sidebar--neon:not(.preview-sidebar--gradient)
+  .preview-sidebar-item.active
+  svg {
   color: var(--preview-sidebar-color-1, #00ffff) !important;
   opacity: var(--preview-sidebar-opacity, 1) !important;
-  filter: drop-shadow(0 0 2px var(--preview-sidebar-glow-color-1, var(--preview-sidebar-color-1, #00ffff))) 
-          drop-shadow(0 0 calc(var(--preview-sidebar-glow-strength, 8px) * 0.5) var(--preview-sidebar-glow-color-1, var(--preview-sidebar-color-1, #00ffff))) 
-          drop-shadow(0 0 var(--preview-sidebar-glow-strength, 8px) var(--preview-sidebar-glow-rgba-1, rgba(0, 229, 255, 0.85))) !important;
+  filter: drop-shadow(
+      0 0 2px
+        var(
+          --preview-sidebar-glow-color-1,
+          var(--preview-sidebar-color-1, #00ffff)
+        )
+    )
+    drop-shadow(
+      0 0 calc(var(--preview-sidebar-glow-strength, 8px) * 0.5)
+        var(
+          --preview-sidebar-glow-color-1,
+          var(--preview-sidebar-color-1, #00ffff)
+        )
+    )
+    drop-shadow(
+      0 0 var(--preview-sidebar-glow-strength, 8px)
+        var(--preview-sidebar-glow-rgba-1, rgba(0, 229, 255, 0.85))
+    ) !important;
   transform: scale(1.15);
   transition: all 0.2s ease;
 }
 
-.preview-sidebar--neon.preview-sidebar--gradient .preview-sidebar-item:hover svg,
-.preview-sidebar--neon.preview-sidebar--gradient .preview-sidebar-item.active svg {
+.preview-sidebar--neon.preview-sidebar--gradient
+  .preview-sidebar-item:hover
+  svg,
+.preview-sidebar--neon.preview-sidebar--gradient
+  .preview-sidebar-item.active
+  svg {
   color: var(--preview-sidebar-color-1, #00ffff) !important;
   opacity: var(--preview-sidebar-opacity, 1) !important;
-  filter: drop-shadow(-2px -2px calc(var(--preview-sidebar-glow-strength, 8px) * 0.8) var(--preview-sidebar-glow-rgba-1, rgba(0, 229, 255, 0.85))) 
-          drop-shadow(2px 2px calc(var(--preview-sidebar-glow-strength, 8px) * 0.8) var(--preview-sidebar-glow-rgba-2, rgba(56, 217, 230, 0.85))) 
-          drop-shadow(0 0 2px var(--preview-sidebar-glow-color-1, var(--preview-sidebar-color-1, #00ffff))) !important;
+  filter: drop-shadow(
+      -2px -2px calc(var(--preview-sidebar-glow-strength, 8px) * 0.8)
+        var(--preview-sidebar-glow-rgba-1, rgba(0, 229, 255, 0.85))
+    )
+    drop-shadow(
+      2px 2px calc(var(--preview-sidebar-glow-strength, 8px) * 0.8)
+        var(--preview-sidebar-glow-rgba-2, rgba(56, 217, 230, 0.85))
+    )
+    drop-shadow(
+      0 0 2px
+        var(
+          --preview-sidebar-glow-color-1,
+          var(--preview-sidebar-color-1, #00ffff)
+        )
+    ) !important;
   transform: scale(1.15);
   transition: all 0.2s ease;
 }
@@ -109,52 +148,80 @@
 /* 2. Live Preview Search & Add Game */
 /* ========================================= */
 .preview-search-wrapper:not(.preview-search--neon) .preview-search-bar {
-  background: var(--preview-search-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
-  border: 1px solid var(--preview-search-default-border-color, rgba(255, 255, 255, 0.1)) !important;
+  background: var(
+    --preview-search-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
+  border: 1px solid
+    var(--preview-search-default-border-color, rgba(255, 255, 255, 0.1)) !important;
 }
 
 .preview-search--neon:not(.preview-search--gradient) .preview-search-bar {
   border-color: var(--preview-search-color-1, #00ffff) !important;
-  box-shadow: 0 0 calc(var(--preview-search-glow-strength, 8px) * 0.5) var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.4)),
-              0 0 var(--preview-search-glow-strength, 8px) var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.3)) !important;
+  box-shadow:
+    0 0 calc(var(--preview-search-glow-strength, 8px) * 0.5)
+      var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.4)),
+    0 0 var(--preview-search-glow-strength, 8px)
+      var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.3)) !important;
 }
 
 .preview-search--neon:not(.preview-search--gradient) .preview-search-icon-svg {
   color: var(--preview-search-color-1, #00ffff) !important;
-  filter: drop-shadow(0 0 3px var(--preview-search-glow-color-1, #00ffff)) !important;
+  filter: drop-shadow(
+    0 0 3px var(--preview-search-glow-color-1, #00ffff)
+  ) !important;
 }
 
 .preview-search--neon.preview-search--gradient .preview-search-bar {
   border-color: var(--preview-search-color-1, #00ffff) !important;
-  box-shadow: -2px -2px calc(var(--preview-search-glow-strength, 8px) * 0.8) var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.5)),
-              2px 2px calc(var(--preview-search-glow-strength, 8px) * 0.8) var(--preview-search-glow-rgba-2, rgba(56, 217, 230, 0.5)) !important;
+  box-shadow:
+    -2px -2px calc(var(--preview-search-glow-strength, 8px) * 0.8)
+      var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.5)),
+    2px 2px calc(var(--preview-search-glow-strength, 8px) * 0.8)
+      var(--preview-search-glow-rgba-2, rgba(56, 217, 230, 0.5)) !important;
 }
 
 .preview-search--neon.preview-search--gradient .preview-search-icon-svg {
   color: var(--preview-search-color-1, #00ffff) !important;
-  filter: drop-shadow(-2px -2px 3px var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.85))) 
-          drop-shadow(2px 2px 3px var(--preview-search-glow-rgba-2, rgba(56, 217, 230, 0.85))) !important;
+  filter: drop-shadow(
+      -2px -2px 3px var(--preview-search-glow-rgba-1, rgba(0, 229, 255, 0.85))
+    )
+    drop-shadow(
+      2px 2px 3px var(--preview-search-glow-rgba-2, rgba(56, 217, 230, 0.85))
+    ) !important;
 }
 
 /* ========================================= */
 /* 3. Live Preview Store Filter Bar */
 /* ========================================= */
 .preview-platforms-bar .preview-platform-btn {
-  background: var(--preview-store-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
-  border: 1px solid var(--preview-store-default-border-color, rgba(255, 255, 255, 0.1)) !important;
+  background: var(
+    --preview-store-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
+  border: 1px solid
+    var(--preview-store-default-border-color, rgba(255, 255, 255, 0.1)) !important;
   border-radius: var(--store-btn-border-radius, 12px) !important;
   box-shadow: none !important;
   transition: all 0.2s ease;
 }
 
 .preview-platforms-bar .preview-platform-btn:hover {
-  background: var(--preview-store-default-bg-hover, rgba(255, 255, 255, 0.08)) !important;
-  border: 1px solid var(--preview-store-default-border-hover, rgba(255, 255, 255, 0.2)) !important;
+  background: var(
+    --preview-store-default-bg-hover,
+    rgba(255, 255, 255, 0.08)
+  ) !important;
+  border: 1px solid
+    var(--preview-store-default-border-hover, rgba(255, 255, 255, 0.2)) !important;
 }
 
 .preview-platforms-bar .preview-platform-btn--active {
-  background: var(--preview-store-default-bg-active, rgba(255, 255, 255, 0.12)) !important;
-  border: 1px solid var(--preview-store-default-border-active, rgba(255, 255, 255, 0.3)) !important;
+  background: var(
+    --preview-store-default-bg-active,
+    rgba(255, 255, 255, 0.12)
+  ) !important;
+  border: 1px solid
+    var(--preview-store-default-border-active, rgba(255, 255, 255, 0.3)) !important;
   box-shadow: none !important;
 }
 
@@ -186,28 +253,58 @@
 }
 
 /* --- PREVIEW BAR NEON: 1. SÓ NO LOGO (target-logo) --- */
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo:not(.preview-platforms-bar--gradient) .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo:not(.preview-platforms-bar--gradient) .preview-platform-btn--active .preview-platform-icon-img {
-  filter: drop-shadow(0 0 1px var(--preview-store-color-1, #00ffff)) 
-          drop-shadow(0 0 calc(var(--preview-store-glow-strength, 8px) * 0.5) var(--preview-store-glow-color-1, var(--preview-store-color-1, #00ffff))) 
-          drop-shadow(0 0 var(--preview-store-glow-strength, 8px) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))) !important;
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn--active
+  .preview-platform-icon-img {
+  filter: drop-shadow(0 0 1px var(--preview-store-color-1, #00ffff))
+    drop-shadow(
+      0 0 calc(var(--preview-store-glow-strength, 8px) * 0.5)
+        var(--preview-store-glow-color-1, var(--preview-store-color-1, #00ffff))
+    )
+    drop-shadow(
+      0 0 var(--preview-store-glow-strength, 8px)
+        var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    ) !important;
   transform: scale(1.08) !important;
   transition: all 0.2s ease;
 }
 
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo.preview-platforms-bar--gradient .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo.preview-platforms-bar--gradient .preview-platform-btn--active .preview-platform-icon-img {
-  filter: drop-shadow(-1.5px -1.5px 0.5px var(--preview-store-color-1, #00ffff)) 
-          drop-shadow(1.5px 1.5px 0.5px var(--preview-store-color-2, #38d9e6)) 
-          drop-shadow(-3px -3px calc(var(--preview-store-glow-strength, 8px) * 0.7) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))) 
-          drop-shadow(3px 3px calc(var(--preview-store-glow-strength, 8px) * 0.7) var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))) !important;
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo.preview-platforms-bar--gradient
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo.preview-platforms-bar--gradient
+  .preview-platform-btn--active
+  .preview-platform-icon-img {
+  filter: drop-shadow(-1.5px -1.5px 0.5px var(--preview-store-color-1, #00ffff))
+    drop-shadow(1.5px 1.5px 0.5px var(--preview-store-color-2, #38d9e6))
+    drop-shadow(
+      -3px -3px calc(var(--preview-store-glow-strength, 8px) * 0.7)
+        var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    )
+    drop-shadow(
+      3px 3px calc(var(--preview-store-glow-strength, 8px) * 0.7)
+        var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))
+    ) !important;
   transform: scale(1.08) !important;
   transition: all 0.2s ease;
 }
 
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo .preview-platform-btn span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo .preview-platform-btn:hover span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-logo .preview-platform-btn--active span {
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo
+  .preview-platform-btn
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-logo
+  .preview-platform-btn--active
+  span {
   color: #ffffff !important;
   background: none !important;
   -webkit-text-fill-color: #ffffff !important;
@@ -216,82 +313,192 @@
 }
 
 /* --- PREVIEW BAR NEON: 2. SÓ NO NOME (target-text) --- */
-.preview-platforms-bar--neon.preview-platforms-bar--target-text .preview-platform-btn .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-text .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-text .preview-platform-btn--active .preview-platform-icon-img {
+.preview-platforms-bar--neon.preview-platforms-bar--target-text
+  .preview-platform-btn
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-text
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-text
+  .preview-platform-btn--active
+  .preview-platform-icon-img {
   filter: none !important;
   transform: none !important;
 }
 
-.preview-platforms-bar--neon.preview-platforms-bar--target-text:not(.preview-platforms-bar--gradient) .preview-platform-btn:hover span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-text:not(.preview-platforms-bar--gradient) .preview-platform-btn--active span {
+.preview-platforms-bar--neon.preview-platforms-bar--target-text:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-text:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn--active
+  span {
   color: var(--preview-store-color-1, #00ffff) !important;
-  text-shadow: 0 0 2px var(--preview-store-glow-color-1, #00ffff),
-               0 0 var(--preview-store-glow-strength, 8px) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5)) !important;
+  text-shadow:
+    0 0 2px var(--preview-store-glow-color-1, #00ffff),
+    0 0 var(--preview-store-glow-strength, 8px)
+      var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5)) !important;
   background: none !important;
   -webkit-text-fill-color: initial !important;
   filter: none !important;
   display: inline-block !important;
 }
 
-.preview-platforms-bar--neon.preview-platforms-bar--target-text.preview-platforms-bar--gradient .preview-platform-btn:hover span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-text.preview-platforms-bar--gradient .preview-platform-btn--active span {
-  background: linear-gradient(135deg, var(--preview-store-color-1, #00ffff) 0%, var(--preview-store-color-2, #38d9e6) 100%) !important;
+.preview-platforms-bar--neon.preview-platforms-bar--target-text.preview-platforms-bar--gradient
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-text.preview-platforms-bar--gradient
+  .preview-platform-btn--active
+  span {
+  background: linear-gradient(
+    135deg,
+    var(--preview-store-color-1, #00ffff) 0%,
+    var(--preview-store-color-2, #38d9e6) 100%
+  ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(-1.5px -1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))) 
-          drop-shadow(1.5px 1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35) var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))) !important;
+  filter: drop-shadow(
+      -1.5px -1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35)
+        var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    )
+    drop-shadow(
+      1.5px 1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35)
+        var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))
+    ) !important;
   display: inline-block !important;
 }
 
 /* --- PREVIEW BAR NEON: 3. EM AMBOS (target-both ou padrão) --- */
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text):not(.preview-platforms-bar--gradient) .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text):not(.preview-platforms-bar--gradient) .preview-platform-btn--active .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(.preview-platforms-bar--gradient) .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(.preview-platforms-bar--gradient) .preview-platform-btn--active .preview-platform-icon-img {
-  filter: drop-shadow(0 0 1px var(--preview-store-color-1, #00ffff)) 
-          drop-shadow(0 0 calc(var(--preview-store-glow-strength, 8px) * 0.5) var(--preview-store-glow-color-1, var(--preview-store-color-1, #00ffff))) 
-          drop-shadow(0 0 var(--preview-store-glow-strength, 8px) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))) !important;
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ):not(.preview-platforms-bar--gradient)
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ):not(.preview-platforms-bar--gradient)
+  .preview-platform-btn--active
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn--active
+  .preview-platform-icon-img {
+  filter: drop-shadow(0 0 1px var(--preview-store-color-1, #00ffff))
+    drop-shadow(
+      0 0 calc(var(--preview-store-glow-strength, 8px) * 0.5)
+        var(--preview-store-glow-color-1, var(--preview-store-color-1, #00ffff))
+    )
+    drop-shadow(
+      0 0 var(--preview-store-glow-strength, 8px)
+        var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    ) !important;
   transform: scale(1.08) !important;
   transition: all 0.2s ease;
 }
 
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text).preview-platforms-bar--gradient .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text).preview-platforms-bar--gradient .preview-platform-btn--active .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient .preview-platform-btn:hover .preview-platform-icon-img,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient .preview-platform-btn--active .preview-platform-icon-img {
-  filter: drop-shadow(-1.5px -1.5px 0.5px var(--preview-store-color-1, #00ffff)) 
-          drop-shadow(1.5px 1.5px 0.5px var(--preview-store-color-2, #38d9e6)) 
-          drop-shadow(-3px -3px calc(var(--preview-store-glow-strength, 8px) * 0.7) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))) 
-          drop-shadow(3px 3px calc(var(--preview-store-glow-strength, 8px) * 0.7) var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))) !important;
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ).preview-platforms-bar--gradient
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ).preview-platforms-bar--gradient
+  .preview-platform-btn--active
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient
+  .preview-platform-btn:hover
+  .preview-platform-icon-img,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient
+  .preview-platform-btn--active
+  .preview-platform-icon-img {
+  filter: drop-shadow(-1.5px -1.5px 0.5px var(--preview-store-color-1, #00ffff))
+    drop-shadow(1.5px 1.5px 0.5px var(--preview-store-color-2, #38d9e6))
+    drop-shadow(
+      -3px -3px calc(var(--preview-store-glow-strength, 8px) * 0.7)
+        var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    )
+    drop-shadow(
+      3px 3px calc(var(--preview-store-glow-strength, 8px) * 0.7)
+        var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))
+    ) !important;
   transform: scale(1.08) !important;
   transition: all 0.2s ease;
 }
 
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text):not(.preview-platforms-bar--gradient) .preview-platform-btn:hover span,
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text):not(.preview-platforms-bar--gradient) .preview-platform-btn--active span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(.preview-platforms-bar--gradient) .preview-platform-btn:hover span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(.preview-platforms-bar--gradient) .preview-platform-btn--active span {
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ):not(.preview-platforms-bar--gradient)
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ):not(.preview-platforms-bar--gradient)
+  .preview-platform-btn--active
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both:not(
+    .preview-platforms-bar--gradient
+  )
+  .preview-platform-btn--active
+  span {
   color: var(--preview-store-color-1, #00ffff) !important;
-  text-shadow: 0 0 2px var(--preview-store-glow-color-1, #00ffff),
-               0 0 var(--preview-store-glow-strength, 8px) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5)) !important;
+  text-shadow:
+    0 0 2px var(--preview-store-glow-color-1, #00ffff),
+    0 0 var(--preview-store-glow-strength, 8px)
+      var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5)) !important;
   background: none !important;
   -webkit-text-fill-color: initial !important;
   filter: none !important;
   display: inline-block !important;
 }
 
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text).preview-platforms-bar--gradient .preview-platform-btn:hover span,
-.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(.preview-platforms-bar--target-text).preview-platforms-bar--gradient .preview-platform-btn--active span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient .preview-platform-btn:hover span,
-.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient .preview-platform-btn--active span {
-  background: linear-gradient(135deg, var(--preview-store-color-1, #00ffff) 0%, var(--preview-store-color-2, #38d9e6) 100%) !important;
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ).preview-platforms-bar--gradient
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon:not(.preview-platforms-bar--target-logo):not(
+    .preview-platforms-bar--target-text
+  ).preview-platforms-bar--gradient
+  .preview-platform-btn--active
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient
+  .preview-platform-btn:hover
+  span,
+.preview-platforms-bar--neon.preview-platforms-bar--target-both.preview-platforms-bar--gradient
+  .preview-platform-btn--active
+  span {
+  background: linear-gradient(
+    135deg,
+    var(--preview-store-color-1, #00ffff) 0%,
+    var(--preview-store-color-2, #38d9e6) 100%
+  ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(-1.5px -1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35) var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))) 
-          drop-shadow(1.5px 1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35) var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))) !important;
+  filter: drop-shadow(
+      -1.5px -1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35)
+        var(--preview-store-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    )
+    drop-shadow(
+      1.5px 1.5px calc(var(--preview-store-glow-strength, 8px) * 0.35)
+        var(--preview-store-glow-rgba-2, rgba(56, 217, 230, 0.5))
+    ) !important;
   display: inline-block !important;
 }
 
@@ -318,8 +525,12 @@
 /* 4. Live Preview Alphabet Filter */
 /* ========================================= */
 .preview-alphabet-container:not(.preview-alphabet--neon) .preview-alphabet-btn {
-  background: var(--preview-alphabet-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
-  border: 1px solid var(--preview-alphabet-default-border-color, rgba(255, 255, 255, 0.1)) !important;
+  background: var(
+    --preview-alphabet-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
+  border: 1px solid
+    var(--preview-alphabet-default-border-color, rgba(255, 255, 255, 0.1)) !important;
   border-radius: var(--preview-alphabet-border-radius, 18px) !important;
 }
 
@@ -358,25 +569,37 @@
   content: none !important;
 }
 
-.preview-alphabet--neon:not(.preview-alphabet--gradient) .preview-alphabet-btn span {
+.preview-alphabet--neon:not(.preview-alphabet--gradient)
+  .preview-alphabet-btn
+  span {
   color: var(--preview-alphabet-color-1, #00ffff) !important;
   display: inline-block;
   transition: all 0.2s ease;
   opacity: 0.95;
 }
 
-.preview-alphabet--neon:not(.preview-alphabet--gradient) .preview-alphabet-btn:hover span,
-.preview-alphabet--neon:not(.preview-alphabet--gradient) .preview-alphabet-btn--active span {
+.preview-alphabet--neon:not(.preview-alphabet--gradient)
+  .preview-alphabet-btn:hover
+  span,
+.preview-alphabet--neon:not(.preview-alphabet--gradient)
+  .preview-alphabet-btn--active
+  span {
   color: var(--preview-alphabet-color-1, #00ffff) !important;
-  text-shadow: 0 0 2px var(--preview-alphabet-glow-color-1, #00ffff),
-               0 0 var(--preview-alphabet-glow-strength, 8px) var(--preview-alphabet-glow-rgba-1, rgba(0, 229, 255, 0.5)) !important;
+  text-shadow:
+    0 0 2px var(--preview-alphabet-glow-color-1, #00ffff),
+    0 0 var(--preview-alphabet-glow-strength, 8px)
+      var(--preview-alphabet-glow-rgba-1, rgba(0, 229, 255, 0.5)) !important;
   transform: scale(1.15);
   opacity: 1 !important;
   display: inline-block;
 }
 
 .preview-alphabet--neon.preview-alphabet--gradient .preview-alphabet-btn span {
-  background: linear-gradient(135deg, var(--preview-alphabet-color-1, #00ffff) 0%, var(--preview-alphabet-color-2, #38d9e6) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    var(--preview-alphabet-color-1, #00ffff) 0%,
+    var(--preview-alphabet-color-2, #38d9e6) 100%
+  ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
@@ -385,14 +608,28 @@
   opacity: 0.95;
 }
 
-.preview-alphabet--neon.preview-alphabet--gradient .preview-alphabet-btn:hover span,
-.preview-alphabet--neon.preview-alphabet--gradient .preview-alphabet-btn--active span {
-  background: linear-gradient(135deg, var(--preview-alphabet-color-1, #00ffff) 0%, var(--preview-alphabet-color-2, #38d9e6) 100%) !important;
+.preview-alphabet--neon.preview-alphabet--gradient
+  .preview-alphabet-btn:hover
+  span,
+.preview-alphabet--neon.preview-alphabet--gradient
+  .preview-alphabet-btn--active
+  span {
+  background: linear-gradient(
+    135deg,
+    var(--preview-alphabet-color-1, #00ffff) 0%,
+    var(--preview-alphabet-color-2, #38d9e6) 100%
+  ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(-1.5px -1.5px calc(var(--preview-alphabet-glow-strength, 8px) * 0.35) var(--preview-alphabet-glow-rgba-1, rgba(0, 229, 255, 0.5))) 
-          drop-shadow(1.5px 1.5px calc(var(--preview-alphabet-glow-strength, 8px) * 0.35) var(--preview-alphabet-glow-rgba-2, rgba(56, 217, 230, 0.5))) !important;
+  filter: drop-shadow(
+      -1.5px -1.5px calc(var(--preview-alphabet-glow-strength, 8px) * 0.35)
+        var(--preview-alphabet-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    )
+    drop-shadow(
+      1.5px 1.5px calc(var(--preview-alphabet-glow-strength, 8px) * 0.35)
+        var(--preview-alphabet-glow-rgba-2, rgba(56, 217, 230, 0.5))
+    ) !important;
   transform: scale(1.15);
   opacity: 1 !important;
   display: inline-block;
@@ -402,8 +639,12 @@
 /* 5. Live Preview Action Icons */
 /* ========================================= */
 .preview-action-icons:not(.preview-action-icons--neon) {
-  background: var(--preview-action-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
-  border: 1px solid var(--preview-action-default-border-color, rgba(255, 255, 255, 0.1)) !important;
+  background: var(
+    --preview-action-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
+  border: 1px solid
+    var(--preview-action-default-border-color, rgba(255, 255, 255, 0.1)) !important;
   border-radius: 8px !important;
   padding: 4px 10px !important;
   backdrop-filter: blur(8px) !important;
@@ -435,25 +676,59 @@
 .preview-action-icons--neon:not(.preview-action-icons--gradient) span.active {
   color: var(--preview-action-color-1, #38d9e6) !important;
   opacity: var(--preview-action-opacity, 1) !important;
-  filter: drop-shadow(0 0 2px var(--preview-action-glow-color-1, var(--preview-action-color-1, #00ffff))) 
-          drop-shadow(0 0 calc(var(--preview-action-glow-strength, 8px) * 0.5) var(--preview-action-glow-color-1, var(--preview-action-color-1, #00ffff))) 
-          drop-shadow(0 0 var(--preview-action-glow-strength, 8px) var(--preview-action-glow-rgba-1, rgba(0, 229, 255, 0.85))) 
-          drop-shadow(0 0 calc(var(--preview-action-glow-strength, 8px) * 1.5) var(--preview-action-glow-rgba-1, rgba(0, 229, 255, 0.5))) !important;
+  filter: drop-shadow(
+      0 0 2px
+        var(
+          --preview-action-glow-color-1,
+          var(--preview-action-color-1, #00ffff)
+        )
+    )
+    drop-shadow(
+      0 0 calc(var(--preview-action-glow-strength, 8px) * 0.5)
+        var(
+          --preview-action-glow-color-1,
+          var(--preview-action-color-1, #00ffff)
+        )
+    )
+    drop-shadow(
+      0 0 var(--preview-action-glow-strength, 8px)
+        var(--preview-action-glow-rgba-1, rgba(0, 229, 255, 0.85))
+    )
+    drop-shadow(
+      0 0 calc(var(--preview-action-glow-strength, 8px) * 1.5)
+        var(--preview-action-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    ) !important;
   transform: scale(1.15);
 }
 
 .preview-action-icons--neon.preview-action-icons--gradient span:hover,
 .preview-action-icons--neon.preview-action-icons--gradient span.active {
-  background: linear-gradient(135deg, var(--preview-action-color-1, #00ffff) 0%, var(--preview-action-color-2, #38d9e6) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    var(--preview-action-color-1, #00ffff) 0%,
+    var(--preview-action-color-2, #38d9e6) 100%
+  ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: transparent !important;
   display: inline-block;
   opacity: var(--preview-action-opacity, 1) !important;
-  filter: drop-shadow(-2px -2px calc(var(--preview-action-glow-strength, 8px) * 0.8) var(--preview-action-glow-rgba-1, rgba(0, 229, 255, 0.85))) 
-          drop-shadow(2px 2px calc(var(--preview-action-glow-strength, 8px) * 0.8) var(--preview-action-glow-rgba-2, rgba(56, 217, 230, 0.85))) 
-          drop-shadow(0 0 2px var(--preview-action-glow-color-1, var(--preview-action-color-1, #00ffff))) !important;
+  filter: drop-shadow(
+      -2px -2px calc(var(--preview-action-glow-strength, 8px) * 0.8)
+        var(--preview-action-glow-rgba-1, rgba(0, 229, 255, 0.85))
+    )
+    drop-shadow(
+      2px 2px calc(var(--preview-action-glow-strength, 8px) * 0.8)
+        var(--preview-action-glow-rgba-2, rgba(56, 217, 230, 0.85))
+    )
+    drop-shadow(
+      0 0 2px
+        var(
+          --preview-action-glow-color-1,
+          var(--preview-action-color-1, #00ffff)
+        )
+    ) !important;
   transform: scale(1.15);
 }
 
@@ -462,18 +737,28 @@
 /* ========================================= */
 .preview-header-buttons:not(.preview-header-buttons--neon) button,
 .preview-header-buttons:not(.preview-header-buttons--neon) div {
-  background: var(--preview-header-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
-  border-color: var(--preview-header-default-border-color, rgba(255, 255, 255, 0.15)) !important;
+  background: var(
+    --preview-header-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
+  border-color: var(
+    --preview-header-default-border-color,
+    rgba(255, 255, 255, 0.15)
+  ) !important;
   transition: all 0.25s ease !important;
 }
 
-.preview-header-buttons--neon:not(.preview-header-buttons--gradient) button:hover,
+.preview-header-buttons--neon:not(.preview-header-buttons--gradient)
+  button:hover,
 .preview-header-buttons--neon:not(.preview-header-buttons--gradient) div:hover {
   border-color: var(--preview-header-color-1, #38d9e6) !important;
   color: var(--preview-header-color-1, #38d9e6) !important;
   opacity: var(--preview-header-opacity, 1) !important;
-  box-shadow: 0 0 calc(var(--preview-header-glow-strength, 8px) * 0.5) var(--preview-header-glow-rgba-1, rgba(0, 229, 255, 0.4)),
-              0 0 var(--preview-header-glow-strength, 8px) var(--preview-header-glow-rgba-1, rgba(0, 229, 255, 0.3)) !important;
+  box-shadow:
+    0 0 calc(var(--preview-header-glow-strength, 8px) * 0.5)
+      var(--preview-header-glow-rgba-1, rgba(0, 229, 255, 0.4)),
+    0 0 var(--preview-header-glow-strength, 8px)
+      var(--preview-header-glow-rgba-1, rgba(0, 229, 255, 0.3)) !important;
   transform: scale(1.04);
   transition: all 0.2s ease !important;
 }
@@ -483,8 +768,11 @@
   border-color: var(--preview-header-color-1, #00ffff) !important;
   color: var(--preview-header-color-1, #00ffff) !important;
   opacity: var(--preview-header-opacity, 1) !important;
-  box-shadow: -2px -2px calc(var(--preview-header-glow-strength, 8px) * 0.8) var(--preview-header-glow-rgba-1, rgba(0, 229, 255, 0.5)),
-              2px 2px calc(var(--preview-header-glow-strength, 8px) * 0.8) var(--preview-header-glow-rgba-2, rgba(56, 217, 230, 0.5)) !important;
+  box-shadow:
+    -2px -2px calc(var(--preview-header-glow-strength, 8px) * 0.8)
+      var(--preview-header-glow-rgba-1, rgba(0, 229, 255, 0.5)),
+    2px 2px calc(var(--preview-header-glow-strength, 8px) * 0.8)
+      var(--preview-header-glow-rgba-2, rgba(56, 217, 230, 0.5)) !important;
   transform: scale(1.04);
   transition: all 0.2s ease !important;
 }
@@ -536,7 +824,8 @@
   height: 0 !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--dragging .preview-platform-btn:hover {
+.preview-platforms-bar.preview-platforms-bar--dragging
+  .preview-platform-btn:hover {
   transform: translate3d(0, 0, 0) scale(1) !important;
 }
 
@@ -545,7 +834,8 @@
   gap: 10px !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--layout-single-vertical .preview-platform-btn {
+.preview-platforms-bar.preview-platforms-bar--layout-single-vertical
+  .preview-platform-btn {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
@@ -556,8 +846,10 @@
   font-size: var(--store-text-size, 12px) !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--layout-single-vertical .preview-platform-icon-img,
-.preview-platforms-bar.preview-platforms-bar--layout-single-vertical .preview-platform-icon-placeholder {
+.preview-platforms-bar.preview-platforms-bar--layout-single-vertical
+  .preview-platform-icon-img,
+.preview-platforms-bar.preview-platforms-bar--layout-single-vertical
+  .preview-platform-icon-placeholder {
   width: var(--store-icon-size, 32px) !important;
   height: var(--store-icon-size, 32px) !important;
   font-size: var(--store-text-size, 12px) !important;
@@ -565,7 +857,9 @@
   pointer-events: none !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--layout-single-vertical .preview-platform-btn > span {
+.preview-platforms-bar.preview-platforms-bar--layout-single-vertical
+  .preview-platform-btn
+  > span {
   font-size: var(--store-text-size, 12px) !important;
   line-height: 1.1 !important;
   text-align: center !important;
@@ -578,7 +872,8 @@
   gap: 10px !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal .preview-platform-btn {
+.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal
+  .preview-platform-btn {
   flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
@@ -589,8 +884,10 @@
   font-size: var(--store-text-size, 13px) !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal .preview-platform-icon-img,
-.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal .preview-platform-icon-placeholder {
+.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal
+  .preview-platform-icon-img,
+.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal
+  .preview-platform-icon-placeholder {
   width: var(--store-icon-size, 26px) !important;
   height: var(--store-icon-size, 26px) !important;
   font-size: var(--store-text-size, 13px) !important;
@@ -598,12 +895,10 @@
   pointer-events: none !important;
 }
 
-.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal .preview-platform-btn > span {
+.preview-platforms-bar.preview-platforms-bar--layout-single-horizontal
+  .preview-platform-btn
+  > span {
   font-size: var(--store-text-size, 13px) !important;
   white-space: nowrap !important;
   pointer-events: none !important;
 }
-
-
-
-

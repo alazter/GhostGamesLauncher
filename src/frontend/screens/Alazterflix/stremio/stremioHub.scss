@@ -160,7 +160,9 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   padding: 9px 18px;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
 
   &:focus-within {
     border-color: var(--stremio-purple);
@@ -356,7 +358,8 @@
     transform: translateY(-4px);
 
     .stremio-card-poster-box {
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55),
+      box-shadow:
+        0 12px 26px rgba(0, 0, 0, 0.55),
         0 0 0 2px rgba(0, 229, 255, 0.65);
     }
 
@@ -397,7 +400,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(160deg, rgba(28, 37, 46, 0.9) 0%, rgba(15, 21, 27, 0.92) 100%);
+  background: linear-gradient(
+    160deg,
+    rgba(28, 37, 46, 0.9) 0%,
+    rgba(15, 21, 27, 0.92) 100%
+  );
   color: rgba(154, 168, 188, 0.45);
   font-size: 40px;
 }
@@ -455,7 +462,9 @@
   font-size: 16px;
   padding-left: 3px;
   opacity: 0;
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
   z-index: 2;
   backdrop-filter: blur(4px);
 
@@ -708,7 +717,9 @@
   flex-direction: column;
   gap: 6px;
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
 
   &:hover {
     background: var(--stremio-surface-hover);

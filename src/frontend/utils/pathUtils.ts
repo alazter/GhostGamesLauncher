@@ -10,7 +10,10 @@
  * @param targetPath Caminho bruto informado (arquivo executável ou pasta)
  * @param isKnownFile Se true, força o tratamento como arquivo, extraindo o diretório pai caso haja separador
  */
-export const getFolderFromPath = (targetPath?: string, isKnownFile = false): string => {
+export const getFolderFromPath = (
+  targetPath?: string,
+  isKnownFile = false
+): string => {
   if (!targetPath) return ''
   let trimmed = targetPath.trim()
   if (!trimmed) return ''
@@ -24,7 +27,11 @@ export const getFolderFromPath = (targetPath?: string, isKnownFile = false): str
   }
 
   // Se for raiz de drive (ex: C:\, C:/, N:\), mantém intacto
-  if (/^[a-zA-Z]:[\\/]?$/.test(trimmed) || trimmed === '/' || trimmed === '\\') {
+  if (
+    /^[a-zA-Z]:[\\/]?$/.test(trimmed) ||
+    trimmed === '/' ||
+    trimmed === '\\'
+  ) {
     return trimmed
   }
 
@@ -46,7 +53,9 @@ export const getFolderFromPath = (targetPath?: string, isKnownFile = false): str
     if (
       isKnownFile ||
       (fileName.includes('.') &&
-        /\.(exe|bat|cmd|sh|com|bin|appimage|x86_64|x86|lnk|jar)$/i.test(fileName))
+        /\.(exe|bat|cmd|sh|com|bin|appimage|x86_64|x86|lnk|jar)$/i.test(
+          fileName
+        ))
     ) {
       return trimmed.slice(0, lastSlashIndex)
     }
@@ -61,7 +70,10 @@ export const getFolderFromPath = (targetPath?: string, isKnownFile = false): str
  * @param targetPath Caminho do executável ou pasta do jogo
  * @param isKnownFile Se true, indica que o alvo é um arquivo executável
  */
-export const openGameFolder = (targetPath?: string, isKnownFile = false): void => {
+export const openGameFolder = (
+  targetPath?: string,
+  isKnownFile = false
+): void => {
   if (!targetPath) return
   const folder = getFolderFromPath(targetPath, isKnownFile)
   if (folder && window.api?.openFolder) {

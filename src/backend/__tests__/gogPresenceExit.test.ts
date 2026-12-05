@@ -24,12 +24,10 @@ jest.mock('../utils/aborthandler/aborthandler', () => ({
 }))
 
 it('passes the shutdown cancellation signal to the presence request', async () => {
-  jest
-    .mocked(GOGUser.getCredentials)
-    .mockResolvedValue({
-      user_id: 'fixture',
-      access_token: 'fixture'
-    } as Awaited<ReturnType<typeof GOGUser.getCredentials>>)
+  jest.mocked(GOGUser.getCredentials).mockResolvedValue({
+    user_id: 'fixture',
+    access_token: 'fixture'
+  } as Awaited<ReturnType<typeof GOGUser.getCredentials>>)
   jest.mocked(axiosClient.delete).mockResolvedValue({ status: 204 })
   const controller = new AbortController()
   await presence.deletePresence(false, controller.signal)

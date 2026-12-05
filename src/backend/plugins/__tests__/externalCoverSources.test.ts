@@ -51,12 +51,10 @@ const mockWindows: Array<{ dead: boolean }> = []
 const mockOptions: Array<unknown> = []
 const anker = jest.fn()
 beforeEach(() => {
-  jest
-    .mocked(session.fromPartition)
-    .mockReturnValue({
-      setPermissionRequestHandler: jest.fn(),
-      webRequest: { onBeforeRequest: jest.fn() }
-    } as unknown as ReturnType<typeof session.fromPartition>)
+  jest.mocked(session.fromPartition).mockReturnValue({
+    setPermissionRequestHandler: jest.fn(),
+    webRequest: { onBeforeRequest: jest.fn() }
+  } as unknown as ReturnType<typeof session.fromPartition>)
   anker.mockResolvedValue([])
   jest.mocked(getApiKey).mockReturnValue('test-only')
   jest.mocked(SteamGridDB.searchGame).mockResolvedValue([])

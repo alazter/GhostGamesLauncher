@@ -36,7 +36,17 @@ interface CustomStore {
 }
 
 export default function PersonalizationScreen() {
-  const { epic, gog, sideloadedLibrary, amazon, zoom, steam, zoomPercent, setZoomPercent, platform } = useContext(ContextProvider)
+  const {
+    epic,
+    gog,
+    sideloadedLibrary,
+    amazon,
+    zoom,
+    steam,
+    zoomPercent,
+    setZoomPercent,
+    platform
+  } = useContext(ContextProvider)
 
   const [bgImage, setBgImage] = useState<string | null>(() => {
     return localStorage.getItem('heroic_custom_bg')
@@ -47,9 +57,14 @@ export default function PersonalizationScreen() {
   const [activePreviewStoreId, setActivePreviewStoreId] = useState<string>('')
   const [activePreviewLetter, setActivePreviewLetter] = useState<string>('C')
 
-  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>(() => {
-    return (localStorage.getItem('heroic_sidebar_position') as 'left' | 'right') || 'left'
-  })
+  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>(
+    () => {
+      return (
+        (localStorage.getItem('heroic_sidebar_position') as 'left' | 'right') ||
+        'left'
+      )
+    }
+  )
   const [isDraggingSidebar, setIsDraggingSidebar] = useState<boolean>(false)
 
   // Lógica funcional de Lojas
@@ -82,10 +97,12 @@ export default function PersonalizationScreen() {
     return saved !== null ? (JSON.parse(saved) as boolean) : true
   })
 
-  const [hideSearchSuggestions, setHideSearchSuggestions] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_hide_search_suggestions')
-    return saved !== null ? (JSON.parse(saved) as boolean) : false
-  })
+  const [hideSearchSuggestions, setHideSearchSuggestions] = useState<boolean>(
+    () => {
+      const saved = localStorage.getItem('heroic_hide_search_suggestions')
+      return saved !== null ? (JSON.parse(saved) as boolean) : false
+    }
+  )
 
   const [useInlinePanel, setUseInlinePanel] = useState<boolean>(() => {
     return localStorage.getItem('heroic_use_inline_panel') !== 'false'
@@ -100,10 +117,12 @@ export default function PersonalizationScreen() {
     return saved !== null ? Number(saved) : 0.08
   })
 
-  const [alphabetBtnBgOpacity, setAlphabetBtnBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_opacity')
-    return saved !== null ? Number(saved) : 0.05
-  })
+  const [alphabetBtnBgOpacity, setAlphabetBtnBgOpacity] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_opacity')
+      return saved !== null ? Number(saved) : 0.05
+    }
+  )
 
   const [alphabetBtnBgColor, setAlphabetBtnBgColor] = useState<string>(() => {
     const saved = localStorage.getItem('heroic_alphabet_color')
@@ -115,60 +134,109 @@ export default function PersonalizationScreen() {
     return saved !== null ? saved : '#00e5ff'
   })
 
-  const [alphabetBtnGradientEnabled, setAlphabetBtnGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_gradient_enabled')
-    return saved !== null ? (JSON.parse(saved) as boolean) : false
-  })
+  const [alphabetBtnGradientEnabled, setAlphabetBtnGradientEnabled] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_gradient_enabled')
+      return saved !== null ? (JSON.parse(saved) as boolean) : false
+    })
 
-  const [alphabetBtnBorderEnabled, setAlphabetBtnBorderEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_border_enabled')
-    return saved !== null ? (JSON.parse(saved) as boolean) : false
-  })
+  const [alphabetBtnBorderEnabled, _setAlphabetBtnBorderEnabled] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_border_enabled')
+      return saved !== null ? (JSON.parse(saved) as boolean) : false
+    })
 
-  const [alphabetBtnHoverOpacity, setAlphabetBtnHoverOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_hover_opacity')
-    return saved !== null ? Number(saved) : 0.13
-  })
+  const [_alphabetBtnHoverOpacity, setAlphabetBtnHoverOpacity] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_hover_opacity')
+      return saved !== null ? Number(saved) : 0.13
+    })
 
-  const [alphabetBtnActiveOpacity, setAlphabetBtnActiveOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_active_opacity')
-    return saved !== null ? Number(saved) : 0.85
-  })
+  const [_alphabetBtnActiveOpacity, setAlphabetBtnActiveOpacity] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_active_opacity')
+      return saved !== null ? Number(saved) : 0.85
+    })
 
-  const [alphabetBtnBorderRadius, setAlphabetBtnBorderRadius] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_border_radius')
-    return saved !== null ? Number(saved) : 18
-  })
+  const [alphabetBtnBorderRadius, setAlphabetBtnBorderRadius] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_border_radius')
+      return saved !== null ? Number(saved) : 18
+    })
 
   // ==============================================================
   // ESTADOS DE CUSTOMIZAÇÃO GLOBAL (6 ÁREAS UNIFICADAS)
   // ==============================================================
-  const [rightPanelMode, setRightPanelMode] = useState<'default' | 'storeButtons' | 'alphabet' | 'sidebar' | 'headerControls' | 'headerButtons' | 'headerSearch'>('default')
+  const [rightPanelMode, setRightPanelMode] = useState<
+    | 'default'
+    | 'storeButtons'
+    | 'alphabet'
+    | 'sidebar'
+    | 'headerControls'
+    | 'headerButtons'
+    | 'headerSearch'
+  >('default')
 
-  const [storeFilterGlowMode, setStoreFilterGlowMode] = useState<'disabled' | 'neon'>(() => {
+  const [storeFilterGlowMode, setStoreFilterGlowMode] = useState<
+    'disabled' | 'neon'
+  >(() => {
     const saved = localStorage.getItem('heroic_store_filter_glow_mode')
-    return saved === 'neon' || saved === 'logo_only' || saved === 'logo_and_text' ? 'neon' : 'disabled'
+    return saved === 'neon' ||
+      saved === 'logo_only' ||
+      saved === 'logo_and_text'
+      ? 'neon'
+      : 'disabled'
   })
 
-  const [actionIconsGlowMode, setActionIconsGlowMode] = useState<'disabled' | 'neon'>(() => {
-    return (localStorage.getItem('heroic_action_icons_glow_mode') as 'disabled' | 'neon') || 'disabled'
+  const [actionIconsGlowMode, setActionIconsGlowMode] = useState<
+    'disabled' | 'neon'
+  >(() => {
+    return (
+      (localStorage.getItem('heroic_action_icons_glow_mode') as
+        | 'disabled'
+        | 'neon') || 'disabled'
+    )
   })
 
-  const [alphabetGlowMode, setAlphabetGlowMode] = useState<'disabled' | 'neon'>(() => {
-    return (localStorage.getItem('heroic_alphabet_glow_mode') as 'disabled' | 'neon') || 'disabled'
+  const [alphabetGlowMode, setAlphabetGlowMode] = useState<'disabled' | 'neon'>(
+    () => {
+      return (
+        (localStorage.getItem('heroic_alphabet_glow_mode') as
+          | 'disabled'
+          | 'neon') || 'disabled'
+      )
+    }
+  )
+
+  const [headerButtonsGlowMode, setHeaderButtonsGlowMode] = useState<
+    'disabled' | 'neon'
+  >(() => {
+    return (
+      (localStorage.getItem('heroic_header_buttons_glow_mode') as
+        | 'disabled'
+        | 'neon') || 'disabled'
+    )
   })
 
-  const [headerButtonsGlowMode, setHeaderButtonsGlowMode] = useState<'disabled' | 'neon'>(() => {
-    return (localStorage.getItem('heroic_header_buttons_glow_mode') as 'disabled' | 'neon') || 'disabled'
+  const [headerSearchGlowMode, setHeaderSearchGlowMode] = useState<
+    'disabled' | 'neon'
+  >(() => {
+    return (
+      (localStorage.getItem('heroic_header_search_glow_mode') as
+        | 'disabled'
+        | 'neon') || 'disabled'
+    )
   })
 
-  const [headerSearchGlowMode, setHeaderSearchGlowMode] = useState<'disabled' | 'neon'>(() => {
-    return (localStorage.getItem('heroic_header_search_glow_mode') as 'disabled' | 'neon') || 'disabled'
-  })
-
-  const [sidebarGlowMode, setSidebarGlowMode] = useState<'disabled' | 'neon'>(() => {
-    return (localStorage.getItem('heroic_sidebar_glow_mode') as 'disabled' | 'neon') || 'disabled'
-  })
+  const [sidebarGlowMode, setSidebarGlowMode] = useState<'disabled' | 'neon'>(
+    () => {
+      return (
+        (localStorage.getItem('heroic_sidebar_glow_mode') as
+          | 'disabled'
+          | 'neon') || 'disabled'
+      )
+    }
+  )
 
   const handleStoreFilterGlowModeChange = (mode: 'disabled' | 'neon') => {
     setStoreFilterGlowMode(mode)
@@ -208,77 +276,159 @@ export default function PersonalizationScreen() {
 
   // 1. Barra de Lojas
   const [storeBtnBgColor, setStoreBtnBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_store_btn_color1') || localStorage.getItem('heroic_store_btn_bg_color') || '#00ffff'
+    return (
+      localStorage.getItem('heroic_store_btn_color1') ||
+      localStorage.getItem('heroic_store_btn_bg_color') ||
+      '#00ffff'
+    )
   })
   const [storeBtnBgColor2, setStoreBtnBgColor2] = useState<string>(() => {
-    return localStorage.getItem('heroic_store_btn_color2') || localStorage.getItem('heroic_store_btn_bg_color_2') || '#38d9e6'
+    return (
+      localStorage.getItem('heroic_store_btn_color2') ||
+      localStorage.getItem('heroic_store_btn_bg_color_2') ||
+      '#38d9e6'
+    )
   })
-  const [storeBtnGradientEnabled, setStoreBtnGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_gradient') || localStorage.getItem('heroic_store_btn_gradient_enabled')
-    return saved !== null ? saved === 'true' : false
-  })
+  const [storeBtnGradientEnabled, setStoreBtnGradientEnabled] =
+    useState<boolean>(() => {
+      const saved =
+        localStorage.getItem('heroic_store_btn_gradient') ||
+        localStorage.getItem('heroic_store_btn_gradient_enabled')
+      return saved !== null ? saved === 'true' : false
+    })
   const [storeBtnGlowColor, setStoreBtnGlowColor] = useState<string>(() => {
     return localStorage.getItem('heroic_store_btn_glow_color') || '#00ffff'
   })
-  const [storeBtnSyncGlowWithGradient, setStoreBtnSyncGlowWithGradient] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_sync_glow_with_gradient')
-    return saved !== null ? saved !== 'false' : true
-  })
-  const [activeStoreColorTab, setActiveStoreColorTab] = useState<'color1' | 'color2' | 'glow'>('color1')
+  const [storeBtnSyncGlowWithGradient, setStoreBtnSyncGlowWithGradient] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem(
+        'heroic_store_btn_sync_glow_with_gradient'
+      )
+      return saved !== null ? saved !== 'false' : true
+    })
+  const [activeStoreColorTab, setActiveStoreColorTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
   const [storeBtnOpacity, setStoreBtnOpacity] = useState<number>(() => {
     const saved = localStorage.getItem('heroic_store_btn_opacity')
     return saved !== null ? Number(saved) : 1
   })
-  const [storeBtnGlowStrength, setStoreBtnGlowStrength] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_glow_strength')
-    return saved !== null ? Number(saved) : 8
-  })
-  const [storeBtnDefaultBgColor, setStoreBtnDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_store_btn_default_bg_color') || localStorage.getItem('heroic_store_btn_bg_color') || '#ffffff'
-  })
-  const [storeBtnDefaultBgColor2, setStoreBtnDefaultBgColor2] = useState<string>(() => {
-    return localStorage.getItem('heroic_store_btn_default_bg_color_2') || localStorage.getItem('heroic_store_btn_bg_color_2') || '#38d9e6'
-  })
-  const [storeBtnDefaultBgGradientEnabled, setStoreBtnDefaultBgGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_default_bg_gradient') ?? localStorage.getItem('heroic_store_btn_gradient_enabled')
+  const [storeBtnGlowStrength, setStoreBtnGlowStrength] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_glow_strength')
+      return saved !== null ? Number(saved) : 8
+    }
+  )
+  const [storeBtnDefaultBgColor, setStoreBtnDefaultBgColor] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_store_btn_default_bg_color') ||
+        localStorage.getItem('heroic_store_btn_bg_color') ||
+        '#ffffff'
+      )
+    }
+  )
+  const [storeBtnDefaultBgColor2, setStoreBtnDefaultBgColor2] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_store_btn_default_bg_color_2') ||
+        localStorage.getItem('heroic_store_btn_bg_color_2') ||
+        '#38d9e6'
+      )
+    })
+  const [
+    storeBtnDefaultBgGradientEnabled,
+    setStoreBtnDefaultBgGradientEnabled
+  ] = useState<boolean>(() => {
+    const saved =
+      localStorage.getItem('heroic_store_btn_default_bg_gradient') ??
+      localStorage.getItem('heroic_store_btn_gradient_enabled')
     return saved !== null ? saved === 'true' : false
   })
-  const [storeBtnDefaultBgGlowColor, setStoreBtnDefaultBgGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_store_btn_default_bg_glow_color') || localStorage.getItem('heroic_store_btn_glow_color') || '#00ffff'
+  const [storeBtnDefaultBgGlowColor, setStoreBtnDefaultBgGlowColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_store_btn_default_bg_glow_color') ||
+        localStorage.getItem('heroic_store_btn_glow_color') ||
+        '#00ffff'
+      )
+    })
+  const [storeBtnDefaultBgSyncGlow, setStoreBtnDefaultBgSyncGlow] =
+    useState<boolean>(() => {
+      const saved =
+        localStorage.getItem('heroic_store_btn_default_bg_sync_glow') ??
+        localStorage.getItem('heroic_store_btn_sync_glow_with_gradient')
+      return saved !== null ? saved !== 'false' : true
+    })
+  const [activeStoreBgTab, setActiveStoreBgTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
+  const [storeBtnDefaultBgOpacity, setStoreBtnDefaultBgOpacity] =
+    useState<number>(() => {
+      const saved =
+        localStorage.getItem('heroic_store_btn_default_bg_opacity') ??
+        localStorage.getItem('heroic_store_btn_bg_opacity')
+      return saved !== null ? Number(saved) : 0
+    })
+  const [showStoreBgColorPicker, setShowStoreBgColorPicker] =
+    useState<boolean>(false)
+  const [storeBtnBorderRadius, setStoreBtnBorderRadius] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_border_radius')
+      return saved !== null ? Number(saved) : 12
+    }
+  )
+  const [storeBtnBorderEnabled, _setStoreBtnBorderEnabled] = useState<boolean>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_border_enabled')
+      return saved !== null ? (JSON.parse(saved) as boolean) : true
+    }
+  )
+  const [storeFilterGlowTarget, setStoreFilterGlowTarget] = useState<
+    'logo' | 'text' | 'both'
+  >(() => {
+    return (
+      (localStorage.getItem('heroic_store_filter_glow_target') as
+        | 'logo'
+        | 'text'
+        | 'both') || 'both'
+    )
   })
-  const [storeBtnDefaultBgSyncGlow, setStoreBtnDefaultBgSyncGlow] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_default_bg_sync_glow') ?? localStorage.getItem('heroic_store_btn_sync_glow_with_gradient')
-    return saved !== null ? saved !== 'false' : true
+  const [storeBarLayout, setStoreBarLayout] = useState<
+    'default' | 'single-vertical' | 'single-horizontal'
+  >(() => {
+    return (
+      (localStorage.getItem('heroic_store_bar_layout') as
+        | 'default'
+        | 'single-vertical'
+        | 'single-horizontal') || 'default'
+    )
   })
-  const [activeStoreBgTab, setActiveStoreBgTab] = useState<'color1' | 'color2' | 'glow'>('color1')
-  const [storeBtnDefaultBgOpacity, setStoreBtnDefaultBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_default_bg_opacity') ?? localStorage.getItem('heroic_store_btn_bg_opacity')
-    return saved !== null ? Number(saved) : 0
-  })
-  const [showStoreBgColorPicker, setShowStoreBgColorPicker] = useState<boolean>(false)
-  const [storeBtnBorderRadius, setStoreBtnBorderRadius] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_border_radius')
-    return saved !== null ? Number(saved) : 12
-  })
-  const [storeBtnBorderEnabled, setStoreBtnBorderEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_border_enabled')
-    return saved !== null ? (JSON.parse(saved) as boolean) : true
-  })
-  const [storeFilterGlowTarget, setStoreFilterGlowTarget] = useState<'logo' | 'text' | 'both'>(() => {
-    return (localStorage.getItem('heroic_store_filter_glow_target') as 'logo' | 'text' | 'both') || 'both'
-  })
-  const [storeBarLayout, setStoreBarLayout] = useState<'default' | 'single-vertical' | 'single-horizontal'>(() => {
-    return (localStorage.getItem('heroic_store_bar_layout') as 'default' | 'single-vertical' | 'single-horizontal') || 'default'
-  })
-  const [storeIconSizes, setStoreIconSizes] = useState<Record<'default' | 'single-vertical' | 'single-horizontal', number>>(() => ({
-    default: Number(localStorage.getItem('heroic_store_icon_size_default') || '40'),
-    'single-vertical': Number(localStorage.getItem('heroic_store_icon_size_single_vertical') || '32'),
-    'single-horizontal': Number(localStorage.getItem('heroic_store_icon_size_single_horizontal') || '26')
+  const [storeIconSizes, setStoreIconSizes] = useState<
+    Record<'default' | 'single-vertical' | 'single-horizontal', number>
+  >(() => ({
+    default: Number(
+      localStorage.getItem('heroic_store_icon_size_default') || '40'
+    ),
+    'single-vertical': Number(
+      localStorage.getItem('heroic_store_icon_size_single_vertical') || '32'
+    ),
+    'single-horizontal': Number(
+      localStorage.getItem('heroic_store_icon_size_single_horizontal') || '26'
+    )
   }))
-  const [storeTextSizes, setStoreTextSizes] = useState<Record<'default' | 'single-vertical' | 'single-horizontal', number>>(() => ({
-    default: Number(localStorage.getItem('heroic_store_text_size_default') || '18'),
-    'single-vertical': Number(localStorage.getItem('heroic_store_text_size_single_vertical') || '12'),
-    'single-horizontal': Number(localStorage.getItem('heroic_store_text_size_single_horizontal') || '13')
+  const [storeTextSizes, setStoreTextSizes] = useState<
+    Record<'default' | 'single-vertical' | 'single-horizontal', number>
+  >(() => ({
+    default: Number(
+      localStorage.getItem('heroic_store_text_size_default') || '18'
+    ),
+    'single-vertical': Number(
+      localStorage.getItem('heroic_store_text_size_single_vertical') || '12'
+    ),
+    'single-horizontal': Number(
+      localStorage.getItem('heroic_store_text_size_single_horizontal') || '13'
+    )
   }))
   const [storeInnerGap, setStoreInnerGap] = useState<number>(() => {
     const saved = localStorage.getItem('heroic_store_inner_gap')
@@ -332,7 +482,9 @@ export default function PersonalizationScreen() {
     }
   }, [])
 
-  const handlePreviewStoresMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handlePreviewStoresMouseDown = (
+    e: React.MouseEvent<HTMLDivElement>
+  ) => {
     if (e.button !== 0) return
     const el = previewPlatformsBarRef.current
     if (!el) return
@@ -355,42 +507,78 @@ export default function PersonalizationScreen() {
   const [alphabetGlowColor, setAlphabetGlowColor] = useState<string>(() => {
     return localStorage.getItem('heroic_alphabet_btn_glow_color') || '#00ffff'
   })
-  const [alphabetSyncGlowWithGradient, setAlphabetSyncGlowWithGradient] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_sync_glow_with_gradient')
-    return saved !== null ? saved !== 'false' : true
-  })
-  const [activeAlphabetColorTab, setActiveAlphabetColorTab] = useState<'color1' | 'color2' | 'glow'>('color1')
+  const [alphabetSyncGlowWithGradient, setAlphabetSyncGlowWithGradient] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem(
+        'heroic_alphabet_btn_sync_glow_with_gradient'
+      )
+      return saved !== null ? saved !== 'false' : true
+    })
+  const [activeAlphabetColorTab, setActiveAlphabetColorTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
   const [alphabetOpacity, setAlphabetOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_opacity_neon') || localStorage.getItem('heroic_alphabet_btn_opacity')
+    const saved =
+      localStorage.getItem('heroic_alphabet_btn_opacity_neon') ||
+      localStorage.getItem('heroic_alphabet_btn_opacity')
     return saved !== null ? Number(saved) : 1
   })
-  const [alphabetGlowStrength, setAlphabetGlowStrength] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_glow_strength')
-    return saved !== null ? Number(saved) : 8
+  const [alphabetGlowStrength, setAlphabetGlowStrength] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_alphabet_btn_glow_strength')
+      return saved !== null ? Number(saved) : 8
+    }
+  )
+  const [alphabetDefaultBgColor, setAlphabetDefaultBgColor] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_alphabet_btn_default_bg_color') ||
+        '#ffffff'
+      )
+    }
+  )
+  const [alphabetDefaultBgColor2, setAlphabetDefaultBgColor2] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_alphabet_btn_default_bg_color_2') ||
+        '#38d9e6'
+      )
+    })
+  const [alphabetDefaultBgGlowColor, setAlphabetDefaultBgGlowColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_alphabet_btn_default_bg_glow_color') ||
+        '#00ffff'
+      )
+    })
+  const [
+    alphabetDefaultBgGradientEnabled,
+    setAlphabetDefaultBgGradientEnabled
+  ] = useState<boolean>(() => {
+    const saved = localStorage.getItem(
+      'heroic_alphabet_btn_default_bg_gradient'
+    )
+    return saved !== null ? saved === 'true' : false
   })
-  const [alphabetDefaultBgColor, setAlphabetDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_alphabet_btn_default_bg_color') || '#ffffff'
-  })
-  const [alphabetDefaultBgColor2, setAlphabetDefaultBgColor2] = useState<string>(() => {
-    return localStorage.getItem('heroic_alphabet_btn_default_bg_color_2') || '#38d9e6'
-  })
-  const [alphabetDefaultBgGlowColor, setAlphabetDefaultBgGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_alphabet_btn_default_bg_glow_color') || '#00ffff'
-  })
-  const [alphabetDefaultBgGradientEnabled, setAlphabetDefaultBgGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_gradient')
-    return saved !== null ? (saved === 'true') : false
-  })
-  const [alphabetDefaultBgSyncGlow, setAlphabetDefaultBgSyncGlow] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_sync_glow')
-    return saved !== null ? saved !== 'false' : true
-  })
-  const [showAlphabetBgColorPicker, setShowAlphabetBgColorPicker] = useState<boolean>(false)
-  const [activeAlphabetBgTab, setActiveAlphabetBgTab] = useState<'color1' | 'color2' | 'glow'>('color1')
-  const [alphabetDefaultBgOpacity, setAlphabetDefaultBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_opacity') ?? localStorage.getItem('heroic_alphabet_btn_opacity')
-    return saved !== null ? Number(saved) : 0.05
-  })
+  const [alphabetDefaultBgSyncGlow, setAlphabetDefaultBgSyncGlow] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem(
+        'heroic_alphabet_btn_default_bg_sync_glow'
+      )
+      return saved !== null ? saved !== 'false' : true
+    })
+  const [showAlphabetBgColorPicker, setShowAlphabetBgColorPicker] =
+    useState<boolean>(false)
+  const [activeAlphabetBgTab, setActiveAlphabetBgTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
+  const [alphabetDefaultBgOpacity, setAlphabetDefaultBgOpacity] =
+    useState<number>(() => {
+      const saved =
+        localStorage.getItem('heroic_alphabet_btn_default_bg_opacity') ??
+        localStorage.getItem('heroic_alphabet_btn_opacity')
+      return saved !== null ? Number(saved) : 0.05
+    })
 
   // 3. Header Search & Add Game
   const [headerSearchColor1, setHeaderSearchColor1] = useState<string>(() => {
@@ -399,32 +587,52 @@ export default function PersonalizationScreen() {
   const [headerSearchColor2, setHeaderSearchColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_header_search_color2') || '#38d9e6'
   })
-  const [headerSearchGradientEnabled, setHeaderSearchGradientEnabled] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_header_search_gradient') === 'true'
-  })
-  const [headerSearchGlowColor, setHeaderSearchGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_search_glow_color') || '#00ffff'
-  })
-  const [headerSearchSyncGlowWithGradient, setHeaderSearchSyncGlowWithGradient] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_header_search_sync_glow_with_gradient')
+  const [headerSearchGradientEnabled, setHeaderSearchGradientEnabled] =
+    useState<boolean>(() => {
+      return localStorage.getItem('heroic_header_search_gradient') === 'true'
+    })
+  const [headerSearchGlowColor, setHeaderSearchGlowColor] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_header_search_glow_color') || '#00ffff'
+      )
+    }
+  )
+  const [
+    headerSearchSyncGlowWithGradient,
+    setHeaderSearchSyncGlowWithGradient
+  ] = useState<boolean>(() => {
+    const saved = localStorage.getItem(
+      'heroic_header_search_sync_glow_with_gradient'
+    )
     return saved !== null ? saved !== 'false' : true
   })
-  const [activeHeaderSearchColorTab, setActiveHeaderSearchColorTab] = useState<'color1' | 'color2' | 'glow'>('color1')
+  const [activeHeaderSearchColorTab, setActiveHeaderSearchColorTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
   const [headerSearchOpacity, setHeaderSearchOpacity] = useState<number>(() => {
     const saved = localStorage.getItem('heroic_header_search_opacity')
     return saved !== null ? Number(saved) : 1
   })
-  const [headerSearchGlowStrength, setHeaderSearchGlowStrength] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_header_search_glow_strength')
-    return saved !== null ? Number(saved) : 8
-  })
-  const [headerSearchDefaultBgColor, setHeaderSearchDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_search_default_bg_color') || '#ffffff'
-  })
-  const [headerSearchDefaultBgOpacity, setHeaderSearchDefaultBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_header_search_default_bg_opacity')
-    return saved !== null ? Number(saved) : 0.05
-  })
+  const [headerSearchGlowStrength, setHeaderSearchGlowStrength] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_header_search_glow_strength')
+      return saved !== null ? Number(saved) : 8
+    })
+  const [headerSearchDefaultBgColor, setHeaderSearchDefaultBgColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_header_search_default_bg_color') ||
+        '#ffffff'
+      )
+    })
+  const [headerSearchDefaultBgOpacity, setHeaderSearchDefaultBgOpacity] =
+    useState<number>(() => {
+      const saved = localStorage.getItem(
+        'heroic_header_search_default_bg_opacity'
+      )
+      return saved !== null ? Number(saved) : 0.05
+    })
 
   // 4. Barra Lateral Esquerda (Sidebar)
   const [sidebarColor1, setSidebarColor1] = useState<string>(() => {
@@ -433,17 +641,24 @@ export default function PersonalizationScreen() {
   const [sidebarColor2, setSidebarColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_sidebar_color2') || '#38d9e6'
   })
-  const [sidebarGradientEnabled, setSidebarGradientEnabled] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_sidebar_gradient') === 'true'
-  })
+  const [sidebarGradientEnabled, setSidebarGradientEnabled] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_sidebar_gradient') === 'true'
+    }
+  )
   const [sidebarGlowColor, setSidebarGlowColor] = useState<string>(() => {
     return localStorage.getItem('heroic_sidebar_glow_color') || '#00ffff'
   })
-  const [sidebarSyncGlowWithGradient, setSidebarSyncGlowWithGradient] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_sidebar_sync_glow_with_gradient')
-    return saved !== null ? saved !== 'false' : true
-  })
-  const [activeSidebarColorTab, setActiveSidebarColorTab] = useState<'color1' | 'color2' | 'glow'>('color1')
+  const [sidebarSyncGlowWithGradient, setSidebarSyncGlowWithGradient] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem(
+        'heroic_sidebar_sync_glow_with_gradient'
+      )
+      return saved !== null ? saved !== 'false' : true
+    })
+  const [activeSidebarColorTab, setActiveSidebarColorTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
   const [sidebarOpacity, setSidebarOpacity] = useState<number>(() => {
     const saved = localStorage.getItem('heroic_sidebar_opacity')
     return saved !== null ? Number(saved) : 1
@@ -452,13 +667,18 @@ export default function PersonalizationScreen() {
     const saved = localStorage.getItem('heroic_sidebar_glow_strength')
     return saved !== null ? Number(saved) : 8
   })
-  const [sidebarDefaultBgColor, setSidebarDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_sidebar_default_bg_color') || '#ffffff'
-  })
-  const [sidebarDefaultBgOpacity, setSidebarDefaultBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_sidebar_default_bg_opacity')
-    return saved !== null ? Number(saved) : 0.05
-  })
+  const [sidebarDefaultBgColor, setSidebarDefaultBgColor] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_sidebar_default_bg_color') || '#ffffff'
+      )
+    }
+  )
+  const [sidebarDefaultBgOpacity, setSidebarDefaultBgOpacity] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_sidebar_default_bg_opacity')
+      return saved !== null ? Number(saved) : 0.05
+    })
 
   // 5. Ícones de Ação (Action Icons)
 
@@ -472,41 +692,57 @@ export default function PersonalizationScreen() {
     return saved !== null ? saved : '#38d9e6'
   })
 
-  const [actionIconsGradientEnabled, setActionIconsGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_action_icons_gradient')
-    return saved !== null ? saved === 'true' : false
-  })
+  const [actionIconsGradientEnabled, setActionIconsGradientEnabled] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem('heroic_action_icons_gradient')
+      return saved !== null ? saved === 'true' : false
+    })
 
-  const [actionIconsGlowColor, setActionIconsGlowColor] = useState<string>(() => {
-    const saved = localStorage.getItem('heroic_action_icons_glow_color')
-    return saved !== null ? saved : '#00ffff'
-  })
+  const [actionIconsGlowColor, setActionIconsGlowColor] = useState<string>(
+    () => {
+      const saved = localStorage.getItem('heroic_action_icons_glow_color')
+      return saved !== null ? saved : '#00ffff'
+    }
+  )
 
-  const [actionIconsSyncGlowWithGradient, setActionIconsSyncGlowWithGradient] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_action_icons_sync_glow_with_gradient')
-    return saved !== null ? saved !== 'false' : true
-  })
+  const [actionIconsSyncGlowWithGradient, setActionIconsSyncGlowWithGradient] =
+    useState<boolean>(() => {
+      const saved = localStorage.getItem(
+        'heroic_action_icons_sync_glow_with_gradient'
+      )
+      return saved !== null ? saved !== 'false' : true
+    })
 
-  const [activeActionIconsColorTab, setActiveActionIconsColorTab] = useState<'color1' | 'color2' | 'glow'>('color1')
+  const [activeActionIconsColorTab, setActiveActionIconsColorTab] = useState<
+    'color1' | 'color2' | 'glow'
+  >('color1')
 
   const [actionIconsOpacity, setActionIconsOpacity] = useState<number>(() => {
     const saved = localStorage.getItem('heroic_action_icons_opacity')
     return saved !== null ? Number(saved) : 1
   })
 
-  const [actionIconsGlowStrength, setActionIconsGlowStrength] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_action_icons_glow_strength')
-    return saved !== null ? Number(saved) : 8
-  })
+  const [actionIconsGlowStrength, setActionIconsGlowStrength] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_action_icons_glow_strength')
+      return saved !== null ? Number(saved) : 8
+    })
 
-  const [actionIconsDefaultBgColor, setActionIconsDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_action_icons_default_bg_color') || '#ffffff'
-  })
+  const [actionIconsDefaultBgColor, setActionIconsDefaultBgColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_action_icons_default_bg_color') ||
+        '#ffffff'
+      )
+    })
 
-  const [actionIconsDefaultBgOpacity, setActionIconsDefaultBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_action_icons_default_bg_opacity')
-    return saved !== null ? Number(saved) : 0.05
-  })
+  const [actionIconsDefaultBgOpacity, setActionIconsDefaultBgOpacity] =
+    useState<number>(() => {
+      const saved = localStorage.getItem(
+        'heroic_action_icons_default_bg_opacity'
+      )
+      return saved !== null ? Number(saved) : 0.05
+    })
 
   // ==============================================================
   // ESTADOS DE CUSTOMIZAÇÃO DOS BOTÕES DO CABEÇALHO (EDIÇÃO EM MASSA, CATEGORIAS, FILTROS)
@@ -519,39 +755,60 @@ export default function PersonalizationScreen() {
     return localStorage.getItem('heroic_header_buttons_color2') || '#38d9e6'
   })
 
-  const [headerButtonsGradientEnabled, setHeaderButtonsGradientEnabled] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_header_buttons_gradient') === 'true'
-  })
+  const [headerButtonsGradientEnabled, setHeaderButtonsGradientEnabled] =
+    useState<boolean>(() => {
+      return localStorage.getItem('heroic_header_buttons_gradient') === 'true'
+    })
 
-  const [headerButtonsGlowColor, setHeaderButtonsGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
-  })
+  const [headerButtonsGlowColor, setHeaderButtonsGlowColor] = useState<string>(
+    () => {
+      return (
+        localStorage.getItem('heroic_header_buttons_glow_color') || '#00ffff'
+      )
+    }
+  )
 
-  const [headerButtonsSyncGlowWithGradient, setHeaderButtonsSyncGlowWithGradient] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_header_buttons_sync_glow_with_gradient')
+  const [
+    headerButtonsSyncGlowWithGradient,
+    setHeaderButtonsSyncGlowWithGradient
+  ] = useState<boolean>(() => {
+    const saved = localStorage.getItem(
+      'heroic_header_buttons_sync_glow_with_gradient'
+    )
     return saved !== null ? saved !== 'false' : true
   })
 
-  const [activeHeaderButtonsColorTab, setActiveHeaderButtonsColorTab] = useState<'color1' | 'color2' | 'glow'>('color1')
+  const [activeHeaderButtonsColorTab, setActiveHeaderButtonsColorTab] =
+    useState<'color1' | 'color2' | 'glow'>('color1')
 
-  const [headerButtonsOpacity, setHeaderButtonsOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_header_buttons_opacity')
-    return saved !== null ? Number(saved) : 1
-  })
+  const [headerButtonsOpacity, setHeaderButtonsOpacity] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_header_buttons_opacity')
+      return saved !== null ? Number(saved) : 1
+    }
+  )
 
-  const [headerButtonsGlowStrength, setHeaderButtonsGlowStrength] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_header_buttons_glow_strength')
-    return saved !== null ? Number(saved) : 8
-  })
+  const [headerButtonsGlowStrength, setHeaderButtonsGlowStrength] =
+    useState<number>(() => {
+      const saved = localStorage.getItem('heroic_header_buttons_glow_strength')
+      return saved !== null ? Number(saved) : 8
+    })
 
-  const [headerButtonsDefaultBgColor, setHeaderButtonsDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_header_buttons_default_bg_color') || '#ffffff'
-  })
+  const [headerButtonsDefaultBgColor, setHeaderButtonsDefaultBgColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_header_buttons_default_bg_color') ||
+        '#ffffff'
+      )
+    })
 
-  const [headerButtonsDefaultBgOpacity, setHeaderButtonsDefaultBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_header_buttons_default_bg_opacity')
-    return saved !== null ? Number(saved) : 0.05
-  })
+  const [headerButtonsDefaultBgOpacity, setHeaderButtonsDefaultBgOpacity] =
+    useState<number>(() => {
+      const saved = localStorage.getItem(
+        'heroic_header_buttons_default_bg_opacity'
+      )
+      return saved !== null ? Number(saved) : 0.05
+    })
 
   // ==============================================================
   // ESCOLHA ALEATÓRIA DE 6 JOGOS DA BIBLIOTECA REAL COM REPETIÇÃO
@@ -573,16 +830,16 @@ export default function PersonalizationScreen() {
 
   const previewGames = useMemo(() => {
     const result = []
-    
+
     if (realGamesList.length > 0) {
       // Embaralha uma cópia para pegar de forma aleatória sempre que entrar/recarregar a página
       const shuffled = [...realGamesList].sort(() => 0.5 - Math.random())
-      
+
       // Preenche os 6 espaços
       for (let i = 0; i < 6; i++) {
         // Pega com base no resto da divisão se a lista for menor que 6 (repetição)
         const game = shuffled[i % shuffled.length]
-        
+
         // Mapeia o runner para nome da loja amigável
         let storeName = 'Biblioteca'
         if (game.runner === 'legendary') storeName = 'Epic Games'
@@ -593,7 +850,9 @@ export default function PersonalizationScreen() {
         else if (game.runner === 'steam') storeName = 'Steam'
 
         // Gera um gradiente de fundo elegante baseado no título para jogos sem capa
-        const charCodeSum = (game.title || '').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
+        const charCodeSum = (game.title || '')
+          .split('')
+          .reduce((acc, char) => acc + char.charCodeAt(0), 0)
         const hue1 = charCodeSum % 360
         const hue2 = (hue1 + 120) % 360
         const bannerGradient = `linear-gradient(135deg, hsl(${hue1}, 50%, 15%) 0%, hsl(${hue2}, 60%, 25%) 100%)`
@@ -609,12 +868,36 @@ export default function PersonalizationScreen() {
     } else {
       // Caso a biblioteca esteja totalmente vazia, usa backups de alto padrão de capas
       const fallbackBackups = [
-        { title: 'Cyberpunk 2077', store: 'Epic Games', gradient: 'linear-gradient(135deg, #1a0f2e 0%, #ffe600 100%)' },
-        { title: 'The Witcher 3', store: 'GOG', gradient: 'linear-gradient(135deg, #2a0a05 0%, #8a0303 100%)' },
-        { title: 'Hades', store: 'Steam', gradient: 'linear-gradient(135deg, #0e021a 0%, #ff3c00 100%)' },
-        { title: 'Elden Ring', store: 'Steam', gradient: 'linear-gradient(135deg, #0c0d12 0%, #c5a059 100%)' },
-        { title: 'GTA V', store: 'Epic Games', gradient: 'linear-gradient(135deg, #00100d 0%, #005a05 100%)' },
-        { title: 'Red Dead Redemption 2', store: 'GOG', gradient: 'linear-gradient(135deg, #240a00 0%, #ff5100 100%)' }
+        {
+          title: 'Cyberpunk 2077',
+          store: 'Epic Games',
+          gradient: 'linear-gradient(135deg, #1a0f2e 0%, #ffe600 100%)'
+        },
+        {
+          title: 'The Witcher 3',
+          store: 'GOG',
+          gradient: 'linear-gradient(135deg, #2a0a05 0%, #8a0303 100%)'
+        },
+        {
+          title: 'Hades',
+          store: 'Steam',
+          gradient: 'linear-gradient(135deg, #0e021a 0%, #ff3c00 100%)'
+        },
+        {
+          title: 'Elden Ring',
+          store: 'Steam',
+          gradient: 'linear-gradient(135deg, #0c0d12 0%, #c5a059 100%)'
+        },
+        {
+          title: 'GTA V',
+          store: 'Epic Games',
+          gradient: 'linear-gradient(135deg, #00100d 0%, #005a05 100%)'
+        },
+        {
+          title: 'Red Dead Redemption 2',
+          store: 'GOG',
+          gradient: 'linear-gradient(135deg, #240a00 0%, #ff5100 100%)'
+        }
       ]
       for (let i = 0; i < 6; i++) {
         const item = fallbackBackups[i]
@@ -627,9 +910,15 @@ export default function PersonalizationScreen() {
         })
       }
     }
-    
+
     return result
-  }, [epic?.library, gog?.library, sideloadedLibrary, amazon?.library, zoom?.library])
+  }, [
+    epic?.library,
+    gog?.library,
+    sideloadedLibrary,
+    amazon?.library,
+    zoom?.library
+  ])
 
   // ==============================================================
   // DRAG & DROP PARA ORDENAÇÃO DAS LOJAS
@@ -647,7 +936,7 @@ export default function PersonalizationScreen() {
 
     const updatedStores = [...stores]
     const draggedItem = updatedStores[draggedIndex]
-    
+
     // Rearranja os itens
     updatedStores.splice(draggedIndex, 1)
     updatedStores.splice(index, 0, draggedItem)
@@ -677,11 +966,10 @@ export default function PersonalizationScreen() {
   }
   // ==============================================================
 
-
   useEffect(() => {
     localStorage.setItem('heroic_custom_stores', JSON.stringify(stores))
     window.dispatchEvent(new Event('customStoresChanged'))
-    
+
     const firstVisible = stores.find((s) => s.isVisible ?? true)
     if (firstVisible && !activePreviewStoreId) {
       setActivePreviewStoreId(firstVisible.id)
@@ -695,13 +983,19 @@ export default function PersonalizationScreen() {
         try {
           const parsed = JSON.parse(saved) as CustomStore[]
           if (JSON.stringify(parsed) !== JSON.stringify(stores)) {
-            setStores(parsed.map((s) => ({ ...s, isVisible: s.isVisible ?? true })))
+            setStores(
+              parsed.map((s) => ({ ...s, isVisible: s.isVisible ?? true }))
+            )
           }
-        } catch (err) {}
+        } catch {}
       }
     }
     window.addEventListener('customStoresChanged', handleExternalStoresChange)
-    return () => window.removeEventListener('customStoresChanged', handleExternalStoresChange)
+    return () =>
+      window.removeEventListener(
+        'customStoresChanged',
+        handleExternalStoresChange
+      )
   }, [stores])
 
   useEffect(() => {
@@ -710,7 +1004,11 @@ export default function PersonalizationScreen() {
       setUseInlinePanel(active)
     }
     window.addEventListener('heroicUseInlinePanelChanged', handleModeChange)
-    return () => window.removeEventListener('heroicUseInlinePanelChanged', handleModeChange)
+    return () =>
+      window.removeEventListener(
+        'heroicUseInlinePanelChanged',
+        handleModeChange
+      )
   }, [])
 
   const handleBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -738,7 +1036,7 @@ export default function PersonalizationScreen() {
   const handleDropBg = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setIsDraggingBg(false)
-    
+
     const file = e.dataTransfer.files?.[0]
     if (!file || !file.type.startsWith('image/')) return
 
@@ -822,7 +1120,10 @@ export default function PersonalizationScreen() {
   const handleToggleSearchSuggestions = () => {
     const newVal = !hideSearchSuggestions
     setHideSearchSuggestions(newVal)
-    localStorage.setItem('heroic_hide_search_suggestions', JSON.stringify(newVal))
+    localStorage.setItem(
+      'heroic_hide_search_suggestions',
+      JSON.stringify(newVal)
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -845,19 +1146,19 @@ export default function PersonalizationScreen() {
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleAlphabetBtnOpacityChange = (val: number) => {
+  const _handleAlphabetBtnOpacityChange = (val: number) => {
     setAlphabetBtnBgOpacity(val)
     localStorage.setItem('heroic_alphabet_btn_opacity', val.toString())
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleAlphabetHoverOpacityChange = (val: number) => {
+  const _handleAlphabetHoverOpacityChange = (val: number) => {
     setAlphabetBtnHoverOpacity(val)
     localStorage.setItem('heroic_alphabet_btn_hover_opacity', val.toString())
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleAlphabetActiveOpacityChange = (val: number) => {
+  const _handleAlphabetActiveOpacityChange = (val: number) => {
     setAlphabetBtnActiveOpacity(val)
     localStorage.setItem('heroic_alphabet_btn_active_opacity', val.toString())
     window.dispatchEvent(new Event('heroicSettingsChanged'))
@@ -871,7 +1172,10 @@ export default function PersonalizationScreen() {
 
   const hexToRgb = (hex: string) => {
     const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
-    const fullHex = hex.replace(shorthandRegex, (_, r: string, g: string, b: string) => r + r + g + g + b + b)
+    const fullHex = hex.replace(
+      shorthandRegex,
+      (_, r: string, g: string, b: string) => r + r + g + g + b + b
+    )
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex)
     return result
       ? {
@@ -923,7 +1227,7 @@ export default function PersonalizationScreen() {
       l: Math.round(l * 100)
     }
   }
-  const handleAlphabetHexChange = (val: string) => {
+  const _handleAlphabetHexChange = (val: string) => {
     setAlphabetBtnBgColor(val)
     if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
       localStorage.setItem('heroic_alphabet_color', val)
@@ -931,7 +1235,7 @@ export default function PersonalizationScreen() {
     }
   }
 
-  const handleAlphabetHexChange2 = (val: string) => {
+  const _handleAlphabetHexChange2 = (val: string) => {
     setAlphabetBtnBgColor2(val)
     if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
       localStorage.setItem('heroic_alphabet_btn_bg_color_2', val)
@@ -943,19 +1247,45 @@ export default function PersonalizationScreen() {
     h = h / 360
     s = s / 100
     v = v / 100
-    let r = 0, g = 0, b = 0
+    let r = 0,
+      g = 0,
+      b = 0
     const i = Math.floor(h * 6)
     const f = h * 6 - i
     const p = v * (1 - s)
     const q = v * (1 - f * s)
     const t = v * (1 - (1 - f) * s)
     switch (i % 6) {
-      case 0: r = v; g = t; b = p; break
-      case 1: r = q; g = v; b = p; break
-      case 2: r = p; g = v; b = t; break
-      case 3: r = p; g = q; b = v; break
-      case 4: r = t; g = p; b = v; break
-      case 5: r = v; g = p; b = q; break
+      case 0:
+        r = v
+        g = t
+        b = p
+        break
+      case 1:
+        r = q
+        g = v
+        b = p
+        break
+      case 2:
+        r = p
+        g = v
+        b = t
+        break
+      case 3:
+        r = p
+        g = q
+        b = v
+        break
+      case 4:
+        r = t
+        g = p
+        b = v
+        break
+      case 5:
+        r = v
+        g = p
+        b = q
+        break
     }
     return {
       r: Math.round(r * 255),
@@ -977,9 +1307,15 @@ export default function PersonalizationScreen() {
     s = max === 0 ? 0 : d / max
     if (max !== min) {
       switch (max) {
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break
-        case g: h = (b - r) / d + 2; break
-        case b: h = (r - g) / d + 4; break
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0)
+          break
+        case g:
+          h = (b - r) / d + 2
+          break
+        case b:
+          h = (r - g) / d + 4
+          break
       }
       h /= 6
     }
@@ -990,10 +1326,16 @@ export default function PersonalizationScreen() {
     }
   }
 
-  const SVBox = ({ hexColor, onChange }: { hexColor: string; onChange: (hex: string) => void }) => {
+  const SVBox = ({
+    hexColor,
+    onChange
+  }: {
+    hexColor: string
+    onChange: (hex: string) => void
+  }) => {
     const rgb = hexToRgb(hexColor)
     const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b)
-    
+
     const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.getBoundingClientRect()
       const updateColor = (clientX: number, clientY: number) => {
@@ -1077,7 +1419,10 @@ export default function PersonalizationScreen() {
   const handleStoreGradientToggle = (val: boolean) => {
     setStoreBtnGradientEnabled(val)
     localStorage.setItem('heroic_store_btn_gradient', val ? 'true' : 'false')
-    localStorage.setItem('heroic_store_btn_gradient_enabled', JSON.stringify(val))
+    localStorage.setItem(
+      'heroic_store_btn_gradient_enabled',
+      JSON.stringify(val)
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1091,11 +1436,14 @@ export default function PersonalizationScreen() {
 
   const handleStoreSyncGlowToggle = (val: boolean) => {
     setStoreBtnSyncGlowWithGradient(val)
-    localStorage.setItem('heroic_store_btn_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_store_btn_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleStoreOpacityChange = (val: number) => {
+  const _handleStoreOpacityChange = (val: number) => {
     setStoreBtnOpacity(val)
     localStorage.setItem('heroic_store_btn_opacity', val.toString())
     window.dispatchEvent(new Event('heroicSettingsChanged'))
@@ -1136,14 +1484,23 @@ export default function PersonalizationScreen() {
 
   const handleStoreDefaultBgGradientToggle = (val: boolean) => {
     setStoreBtnDefaultBgGradientEnabled(val)
-    localStorage.setItem('heroic_store_btn_default_bg_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_store_btn_default_bg_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
   const handleStoreDefaultBgSyncGlowToggle = (val: boolean) => {
     setStoreBtnDefaultBgSyncGlow(val)
-    localStorage.setItem('heroic_store_btn_default_bg_sync_glow', val ? 'true' : 'false')
-    localStorage.setItem('heroic_store_btn_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_store_btn_default_bg_sync_glow',
+      val ? 'true' : 'false'
+    )
+    localStorage.setItem(
+      'heroic_store_btn_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1161,19 +1518,32 @@ export default function PersonalizationScreen() {
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleStoreFilterGlowTargetChange = (target: 'logo' | 'text' | 'both') => {
+  const handleStoreFilterGlowTargetChange = (
+    target: 'logo' | 'text' | 'both'
+  ) => {
     setStoreFilterGlowTarget(target)
     localStorage.setItem('heroic_store_filter_glow_target', target)
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleStoreBarLayoutChange = (layout: 'default' | 'single-vertical' | 'single-horizontal') => {
+  const handleStoreBarLayoutChange = (
+    layout: 'default' | 'single-vertical' | 'single-horizontal'
+  ) => {
     setStoreBarLayout(layout)
     localStorage.setItem('heroic_store_bar_layout', layout)
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const STORE_LAYOUT_STORAGE_KEYS: Record<'default' | 'single-vertical' | 'single-horizontal', { iconKey: string; textKey: string; defaultIcon: number; defaultText: number; label: string }> = {
+  const STORE_LAYOUT_STORAGE_KEYS: Record<
+    'default' | 'single-vertical' | 'single-horizontal',
+    {
+      iconKey: string
+      textKey: string
+      defaultIcon: number
+      defaultText: number
+      label: string
+    }
+  > = {
     default: {
       iconKey: 'heroic_store_icon_size_default',
       textKey: 'heroic_store_text_size_default',
@@ -1197,19 +1567,33 @@ export default function PersonalizationScreen() {
     }
   }
 
-  const handleStoreIconSizeChange = (layout: 'default' | 'single-vertical' | 'single-horizontal', val: number) => {
+  const handleStoreIconSizeChange = (
+    layout: 'default' | 'single-vertical' | 'single-horizontal',
+    val: number
+  ) => {
     setStoreIconSizes((prev) => ({ ...prev, [layout]: val }))
-    localStorage.setItem(STORE_LAYOUT_STORAGE_KEYS[layout].iconKey, val.toString())
+    localStorage.setItem(
+      STORE_LAYOUT_STORAGE_KEYS[layout].iconKey,
+      val.toString()
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleStoreTextSizeChange = (layout: 'default' | 'single-vertical' | 'single-horizontal', val: number) => {
+  const handleStoreTextSizeChange = (
+    layout: 'default' | 'single-vertical' | 'single-horizontal',
+    val: number
+  ) => {
     setStoreTextSizes((prev) => ({ ...prev, [layout]: val }))
-    localStorage.setItem(STORE_LAYOUT_STORAGE_KEYS[layout].textKey, val.toString())
+    localStorage.setItem(
+      STORE_LAYOUT_STORAGE_KEYS[layout].textKey,
+      val.toString()
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const handleResetStoreGroupSizes = (layout: 'default' | 'single-vertical' | 'single-horizontal') => {
+  const handleResetStoreGroupSizes = (
+    layout: 'default' | 'single-vertical' | 'single-horizontal'
+  ) => {
     const cfg = STORE_LAYOUT_STORAGE_KEYS[layout]
     setStoreIconSizes((prev) => ({ ...prev, [layout]: cfg.defaultIcon }))
     setStoreTextSizes((prev) => ({ ...prev, [layout]: cfg.defaultText }))
@@ -1276,7 +1660,10 @@ export default function PersonalizationScreen() {
   const handleAlphabetGradientToggle = (val: boolean) => {
     setAlphabetBtnGradientEnabled(val)
     localStorage.setItem('heroic_alphabet_btn_gradient', val ? 'true' : 'false')
-    localStorage.setItem('heroic_alphabet_btn_gradient_enabled', JSON.stringify(val))
+    localStorage.setItem(
+      'heroic_alphabet_btn_gradient_enabled',
+      JSON.stringify(val)
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1290,7 +1677,10 @@ export default function PersonalizationScreen() {
 
   const handleAlphabetSyncGlowToggle = (val: boolean) => {
     setAlphabetSyncGlowWithGradient(val)
-    localStorage.setItem('heroic_alphabet_btn_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_alphabet_btn_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1317,7 +1707,10 @@ export default function PersonalizationScreen() {
 
   const handleAlphabetDefaultBgOpacityChange = (val: number) => {
     setAlphabetDefaultBgOpacity(val)
-    localStorage.setItem('heroic_alphabet_btn_default_bg_opacity', val.toString())
+    localStorage.setItem(
+      'heroic_alphabet_btn_default_bg_opacity',
+      val.toString()
+    )
     localStorage.setItem('heroic_alphabet_btn_opacity', val.toString())
     localStorage.setItem('heroic_alphabet_bg_opacity', val.toString())
     window.dispatchEvent(new Event('heroicSettingsChanged'))
@@ -1341,13 +1734,19 @@ export default function PersonalizationScreen() {
 
   const handleAlphabetDefaultBgGradientToggle = (val: boolean) => {
     setAlphabetDefaultBgGradientEnabled(val)
-    localStorage.setItem('heroic_alphabet_btn_default_bg_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_alphabet_btn_default_bg_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
   const handleAlphabetDefaultBgSyncGlowToggle = (val: boolean) => {
     setAlphabetDefaultBgSyncGlow(val)
-    localStorage.setItem('heroic_alphabet_btn_default_bg_sync_glow', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_alphabet_btn_default_bg_sync_glow',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1370,7 +1769,10 @@ export default function PersonalizationScreen() {
 
   const handleHeaderSearchGradientToggle = (val: boolean) => {
     setHeaderSearchGradientEnabled(val)
-    localStorage.setItem('heroic_header_search_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_header_search_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1384,7 +1786,10 @@ export default function PersonalizationScreen() {
 
   const handleHeaderSearchSyncGlowToggle = (val: boolean) => {
     setHeaderSearchSyncGlowWithGradient(val)
-    localStorage.setItem('heroic_header_search_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_header_search_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1410,7 +1815,10 @@ export default function PersonalizationScreen() {
 
   const handleHeaderSearchDefaultBgOpacityChange = (val: number) => {
     setHeaderSearchDefaultBgOpacity(val)
-    localStorage.setItem('heroic_header_search_default_bg_opacity', val.toString())
+    localStorage.setItem(
+      'heroic_header_search_default_bg_opacity',
+      val.toString()
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1447,7 +1855,10 @@ export default function PersonalizationScreen() {
 
   const handleSidebarSyncGlowToggle = (val: boolean) => {
     setSidebarSyncGlowWithGradient(val)
-    localStorage.setItem('heroic_sidebar_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_sidebar_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1510,7 +1921,10 @@ export default function PersonalizationScreen() {
 
   const handleActionIconsSyncGlowToggle = (val: boolean) => {
     setActionIconsSyncGlowWithGradient(val)
-    localStorage.setItem('heroic_action_icons_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_action_icons_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1536,7 +1950,10 @@ export default function PersonalizationScreen() {
 
   const handleActionIconsDefaultBgOpacityChange = (val: number) => {
     setActionIconsDefaultBgOpacity(val)
-    localStorage.setItem('heroic_action_icons_default_bg_opacity', val.toString())
+    localStorage.setItem(
+      'heroic_action_icons_default_bg_opacity',
+      val.toString()
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1559,7 +1976,10 @@ export default function PersonalizationScreen() {
 
   const handleHeaderButtonsGradientToggle = (val: boolean) => {
     setHeaderButtonsGradientEnabled(val)
-    localStorage.setItem('heroic_header_buttons_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_header_buttons_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1573,7 +1993,10 @@ export default function PersonalizationScreen() {
 
   const handleHeaderButtonsSyncGlowToggle = (val: boolean) => {
     setHeaderButtonsSyncGlowWithGradient(val)
-    localStorage.setItem('heroic_header_buttons_sync_glow_with_gradient', val ? 'true' : 'false')
+    localStorage.setItem(
+      'heroic_header_buttons_sync_glow_with_gradient',
+      val ? 'true' : 'false'
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -1599,7 +2022,10 @@ export default function PersonalizationScreen() {
 
   const handleHeaderButtonsDefaultBgOpacityChange = (val: number) => {
     setHeaderButtonsDefaultBgOpacity(val)
-    localStorage.setItem('heroic_header_buttons_default_bg_opacity', val.toString())
+    localStorage.setItem(
+      'heroic_header_buttons_default_bg_opacity',
+      val.toString()
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
   // ==============================================================
@@ -1621,7 +2047,9 @@ export default function PersonalizationScreen() {
   const rgbStoreGlow = hexToRgb(storeBtnGlowColor)
   const rgbStoreDefaultBg1 = hexToRgb(storeBtnDefaultBgColor)
   const rgbStoreDefaultBg2 = hexToRgb(storeBtnDefaultBgColor2)
-  const effectiveStoreBgGlow = storeBtnDefaultBgSyncGlow ? storeBtnDefaultBgColor : storeBtnDefaultBgGlowColor
+  const effectiveStoreBgGlow = storeBtnDefaultBgSyncGlow
+    ? storeBtnDefaultBgColor
+    : storeBtnDefaultBgGlowColor
   const rgbStoreDefaultBgGlow = hexToRgb(effectiveStoreBgGlow)
 
   let currentEditingStoreBgColor = storeBtnDefaultBgColor
@@ -1629,24 +2057,43 @@ export default function PersonalizationScreen() {
   if (activeStoreBgTab === 'glow') {
     currentEditingStoreBgColor = storeBtnDefaultBgGlowColor
     currentEditingStoreBgHandler = handleStoreDefaultBgGlowColorChange
-  } else if (storeBtnDefaultBgGradientEnabled && activeStoreBgTab === 'color2') {
+  } else if (
+    storeBtnDefaultBgGradientEnabled &&
+    activeStoreBgTab === 'color2'
+  ) {
     currentEditingStoreBgColor = storeBtnDefaultBgColor2
     currentEditingStoreBgHandler = handleStoreDefaultBgColor2Change
   }
   const currentEditingStoreBgRgb = hexToRgb(currentEditingStoreBgColor)
-  const currentEditingStoreBgHsl = rgbToHsl(currentEditingStoreBgRgb.r, currentEditingStoreBgRgb.g, currentEditingStoreBgRgb.b)
-  const effectivePreviewStoreGlow1 = storeBtnSyncGlowWithGradient ? storeBtnBgColor : storeBtnGlowColor
-  const effectivePreviewStoreGlow2 = storeBtnSyncGlowWithGradient ? storeBtnBgColor2 : storeBtnGlowColor
-  const effectiveRgbPreviewStoreGlow1 = storeBtnSyncGlowWithGradient ? rgbStore1 : rgbStoreGlow
-  const effectiveRgbPreviewStoreGlow2 = storeBtnSyncGlowWithGradient ? rgbStore2 : rgbStoreGlow
+  const currentEditingStoreBgHsl = rgbToHsl(
+    currentEditingStoreBgRgb.r,
+    currentEditingStoreBgRgb.g,
+    currentEditingStoreBgRgb.b
+  )
+  const effectivePreviewStoreGlow1 = storeBtnSyncGlowWithGradient
+    ? storeBtnBgColor
+    : storeBtnGlowColor
+  const effectivePreviewStoreGlow2 = storeBtnSyncGlowWithGradient
+    ? storeBtnBgColor2
+    : storeBtnGlowColor
+  const effectiveRgbPreviewStoreGlow1 = storeBtnSyncGlowWithGradient
+    ? rgbStore1
+    : rgbStoreGlow
+  const effectiveRgbPreviewStoreGlow2 = storeBtnSyncGlowWithGradient
+    ? rgbStore2
+    : rgbStoreGlow
   const effectiveStoreGlowRgba1 = `rgba(${effectiveRgbPreviewStoreGlow1.r}, ${effectiveRgbPreviewStoreGlow1.g}, ${effectiveRgbPreviewStoreGlow1.b}, ${Math.min(1, 0.5 * storeBtnOpacity)})`
   const effectiveStoreGlowRgba2 = `rgba(${effectiveRgbPreviewStoreGlow2.r}, ${effectiveRgbPreviewStoreGlow2.g}, ${effectiveRgbPreviewStoreGlow2.b}, ${Math.min(1, 0.5 * storeBtnOpacity)})`
 
   const targetExampleStore = useMemo(() => {
     return (
       stores.find((s) => s.id === activePreviewStoreId) ||
-      stores.find((s) => s.id === 'steam' || s.name?.toLowerCase() === 'steam') ||
-      DEFAULT_GHOST_CUSTOM_STORES.find((s) => s.id === 'steam' || s.name?.toLowerCase() === 'steam') ||
+      stores.find(
+        (s) => s.id === 'steam' || s.name?.toLowerCase() === 'steam'
+      ) ||
+      DEFAULT_GHOST_CUSTOM_STORES.find(
+        (s) => s.id === 'steam' || s.name?.toLowerCase() === 'steam'
+      ) ||
       stores[0] ||
       DEFAULT_GHOST_CUSTOM_STORES[0]
     )
@@ -1658,18 +2105,27 @@ export default function PersonalizationScreen() {
   if (activeAlphabetColorTab === 'glow') {
     currentEditingAlphabetColor = alphabetGlowColor
     currentEditingAlphabetHandler = handleAlphabetGlowColorChange
-  } else if (alphabetBtnGradientEnabled && activeAlphabetColorTab === 'color2') {
+  } else if (
+    alphabetBtnGradientEnabled &&
+    activeAlphabetColorTab === 'color2'
+  ) {
     currentEditingAlphabetColor = alphabetBtnBgColor2
     currentEditingAlphabetHandler = handleAlphabetColor2Change
   }
   const rgbAlphabet = hexToRgb(currentEditingAlphabetColor)
-  const currentEditingAlphabetHsl = rgbToHsl(rgbAlphabet.r, rgbAlphabet.g, rgbAlphabet.b)
+  const currentEditingAlphabetHsl = rgbToHsl(
+    rgbAlphabet.r,
+    rgbAlphabet.g,
+    rgbAlphabet.b
+  )
   const rgbAlphabet1 = hexToRgb(alphabetBtnBgColor)
   const rgbAlphabet2 = hexToRgb(alphabetBtnBgColor2)
   const rgbAlphabetGlow = hexToRgb(alphabetGlowColor)
   const rgbAlphabetDefault1 = hexToRgb(alphabetDefaultBgColor)
   const rgbAlphabetDefault2 = hexToRgb(alphabetDefaultBgColor2)
-  const effectiveAlphabetDefaultBgGlow = alphabetDefaultBgSyncGlow ? alphabetDefaultBgColor : alphabetDefaultBgGlowColor
+  const effectiveAlphabetDefaultBgGlow = alphabetDefaultBgSyncGlow
+    ? alphabetDefaultBgColor
+    : alphabetDefaultBgGlowColor
   const rgbAlphabetDefaultBgGlow = hexToRgb(effectiveAlphabetDefaultBgGlow)
 
   let currentEditingAlphabetBgColor = alphabetDefaultBgColor
@@ -1677,17 +2133,32 @@ export default function PersonalizationScreen() {
   if (activeAlphabetBgTab === 'glow') {
     currentEditingAlphabetBgColor = alphabetDefaultBgGlowColor
     currentEditingAlphabetBgHandler = handleAlphabetDefaultBgGlowColorChange
-  } else if (alphabetDefaultBgGradientEnabled && activeAlphabetBgTab === 'color2') {
+  } else if (
+    alphabetDefaultBgGradientEnabled &&
+    activeAlphabetBgTab === 'color2'
+  ) {
     currentEditingAlphabetBgColor = alphabetDefaultBgColor2
     currentEditingAlphabetBgHandler = handleAlphabetDefaultBgColor2Change
   }
   const currentEditingAlphabetBgRgb = hexToRgb(currentEditingAlphabetBgColor)
-  const currentEditingAlphabetBgHsl = rgbToHsl(currentEditingAlphabetBgRgb.r, currentEditingAlphabetBgRgb.g, currentEditingAlphabetBgRgb.b)
+  const currentEditingAlphabetBgHsl = rgbToHsl(
+    currentEditingAlphabetBgRgb.r,
+    currentEditingAlphabetBgRgb.g,
+    currentEditingAlphabetBgRgb.b
+  )
 
-  const effectivePreviewAlphabetGlow1 = alphabetSyncGlowWithGradient ? alphabetBtnBgColor : alphabetGlowColor
-  const effectivePreviewAlphabetGlow2 = alphabetSyncGlowWithGradient ? alphabetBtnBgColor2 : alphabetGlowColor
-  const effectiveRgbPreviewAlphabetGlow1 = alphabetSyncGlowWithGradient ? rgbAlphabet1 : rgbAlphabetGlow
-  const effectiveRgbPreviewAlphabetGlow2 = alphabetSyncGlowWithGradient ? rgbAlphabet2 : rgbAlphabetGlow
+  const effectivePreviewAlphabetGlow1 = alphabetSyncGlowWithGradient
+    ? alphabetBtnBgColor
+    : alphabetGlowColor
+  const effectivePreviewAlphabetGlow2 = alphabetSyncGlowWithGradient
+    ? alphabetBtnBgColor2
+    : alphabetGlowColor
+  const effectiveRgbPreviewAlphabetGlow1 = alphabetSyncGlowWithGradient
+    ? rgbAlphabet1
+    : rgbAlphabetGlow
+  const effectiveRgbPreviewAlphabetGlow2 = alphabetSyncGlowWithGradient
+    ? rgbAlphabet2
+    : rgbAlphabetGlow
   const effectiveAlphabetGlowRgba1 = `rgba(${effectiveRgbPreviewAlphabetGlow1.r}, ${effectiveRgbPreviewAlphabetGlow1.g}, ${effectiveRgbPreviewAlphabetGlow1.b}, ${Math.min(1, 0.5 * alphabetOpacity)})`
   const effectiveAlphabetGlowRgba2 = `rgba(${effectiveRgbPreviewAlphabetGlow2.r}, ${effectiveRgbPreviewAlphabetGlow2.g}, ${effectiveRgbPreviewAlphabetGlow2.b}, ${Math.min(1, 0.5 * alphabetOpacity)})`
 
@@ -1697,21 +2168,40 @@ export default function PersonalizationScreen() {
   if (activeHeaderSearchColorTab === 'glow') {
     currentEditingHeaderSearchColor = headerSearchGlowColor
     currentEditingHeaderSearchHandler = handleHeaderSearchGlowColorChange
-  } else if (headerSearchGradientEnabled && activeHeaderSearchColorTab === 'color2') {
+  } else if (
+    headerSearchGradientEnabled &&
+    activeHeaderSearchColorTab === 'color2'
+  ) {
     currentEditingHeaderSearchColor = headerSearchColor2
     currentEditingHeaderSearchHandler = handleHeaderSearchColor2Change
   }
   const rgbHeaderSearch = hexToRgb(currentEditingHeaderSearchColor)
-  const currentEditingHeaderSearchHsl = rgbToHsl(rgbHeaderSearch.r, rgbHeaderSearch.g, rgbHeaderSearch.b)
+  const currentEditingHeaderSearchHsl = rgbToHsl(
+    rgbHeaderSearch.r,
+    rgbHeaderSearch.g,
+    rgbHeaderSearch.b
+  )
   const rgbHeaderSearch1 = hexToRgb(headerSearchColor1)
   const rgbHeaderSearch2 = hexToRgb(headerSearchColor2)
   const rgbHeaderSearchGlow = hexToRgb(headerSearchGlowColor)
   const rgbHeaderSearchDefaultBg = hexToRgb(headerSearchDefaultBgColor)
-  const headerSearchDefaultBgHsl = rgbToHsl(rgbHeaderSearchDefaultBg.r, rgbHeaderSearchDefaultBg.g, rgbHeaderSearchDefaultBg.b)
-  const effectivePreviewHeaderSearchGlow1 = headerSearchSyncGlowWithGradient ? headerSearchColor1 : headerSearchGlowColor
-  const effectivePreviewHeaderSearchGlow2 = headerSearchSyncGlowWithGradient ? headerSearchColor2 : headerSearchGlowColor
-  const effectiveRgbPreviewHeaderSearchGlow1 = headerSearchSyncGlowWithGradient ? rgbHeaderSearch1 : rgbHeaderSearchGlow
-  const effectiveRgbPreviewHeaderSearchGlow2 = headerSearchSyncGlowWithGradient ? rgbHeaderSearch2 : rgbHeaderSearchGlow
+  const headerSearchDefaultBgHsl = rgbToHsl(
+    rgbHeaderSearchDefaultBg.r,
+    rgbHeaderSearchDefaultBg.g,
+    rgbHeaderSearchDefaultBg.b
+  )
+  const effectivePreviewHeaderSearchGlow1 = headerSearchSyncGlowWithGradient
+    ? headerSearchColor1
+    : headerSearchGlowColor
+  const effectivePreviewHeaderSearchGlow2 = headerSearchSyncGlowWithGradient
+    ? headerSearchColor2
+    : headerSearchGlowColor
+  const effectiveRgbPreviewHeaderSearchGlow1 = headerSearchSyncGlowWithGradient
+    ? rgbHeaderSearch1
+    : rgbHeaderSearchGlow
+  const effectiveRgbPreviewHeaderSearchGlow2 = headerSearchSyncGlowWithGradient
+    ? rgbHeaderSearch2
+    : rgbHeaderSearchGlow
 
   // Computações de Cores - 4. Barra Lateral Esquerda (Sidebar)
   let currentEditingSidebarColor = sidebarColor1
@@ -1724,16 +2214,32 @@ export default function PersonalizationScreen() {
     currentEditingSidebarHandler = handleSidebarColor2Change
   }
   const rgbSidebar = hexToRgb(currentEditingSidebarColor)
-  const currentEditingSidebarHsl = rgbToHsl(rgbSidebar.r, rgbSidebar.g, rgbSidebar.b)
+  const currentEditingSidebarHsl = rgbToHsl(
+    rgbSidebar.r,
+    rgbSidebar.g,
+    rgbSidebar.b
+  )
   const rgbSidebar1 = hexToRgb(sidebarColor1)
   const rgbSidebar2 = hexToRgb(sidebarColor2)
   const rgbSidebarGlow = hexToRgb(sidebarGlowColor)
   const rgbSidebarDefaultBg = hexToRgb(sidebarDefaultBgColor)
-  const sidebarDefaultBgHsl = rgbToHsl(rgbSidebarDefaultBg.r, rgbSidebarDefaultBg.g, rgbSidebarDefaultBg.b)
-  const effectivePreviewSidebarGlow1 = sidebarSyncGlowWithGradient ? sidebarColor1 : sidebarGlowColor
-  const effectivePreviewSidebarGlow2 = sidebarSyncGlowWithGradient ? sidebarColor2 : sidebarGlowColor
-  const effectiveRgbPreviewSidebarGlow1 = sidebarSyncGlowWithGradient ? rgbSidebar1 : rgbSidebarGlow
-  const effectiveRgbPreviewSidebarGlow2 = sidebarSyncGlowWithGradient ? rgbSidebar2 : rgbSidebarGlow
+  const sidebarDefaultBgHsl = rgbToHsl(
+    rgbSidebarDefaultBg.r,
+    rgbSidebarDefaultBg.g,
+    rgbSidebarDefaultBg.b
+  )
+  const effectivePreviewSidebarGlow1 = sidebarSyncGlowWithGradient
+    ? sidebarColor1
+    : sidebarGlowColor
+  const effectivePreviewSidebarGlow2 = sidebarSyncGlowWithGradient
+    ? sidebarColor2
+    : sidebarGlowColor
+  const effectiveRgbPreviewSidebarGlow1 = sidebarSyncGlowWithGradient
+    ? rgbSidebar1
+    : rgbSidebarGlow
+  const effectiveRgbPreviewSidebarGlow2 = sidebarSyncGlowWithGradient
+    ? rgbSidebar2
+    : rgbSidebarGlow
 
   // Computações de Cores - 5. Ícones de Ação (Action Icons)
   let currentEditingActionIconsColor = actionIconsColor1
@@ -1742,23 +2248,42 @@ export default function PersonalizationScreen() {
   if (activeActionIconsColorTab === 'glow') {
     currentEditingActionIconsColor = actionIconsGlowColor
     currentEditingActionIconsHandler = handleActionIconsGlowColorChange
-  } else if (actionIconsGradientEnabled && activeActionIconsColorTab === 'color2') {
+  } else if (
+    actionIconsGradientEnabled &&
+    activeActionIconsColorTab === 'color2'
+  ) {
     currentEditingActionIconsColor = actionIconsColor2
     currentEditingActionIconsHandler = handleActionIconsColor2Change
   }
 
   const rgbActionIcons = hexToRgb(currentEditingActionIconsColor)
-  const currentEditingActionIconsHsl = rgbToHsl(rgbActionIcons.r, rgbActionIcons.g, rgbActionIcons.b)
+  const currentEditingActionIconsHsl = rgbToHsl(
+    rgbActionIcons.r,
+    rgbActionIcons.g,
+    rgbActionIcons.b
+  )
   const rgbAction1 = hexToRgb(actionIconsColor1)
   const rgbAction2 = hexToRgb(actionIconsColor2)
   const rgbActionGlow = hexToRgb(actionIconsGlowColor)
   const rgbActionDefaultBg = hexToRgb(actionIconsDefaultBgColor)
-  const actionDefaultBgHsl = rgbToHsl(rgbActionDefaultBg.r, rgbActionDefaultBg.g, rgbActionDefaultBg.b)
+  const actionDefaultBgHsl = rgbToHsl(
+    rgbActionDefaultBg.r,
+    rgbActionDefaultBg.g,
+    rgbActionDefaultBg.b
+  )
 
-  const effectivePreviewGlow1 = actionIconsSyncGlowWithGradient ? actionIconsColor1 : actionIconsGlowColor
-  const effectivePreviewGlow2 = actionIconsSyncGlowWithGradient ? actionIconsColor2 : actionIconsGlowColor
-  const effectiveRgbPreviewGlow1 = actionIconsSyncGlowWithGradient ? rgbAction1 : rgbActionGlow
-  const effectiveRgbPreviewGlow2 = actionIconsSyncGlowWithGradient ? rgbAction2 : rgbActionGlow
+  const effectivePreviewGlow1 = actionIconsSyncGlowWithGradient
+    ? actionIconsColor1
+    : actionIconsGlowColor
+  const effectivePreviewGlow2 = actionIconsSyncGlowWithGradient
+    ? actionIconsColor2
+    : actionIconsGlowColor
+  const effectiveRgbPreviewGlow1 = actionIconsSyncGlowWithGradient
+    ? rgbAction1
+    : rgbActionGlow
+  const effectiveRgbPreviewGlow2 = actionIconsSyncGlowWithGradient
+    ? rgbAction2
+    : rgbActionGlow
 
   // Computações de Cores - 6. Botões do Cabeçalho (Header Buttons)
   let currentEditingHeaderButtonsColor = headerButtonsColor1
@@ -1767,35 +2292,61 @@ export default function PersonalizationScreen() {
   if (activeHeaderButtonsColorTab === 'glow') {
     currentEditingHeaderButtonsColor = headerButtonsGlowColor
     currentEditingHeaderButtonsHandler = handleHeaderButtonsGlowColorChange
-  } else if (headerButtonsGradientEnabled && activeHeaderButtonsColorTab === 'color2') {
+  } else if (
+    headerButtonsGradientEnabled &&
+    activeHeaderButtonsColorTab === 'color2'
+  ) {
     currentEditingHeaderButtonsColor = headerButtonsColor2
     currentEditingHeaderButtonsHandler = handleHeaderButtonsColor2Change
   }
 
   const rgbHeaderButtons = hexToRgb(currentEditingHeaderButtonsColor)
-  const currentEditingHeaderButtonsHsl = rgbToHsl(rgbHeaderButtons.r, rgbHeaderButtons.g, rgbHeaderButtons.b)
+  const currentEditingHeaderButtonsHsl = rgbToHsl(
+    rgbHeaderButtons.r,
+    rgbHeaderButtons.g,
+    rgbHeaderButtons.b
+  )
   const rgbHeader1 = hexToRgb(headerButtonsColor1)
   const rgbHeader2 = hexToRgb(headerButtonsColor2)
   const rgbHeaderGlow = hexToRgb(headerButtonsGlowColor)
   const rgbHeaderDefaultBg = hexToRgb(headerButtonsDefaultBgColor)
-  const headerDefaultBgHsl = rgbToHsl(rgbHeaderDefaultBg.r, rgbHeaderDefaultBg.g, rgbHeaderDefaultBg.b)
+  const headerDefaultBgHsl = rgbToHsl(
+    rgbHeaderDefaultBg.r,
+    rgbHeaderDefaultBg.g,
+    rgbHeaderDefaultBg.b
+  )
 
-  const effectivePreviewHeaderGlow1 = headerButtonsSyncGlowWithGradient ? headerButtonsColor1 : headerButtonsGlowColor
-  const effectivePreviewHeaderGlow2 = headerButtonsSyncGlowWithGradient ? headerButtonsColor2 : headerButtonsGlowColor
-  const effectiveRgbPreviewHeaderGlow1 = headerButtonsSyncGlowWithGradient ? rgbHeader1 : rgbHeaderGlow
-  const effectiveRgbPreviewHeaderGlow2 = headerButtonsSyncGlowWithGradient ? rgbHeader2 : rgbHeaderGlow
-  
+  const effectivePreviewHeaderGlow1 = headerButtonsSyncGlowWithGradient
+    ? headerButtonsColor1
+    : headerButtonsGlowColor
+  const effectivePreviewHeaderGlow2 = headerButtonsSyncGlowWithGradient
+    ? headerButtonsColor2
+    : headerButtonsGlowColor
+  const effectiveRgbPreviewHeaderGlow1 = headerButtonsSyncGlowWithGradient
+    ? rgbHeader1
+    : rgbHeaderGlow
+  const effectiveRgbPreviewHeaderGlow2 = headerButtonsSyncGlowWithGradient
+    ? rgbHeader2
+    : rgbHeaderGlow
+
   const { r, g, b } = rgbAlphabet1
   const luminance = 0.299 * r + 0.587 * g + 0.114 * b
   const isLightColor = luminance > 140
   const useDarkText = isLightColor && alphabetBtnBgOpacity > 0.4
 
-  const btnTextColor = useDarkText ? 'rgba(0, 0, 0, 0.85)' : 'rgba(255, 255, 255, 0.7)'
-  const btnDisabledTextColor = useDarkText ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.2)'
-  
-  const activeBtnBg = alphabetBgOpacity > 0.4
-    ? (isLightColor ? 'rgba(0, 150, 150, 0.85)' : `rgba(${r}, ${g}, ${b}, 0.85)`)
-    : 'rgba(0, 255, 255, 0.08)'
+  const _btnTextColor = useDarkText
+    ? 'rgba(0, 0, 0, 0.85)'
+    : 'rgba(255, 255, 255, 0.7)'
+  const _btnDisabledTextColor = useDarkText
+    ? 'rgba(0, 0, 0, 0.25)'
+    : 'rgba(255, 255, 255, 0.2)'
+
+  const _activeBtnBg =
+    alphabetBgOpacity > 0.4
+      ? isLightColor
+        ? 'rgba(0, 150, 150, 0.85)'
+        : `rgba(${r}, ${g}, ${b}, 0.85)`
+      : 'rgba(0, 255, 255, 0.08)'
 
   // Estilos CSS Inline
   const styles = {
@@ -2006,7 +2557,9 @@ export default function PersonalizationScreen() {
 
     dropZone: {
       width: '100%',
-      border: isDraggingBg ? '2px dashed #4CAF50' : '2px dashed rgba(255, 255, 255, 0.2)',
+      border: isDraggingBg
+        ? '2px dashed #4CAF50'
+        : '2px dashed rgba(255, 255, 255, 0.2)',
       background: isDraggingBg ? 'rgba(76, 175, 80, 0.05)' : 'transparent',
       borderRadius: '12px',
       display: 'flex',
@@ -2103,24 +2656,75 @@ export default function PersonalizationScreen() {
     } as React.CSSProperties
   }
 
-  const [sidebarItems, setSidebarItems] = useState<{ id: string; icon?: any; isDivider?: boolean; active?: boolean; title?: string }[]>(() => {
-    const isWin = platform === 'win32' || (typeof navigator !== 'undefined' && /win/i.test(navigator.userAgent || navigator.platform))
+  const [sidebarItems, setSidebarItems] = useState<
+    {
+      id: string
+      icon?: any
+      isDivider?: boolean
+      active?: boolean
+      title?: string
+    }[]
+  >(() => {
+    const isWin =
+      platform === 'win32' ||
+      (typeof navigator !== 'undefined' &&
+        /win/i.test(navigator.userAgent || navigator.platform))
     const saved = localStorage.getItem('heroic_sidebar_order')
-    const defaultOrder: { id: string; icon?: any; isDivider?: boolean; active?: boolean; title?: string }[] = [
+    const defaultOrder: {
+      id: string
+      icon?: any
+      isDivider?: boolean
+      active?: boolean
+      title?: string
+    }[] = [
       { id: 'library', icon: faGamepad, title: 'Biblioteca', active: false },
       { id: 'releases', icon: faClock, title: 'Lançamentos', active: false },
-      { id: 'personalization', icon: faPaintBrush, title: 'Personalização', active: true },
+      {
+        id: 'personalization',
+        icon: faPaintBrush,
+        title: 'Personalização',
+        active: true
+      },
       { id: 'plugins', icon: faPuzzlePiece, title: 'Plugins', active: false },
-      { id: 'external-games', icon: faSearch, title: 'Buscar jogos', active: false },
+      {
+        id: 'external-games',
+        icon: faSearch,
+        title: 'Buscar jogos',
+        active: false
+      },
       { id: 'alazterflix', icon: faFilm, title: 'Alazterflix', active: false },
       { id: 'login', icon: faUser, title: 'Gerenciar Contas', active: false },
       { id: 'stores', icon: faStore, title: 'Lojas', active: false },
       { id: 'divider-1', isDivider: true, title: 'Divisor' },
-      { id: 'settings', icon: faSlidersH, title: 'Configurações', active: false },
+      {
+        id: 'settings',
+        icon: faSlidersH,
+        title: 'Configurações',
+        active: false
+      },
       { id: 'console', icon: faTv, title: 'Modo TV', active: false },
-      { id: 'downloads', icon: faBarsProgress, title: 'Downloads', active: false },
-      ...(!isWin ? [{ id: 'wine-manager', icon: faWineGlass, title: 'Wine Manager', active: false }] : []),
-      { id: 'accessibility', icon: faUniversalAccess, title: 'Acessibilidade', active: false },
+      {
+        id: 'downloads',
+        icon: faBarsProgress,
+        title: 'Downloads',
+        active: false
+      },
+      ...(!isWin
+        ? [
+            {
+              id: 'wine-manager',
+              icon: faWineGlass,
+              title: 'Wine Manager',
+              active: false
+            }
+          ]
+        : []),
+      {
+        id: 'accessibility',
+        icon: faUniversalAccess,
+        title: 'Acessibilidade',
+        active: false
+      },
       { id: 'divider-2', isDivider: true, title: 'Divisor' },
       { id: 'wiki', icon: faGithub, title: 'Wiki / Ajuda', active: false },
       { id: 'quit', icon: faPowerOff, title: 'Sair', active: false }
@@ -2129,46 +2733,62 @@ export default function PersonalizationScreen() {
       try {
         const parsedIds = JSON.parse(saved) as string[]
         const orderedList: typeof defaultOrder = []
-        parsedIds.forEach(id => {
+        parsedIds.forEach((id) => {
           const normId = id === 'cinema' ? 'alazterflix' : id
           if (isWin && normId === 'wine-manager') return
-          const found = defaultOrder.find(item => item.id === normId)
+          const found = defaultOrder.find((item) => item.id === normId)
           if (found) {
             orderedList.push(found)
           } else if (normId === 'wine-manager' && !isWin) {
-            orderedList.push({ id: 'wine-manager', icon: faWineGlass, title: 'Wine Manager', active: false })
+            orderedList.push({
+              id: 'wine-manager',
+              icon: faWineGlass,
+              title: 'Wine Manager',
+              active: false
+            })
           } else if (normId === 'alazterflix') {
-            orderedList.push({ id: 'alazterflix', icon: faFilm, title: 'Alazterflix', active: false })
+            orderedList.push({
+              id: 'alazterflix',
+              icon: faFilm,
+              title: 'Alazterflix',
+              active: false
+            })
           }
         })
-        defaultOrder.forEach(item => {
-          if (!orderedList.some(o => o.id === item.id)) {
+        defaultOrder.forEach((item) => {
+          if (!orderedList.some((o) => o.id === item.id)) {
             if (item.id === 'plugins') {
-              const pIdx = orderedList.findIndex(o => o.id === 'personalization')
+              const pIdx = orderedList.findIndex(
+                (o) => o.id === 'personalization'
+              )
               if (pIdx !== -1) {
                 orderedList.splice(pIdx + 1, 0, item)
                 return
               }
             }
             if (item.id === 'external-games') {
-              const plIdx = orderedList.findIndex(o => o.id === 'plugins')
+              const plIdx = orderedList.findIndex((o) => o.id === 'plugins')
               if (plIdx !== -1) {
                 orderedList.splice(plIdx + 1, 0, item)
                 return
               }
-              const pIdx = orderedList.findIndex(o => o.id === 'personalization')
+              const pIdx = orderedList.findIndex(
+                (o) => o.id === 'personalization'
+              )
               if (pIdx !== -1) {
                 orderedList.splice(pIdx + 1, 0, item)
                 return
               }
             }
             if (item.id === 'alazterflix') {
-              const egIdx = orderedList.findIndex(o => o.id === 'external-games')
+              const egIdx = orderedList.findIndex(
+                (o) => o.id === 'external-games'
+              )
               if (egIdx !== -1) {
                 orderedList.splice(egIdx + 1, 0, item)
                 return
               }
-              const plIdx = orderedList.findIndex(o => o.id === 'plugins')
+              const plIdx = orderedList.findIndex((o) => o.id === 'plugins')
               if (plIdx !== -1) {
                 orderedList.splice(plIdx + 1, 0, item)
                 return
@@ -2177,8 +2797,15 @@ export default function PersonalizationScreen() {
             orderedList.push(item)
           }
         })
-        if (orderedList.length !== parsedIds.length || !parsedIds.includes('alazterflix') || (isWin && parsedIds.includes('wine-manager'))) {
-          localStorage.setItem('heroic_sidebar_order', JSON.stringify(orderedList.map(item => item.id)))
+        if (
+          orderedList.length !== parsedIds.length ||
+          !parsedIds.includes('alazterflix') ||
+          (isWin && parsedIds.includes('wine-manager'))
+        ) {
+          localStorage.setItem(
+            'heroic_sidebar_order',
+            JSON.stringify(orderedList.map((item) => item.id))
+          )
         }
         return orderedList
       } catch (err) {
@@ -2198,11 +2825,16 @@ export default function PersonalizationScreen() {
     updated.splice(targetIndex, 0, item)
 
     setSidebarItems(updated)
-    localStorage.setItem('heroic_sidebar_order', JSON.stringify(updated.map(i => i.id)))
+    localStorage.setItem(
+      'heroic_sidebar_order',
+      JSON.stringify(updated.map((i) => i.id))
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
-  const [draggedSidebarItemIndex, setDraggedSidebarItemIndex] = useState<number | null>(null)
+  const [draggedSidebarItemIndex, setDraggedSidebarItemIndex] = useState<
+    number | null
+  >(null)
 
   const handleSidebarItemDragStart = (e: React.DragEvent, index: number) => {
     setDraggedSidebarItemIndex(index)
@@ -2211,7 +2843,8 @@ export default function PersonalizationScreen() {
 
   const handleSidebarItemDragOver = (e: React.DragEvent, index: number) => {
     e.preventDefault()
-    if (draggedSidebarItemIndex === null || draggedSidebarItemIndex === index) return
+    if (draggedSidebarItemIndex === null || draggedSidebarItemIndex === index)
+      return
 
     const updated = [...sidebarItems]
     const draggedItem = updated[draggedSidebarItemIndex]
@@ -2222,7 +2855,10 @@ export default function PersonalizationScreen() {
     setDraggedSidebarItemIndex(index)
     setSidebarItems(updated)
 
-    localStorage.setItem('heroic_sidebar_order', JSON.stringify(updated.map(item => item.id)))
+    localStorage.setItem(
+      'heroic_sidebar_order',
+      JSON.stringify(updated.map((item) => item.id))
+    )
     window.dispatchEvent(new Event('heroicSettingsChanged'))
   }
 
@@ -3059,8 +3695,20 @@ export default function PersonalizationScreen() {
         {/* ========================================= */}
         <div style={styles.sidebarLeft}>
           <div style={{ paddingRight: '15px', marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '26px', fontWeight: 300, color: '#fff', margin: '0 0 12px 0', fontFamily: 'sans-serif' }}>Lojas</h2>
-            <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+            <h2
+              style={{
+                fontSize: '26px',
+                fontWeight: 300,
+                color: '#fff',
+                margin: '0 0 12px 0',
+                fontFamily: 'sans-serif'
+              }}
+            >
+              Lojas
+            </h2>
+            <div
+              style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)' }}
+            />
           </div>
 
           <div style={styles.storeListContext} className="store-list-scrollbar">
@@ -3069,9 +3717,16 @@ export default function PersonalizationScreen() {
               const isDragged = draggedIndex === index
               const imageSource = store.icon
                 ? store.icon
-                : ['epic', 'gog', 'amazon', 'zoom', 'sideloaded', 'steam'].includes(store.id)
+                : [
+                      'epic',
+                      'gog',
+                      'amazon',
+                      'zoom',
+                      'sideloaded',
+                      'steam'
+                    ].includes(store.id)
                   ? `/images/${store.id}.png`
-                  : null;
+                  : null
 
               return (
                 <div
@@ -3086,13 +3741,19 @@ export default function PersonalizationScreen() {
                     justifyContent: 'space-between',
                     padding: '12px 16px',
                     borderRadius: '12px',
-                    background: isDragged 
-                      ? 'rgba(255, 255, 255, 0.01)' 
-                      : focusedStoreId === store.id 
-                        ? 'linear-gradient(135deg, rgba(20, 24, 30, 0.6) 0%, rgba(230, 126, 34, 0.06) 100%), linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(230, 126, 34, 0.95) 100%)' 
+                    background: isDragged
+                      ? 'rgba(255, 255, 255, 0.01)'
+                      : focusedStoreId === store.id
+                        ? 'linear-gradient(135deg, rgba(20, 24, 30, 0.6) 0%, rgba(230, 126, 34, 0.06) 100%), linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(230, 126, 34, 0.95) 100%)'
                         : 'rgba(255, 255, 255, 0.03)',
-                    backgroundClip: focusedStoreId === store.id ? 'padding-box, border-box' : 'border-box',
-                    backgroundOrigin: focusedStoreId === store.id ? 'padding-box, border-box' : 'border-box',
+                    backgroundClip:
+                      focusedStoreId === store.id
+                        ? 'padding-box, border-box'
+                        : 'border-box',
+                    backgroundOrigin:
+                      focusedStoreId === store.id
+                        ? 'padding-box, border-box'
+                        : 'border-box',
                     border: isDragged
                       ? '1px dashed rgba(230, 126, 34, 0.6)'
                       : focusedStoreId === store.id
@@ -3105,7 +3766,11 @@ export default function PersonalizationScreen() {
                         : '0 2px 8px 0 rgba(0, 0, 0, 0.1)',
                     backdropFilter: 'blur(16px)',
                     WebkitBackdropFilter: 'blur(16px)',
-                    opacity: isDragged ? 0.35 : (focusedStoreId === store.id || isStoreVisible ? 1 : 0.65),
+                    opacity: isDragged
+                      ? 0.35
+                      : focusedStoreId === store.id || isStoreVisible
+                        ? 1
+                        : 0.65,
                     transform: isDragged ? 'scale(0.98)' : 'none',
                     cursor: 'grab',
                     transition: 'all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)',
@@ -3114,9 +3779,17 @@ export default function PersonalizationScreen() {
                     zIndex: focusedStoreId === store.id ? 2 : 1
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '16px',
+                      flex: 1,
+                      minWidth: 0
+                    }}
+                  >
                     {/* Clickable Icon Label */}
-                    <label 
+                    <label
                       style={{
                         width: '34px',
                         height: '34px',
@@ -3130,10 +3803,10 @@ export default function PersonalizationScreen() {
                       }}
                       title="Clique para alterar o ícone"
                       onMouseOver={(e) => {
-                        e.currentTarget.style.transform = 'scale(1.1)';
+                        e.currentTarget.style.transform = 'scale(1.1)'
                       }}
                       onMouseOut={(e) => {
-                        e.currentTarget.style.transform = 'scale(1)';
+                        e.currentTarget.style.transform = 'scale(1)'
                       }}
                     >
                       <input
@@ -3153,7 +3826,12 @@ export default function PersonalizationScreen() {
                           }}
                         />
                       ) : (
-                        <span style={{ fontSize: '18px', color: 'rgba(255, 255, 255, 0.4)' }}>
+                        <span
+                          style={{
+                            fontSize: '18px',
+                            color: 'rgba(255, 255, 255, 0.4)'
+                          }}
+                        >
                           📷
                         </span>
                       )}
@@ -3164,7 +3842,9 @@ export default function PersonalizationScreen() {
                       type="text"
                       value={store.name}
                       placeholder="Nome da Loja"
-                      onChange={(e) => handleNameChange(store.id, e.target.value)}
+                      onChange={(e) =>
+                        handleNameChange(store.id, e.target.value)
+                      }
                       onFocus={() => setFocusedStoreId(store.id)}
                       onBlur={() => setFocusedStoreId(null)}
                       style={{
@@ -3176,23 +3856,33 @@ export default function PersonalizationScreen() {
                         fontWeight: 400,
                         width: '100%',
                         padding: '4px 0',
-                        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                        fontFamily:
+                          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
                       }}
                     />
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      flexShrink: 0
+                    }}
+                  >
                     {/* Toggle Visibility Button */}
                     <button
                       onClick={() => handleToggleVisibility(store.id)}
-                      title={isStoreVisible ? "Ocultar Loja" : "Mostrar Loja"}
+                      title={isStoreVisible ? 'Ocultar Loja' : 'Mostrar Loja'}
                       style={{
                         width: '32px',
                         height: '32px',
                         borderRadius: '8px',
                         backgroundColor: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid rgba(255, 255, 255, 0.05)',
-                        color: isStoreVisible ? '#fff' : 'rgba(255, 255, 255, 0.3)',
+                        color: isStoreVisible
+                          ? '#fff'
+                          : 'rgba(255, 255, 255, 0.3)',
                         display: 'flex',
                         justifyContent: 'center',
                         alignItems: 'center',
@@ -3201,23 +3891,46 @@ export default function PersonalizationScreen() {
                         outline: 'none'
                       }}
                       onMouseOver={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
-                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+                        e.currentTarget.style.backgroundColor =
+                          'rgba(255, 255, 255, 0.1)'
+                        e.currentTarget.style.borderColor =
+                          'rgba(255, 255, 255, 0.15)'
                       }}
                       onMouseOut={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.04)';
-                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.05)';
+                        e.currentTarget.style.backgroundColor =
+                          'rgba(255, 255, 255, 0.04)'
+                        e.currentTarget.style.borderColor =
+                          'rgba(255, 255, 255, 0.05)'
                       }}
                     >
                       {isStoreVisible ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                          <circle cx="12" cy="12" r="3"/>
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
                         </svg>
                       ) : (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
-                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                          <line x1="1" y1="1" x2="23" y2="23"/>
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          style={{ opacity: 0.5 }}
+                        >
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
                         </svg>
                       )}
                     </button>
@@ -3241,21 +3954,35 @@ export default function PersonalizationScreen() {
                         outline: 'none'
                       }}
                       onMouseOver={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(231, 76, 60, 0.12)';
-                        e.currentTarget.style.borderColor = 'rgba(231, 76, 60, 0.3)';
-                        e.currentTarget.style.color = '#e74c3c';
+                        e.currentTarget.style.backgroundColor =
+                          'rgba(231, 76, 60, 0.12)'
+                        e.currentTarget.style.borderColor =
+                          'rgba(231, 76, 60, 0.3)'
+                        e.currentTarget.style.color = '#e74c3c'
                       }}
                       onMouseOut={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.04)';
-                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.05)';
-                        e.currentTarget.style.color = 'rgba(255, 255, 255, 0.85)';
+                        e.currentTarget.style.backgroundColor =
+                          'rgba(255, 255, 255, 0.04)'
+                        e.currentTarget.style.borderColor =
+                          'rgba(255, 255, 255, 0.05)'
+                        e.currentTarget.style.color =
+                          'rgba(255, 255, 255, 0.85)'
                       }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                        <line x1="10" y1="11" x2="10" y2="17"/>
-                        <line x1="14" y1="11" x2="14" y2="17"/>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
                       </svg>
                     </button>
                   </div>
@@ -3285,17 +4012,21 @@ export default function PersonalizationScreen() {
                 outline: 'none'
               }}
               onMouseOver={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                e.currentTarget.style.color = '#fff';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'
+                e.currentTarget.style.color = '#fff'
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)'
               }}
               onMouseOut={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)';
-                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)';
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)'
+                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)'
               }}
             >
-              <span style={{ fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+              <span
+                style={{ fontSize: '18px', fontWeight: 300, lineHeight: 1 }}
+              >
+                +
+              </span>
               Nova Loja
             </button>
           </div>
@@ -3305,7 +4036,7 @@ export default function PersonalizationScreen() {
         {/* 2. ÁREA CENTRAL (PREVIEW DE PERSONALIZAÇÃO) */}
         {/* ========================================= */}
         <div style={styles.centerPreview}>
-          <div 
+          <div
             style={{
               ...styles.previewArea,
               flexDirection: sidebarPosition === 'left' ? 'row' : 'row-reverse'
@@ -3319,22 +4050,26 @@ export default function PersonalizationScreen() {
                 e.stopPropagation()
                 setRightPanelMode('sidebar')
               }}
-              style={{
-                cursor: 'pointer',
-                '--preview-sidebar-color-1': sidebarColor1,
-                '--preview-sidebar-color-2': sidebarColor2,
-                '--preview-sidebar-glow-color-1': effectivePreviewSidebarGlow1,
-                '--preview-sidebar-glow-color-2': effectivePreviewSidebarGlow2,
-                '--preview-sidebar-opacity': sidebarOpacity,
-                '--preview-sidebar-glow-strength': `${sidebarGlowStrength}px`,
-                '--preview-sidebar-glow-rgba-1': `rgba(${effectiveRgbPreviewSidebarGlow1.r}, ${effectiveRgbPreviewSidebarGlow1.g}, ${effectiveRgbPreviewSidebarGlow1.b}, ${Math.min(1, 0.9 * sidebarOpacity)})`,
-                '--preview-sidebar-glow-rgba-2': `rgba(${effectiveRgbPreviewSidebarGlow2.r}, ${effectiveRgbPreviewSidebarGlow2.g}, ${effectiveRgbPreviewSidebarGlow2.b}, ${Math.min(1, 0.9 * sidebarOpacity)})`,
-                '--preview-sidebar-default-bg-color': `rgba(${rgbSidebarDefaultBg.r}, ${rgbSidebarDefaultBg.g}, ${rgbSidebarDefaultBg.b}, ${sidebarDefaultBgOpacity})`,
-                '--preview-sidebar-default-border-color': `rgba(${rgbSidebarDefaultBg.r}, ${rgbSidebarDefaultBg.g}, ${rgbSidebarDefaultBg.b}, ${Math.min(1, sidebarDefaultBgOpacity * 2.5)})`
-              } as React.CSSProperties}
+              style={
+                {
+                  cursor: 'pointer',
+                  '--preview-sidebar-color-1': sidebarColor1,
+                  '--preview-sidebar-color-2': sidebarColor2,
+                  '--preview-sidebar-glow-color-1':
+                    effectivePreviewSidebarGlow1,
+                  '--preview-sidebar-glow-color-2':
+                    effectivePreviewSidebarGlow2,
+                  '--preview-sidebar-opacity': sidebarOpacity,
+                  '--preview-sidebar-glow-strength': `${sidebarGlowStrength}px`,
+                  '--preview-sidebar-glow-rgba-1': `rgba(${effectiveRgbPreviewSidebarGlow1.r}, ${effectiveRgbPreviewSidebarGlow1.g}, ${effectiveRgbPreviewSidebarGlow1.b}, ${Math.min(1, 0.9 * sidebarOpacity)})`,
+                  '--preview-sidebar-glow-rgba-2': `rgba(${effectiveRgbPreviewSidebarGlow2.r}, ${effectiveRgbPreviewSidebarGlow2.g}, ${effectiveRgbPreviewSidebarGlow2.b}, ${Math.min(1, 0.9 * sidebarOpacity)})`,
+                  '--preview-sidebar-default-bg-color': `rgba(${rgbSidebarDefaultBg.r}, ${rgbSidebarDefaultBg.g}, ${rgbSidebarDefaultBg.b}, ${sidebarDefaultBgOpacity})`,
+                  '--preview-sidebar-default-border-color': `rgba(${rgbSidebarDefaultBg.r}, ${rgbSidebarDefaultBg.g}, ${rgbSidebarDefaultBg.b}, ${Math.min(1, sidebarDefaultBgOpacity * 2.5)})`
+                } as React.CSSProperties
+              }
             >
               <div className="preview-sidebar-logo-container">
-                <div 
+                <div
                   className="preview-sidebar-logo"
                   draggable
                   onDragStart={(e) => {
@@ -3352,8 +4087,8 @@ export default function PersonalizationScreen() {
                 {sidebarItems.map((item, idx) => {
                   if (item.isDivider) {
                     return (
-                      <div 
-                        key={item.id} 
+                      <div
+                        key={item.id}
                         className="preview-sidebar-divider"
                         draggable
                         onDragStart={(e) => handleSidebarItemDragStart(e, idx)}
@@ -3372,15 +4107,19 @@ export default function PersonalizationScreen() {
                       onDragOver={(e) => handleSidebarItemDragOver(e, idx)}
                       onDragEnd={handleSidebarItemDragEnd}
                     >
-                      <FontAwesomeIcon icon={item.icon!} />
+                      <FontAwesomeIcon icon={item.icon} />
                     </div>
                   )
                 })}
               </div>
               <div className="preview-sidebar-bottom">
-                <span className="preview-sidebar-version">0.0.1<br/>Alpha</span>
-                <div 
-                  className="preview-sidebar-item" 
+                <span className="preview-sidebar-version">
+                  0.0.1
+                  <br />
+                  Alpha
+                </span>
+                <div
+                  className="preview-sidebar-item"
                   style={{ width: '30px', height: '30px', fontSize: '16px' }}
                   draggable
                   onDragStart={(e) => {
@@ -3396,40 +4135,71 @@ export default function PersonalizationScreen() {
               </div>
             </div>
 
-            <div 
+            <div
               className="preview-library-container"
               onClick={() => setRightPanelMode('default')}
               style={{ flex: 1 }}
             >
               {/* 1. TOP BAR */}
-              <div className="preview-top-bar" style={{ gap: `${searchToStoreGap}px` }}>
+              <div
+                className="preview-top-bar"
+                style={{ gap: `${searchToStoreGap}px` }}
+              >
                 {/* LINHA 1: Barra de busca, navegação e botões/filtros mockados */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '15px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    gap: '15px'
+                  }}
+                >
                   {/* Lado Esquerdo: Navegação, Busca, Botão Adicionar e Ícones */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div 
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px'
+                    }}
+                  >
+                    <div
                       className={`preview-search-wrapper ${headerSearchGlowMode === 'neon' ? 'preview-search--neon' : ''} ${headerSearchGradientEnabled ? 'preview-search--gradient' : ''} ${rightPanelMode === 'headerSearch' ? 'preview-search--selected' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation()
                         setRightPanelMode('headerSearch')
                       }}
-                      style={{
-                        cursor: 'pointer',
-                        '--preview-search-color-1': headerSearchColor1,
-                        '--preview-search-color-2': headerSearchColor2,
-                        '--preview-search-glow-color-1': effectivePreviewHeaderSearchGlow1,
-                        '--preview-search-glow-color-2': effectivePreviewHeaderSearchGlow2,
-                        '--preview-search-opacity': headerSearchOpacity,
-                        '--preview-search-glow-strength': `${headerSearchGlowStrength}px`,
-                        '--preview-search-glow-rgba-1': `rgba(${effectiveRgbPreviewHeaderSearchGlow1.r}, ${effectiveRgbPreviewHeaderSearchGlow1.g}, ${effectiveRgbPreviewHeaderSearchGlow1.b}, ${Math.min(1, 0.9 * headerSearchOpacity)})`,
-                        '--preview-search-glow-rgba-2': `rgba(${effectiveRgbPreviewHeaderSearchGlow2.r}, ${effectiveRgbPreviewHeaderSearchGlow2.g}, ${effectiveRgbPreviewHeaderSearchGlow2.b}, ${Math.min(1, 0.9 * headerSearchOpacity)})`,
-                        '--preview-search-default-bg-color': `rgba(${rgbHeaderSearchDefaultBg.r}, ${rgbHeaderSearchDefaultBg.g}, ${rgbHeaderSearchDefaultBg.b}, ${headerSearchDefaultBgOpacity})`,
-                        '--preview-search-default-border-color': `rgba(${rgbHeaderSearchDefaultBg.r}, ${rgbHeaderSearchDefaultBg.g}, ${rgbHeaderSearchDefaultBg.b}, ${Math.min(1, headerSearchDefaultBgOpacity * 2.5)})`
-                      } as React.CSSProperties}
+                      style={
+                        {
+                          cursor: 'pointer',
+                          '--preview-search-color-1': headerSearchColor1,
+                          '--preview-search-color-2': headerSearchColor2,
+                          '--preview-search-glow-color-1':
+                            effectivePreviewHeaderSearchGlow1,
+                          '--preview-search-glow-color-2':
+                            effectivePreviewHeaderSearchGlow2,
+                          '--preview-search-opacity': headerSearchOpacity,
+                          '--preview-search-glow-strength': `${headerSearchGlowStrength}px`,
+                          '--preview-search-glow-rgba-1': `rgba(${effectiveRgbPreviewHeaderSearchGlow1.r}, ${effectiveRgbPreviewHeaderSearchGlow1.g}, ${effectiveRgbPreviewHeaderSearchGlow1.b}, ${Math.min(1, 0.9 * headerSearchOpacity)})`,
+                          '--preview-search-glow-rgba-2': `rgba(${effectiveRgbPreviewHeaderSearchGlow2.r}, ${effectiveRgbPreviewHeaderSearchGlow2.g}, ${effectiveRgbPreviewHeaderSearchGlow2.b}, ${Math.min(1, 0.9 * headerSearchOpacity)})`,
+                          '--preview-search-default-bg-color': `rgba(${rgbHeaderSearchDefaultBg.r}, ${rgbHeaderSearchDefaultBg.g}, ${rgbHeaderSearchDefaultBg.b}, ${headerSearchDefaultBgOpacity})`,
+                          '--preview-search-default-border-color': `rgba(${rgbHeaderSearchDefaultBg.r}, ${rgbHeaderSearchDefaultBg.g}, ${rgbHeaderSearchDefaultBg.b}, ${Math.min(1, headerSearchDefaultBgOpacity * 2.5)})`
+                        } as React.CSSProperties
+                      }
                     >
                       <div className="preview-search-bar">
-                        <svg aria-hidden="true" focusable="false" className="preview-search-icon-svg" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-                          <path fill="currentColor" d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"></path>
+                        <svg
+                          aria-hidden="true"
+                          focusable="false"
+                          className="preview-search-icon-svg"
+                          role="img"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 512 512"
+                        >
+                          <path
+                            fill="currentColor"
+                            d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"
+                          ></path>
                         </svg>
                         <input
                           type="text"
@@ -3440,17 +4210,36 @@ export default function PersonalizationScreen() {
                       </div>
                       {/* Simulated Search Suggestions Dropdown */}
                       {!hideSearchSuggestions && (
-                        <div className="preview-suggestions-dropdown" style={{ top: '52px' }}>
-                          <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', padding: '4px 10px', textAlign: 'left' }}>SUGESTÕES DE BUSCA</span>
-                          <div className="preview-suggestion-item">🎮 Cyberpunk 2077</div>
-                          <div className="preview-suggestion-item">🎮 The Witcher 3: Wild Hunt</div>
-                          <div className="preview-suggestion-item">🎮 Hades</div>
+                        <div
+                          className="preview-suggestions-dropdown"
+                          style={{ top: '52px' }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 'bold',
+                              color: '#8a9bb0',
+                              padding: '4px 10px',
+                              textAlign: 'left'
+                            }}
+                          >
+                            SUGESTÕES DE BUSCA
+                          </span>
+                          <div className="preview-suggestion-item">
+                            🎮 Cyberpunk 2077
+                          </div>
+                          <div className="preview-suggestion-item">
+                            🎮 The Witcher 3: Wild Hunt
+                          </div>
+                          <div className="preview-suggestion-item">
+                            🎮 Hades
+                          </div>
                         </div>
                       )}
                     </div>
 
                     {/* Botão + ADICIONAR JOGO */}
-                    <button 
+                    <button
                       onClick={(e) => {
                         e.stopPropagation()
                         setRightPanelMode('headerSearch')
@@ -3459,7 +4248,8 @@ export default function PersonalizationScreen() {
                         fontFamily: 'var(--secondary-font-family)',
                         borderRadius: '24px',
                         color: 'var(--text-tertiary, #151921)',
-                        background: 'var(--primary-button, var(--accent, #3cf2e6))',
+                        background:
+                          'var(--primary-button, var(--accent, #3cf2e6))',
                         height: '48px',
                         padding: '0 20px',
                         display: 'inline-flex',
@@ -3477,45 +4267,71 @@ export default function PersonalizationScreen() {
                     </button>
 
                     {/* Ícones de Ação mockados */}
-                    <div 
+                    <div
                       className={`preview-action-icons ${actionIconsGlowMode === 'neon' ? 'preview-action-icons--neon' : ''} ${actionIconsGradientEnabled ? 'preview-action-icons--gradient' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation()
                         setRightPanelMode('headerControls')
                       }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        color: 'rgba(255,255,255,0.6)',
-                        fontSize: '18px',
-                        marginLeft: '8px',
-                        cursor: 'pointer',
-                        '--preview-action-color-1': actionIconsColor1,
-                        '--preview-action-color-2': actionIconsColor2,
-                        '--preview-action-glow-color-1': effectivePreviewGlow1,
-                        '--preview-action-glow-color-2': effectivePreviewGlow2,
-                        '--preview-action-opacity': actionIconsOpacity,
-                        '--preview-action-glow-strength': `${actionIconsGlowStrength}px`,
-                        '--preview-action-glow-rgba-1': `rgba(${effectiveRgbPreviewGlow1.r}, ${effectiveRgbPreviewGlow1.g}, ${effectiveRgbPreviewGlow1.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
-                        '--preview-action-glow-rgba-2': `rgba(${effectiveRgbPreviewGlow2.r}, ${effectiveRgbPreviewGlow2.g}, ${effectiveRgbPreviewGlow2.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
-                        '--preview-action-default-bg-color': `rgba(${rgbActionDefaultBg.r}, ${rgbActionDefaultBg.g}, ${rgbActionDefaultBg.b}, ${actionIconsDefaultBgOpacity})`,
-                        '--preview-action-default-border-color': `rgba(${rgbActionDefaultBg.r}, ${rgbActionDefaultBg.g}, ${rgbActionDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 2)})`
-                      } as React.CSSProperties}
+                      style={
+                        {
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          color: 'rgba(255,255,255,0.6)',
+                          fontSize: '18px',
+                          marginLeft: '8px',
+                          cursor: 'pointer',
+                          '--preview-action-color-1': actionIconsColor1,
+                          '--preview-action-color-2': actionIconsColor2,
+                          '--preview-action-glow-color-1':
+                            effectivePreviewGlow1,
+                          '--preview-action-glow-color-2':
+                            effectivePreviewGlow2,
+                          '--preview-action-opacity': actionIconsOpacity,
+                          '--preview-action-glow-strength': `${actionIconsGlowStrength}px`,
+                          '--preview-action-glow-rgba-1': `rgba(${effectiveRgbPreviewGlow1.r}, ${effectiveRgbPreviewGlow1.g}, ${effectiveRgbPreviewGlow1.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
+                          '--preview-action-glow-rgba-2': `rgba(${effectiveRgbPreviewGlow2.r}, ${effectiveRgbPreviewGlow2.g}, ${effectiveRgbPreviewGlow2.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
+                          '--preview-action-default-bg-color': `rgba(${rgbActionDefaultBg.r}, ${rgbActionDefaultBg.g}, ${rgbActionDefaultBg.b}, ${actionIconsDefaultBgOpacity})`,
+                          '--preview-action-default-border-color': `rgba(${rgbActionDefaultBg.r}, ${rgbActionDefaultBg.g}, ${rgbActionDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 2)})`
+                        } as React.CSSProperties
+                      }
                     >
                       <span title="Exibição em Lista">☰</span>
                       <span title="Ordenar">⇅</span>
-                      <span title="Exibição em Grade" style={{ color: '#fff' }}>☷</span>
+                      <span title="Exibição em Grade" style={{ color: '#fff' }}>
+                        ☷
+                      </span>
                       <span title="Ocultar Instalados">👁</span>
                       <span title="Recarregar">↻</span>
                     </div>
 
                     {/* Switch de Layout Novo Modo / Modo Antigo Real */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', zIndex: 10 }}>
-                      <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.7)', fontWeight: '600', minWidth: '70px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginLeft: '12px',
+                        zIndex: 10
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '12px',
+                          color: 'rgba(255,255,255,0.7)',
+                          fontWeight: '600',
+                          minWidth: '70px',
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
                         {useInlinePanel ? 'Novo Modo' : 'Modo Antigo'}
                       </span>
-                      <label className="premium-switch" style={{ cursor: 'pointer' }}>
+                      <label
+                        className="premium-switch"
+                        style={{ cursor: 'pointer' }}
+                      >
                         <input
                           type="checkbox"
                           checked={useInlinePanel}
@@ -3527,68 +4343,78 @@ export default function PersonalizationScreen() {
                   </div>
 
                   {/* Lado Direito: Filtros mockados */}
-                  <div 
+                  <div
                     className={`preview-header-buttons ${headerButtonsGlowMode === 'neon' ? 'preview-header-buttons--neon' : ''} ${headerButtonsGradientEnabled ? 'preview-header-buttons--gradient' : ''} ${rightPanelMode === 'headerButtons' ? 'preview-header-buttons--selected' : ''}`}
                     onClick={(e) => {
                       e.stopPropagation()
                       setRightPanelMode('headerButtons')
                     }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      cursor: 'pointer',
-                      '--preview-header-color-1': headerButtonsColor1,
-                      '--preview-header-color-2': headerButtonsColor2,
-                      '--preview-header-glow-color-1': effectivePreviewHeaderGlow1,
-                      '--preview-header-glow-color-2': effectivePreviewHeaderGlow2,
-                      '--preview-header-opacity': headerButtonsOpacity,
-                      '--preview-header-glow-strength': `${headerButtonsGlowStrength}px`,
-                      '--preview-header-glow-rgba-1': `rgba(${effectiveRgbPreviewHeaderGlow1.r}, ${effectiveRgbPreviewHeaderGlow1.g}, ${effectiveRgbPreviewHeaderGlow1.b}, ${Math.min(1, 0.9 * headerButtonsOpacity)})`,
-                      '--preview-header-glow-rgba-2': `rgba(${effectiveRgbPreviewHeaderGlow2.r}, ${effectiveRgbPreviewHeaderGlow2.g}, ${effectiveRgbPreviewHeaderGlow2.b}, ${Math.min(1, 0.9 * headerButtonsOpacity)})`,
-                      '--preview-header-default-bg-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${headerButtonsDefaultBgOpacity})`,
-                      '--preview-header-default-border-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${Math.min(1, headerButtonsDefaultBgOpacity * 3)})`
-                    } as React.CSSProperties}
+                    style={
+                      {
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        cursor: 'pointer',
+                        '--preview-header-color-1': headerButtonsColor1,
+                        '--preview-header-color-2': headerButtonsColor2,
+                        '--preview-header-glow-color-1':
+                          effectivePreviewHeaderGlow1,
+                        '--preview-header-glow-color-2':
+                          effectivePreviewHeaderGlow2,
+                        '--preview-header-opacity': headerButtonsOpacity,
+                        '--preview-header-glow-strength': `${headerButtonsGlowStrength}px`,
+                        '--preview-header-glow-rgba-1': `rgba(${effectiveRgbPreviewHeaderGlow1.r}, ${effectiveRgbPreviewHeaderGlow1.g}, ${effectiveRgbPreviewHeaderGlow1.b}, ${Math.min(1, 0.9 * headerButtonsOpacity)})`,
+                        '--preview-header-glow-rgba-2': `rgba(${effectiveRgbPreviewHeaderGlow2.r}, ${effectiveRgbPreviewHeaderGlow2.g}, ${effectiveRgbPreviewHeaderGlow2.b}, ${Math.min(1, 0.9 * headerButtonsOpacity)})`,
+                        '--preview-header-default-bg-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${headerButtonsDefaultBgOpacity})`,
+                        '--preview-header-default-border-color': `rgba(${rgbHeaderDefaultBg.r}, ${rgbHeaderDefaultBg.g}, ${rgbHeaderDefaultBg.b}, ${Math.min(1, headerButtonsDefaultBgOpacity * 3)})`
+                      } as React.CSSProperties
+                    }
                   >
-                    <button style={{
-                      background: 'transparent',
-                      border: '1px solid rgba(255,255,255,0.2)',
-                      borderRadius: '20px',
-                      padding: '8px 16px',
-                      fontSize: '13px',
-                      color: 'rgba(255,255,255,0.8)',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap'
-                    }}>
+                    <button
+                      style={{
+                        background: 'transparent',
+                        border: '1px solid rgba(255,255,255,0.2)',
+                        borderRadius: '20px',
+                        padding: '8px 16px',
+                        fontSize: '13px',
+                        color: 'rgba(255,255,255,0.8)',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
                       Edição em Massa
                     </button>
-                    <div style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '20px',
-                      padding: '8px 16px',
-                      fontSize: '13px',
-                      color: 'rgba(255,255,255,0.8)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      cursor: 'pointer'
-                    }}>
+                    <div
+                      style={{
+                        background: 'rgba(255,255,255,0.05)',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: '20px',
+                        padding: '8px 16px',
+                        fontSize: '13px',
+                        color: 'rgba(255,255,255,0.8)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        cursor: 'pointer'
+                      }}
+                    >
                       <span>Categorias</span>
                       <span style={{ fontSize: '8px' }}>▼</span>
                     </div>
-                    <div style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '20px',
-                      padding: '8px 16px',
-                      fontSize: '13px',
-                      color: 'rgba(255,255,255,0.8)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      cursor: 'pointer'
-                    }}>
+                    <div
+                      style={{
+                        background: 'rgba(255,255,255,0.05)',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: '20px',
+                        padding: '8px 16px',
+                        fontSize: '13px',
+                        color: 'rgba(255,255,255,0.8)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        cursor: 'pointer'
+                      }}
+                    >
                       <span>Filtros</span>
                       <span style={{ fontSize: '8px' }}>▼</span>
                     </div>
@@ -3596,73 +4422,113 @@ export default function PersonalizationScreen() {
                 </div>
 
                 {/* LINHA 2: Barra de Lojas / Plataformas (Slide por Clique e Arraste com o Mouse - Sem Scrollbar) */}
-                <div 
+                <div
                   ref={previewPlatformsBarRef}
                   className={`preview-platforms-bar preview-platforms-bar--layout-${storeBarLayout} ${isDraggingPreviewStores ? 'preview-platforms-bar--dragging' : ''} ${storeFilterGlowMode === 'neon' ? 'preview-platforms-bar--neon' : ''} ${storeBtnGradientEnabled ? 'preview-platforms-bar--gradient' : ''} preview-platforms-bar--target-${storeFilterGlowTarget} ${rightPanelMode === 'storeButtons' ? 'preview-platforms-bar--selected' : ''} ${storeBtnDefaultBgOpacity === 0 ? 'preview-platforms-bar--zero-bg' : ''}`}
                   onMouseDown={handlePreviewStoresMouseDown}
                   onWheel={handlePreviewStoresWheel}
                   onClick={(e) => {
-                    e.stopPropagation();
-                    if (hasDraggedPreviewStoresRef.current) return;
-                    setRightPanelMode('storeButtons');
+                    e.stopPropagation()
+                    if (hasDraggedPreviewStoresRef.current) return
+                    setRightPanelMode('storeButtons')
                   }}
                   title="Clique e arraste para esquerda ou direita para visualizar todas as lojas"
-                  style={{
-                    cursor: isDraggingPreviewStores ? 'grabbing' : 'grab',
-                    userSelect: 'none',
-                    '--store-icon-size': `${storeIconSizes[storeBarLayout]}px`,
-                    '--store-text-size': `${storeTextSizes[storeBarLayout]}px`,
-                    '--store-inner-gap': `${storeInnerGap}px`,
-                    marginBottom: `${storeToAlphabetGap}px`,
-                    '--store-btn-border-radius': `${storeBtnBorderRadius}px`,
-                    '--store-btn-border-width': storeBtnBorderEnabled ? '1px' : '0px',
-                    '--preview-store-color-1': storeBtnBgColor,
-                    '--preview-store-color-2': storeBtnBgColor2,
-                    '--preview-store-glow-color-1': effectivePreviewStoreGlow1,
-                    '--preview-store-glow-color-2': effectivePreviewStoreGlow2,
-                    '--preview-store-opacity': storeBtnOpacity,
-                    '--preview-store-glow-strength': `${storeBtnGlowStrength}px`,
-                    '--preview-store-glow-rgba-1': `rgba(${effectiveRgbPreviewStoreGlow1.r}, ${effectiveRgbPreviewStoreGlow1.g}, ${effectiveRgbPreviewStoreGlow1.b}, ${Math.min(1, 0.5 * storeBtnOpacity)})`,
-                    '--preview-store-glow-rgba-2': `rgba(${effectiveRgbPreviewStoreGlow2.r}, ${effectiveRgbPreviewStoreGlow2.g}, ${effectiveRgbPreviewStoreGlow2.b}, ${Math.min(1, 0.5 * storeBtnOpacity)})`,
-                    '--preview-store-default-bg-color': storeBtnDefaultBgOpacity === 0
-                      ? 'transparent'
-                      : storeBtnDefaultBgGradientEnabled
-                        ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                        : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                    '--preview-store-default-border-color': storeBtnDefaultBgOpacity === 0
-                      ? 'transparent'
-                      : `rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
-                    '--preview-store-default-bg-hover': storeBtnDefaultBgOpacity === 0
-                      ? 'transparent'
-                      : storeBtnDefaultBgGradientEnabled
-                        ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.5 + 0.04)}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.5 + 0.04)}) 100%)`
-                        : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.5 + 0.04)})`,
-                    '--preview-store-default-bg-active': storeBtnDefaultBgOpacity === 0
-                      ? 'transparent'
-                      : storeBtnDefaultBgGradientEnabled
-                        ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.8 + 0.08)}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.8 + 0.08)}) 100%)`
-                        : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.8 + 0.08)})`,
-                    '--preview-store-default-border-hover': storeBtnDefaultBgOpacity === 0
-                      ? 'transparent'
-                      : `rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.8 + 0.08)})`,
-                    '--preview-store-default-border-active': storeBtnDefaultBgOpacity === 0
-                      ? 'transparent'
-                      : `rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 3 + 0.12)})`,
-                    '--store-btn-bg': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-hover-bg': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-border-color': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-hover-border-color': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-active-bg-start': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-active-bg-end': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-active-border-start': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-active-border-end': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-shadow-color': storeBtnDefaultBgOpacity === 0 ? 'transparent' : undefined,
-                    '--store-btn-backdrop-filter': storeBtnDefaultBgOpacity === 0 ? 'none' : undefined,
-                    '--preview-store-bg-r': rgbStoreDefaultBg1.r,
-                    '--preview-store-bg-g': rgbStoreDefaultBg1.g,
-                    '--preview-store-bg-b': rgbStoreDefaultBg1.b,
-                    '--preview-store-bg-opacity': storeBtnDefaultBgOpacity
-                  } as React.CSSProperties}
+                  style={
+                    {
+                      cursor: isDraggingPreviewStores ? 'grabbing' : 'grab',
+                      userSelect: 'none',
+                      '--store-icon-size': `${storeIconSizes[storeBarLayout]}px`,
+                      '--store-text-size': `${storeTextSizes[storeBarLayout]}px`,
+                      '--store-inner-gap': `${storeInnerGap}px`,
+                      marginBottom: `${storeToAlphabetGap}px`,
+                      '--store-btn-border-radius': `${storeBtnBorderRadius}px`,
+                      '--store-btn-border-width': storeBtnBorderEnabled
+                        ? '1px'
+                        : '0px',
+                      '--preview-store-color-1': storeBtnBgColor,
+                      '--preview-store-color-2': storeBtnBgColor2,
+                      '--preview-store-glow-color-1':
+                        effectivePreviewStoreGlow1,
+                      '--preview-store-glow-color-2':
+                        effectivePreviewStoreGlow2,
+                      '--preview-store-opacity': storeBtnOpacity,
+                      '--preview-store-glow-strength': `${storeBtnGlowStrength}px`,
+                      '--preview-store-glow-rgba-1': `rgba(${effectiveRgbPreviewStoreGlow1.r}, ${effectiveRgbPreviewStoreGlow1.g}, ${effectiveRgbPreviewStoreGlow1.b}, ${Math.min(1, 0.5 * storeBtnOpacity)})`,
+                      '--preview-store-glow-rgba-2': `rgba(${effectiveRgbPreviewStoreGlow2.r}, ${effectiveRgbPreviewStoreGlow2.g}, ${effectiveRgbPreviewStoreGlow2.b}, ${Math.min(1, 0.5 * storeBtnOpacity)})`,
+                      '--preview-store-default-bg-color':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : storeBtnDefaultBgGradientEnabled
+                            ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                            : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                      '--preview-store-default-border-color':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : `rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                      '--preview-store-default-bg-hover':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : storeBtnDefaultBgGradientEnabled
+                            ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.5 + 0.04)}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.5 + 0.04)}) 100%)`
+                            : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.5 + 0.04)})`,
+                      '--preview-store-default-bg-active':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : storeBtnDefaultBgGradientEnabled
+                            ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.8 + 0.08)}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.8 + 0.08)}) 100%)`
+                            : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 1.8 + 0.08)})`,
+                      '--preview-store-default-border-hover':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : `rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.8 + 0.08)})`,
+                      '--preview-store-default-border-active':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : `rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 3 + 0.12)})`,
+                      '--store-btn-bg':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-hover-bg':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-border-color':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-hover-border-color':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-active-bg-start':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-active-bg-end':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-active-border-start':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-active-border-end':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-shadow-color':
+                        storeBtnDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : undefined,
+                      '--store-btn-backdrop-filter':
+                        storeBtnDefaultBgOpacity === 0 ? 'none' : undefined,
+                      '--preview-store-bg-r': rgbStoreDefaultBg1.r,
+                      '--preview-store-bg-g': rgbStoreDefaultBg1.g,
+                      '--preview-store-bg-b': rgbStoreDefaultBg1.b,
+                      '--preview-store-bg-opacity': storeBtnDefaultBgOpacity
+                    } as React.CSSProperties
+                  }
                 >
                   {stores
                     .filter((s) => s.isVisible ?? true)
@@ -3670,25 +4536,54 @@ export default function PersonalizationScreen() {
                       const imageSource = store.icon
                         ? store.icon
                         : `/images/${store.id}.png`
-                      const isActive = activePreviewStoreId === store.id || (!activePreviewStoreId && index === 0)
+                      const isActive =
+                        activePreviewStoreId === store.id ||
+                        (!activePreviewStoreId && index === 0)
                       return (
-                        <div 
-                          key={store.id} 
+                        <div
+                          key={store.id}
                           className={`preview-platform-btn ${isActive ? 'preview-platform-btn--active' : ''} ${storeBtnDefaultBgOpacity === 0 ? 'preview-platform-btn--zero-bg' : ''}`}
                           onClick={(e) => {
-                            e.stopPropagation();
-                            if (hasDraggedPreviewStoresRef.current) return;
-                            setActivePreviewStoreId(store.id);
-                            setRightPanelMode('storeButtons');
+                            e.stopPropagation()
+                            if (hasDraggedPreviewStoresRef.current) return
+                            setActivePreviewStoreId(store.id)
+                            setRightPanelMode('storeButtons')
                           }}
-                          style={{ cursor: isDraggingPreviewStores ? 'grabbing' : 'grab', userSelect: 'none' }}
+                          style={{
+                            cursor: isDraggingPreviewStores
+                              ? 'grabbing'
+                              : 'grab',
+                            userSelect: 'none'
+                          }}
                         >
-                          {store.icon || ['epic', 'gog', 'amazon', 'zoom', 'sideloaded', 'steam'].includes(store.id) ? (
-                            <img src={imageSource} className="preview-platform-icon-img" alt="" draggable={false} onDragStart={(e) => e.preventDefault()} onError={(e) => {
-                              e.currentTarget.style.display = 'none'
-                            }} />
+                          {store.icon ||
+                          [
+                            'epic',
+                            'gog',
+                            'amazon',
+                            'zoom',
+                            'sideloaded',
+                            'steam'
+                          ].includes(store.id) ? (
+                            <img
+                              src={imageSource}
+                              className="preview-platform-icon-img"
+                              alt=""
+                              draggable={false}
+                              onDragStart={(e) => e.preventDefault()}
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none'
+                              }}
+                            />
                           ) : (
-                            <div className="preview-platform-icon-placeholder" style={{ background: store.id.includes('store') ? '#ab47bc' : '#4CAF50' }}>
+                            <div
+                              className="preview-platform-icon-placeholder"
+                              style={{
+                                background: store.id.includes('store')
+                                  ? '#ab47bc'
+                                  : '#4CAF50'
+                              }}
+                            >
                               {store.name.charAt(0)}
                             </div>
                           )}
@@ -3714,15 +4609,23 @@ export default function PersonalizationScreen() {
                 }}
               >
                 {/* 1. TÍTULO E TOTAL DE JOGOS (Esquerda) */}
-                <div 
-                  style={{ display: 'flex', alignItems: 'center', flexShrink: 0, cursor: 'pointer' }}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                    cursor: 'pointer'
+                  }}
                   onClick={() => setRightPanelMode('alphabet')}
                   title="Personalizar Filtro Alfabético & Total de Jogos"
                   className={`preview-games-total-group ${rightPanelMode === 'alphabet' ? 'preview-games-total-group--selected' : ''}`}
                 >
-                  <h5 className="preview-title" style={{ margin: 0, padding: 0 }}>
+                  <h5
+                    className="preview-title"
+                    style={{ margin: 0, padding: 0 }}
+                  >
                     Todos os Jogos
-                    <span 
+                    <span
                       className={`numberOfgames ${alphabetGlowMode === 'neon' ? 'numberOfgames--neon' : ''} ${alphabetDefaultBgOpacity === 0 ? 'numberOfgames--zero-bg' : ''}`}
                       style={{
                         margin: 0,
@@ -3735,35 +4638,44 @@ export default function PersonalizationScreen() {
                         padding: '0 8px',
                         boxSizing: 'border-box',
                         borderRadius: `${alphabetBtnBorderRadius}px`,
-                        background: alphabetGlowMode === 'neon' && alphabetBtnGradientEnabled
-                          ? `linear-gradient(135deg, ${alphabetBtnBgColor} 0%, ${alphabetBtnBgColor2} 100%)`
-                          : (
-                            alphabetDefaultBgOpacity === 0 ? 'transparent' : (
-                              alphabetDefaultBgGradientEnabled
+                        background:
+                          alphabetGlowMode === 'neon' &&
+                          alphabetBtnGradientEnabled
+                            ? `linear-gradient(135deg, ${alphabetBtnBgColor} 0%, ${alphabetBtnBgColor2} 100%)`
+                            : alphabetDefaultBgOpacity === 0
+                              ? 'transparent'
+                              : alphabetDefaultBgGradientEnabled
                                 ? `linear-gradient(135deg, ${alphabetDefaultBgColor} 0%, ${alphabetDefaultBgColor2} 100%)`
-                                : alphabetDefaultBgColor
-                            )
-                          ),
-                        border: alphabetDefaultBgOpacity === 0 ? 'none' : (
-                          alphabetBtnBorderEnabled
-                            ? `1px solid ${alphabetDefaultBgColor}`
-                            : 'none'
-                        ),
-                        ...(alphabetGlowMode === 'neon' ? (
-                          alphabetBtnGradientEnabled ? {
-                            WebkitBackgroundClip: 'text',
-                            backgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba2})`
-                          } : {
-                            color: alphabetBtnBgColor,
-                            textShadow: `0 0 2px ${effectivePreviewAlphabetGlow1}, 0 0 ${alphabetGlowStrength}px ${effectiveAlphabetGlowRgba1}`
-                          }
-                        ) : {
-                          color: '#ffffff'
-                        }),
-                        backdropFilter: alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
-                        WebkitBackdropFilter: alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
+                                : alphabetDefaultBgColor,
+                        border:
+                          alphabetDefaultBgOpacity === 0
+                            ? 'none'
+                            : alphabetBtnBorderEnabled
+                              ? `1px solid ${alphabetDefaultBgColor}`
+                              : 'none',
+                        ...(alphabetGlowMode === 'neon'
+                          ? alphabetBtnGradientEnabled
+                            ? {
+                                WebkitBackgroundClip: 'text',
+                                backgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba2})`
+                              }
+                            : {
+                                color: alphabetBtnBgColor,
+                                textShadow: `0 0 2px ${effectivePreviewAlphabetGlow1}, 0 0 ${alphabetGlowStrength}px ${effectiveAlphabetGlowRgba1}`
+                              }
+                          : {
+                              color: '#ffffff'
+                            }),
+                        backdropFilter:
+                          alphabetDefaultBgOpacity === 0
+                            ? 'none'
+                            : 'blur(12px)',
+                        WebkitBackdropFilter:
+                          alphabetDefaultBgOpacity === 0
+                            ? 'none'
+                            : 'blur(12px)',
                         fontFamily: 'inherit',
                         fontSize: '15px',
                         fontWeight: 600,
@@ -3780,7 +4692,14 @@ export default function PersonalizationScreen() {
                   style={{
                     flex: 1,
                     display: 'flex',
-                    justifyContent: alphabetAlignment === 'left' ? 'flex-start' : alphabetAlignment === 'right' ? 'flex-end' : alphabetAlignment === 'fill' ? 'stretch' : 'center',
+                    justifyContent:
+                      alphabetAlignment === 'left'
+                        ? 'flex-start'
+                        : alphabetAlignment === 'right'
+                          ? 'flex-end'
+                          : alphabetAlignment === 'fill'
+                            ? 'stretch'
+                            : 'center',
                     paddingLeft: alphabetAlignment === 'left' ? '0px' : '10px',
                     paddingRight: '0px',
                     marginLeft: alphabetAlignment === 'left' ? '-10px' : '0px',
@@ -3790,45 +4709,59 @@ export default function PersonalizationScreen() {
                   <div
                     className={`preview-alphabet-container ${alphabetGlowMode === 'neon' ? 'preview-alphabet--neon' : ''} ${alphabetBtnGradientEnabled ? 'preview-alphabet--gradient' : ''} ${rightPanelMode === 'alphabet' ? 'preview-alphabet-container--selected' : ''} ${alphabetDefaultBgOpacity === 0 ? 'preview-alphabet-container--zero-bg' : ''}`}
                     onClick={(e) => {
-                      e.stopPropagation();
-                      setRightPanelMode('alphabet');
+                      e.stopPropagation()
+                      setRightPanelMode('alphabet')
                     }}
-                    style={{
-                      cursor: 'pointer',
-                      '--preview-alphabet-color-1': alphabetBtnBgColor,
-                      '--preview-alphabet-color-2': alphabetBtnBgColor2,
-                      '--preview-alphabet-glow-color-1': effectivePreviewAlphabetGlow1,
-                      '--preview-alphabet-glow-color-2': effectivePreviewAlphabetGlow2,
-                      '--preview-alphabet-opacity': alphabetOpacity,
-                      '--preview-alphabet-glow-strength': `${alphabetGlowStrength}px`,
-                      '--preview-alphabet-glow-rgba-1': effectiveAlphabetGlowRgba1,
-                      '--preview-alphabet-glow-rgba-2': effectiveAlphabetGlowRgba2,
-                      '--preview-alphabet-default-bg-color': alphabetDefaultBgOpacity === 0
-                        ? 'transparent'
-                        : alphabetDefaultBgGradientEnabled
-                          ? `linear-gradient(135deg, rgba(${rgbAlphabetDefault1.r}, ${rgbAlphabetDefault1.g}, ${rgbAlphabetDefault1.b}, ${alphabetDefaultBgOpacity}) 0%, rgba(${rgbAlphabetDefault2.r}, ${rgbAlphabetDefault2.g}, ${rgbAlphabetDefault2.b}, ${alphabetDefaultBgOpacity}) 100%)`
-                          : `rgba(${rgbAlphabetDefault1.r}, ${rgbAlphabetDefault1.g}, ${rgbAlphabetDefault1.b}, ${alphabetDefaultBgOpacity})`,
-                      '--preview-alphabet-default-border-color': alphabetDefaultBgOpacity === 0
-                        ? 'transparent'
-                        : `rgba(${rgbAlphabetDefaultBgGlow.r}, ${rgbAlphabetDefaultBgGlow.g}, ${rgbAlphabetDefaultBgGlow.b}, ${Math.min(1, alphabetDefaultBgOpacity * 2.5 + 0.05)})`,
-                      '--preview-alphabet-border-radius': `${alphabetBtnBorderRadius}px`,
-                      width: alphabetAlignment === 'fill' ? '100%' : 'auto',
-                      justifyContent: alphabetAlignment === 'fill' ? 'space-between' : 'center'
-                    } as React.CSSProperties}
+                    style={
+                      {
+                        cursor: 'pointer',
+                        '--preview-alphabet-color-1': alphabetBtnBgColor,
+                        '--preview-alphabet-color-2': alphabetBtnBgColor2,
+                        '--preview-alphabet-glow-color-1':
+                          effectivePreviewAlphabetGlow1,
+                        '--preview-alphabet-glow-color-2':
+                          effectivePreviewAlphabetGlow2,
+                        '--preview-alphabet-opacity': alphabetOpacity,
+                        '--preview-alphabet-glow-strength': `${alphabetGlowStrength}px`,
+                        '--preview-alphabet-glow-rgba-1':
+                          effectiveAlphabetGlowRgba1,
+                        '--preview-alphabet-glow-rgba-2':
+                          effectiveAlphabetGlowRgba2,
+                        '--preview-alphabet-default-bg-color':
+                          alphabetDefaultBgOpacity === 0
+                            ? 'transparent'
+                            : alphabetDefaultBgGradientEnabled
+                              ? `linear-gradient(135deg, rgba(${rgbAlphabetDefault1.r}, ${rgbAlphabetDefault1.g}, ${rgbAlphabetDefault1.b}, ${alphabetDefaultBgOpacity}) 0%, rgba(${rgbAlphabetDefault2.r}, ${rgbAlphabetDefault2.g}, ${rgbAlphabetDefault2.b}, ${alphabetDefaultBgOpacity}) 100%)`
+                              : `rgba(${rgbAlphabetDefault1.r}, ${rgbAlphabetDefault1.g}, ${rgbAlphabetDefault1.b}, ${alphabetDefaultBgOpacity})`,
+                        '--preview-alphabet-default-border-color':
+                          alphabetDefaultBgOpacity === 0
+                            ? 'transparent'
+                            : `rgba(${rgbAlphabetDefaultBgGlow.r}, ${rgbAlphabetDefaultBgGlow.g}, ${rgbAlphabetDefaultBgGlow.b}, ${Math.min(1, alphabetDefaultBgOpacity * 2.5 + 0.05)})`,
+                        '--preview-alphabet-border-radius': `${alphabetBtnBorderRadius}px`,
+                        width: alphabetAlignment === 'fill' ? '100%' : 'auto',
+                        justifyContent:
+                          alphabetAlignment === 'fill'
+                            ? 'space-between'
+                            : 'center'
+                      } as React.CSSProperties
+                    }
                   >
                     {'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('').map((char) => {
                       const isActive = char === activePreviewLetter
                       let btnClass = 'preview-alphabet-btn'
                       if (isActive) btnClass += ' preview-alphabet-btn--active'
-                      if (alphabetDefaultBgOpacity === 0) btnClass += ' preview-alphabet-btn--zero-bg'
+                      if (alphabetDefaultBgOpacity === 0)
+                        btnClass += ' preview-alphabet-btn--zero-bg'
                       return (
-                        <div 
-                          key={char} 
+                        <div
+                          key={char}
                           className={btnClass}
                           onClick={() => setActivePreviewLetter(char)}
                           style={{ cursor: 'pointer' }}
                         >
-                          <span style={{ position: 'relative', zIndex: 2 }}>{char}</span>
+                          <span style={{ position: 'relative', zIndex: 2 }}>
+                            {char}
+                          </span>
                         </div>
                       )
                     })}
@@ -3844,7 +4777,9 @@ export default function PersonalizationScreen() {
                     <div
                       className="preview-game-banner"
                       style={{
-                        background: game.bannerUrl ? 'none' : game.fallbackGradient,
+                        background: game.bannerUrl
+                          ? 'none'
+                          : game.fallbackGradient,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -3865,19 +4800,27 @@ export default function PersonalizationScreen() {
                           }}
                         />
                       ) : (
-                        <span className="preview-game-banner-logo">{game.title}</span>
+                        <span className="preview-game-banner-logo">
+                          {game.title}
+                        </span>
                       )}
                     </div>
 
                     {/* Platforms/Gamepad Overlay Badges reflecting Right Sidebar checked toggles */}
                     <div className="preview-game-badge-container">
                       {!hideIconsGamepad && (
-                        <div className="preview-game-badge-item" style={{ color: '#00ffff' }}>
+                        <div
+                          className="preview-game-badge-item"
+                          style={{ color: '#00ffff' }}
+                        >
                           🎮
                         </div>
                       )}
                       {!hideIconsMouse && (
-                        <div className="preview-game-badge-item" style={{ color: '#4CAF50' }}>
+                        <div
+                          className="preview-game-badge-item"
+                          style={{ color: '#4CAF50' }}
+                        >
                           🖱️
                         </div>
                       )}
@@ -3901,7 +4844,9 @@ export default function PersonalizationScreen() {
           {rightPanelMode === 'default' ? (
             <>
               {/* SEÇÃO 1: BACKGROUND */}
-              <span style={styles.sectionTitle}>PERSONALIZAÇÃO DO BACKGROUND</span>
+              <span style={styles.sectionTitle}>
+                PERSONALIZAÇÃO DO BACKGROUND
+              </span>
               <div
                 style={styles.dropZone}
                 onDragOver={handleDragOverBg}
@@ -3913,7 +4858,15 @@ export default function PersonalizationScreen() {
                 </span>
                 <span style={{ fontSize: '14px', color: '#8a9bb0' }}>ou</span>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', width: '100%' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    alignItems: 'center',
+                    width: '100%'
+                  }}
+                >
                   <label style={styles.searchFileBtn}>
                     <input
                       type="file"
@@ -3940,25 +4893,32 @@ export default function PersonalizationScreen() {
                     }
                     onMouseEnter={(e) => {
                       if (bgImage) {
-                        e.currentTarget.style.background = 'rgba(255, 75, 75, 0.25)'
-                        e.currentTarget.style.borderColor = 'rgba(255, 100, 100, 0.6)'
+                        e.currentTarget.style.background =
+                          'rgba(255, 75, 75, 0.25)'
+                        e.currentTarget.style.borderColor =
+                          'rgba(255, 100, 100, 0.6)'
                       }
                     }}
                     onMouseLeave={(e) => {
                       if (bgImage) {
-                        e.currentTarget.style.background = 'rgba(255, 75, 75, 0.12)'
-                        e.currentTarget.style.borderColor = 'rgba(255, 100, 100, 0.3)'
+                        e.currentTarget.style.background =
+                          'rgba(255, 75, 75, 0.12)'
+                        e.currentTarget.style.borderColor =
+                          'rgba(255, 100, 100, 0.3)'
                       }
                     }}
                   >
-                    <FontAwesomeIcon icon={faTrash} style={{ fontSize: '12px' }} />
+                    <FontAwesomeIcon
+                      icon={faTrash}
+                      style={{ fontSize: '12px' }}
+                    />
                     Restaurar Background Original
                   </button>
                 </div>
 
                 <p style={styles.recommendationText}>
-                  Nós recomendamos usar uma imagem com a resolução de 1860x950 para
-                  um melhor preenchimento.
+                  Nós recomendamos usar uma imagem com a resolução de 1860x950
+                  para um melhor preenchimento.
                 </p>
               </div>
 
@@ -3976,7 +4936,12 @@ export default function PersonalizationScreen() {
                   }}
                 >
                   {/* Cabeçalho Unificado */}
-                  <div style={{ ...styles.toggleTextGroup, padding: '0 15px 15px 15px' }}>
+                  <div
+                    style={{
+                      ...styles.toggleTextGroup,
+                      padding: '0 15px 15px 15px'
+                    }}
+                  >
                     <span style={styles.toggleTitle}>
                       Comportamento da Grade de Jogos
                     </span>
@@ -3986,7 +4951,12 @@ export default function PersonalizationScreen() {
                   </div>
 
                   {/* Divisor */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.05)' }} />
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.05)'
+                    }}
+                  />
                   {/* Opção Gamepad */}
                   <label
                     style={{
@@ -3998,7 +4968,8 @@ export default function PersonalizationScreen() {
                       transition: 'background 0.2s'
                     }}
                     onMouseOver={(e) =>
-                      (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)')
+                      (e.currentTarget.style.background =
+                        'rgba(255, 255, 255, 0.04)')
                     }
                     onMouseOut={(e) =>
                       (e.currentTarget.style.background = 'transparent')
@@ -4021,7 +4992,13 @@ export default function PersonalizationScreen() {
                   </label>
 
                   {/* Divisor */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.05)', margin: '0 15px' }} />
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      margin: '0 15px'
+                    }}
+                  />
 
                   {/* Opção Mouse */}
                   <label
@@ -4034,7 +5011,8 @@ export default function PersonalizationScreen() {
                       transition: 'background 0.2s'
                     }}
                     onMouseOver={(e) =>
-                      (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)')
+                      (e.currentTarget.style.background =
+                        'rgba(255, 255, 255, 0.04)')
                     }
                     onMouseOut={(e) =>
                       (e.currentTarget.style.background = 'transparent')
@@ -4057,7 +5035,13 @@ export default function PersonalizationScreen() {
                   </label>
 
                   {/* Divisor */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.05)', margin: '0 15px' }} />
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      margin: '0 15px'
+                    }}
+                  />
 
                   {/* Opção Sugestões de Busca */}
                   <label
@@ -4070,7 +5054,8 @@ export default function PersonalizationScreen() {
                       transition: 'background 0.2s'
                     }}
                     onMouseOver={(e) =>
-                      (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)')
+                      (e.currentTarget.style.background =
+                        'rgba(255, 255, 255, 0.04)')
                     }
                     onMouseOut={(e) =>
                       (e.currentTarget.style.background = 'transparent')
@@ -4108,16 +5093,32 @@ export default function PersonalizationScreen() {
                 }}
               >
                 <div style={styles.toggleTextGroup}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}
+                  >
                     <span style={styles.toggleTitle}>
                       Escalonamento da Interface (UI Scale)
                     </span>
-                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#50e3c2', background: 'rgba(80, 227, 194, 0.1)', padding: '2px 8px', borderRadius: '6px' }}>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 'bold',
+                        color: '#50e3c2',
+                        background: 'rgba(80, 227, 194, 0.1)',
+                        padding: '2px 8px',
+                        borderRadius: '6px'
+                      }}
+                    >
                       {zoomPercent || 100}%
                     </span>
                   </div>
                   <span style={styles.toggleSub}>
-                    Ajuste a escala dos elementos para monitores menores e evite a rolagem lateral
+                    Ajuste a escala dos elementos para monitores menores e evite
+                    a rolagem lateral
                   </span>
                 </div>
 
@@ -4133,9 +5134,13 @@ export default function PersonalizationScreen() {
                           flex: 1,
                           minWidth: '42px',
                           height: '30px',
-                          background: isSelected ? '#50e3c2' : 'rgba(255, 255, 255, 0.05)',
+                          background: isSelected
+                            ? '#50e3c2'
+                            : 'rgba(255, 255, 255, 0.05)',
                           color: isSelected ? '#12161a' : '#fff',
-                          border: isSelected ? '1px solid #50e3c2' : '1px solid rgba(255, 255, 255, 0.1)',
+                          border: isSelected
+                            ? '1px solid #50e3c2'
+                            : '1px solid rgba(255, 255, 255, 0.1)',
                           borderRadius: '6px',
                           fontSize: '12px',
                           fontWeight: 'bold',
@@ -4150,8 +5155,14 @@ export default function PersonalizationScreen() {
                 </div>
 
                 {/* Range Slider de Escala */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>70%</span>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
+                >
+                  <span
+                    style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}
+                  >
+                    70%
+                  </span>
                   <input
                     type="range"
                     min={70}
@@ -4159,9 +5170,17 @@ export default function PersonalizationScreen() {
                     step={5}
                     value={zoomPercent || 100}
                     onChange={(e) => setZoomPercent(parseInt(e.target.value))}
-                    style={{ flex: 1, accentColor: '#50e3c2', cursor: 'pointer' }}
+                    style={{
+                      flex: 1,
+                      accentColor: '#50e3c2',
+                      cursor: 'pointer'
+                    }}
                   />
-                  <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>130%</span>
+                  <span
+                    style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}
+                  >
+                    130%
+                  </span>
                 </div>
               </div>
 
@@ -4189,8 +5208,22 @@ export default function PersonalizationScreen() {
                 </div>
 
                 {/* Sub-seção 1: Alinhamento */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 'bold',
+                      color: '#8a9bb0',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px'
+                    }}
+                  >
                     Alinhamento do Filtro
                   </span>
                   <div
@@ -4239,24 +5272,61 @@ export default function PersonalizationScreen() {
                 </div>
 
                 {/* Divisor Sutil */}
-                <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                <div
+                  style={{
+                    height: '1px',
+                    background: 'rgba(255, 255, 255, 0.08)'
+                  }}
+                />
 
                 {/* Sub-seção 2: Transparência */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                  }}
+                >
                   {/* Slider 1: Fundo do Painel */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <span style={{ color: '#fff', fontSize: '12px' }}>Opacidade do Fundo do Painel</span>
-                      <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(alphabetBgOpacity * 100)}%</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '14px'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '12px'
+                      }}
+                    >
+                      <span style={{ color: '#fff', fontSize: '12px' }}>
+                        Opacidade do Fundo do Painel
+                      </span>
+                      <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                        {Math.round(alphabetBgOpacity * 100)}%
+                      </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        height: '20px',
+                        paddingTop: '10px',
+                        paddingBottom: '10px'
+                      }}
+                    >
                       <input
                         type="range"
                         min="0"
                         max="1"
                         step="0.01"
                         value={alphabetBgOpacity}
-                        onChange={(e) => handleAlphabetBgOpacityChange(Number(e.target.value))}
+                        onChange={(e) =>
+                          handleAlphabetBgOpacityChange(Number(e.target.value))
+                        }
                         style={{
                           width: '100%',
                           accentColor: '#4CAF50',
@@ -4310,7 +5380,15 @@ export default function PersonalizationScreen() {
                   marginTop: '20px'
                 }}
               >
-                <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 'bold',
+                    color: '#8a9bb0',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px'
+                  }}
+                >
                   Personalização de Elementos da Interface
                 </span>
 
@@ -4331,7 +5409,8 @@ export default function PersonalizationScreen() {
                       🏪 Barra de Filtro de Lojas
                     </span>
                     <span style={styles.toggleSub}>
-                      Personalize estilo padrão vs neon suave, cores, degradê e bordas dos botões de lojas
+                      Personalize estilo padrão vs neon suave, cores, degradê e
+                      bordas dos botões de lojas
                     </span>
                   </div>
                   <button
@@ -4380,7 +5459,8 @@ export default function PersonalizationScreen() {
                       🔤 Filtro Alfabético & Total de Jogos (Contador)
                     </span>
                     <span style={styles.toggleSub}>
-                      Personalize estilo padrão vs neon suave, cores, degradê e background das letras A-Z e do contador de total de jogos
+                      Personalize estilo padrão vs neon suave, cores, degradê e
+                      background das letras A-Z e do contador de total de jogos
                     </span>
                   </div>
                   <button
@@ -4429,7 +5509,8 @@ export default function PersonalizationScreen() {
                       🔍 Barra de Busca & Adicionar Jogos
                     </span>
                     <span style={styles.toggleSub}>
-                      Personalize estilo padrão vs neon suave, cores e degradê da barra de busca e botão de adicionar
+                      Personalize estilo padrão vs neon suave, cores e degradê
+                      da barra de busca e botão de adicionar
                     </span>
                   </div>
                   <button
@@ -4478,7 +5559,8 @@ export default function PersonalizationScreen() {
                       📑 Barra Lateral (Navegação & Ferramentas)
                     </span>
                     <span style={styles.toggleSub}>
-                      Personalize estilo padrão vs neon suave, cores, degradê e brilho dos ícones da barra lateral
+                      Personalize estilo padrão vs neon suave, cores, degradê e
+                      brilho dos ícones da barra lateral
                     </span>
                   </div>
                   <button
@@ -4527,7 +5609,8 @@ export default function PersonalizationScreen() {
                       🎛️ Ícones de Ação (Grade, Ordenação, etc.)
                     </span>
                     <span style={styles.toggleSub}>
-                      Personalize as cores, degradê, transparência e força do brilho dos ícones do topo
+                      Personalize as cores, degradê, transparência e força do
+                      brilho dos ícones do topo
                     </span>
                   </div>
                   <button
@@ -4576,7 +5659,8 @@ export default function PersonalizationScreen() {
                       🏷️ Botões de Ação (Edição, Categorias, Filtros)
                     </span>
                     <span style={styles.toggleSub}>
-                      Personalize o estilo neon, degradê vetorial e fundo dos botões do cabeçalho
+                      Personalize o estilo neon, degradê vetorial e fundo dos
+                      botões do cabeçalho
                     </span>
                   </div>
                   <button
@@ -4612,8 +5696,17 @@ export default function PersonalizationScreen() {
           ) : rightPanelMode === 'storeButtons' ? (
             <>
               {/* PAINEL 1: BARRA DE FILTRO DE LOJAS */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <span style={styles.sectionTitle}>BARRA DE FILTRO DE LOJAS</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '20px'
+                }}
+              >
+                <span style={styles.sectionTitle}>
+                  BARRA DE FILTRO DE LOJAS
+                </span>
                 <button
                   onClick={() => setRightPanelMode('default')}
                   style={{
@@ -4632,10 +5725,12 @@ export default function PersonalizationScreen() {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.08)'
                   }}
                 >
                   ← Voltar
@@ -4654,26 +5749,45 @@ export default function PersonalizationScreen() {
                 }}
               >
                 {/* 1. SELETOR DE LAYOUT E ORGANIZAÇÃO DA BARRA DE LOJAS (PADRÃO VS IDEIA 1 - LINHA ÚNICA) */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px'
+                  }}
+                >
                   <div style={styles.toggleTextGroup}>
                     <span style={styles.toggleTitle}>
                       Layout e Organização da Barra de Lojas
                     </span>
                     <span style={styles.toggleSub}>
-                      Escolha entre o layout padrão com quebra de linha ou a Ideia 1 (Linha Única Auto-Calibrada sem scroll)
+                      Escolha entre o layout padrão com quebra de linha ou a
+                      Ideia 1 (Linha Única Auto-Calibrada sem scroll)
                     </span>
                   </div>
 
                   {/* Cards Visuais com Preview Embutido para Livre Escolha */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
+                      gap: '8px'
+                    }}
+                  >
                     {/* Opção 1: Padrão (Multi-Linha) */}
                     <div
                       onClick={() => handleStoreBarLayoutChange('default')}
                       className={`target-effect-card ${storeBarLayout === 'default' ? 'target-effect-card--selected' : ''}`}
                       style={{
                         cursor: 'pointer',
-                        background: storeBarLayout === 'default' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                        border: storeBarLayout === 'default' ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                        background:
+                          storeBarLayout === 'default'
+                            ? 'rgba(0, 229, 255, 0.08)'
+                            : 'rgba(255, 255, 255, 0.03)',
+                        border:
+                          storeBarLayout === 'default'
+                            ? '1px solid #00e5ff'
+                            : '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '8px',
                         padding: '10px 6px',
                         display: 'flex',
@@ -4682,7 +5796,10 @@ export default function PersonalizationScreen() {
                         justifyContent: 'space-between',
                         gap: '8px',
                         transition: 'all 0.25s ease',
-                        boxShadow: storeBarLayout === 'default' ? '0 0 12px rgba(0, 229, 255, 0.25)' : 'none'
+                        boxShadow:
+                          storeBarLayout === 'default'
+                            ? '0 0 12px rgba(0, 229, 255, 0.25)'
+                            : 'none'
                       }}
                     >
                       <div
@@ -4694,45 +5811,99 @@ export default function PersonalizationScreen() {
                           padding: '6px 8px',
                           minHeight: '44px',
                           borderRadius: `${Math.min(storeBtnBorderRadius, 8)}px`,
-                          background: storeBtnDefaultBgOpacity === 0
-                            ? 'rgba(255, 255, 255, 0.04)'
-                            : storeBtnDefaultBgGradientEnabled
-                              ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                              : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                          border: storeBtnDefaultBgOpacity === 0
-                            ? '1px solid rgba(255, 255, 255, 0.08)'
-                            : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                          background:
+                            storeBtnDefaultBgOpacity === 0
+                              ? 'rgba(255, 255, 255, 0.04)'
+                              : storeBtnDefaultBgGradientEnabled
+                                ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                          border:
+                            storeBtnDefaultBgOpacity === 0
+                              ? '1px solid rgba(255, 255, 255, 0.08)'
+                              : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
                           width: '100%',
                           boxSizing: 'border-box'
                         }}
                       >
                         {targetExampleStore?.icon ? (
-                          <img src={targetExampleStore.icon} alt="" style={{ width: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`, height: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`, objectFit: 'contain' }} />
+                          <img
+                            src={targetExampleStore.icon}
+                            alt=""
+                            style={{
+                              width: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`,
+                              height: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`,
+                              objectFit: 'contain'
+                            }}
+                          />
                         ) : (
-                          <SteamLogo style={{ width: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`, height: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`, fill: '#ffffff' }} />
+                          <SteamLogo
+                            style={{
+                              width: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`,
+                              height: `${Math.min(34, Math.max(14, Math.round(storeIconSizes.default * 0.55)))}px`,
+                              fill: '#ffffff'
+                            }}
+                          />
                         )}
-                        <span style={{ fontSize: `${Math.min(18, Math.max(9, Math.round(storeTextSizes.default * 0.65)))}px`, color: '#fff', fontWeight: 600 }}>
+                        <span
+                          style={{
+                            fontSize: `${Math.min(18, Math.max(9, Math.round(storeTextSizes.default * 0.65)))}px`,
+                            color: '#fff',
+                            fontWeight: 600
+                          }}
+                        >
                           {targetExampleStore?.name || 'Steam'}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                        <span style={{ fontSize: '10.5px', fontWeight: storeBarLayout === 'default' ? 'bold' : 600, color: storeBarLayout === 'default' ? '#00e5ff' : '#ddd', textAlign: 'center' }}>
-                          Padrão (2 Linhas) {storeBarLayout === 'default' ? '✓' : ''}
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '10.5px',
+                            fontWeight:
+                              storeBarLayout === 'default' ? 'bold' : 600,
+                            color:
+                              storeBarLayout === 'default' ? '#00e5ff' : '#ddd',
+                            textAlign: 'center'
+                          }}
+                        >
+                          Padrão (2 Linhas){' '}
+                          {storeBarLayout === 'default' ? '✓' : ''}
                         </span>
-                        <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
-                          Ícone {storeIconSizes.default}px · Texto {storeTextSizes.default}px
+                        <span
+                          style={{
+                            fontSize: '9px',
+                            color: 'rgba(255,255,255,0.45)',
+                            textAlign: 'center'
+                          }}
+                        >
+                          Ícone {storeIconSizes.default}px · Texto{' '}
+                          {storeTextSizes.default}px
                         </span>
                       </div>
                     </div>
 
                     {/* Opção 2: Ideia 1 - Linha Única (Ícone Acima do Nome) */}
                     <div
-                      onClick={() => handleStoreBarLayoutChange('single-vertical')}
+                      onClick={() =>
+                        handleStoreBarLayoutChange('single-vertical')
+                      }
                       className={`target-effect-card ${storeBarLayout === 'single-vertical' ? 'target-effect-card--selected' : ''}`}
                       style={{
                         cursor: 'pointer',
-                        background: storeBarLayout === 'single-vertical' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                        border: storeBarLayout === 'single-vertical' ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                        background:
+                          storeBarLayout === 'single-vertical'
+                            ? 'rgba(0, 229, 255, 0.08)'
+                            : 'rgba(255, 255, 255, 0.03)',
+                        border:
+                          storeBarLayout === 'single-vertical'
+                            ? '1px solid #00e5ff'
+                            : '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '8px',
                         padding: '10px 6px',
                         display: 'flex',
@@ -4741,7 +5912,10 @@ export default function PersonalizationScreen() {
                         justifyContent: 'space-between',
                         gap: '8px',
                         transition: 'all 0.25s ease',
-                        boxShadow: storeBarLayout === 'single-vertical' ? '0 0 12px rgba(0, 229, 255, 0.25)' : 'none'
+                        boxShadow:
+                          storeBarLayout === 'single-vertical'
+                            ? '0 0 12px rgba(0, 229, 255, 0.25)'
+                            : 'none'
                       }}
                     >
                       <div
@@ -4754,45 +5928,104 @@ export default function PersonalizationScreen() {
                           padding: '5px 6px',
                           minHeight: '44px',
                           borderRadius: `${Math.min(storeBtnBorderRadius, 8)}px`,
-                          background: storeBtnDefaultBgOpacity === 0
-                            ? 'rgba(0, 229, 255, 0.06)'
-                            : storeBtnDefaultBgGradientEnabled
-                              ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                              : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                          border: storeBtnDefaultBgOpacity === 0
-                            ? '1px solid rgba(0, 229, 255, 0.25)'
-                            : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                          background:
+                            storeBtnDefaultBgOpacity === 0
+                              ? 'rgba(0, 229, 255, 0.06)'
+                              : storeBtnDefaultBgGradientEnabled
+                                ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                          border:
+                            storeBtnDefaultBgOpacity === 0
+                              ? '1px solid rgba(0, 229, 255, 0.25)'
+                              : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
                           width: '100%',
                           boxSizing: 'border-box'
                         }}
                       >
                         {targetExampleStore?.icon ? (
-                          <img src={targetExampleStore.icon} alt="" style={{ width: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`, height: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`, objectFit: 'contain' }} />
+                          <img
+                            src={targetExampleStore.icon}
+                            alt=""
+                            style={{
+                              width: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`,
+                              height: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`,
+                              objectFit: 'contain'
+                            }}
+                          />
                         ) : (
-                          <SteamLogo style={{ width: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`, height: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`, fill: '#ffffff' }} />
+                          <SteamLogo
+                            style={{
+                              width: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`,
+                              height: `${Math.min(32, Math.max(12, Math.round(storeIconSizes['single-vertical'] * 0.6)))}px`,
+                              fill: '#ffffff'
+                            }}
+                          />
                         )}
-                        <span style={{ fontSize: `${Math.min(16, Math.max(8, Math.round(storeTextSizes['single-vertical'] * 0.8)))}px`, color: '#fff', fontWeight: 600, lineHeight: 1.1 }}>
+                        <span
+                          style={{
+                            fontSize: `${Math.min(16, Math.max(8, Math.round(storeTextSizes['single-vertical'] * 0.8)))}px`,
+                            color: '#fff',
+                            fontWeight: 600,
+                            lineHeight: 1.1
+                          }}
+                        >
                           {targetExampleStore?.name || 'Steam'}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                        <span style={{ fontSize: '10.5px', fontWeight: storeBarLayout === 'single-vertical' ? 'bold' : 600, color: storeBarLayout === 'single-vertical' ? '#00e5ff' : '#ddd', textAlign: 'center' }}>
-                          ✨ Ideia 1 (1 Linha) {storeBarLayout === 'single-vertical' ? '✓' : ''}
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '10.5px',
+                            fontWeight:
+                              storeBarLayout === 'single-vertical'
+                                ? 'bold'
+                                : 600,
+                            color:
+                              storeBarLayout === 'single-vertical'
+                                ? '#00e5ff'
+                                : '#ddd',
+                            textAlign: 'center'
+                          }}
+                        >
+                          ✨ Ideia 1 (1 Linha){' '}
+                          {storeBarLayout === 'single-vertical' ? '✓' : ''}
                         </span>
-                        <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
-                          Ícone {storeIconSizes['single-vertical']}px · Texto {storeTextSizes['single-vertical']}px
+                        <span
+                          style={{
+                            fontSize: '9px',
+                            color: 'rgba(255,255,255,0.45)',
+                            textAlign: 'center'
+                          }}
+                        >
+                          Ícone {storeIconSizes['single-vertical']}px · Texto{' '}
+                          {storeTextSizes['single-vertical']}px
                         </span>
                       </div>
                     </div>
 
                     {/* Opção 3: Ideia 1B - Linha Única (Lado a Lado Compacto) */}
                     <div
-                      onClick={() => handleStoreBarLayoutChange('single-horizontal')}
+                      onClick={() =>
+                        handleStoreBarLayoutChange('single-horizontal')
+                      }
                       className={`target-effect-card ${storeBarLayout === 'single-horizontal' ? 'target-effect-card--selected' : ''}`}
                       style={{
                         cursor: 'pointer',
-                        background: storeBarLayout === 'single-horizontal' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                        border: storeBarLayout === 'single-horizontal' ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                        background:
+                          storeBarLayout === 'single-horizontal'
+                            ? 'rgba(0, 229, 255, 0.08)'
+                            : 'rgba(255, 255, 255, 0.03)',
+                        border:
+                          storeBarLayout === 'single-horizontal'
+                            ? '1px solid #00e5ff'
+                            : '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '8px',
                         padding: '10px 6px',
                         display: 'flex',
@@ -4801,7 +6034,10 @@ export default function PersonalizationScreen() {
                         justifyContent: 'space-between',
                         gap: '8px',
                         transition: 'all 0.25s ease',
-                        boxShadow: storeBarLayout === 'single-horizontal' ? '0 0 12px rgba(0, 229, 255, 0.25)' : 'none'
+                        boxShadow:
+                          storeBarLayout === 'single-horizontal'
+                            ? '0 0 12px rgba(0, 229, 255, 0.25)'
+                            : 'none'
                       }}
                     >
                       <div
@@ -4813,33 +6049,83 @@ export default function PersonalizationScreen() {
                           padding: '6px 6px',
                           minHeight: '44px',
                           borderRadius: `${Math.min(storeBtnBorderRadius, 8)}px`,
-                          background: storeBtnDefaultBgOpacity === 0
-                            ? 'rgba(255, 255, 255, 0.04)'
-                            : storeBtnDefaultBgGradientEnabled
-                              ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                              : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                          border: storeBtnDefaultBgOpacity === 0
-                            ? '1px solid rgba(255, 255, 255, 0.08)'
-                            : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                          background:
+                            storeBtnDefaultBgOpacity === 0
+                              ? 'rgba(255, 255, 255, 0.04)'
+                              : storeBtnDefaultBgGradientEnabled
+                                ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                          border:
+                            storeBtnDefaultBgOpacity === 0
+                              ? '1px solid rgba(255, 255, 255, 0.08)'
+                              : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
                           width: '100%',
                           boxSizing: 'border-box'
                         }}
                       >
                         {targetExampleStore?.icon ? (
-                          <img src={targetExampleStore.icon} alt="" style={{ width: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`, height: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`, objectFit: 'contain' }} />
+                          <img
+                            src={targetExampleStore.icon}
+                            alt=""
+                            style={{
+                              width: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`,
+                              height: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`,
+                              objectFit: 'contain'
+                            }}
+                          />
                         ) : (
-                          <SteamLogo style={{ width: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`, height: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`, fill: '#ffffff' }} />
+                          <SteamLogo
+                            style={{
+                              width: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`,
+                              height: `${Math.min(30, Math.max(12, Math.round(storeIconSizes['single-horizontal'] * 0.6)))}px`,
+                              fill: '#ffffff'
+                            }}
+                          />
                         )}
-                        <span style={{ fontSize: `${Math.min(16, Math.max(8, Math.round(storeTextSizes['single-horizontal'] * 0.78)))}px`, color: '#fff', fontWeight: 600 }}>
+                        <span
+                          style={{
+                            fontSize: `${Math.min(16, Math.max(8, Math.round(storeTextSizes['single-horizontal'] * 0.78)))}px`,
+                            color: '#fff',
+                            fontWeight: 600
+                          }}
+                        >
                           {targetExampleStore?.name || 'Steam'}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-                        <span style={{ fontSize: '10.5px', fontWeight: storeBarLayout === 'single-horizontal' ? 'bold' : 600, color: storeBarLayout === 'single-horizontal' ? '#00e5ff' : '#ddd', textAlign: 'center' }}>
-                          1 Linha Compacta {storeBarLayout === 'single-horizontal' ? '✓' : ''}
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '10.5px',
+                            fontWeight:
+                              storeBarLayout === 'single-horizontal'
+                                ? 'bold'
+                                : 600,
+                            color:
+                              storeBarLayout === 'single-horizontal'
+                                ? '#00e5ff'
+                                : '#ddd',
+                            textAlign: 'center'
+                          }}
+                        >
+                          1 Linha Compacta{' '}
+                          {storeBarLayout === 'single-horizontal' ? '✓' : ''}
                         </span>
-                        <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
-                          Ícone {storeIconSizes['single-horizontal']}px · Texto {storeTextSizes['single-horizontal']}px
+                        <span
+                          style={{
+                            fontSize: '9px',
+                            color: 'rgba(255,255,255,0.45)',
+                            textAlign: 'center'
+                          }}
+                        >
+                          Ícone {storeIconSizes['single-horizontal']}px · Texto{' '}
+                          {storeTextSizes['single-horizontal']}px
                         </span>
                       </div>
                     </div>
@@ -4857,18 +6143,50 @@ export default function PersonalizationScreen() {
                       padding: '12px'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#00e5ff', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          📏 Tamanho do Ícone e Texto — {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].label}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#00e5ff',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          📏 Tamanho do Ícone e Texto —{' '}
+                          {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].label}
                         </span>
-                        <span style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)' }}>
-                          Estes sliders são salvos exclusivamente para o grupo "{STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].label}"
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            color: 'rgba(255, 255, 255, 0.5)'
+                          }}
+                        >
+                          Estes sliders são salvos exclusivamente para o grupo
+                          &quot;
+                          {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].label}
+                          &quot;
                         </span>
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleResetStoreGroupSizes(storeBarLayout)}
+                        onClick={() =>
+                          handleResetStoreGroupSizes(storeBarLayout)
+                        }
                         title={`Restaurar tamanho padrão deste estilo (${STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].defaultIcon}px / ${STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].defaultText}px)`}
                         style={{
                           background: 'rgba(255, 255, 255, 0.06)',
@@ -4883,24 +6201,55 @@ export default function PersonalizationScreen() {
                           transition: 'all 0.2s ease'
                         }}
                       >
-                        ↺ Padrão ({STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].defaultIcon}px / {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].defaultText}px)
+                        ↺ Padrão (
+                        {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].defaultIcon}
+                        px /{' '}
+                        {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].defaultText}
+                        px)
                       </button>
                     </div>
 
                     {/* Slider 1: Tamanho do Ícone */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                        <span style={{ color: '#fff' }}>🖼️ Tamanho dos Ícones</span>
-                        <span style={{ color: '#00e5ff', fontWeight: 'bold' }}>{storeIconSizes[storeBarLayout]}px</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          🖼️ Tamanho dos Ícones
+                        </span>
+                        <span style={{ color: '#00e5ff', fontWeight: 'bold' }}>
+                          {storeIconSizes[storeBarLayout]}px
+                        </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', height: '20px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          height: '20px'
+                        }}
+                      >
                         <input
                           type="range"
                           min="14"
                           max="72"
                           step="1"
                           value={storeIconSizes[storeBarLayout]}
-                          onChange={(e) => handleStoreIconSizeChange(storeBarLayout, Number(e.target.value))}
+                          onChange={(e) =>
+                            handleStoreIconSizeChange(
+                              storeBarLayout,
+                              Number(e.target.value)
+                            )
+                          }
                           style={{
                             width: '100%',
                             accentColor: '#00e5ff',
@@ -4914,19 +6263,46 @@ export default function PersonalizationScreen() {
                     </div>
 
                     {/* Slider 2: Tamanho do Texto */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                        <span style={{ color: '#fff' }}>🔤 Tamanho do Texto (Nome da Loja)</span>
-                        <span style={{ color: '#00e5ff', fontWeight: 'bold' }}>{storeTextSizes[storeBarLayout]}px</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          🔤 Tamanho do Texto (Nome da Loja)
+                        </span>
+                        <span style={{ color: '#00e5ff', fontWeight: 'bold' }}>
+                          {storeTextSizes[storeBarLayout]}px
+                        </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', height: '20px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          height: '20px'
+                        }}
+                      >
                         <input
                           type="range"
                           min="8"
                           max="36"
                           step="1"
                           value={storeTextSizes[storeBarLayout]}
-                          onChange={(e) => handleStoreTextSizeChange(storeBarLayout, Number(e.target.value))}
+                          onChange={(e) =>
+                            handleStoreTextSizeChange(
+                              storeBarLayout,
+                              Number(e.target.value)
+                            )
+                          }
                           style={{
                             width: '100%',
                             accentColor: '#00e5ff',
@@ -4952,13 +6328,40 @@ export default function PersonalizationScreen() {
                       padding: '12px'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           ↕️ Organização de Espaços Verticais
                         </span>
-                        <span style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)' }}>
-                          Controle a distância entre o cabeçalho, os logos/nomes das lojas, o filtro alfabético e as capas
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            color: 'rgba(255, 255, 255, 0.5)'
+                          }}
+                        >
+                          Controle a distância entre o cabeçalho, os logos/nomes
+                          das lojas, o filtro alfabético e as capas
                         </span>
                       </div>
                       <button
@@ -4981,10 +6384,26 @@ export default function PersonalizationScreen() {
                     </div>
 
                     {/* Espaço 0: Entre Cabeçalho (Busca/Adicionar) e Lojas */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px' }}>
-                        <span style={{ color: '#fff' }}>Espaço entre Cabeçalho (Busca/Adicionar) e Lojas</span>
-                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{searchToStoreGap}px</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '11.5px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          Espaço entre Cabeçalho (Busca/Adicionar) e Lojas
+                        </span>
+                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                          {searchToStoreGap}px
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -4992,16 +6411,39 @@ export default function PersonalizationScreen() {
                         max="32"
                         step="1"
                         value={searchToStoreGap}
-                        onChange={(e) => handleSearchToStoreGapChange(Number(e.target.value))}
-                        style={{ width: '100%', accentColor: '#4CAF50', height: '5px', cursor: 'pointer' }}
+                        onChange={(e) =>
+                          handleSearchToStoreGapChange(Number(e.target.value))
+                        }
+                        style={{
+                          width: '100%',
+                          accentColor: '#4CAF50',
+                          height: '5px',
+                          cursor: 'pointer'
+                        }}
                       />
                     </div>
 
                     {/* Espaço 1: Entre Logo e Nome da Loja */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px' }}>
-                        <span style={{ color: '#fff' }}>Espaço entre Logo e Nome da Loja</span>
-                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{storeInnerGap}px</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '11.5px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          Espaço entre Logo e Nome da Loja
+                        </span>
+                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                          {storeInnerGap}px
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -5009,16 +6451,39 @@ export default function PersonalizationScreen() {
                         max="16"
                         step="1"
                         value={storeInnerGap}
-                        onChange={(e) => handleStoreInnerGapChange(Number(e.target.value))}
-                        style={{ width: '100%', accentColor: '#4CAF50', height: '5px', cursor: 'pointer' }}
+                        onChange={(e) =>
+                          handleStoreInnerGapChange(Number(e.target.value))
+                        }
+                        style={{
+                          width: '100%',
+                          accentColor: '#4CAF50',
+                          height: '5px',
+                          cursor: 'pointer'
+                        }}
                       />
                     </div>
 
                     {/* Espaço 2: Entre Barra de Lojas e Filtro Alfabético */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px' }}>
-                        <span style={{ color: '#fff' }}>Espaço entre Lojas e Filtro Alfabético</span>
-                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{storeToAlphabetGap}px</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '11.5px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          Espaço entre Lojas e Filtro Alfabético
+                        </span>
+                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                          {storeToAlphabetGap}px
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -5026,16 +6491,39 @@ export default function PersonalizationScreen() {
                         max="24"
                         step="1"
                         value={storeToAlphabetGap}
-                        onChange={(e) => handleStoreToAlphabetGapChange(Number(e.target.value))}
-                        style={{ width: '100%', accentColor: '#4CAF50', height: '5px', cursor: 'pointer' }}
+                        onChange={(e) =>
+                          handleStoreToAlphabetGapChange(Number(e.target.value))
+                        }
+                        style={{
+                          width: '100%',
+                          accentColor: '#4CAF50',
+                          height: '5px',
+                          cursor: 'pointer'
+                        }}
                       />
                     </div>
 
                     {/* Espaço 3: Entre Filtro Alfabético e Capas */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px' }}>
-                        <span style={{ color: '#fff' }}>Espaço entre Filtro Alfabético e Capas</span>
-                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{alphabetToCoversGap}px</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '11.5px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          Espaço entre Filtro Alfabético e Capas
+                        </span>
+                        <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                          {alphabetToCoversGap}px
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -5043,8 +6531,17 @@ export default function PersonalizationScreen() {
                         max="24"
                         step="1"
                         value={alphabetToCoversGap}
-                        onChange={(e) => handleAlphabetToCoversGapChange(Number(e.target.value))}
-                        style={{ width: '100%', accentColor: '#4CAF50', height: '5px', cursor: 'pointer' }}
+                        onChange={(e) =>
+                          handleAlphabetToCoversGapChange(
+                            Number(e.target.value)
+                          )
+                        }
+                        style={{
+                          width: '100%',
+                          accentColor: '#4CAF50',
+                          height: '5px',
+                          cursor: 'pointer'
+                        }}
                       />
                     </div>
                   </div>
@@ -5061,19 +6558,41 @@ export default function PersonalizationScreen() {
                       padding: '10px 12px'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '10px', fontWeight: 'bold', color: '#00e5ff', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        Preview Ao Vivo ({STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].label})
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 'bold',
+                          color: '#00e5ff',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}
+                      >
+                        Preview Ao Vivo (
+                        {STORE_LAYOUT_STORAGE_KEYS[storeBarLayout].label})
                       </span>
-                      <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.45)' }}>
-                        Ícone: {storeIconSizes[storeBarLayout]}px · Texto: {storeTextSizes[storeBarLayout]}px
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          color: 'rgba(255,255,255,0.45)'
+                        }}
+                      >
+                        Ícone: {storeIconSizes[storeBarLayout]}px · Texto:{' '}
+                        {storeTextSizes[storeBarLayout]}px
                       </span>
                     </div>
 
                     <div
                       style={{
                         display: 'flex',
-                        flexWrap: storeBarLayout === 'default' ? 'wrap' : 'nowrap',
+                        flexWrap:
+                          storeBarLayout === 'default' ? 'wrap' : 'nowrap',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         gap: '6px',
@@ -5085,27 +6604,55 @@ export default function PersonalizationScreen() {
                         .slice(0, 5)
                         .map((sampleStore, idx) => {
                           const isSampleActive = idx === 0
-                          const sampleImg = sampleStore.icon || `/images/${sampleStore.id}.png`
-                          const previewIconPx = Math.min(44, Math.max(12, Math.round(storeIconSizes[storeBarLayout] * 0.72)))
-                          const previewTextPx = Math.min(20, Math.max(8, Math.round(storeTextSizes[storeBarLayout] * 0.82)))
+                          const sampleImg =
+                            sampleStore.icon || `/images/${sampleStore.id}.png`
+                          const previewIconPx = Math.min(
+                            44,
+                            Math.max(
+                              12,
+                              Math.round(storeIconSizes[storeBarLayout] * 0.72)
+                            )
+                          )
+                          const previewTextPx = Math.min(
+                            20,
+                            Math.max(
+                              8,
+                              Math.round(storeTextSizes[storeBarLayout] * 0.82)
+                            )
+                          )
                           return (
                             <div
                               key={sampleStore.id}
                               style={{
                                 display: 'flex',
-                                flexDirection: storeBarLayout === 'single-vertical' ? 'column' : 'row',
+                                flexDirection:
+                                  storeBarLayout === 'single-vertical'
+                                    ? 'column'
+                                    : 'row',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                gap: storeBarLayout === 'single-vertical' ? '4px' : '5px',
-                                padding: storeBarLayout === 'single-vertical' ? '6px 4px' : '5px 7px',
-                                flex: storeBarLayout === 'default' ? '0 0 auto' : '1 1 0',
+                                gap:
+                                  storeBarLayout === 'single-vertical'
+                                    ? '4px'
+                                    : '5px',
+                                padding:
+                                  storeBarLayout === 'single-vertical'
+                                    ? '6px 4px'
+                                    : '5px 7px',
+                                flex:
+                                  storeBarLayout === 'default'
+                                    ? '0 0 auto'
+                                    : '1 1 0',
                                 minWidth: 0,
                                 borderRadius: `${Math.min(storeBtnBorderRadius, 10)}px`,
-                                background: storeBtnDefaultBgOpacity === 0
-                                  ? (isSampleActive ? 'rgba(0, 229, 255, 0.08)' : 'transparent')
-                                  : storeBtnDefaultBgGradientEnabled
-                                    ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                                    : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                                background:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? isSampleActive
+                                      ? 'rgba(0, 229, 255, 0.08)'
+                                      : 'transparent'
+                                    : storeBtnDefaultBgGradientEnabled
+                                      ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                      : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
                                 border: isSampleActive
                                   ? '1px solid rgba(0, 229, 255, 0.5)'
                                   : storeBtnDefaultBgOpacity === 0
@@ -5146,30 +6693,61 @@ export default function PersonalizationScreen() {
                 </div>
 
                 {/* Divisor entre Layout e Estilo Neon */}
-                <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '2px 0' }} />
+                <div
+                  style={{
+                    height: '1px',
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    margin: '2px 0'
+                  }}
+                />
 
                 <div style={styles.toggleTextGroup}>
                   <span style={styles.toggleTitle}>
                     Estilo dos Botões de Lojas
                   </span>
                   <span style={styles.toggleSub}>
-                    Personalize o estilo padrão vs neon suave, cores, degradê e brilho dos botões de lojas
+                    Personalize o estilo padrão vs neon suave, cores, degradê e
+                    brilho dos botões de lojas
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '6px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      padding: '4px',
+                      borderRadius: '8px'
+                    }}
+                  >
                     <button
                       type="button"
-                      onClick={() => handleStoreFilterGlowModeChange('disabled')}
+                      onClick={() =>
+                        handleStoreFilterGlowModeChange('disabled')
+                      }
                       style={{
-                        background: storeFilterGlowMode === 'disabled' ? '#00e5ff' : 'transparent',
-                        color: storeFilterGlowMode === 'disabled' ? '#000' : '#fff',
+                        background:
+                          storeFilterGlowMode === 'disabled'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          storeFilterGlowMode === 'disabled' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: storeFilterGlowMode === 'disabled' ? 'bold' : 'normal',
+                        fontWeight:
+                          storeFilterGlowMode === 'disabled'
+                            ? 'bold'
+                            : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -5181,13 +6759,17 @@ export default function PersonalizationScreen() {
                       type="button"
                       onClick={() => handleStoreFilterGlowModeChange('neon')}
                       style={{
-                        background: storeFilterGlowMode === 'neon' ? '#00e5ff' : 'transparent',
+                        background:
+                          storeFilterGlowMode === 'neon'
+                            ? '#00e5ff'
+                            : 'transparent',
                         color: storeFilterGlowMode === 'neon' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: storeFilterGlowMode === 'neon' ? 'bold' : 'normal',
+                        fontWeight:
+                          storeFilterGlowMode === 'neon' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -5196,7 +6778,12 @@ export default function PersonalizationScreen() {
                       ⚡ Novo Estilo Neon Suave
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255, 255, 255, 0.5)'
+                    }}
+                  >
                     {storeFilterGlowMode === 'disabled'
                       ? 'Mantém o estilo padrão dos botões de lojas com cápsula translúcida customizável.'
                       : 'Aplica iluminação neon suave e contorno brilhante nos botões de lojas.'}
@@ -5204,25 +6791,66 @@ export default function PersonalizationScreen() {
 
                   {/* Configurações Modo Neon */}
                   {storeFilterGlowMode === 'neon' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
                       {/* Seletor de Alvo do Efeito Neon (Só no Logo / Só no Nome / Em Ambos) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Alvo do Efeito Neon
                         </span>
-                        <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
-                          Escolha onde o efeito visual será aplicado ao passar o mouse ou selecionar uma loja:
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: 'rgba(255, 255, 255, 0.5)'
+                          }}
+                        >
+                          Escolha onde o efeito visual será aplicado ao passar o
+                          mouse ou selecionar uma loja:
                         </span>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(3, 1fr)',
+                            gap: '8px'
+                          }}
+                        >
                           {/* Card 1: Só no Logo */}
                           <div
-                            onClick={() => handleStoreFilterGlowTargetChange('logo')}
+                            onClick={() =>
+                              handleStoreFilterGlowTargetChange('logo')
+                            }
                             className={`target-effect-card ${storeFilterGlowTarget === 'logo' ? 'target-effect-card--selected' : ''}`}
                             style={{
                               cursor: 'pointer',
-                              background: storeFilterGlowTarget === 'logo' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                              border: storeFilterGlowTarget === 'logo' ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                              background:
+                                storeFilterGlowTarget === 'logo'
+                                  ? 'rgba(0, 229, 255, 0.08)'
+                                  : 'rgba(255, 255, 255, 0.03)',
+                              border:
+                                storeFilterGlowTarget === 'logo'
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.08)',
                               borderRadius: '8px',
                               padding: '10px 6px',
                               display: 'flex',
@@ -5230,7 +6858,10 @@ export default function PersonalizationScreen() {
                               alignItems: 'center',
                               gap: '8px',
                               transition: 'all 0.25s ease',
-                              boxShadow: storeFilterGlowTarget === 'logo' ? '0 0 12px rgba(0, 229, 255, 0.25)' : 'none',
+                              boxShadow:
+                                storeFilterGlowTarget === 'logo'
+                                  ? '0 0 12px rgba(0, 229, 255, 0.25)'
+                                  : 'none',
                               position: 'relative'
                             }}
                           >
@@ -5242,14 +6873,16 @@ export default function PersonalizationScreen() {
                                 gap: '6px',
                                 padding: '5px 8px',
                                 borderRadius: `${Math.min(storeBtnBorderRadius, 8)}px`,
-                                background: storeBtnDefaultBgOpacity === 0
-                                  ? 'transparent'
-                                  : storeBtnDefaultBgGradientEnabled
-                                    ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                                    : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                                border: storeBtnDefaultBgOpacity === 0
-                                  ? '1px solid transparent'
-                                  : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                                background:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? 'transparent'
+                                    : storeBtnDefaultBgGradientEnabled
+                                      ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                      : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                                border:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? '1px solid transparent'
+                                    : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
                                 width: '100%',
                                 boxSizing: 'border-box'
                               }}
@@ -5283,33 +6916,69 @@ export default function PersonalizationScreen() {
                                   }}
                                 />
                               )}
-                              <span style={{ fontSize: '11px', color: '#fff', fontWeight: 500 }}>
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  color: '#fff',
+                                  fontWeight: 500
+                                }}
+                              >
                                 {targetExampleStore?.name || 'Steam'}
                               </span>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span style={{
-                                fontSize: '11px',
-                                fontWeight: storeFilterGlowTarget === 'logo' ? 'bold' : 'normal',
-                                color: storeFilterGlowTarget === 'logo' ? '#00e5ff' : '#ddd'
-                              }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight:
+                                    storeFilterGlowTarget === 'logo'
+                                      ? 'bold'
+                                      : 'normal',
+                                  color:
+                                    storeFilterGlowTarget === 'logo'
+                                      ? '#00e5ff'
+                                      : '#ddd'
+                                }}
+                              >
                                 Só no Logo
                               </span>
                               {storeFilterGlowTarget === 'logo' && (
-                                <span style={{ fontSize: '10px', color: '#00e5ff', fontWeight: 'bold' }}>✓</span>
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    color: '#00e5ff',
+                                    fontWeight: 'bold'
+                                  }}
+                                >
+                                  ✓
+                                </span>
                               )}
                             </div>
                           </div>
 
                           {/* Card 2: Só no Nome */}
                           <div
-                            onClick={() => handleStoreFilterGlowTargetChange('text')}
+                            onClick={() =>
+                              handleStoreFilterGlowTargetChange('text')
+                            }
                             className={`target-effect-card ${storeFilterGlowTarget === 'text' ? 'target-effect-card--selected' : ''}`}
                             style={{
                               cursor: 'pointer',
-                              background: storeFilterGlowTarget === 'text' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                              border: storeFilterGlowTarget === 'text' ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                              background:
+                                storeFilterGlowTarget === 'text'
+                                  ? 'rgba(0, 229, 255, 0.08)'
+                                  : 'rgba(255, 255, 255, 0.03)',
+                              border:
+                                storeFilterGlowTarget === 'text'
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.08)',
                               borderRadius: '8px',
                               padding: '10px 6px',
                               display: 'flex',
@@ -5317,7 +6986,10 @@ export default function PersonalizationScreen() {
                               alignItems: 'center',
                               gap: '8px',
                               transition: 'all 0.25s ease',
-                              boxShadow: storeFilterGlowTarget === 'text' ? '0 0 12px rgba(0, 229, 255, 0.25)' : 'none',
+                              boxShadow:
+                                storeFilterGlowTarget === 'text'
+                                  ? '0 0 12px rgba(0, 229, 255, 0.25)'
+                                  : 'none',
                               position: 'relative'
                             }}
                           >
@@ -5329,14 +7001,16 @@ export default function PersonalizationScreen() {
                                 gap: '6px',
                                 padding: '5px 8px',
                                 borderRadius: `${Math.min(storeBtnBorderRadius, 8)}px`,
-                                background: storeBtnDefaultBgOpacity === 0
-                                  ? 'transparent'
-                                  : storeBtnDefaultBgGradientEnabled
-                                    ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                                    : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                                border: storeBtnDefaultBgOpacity === 0
-                                  ? '1px solid transparent'
-                                  : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                                background:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? 'transparent'
+                                    : storeBtnDefaultBgGradientEnabled
+                                      ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                      : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                                border:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? '1px solid transparent'
+                                    : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
                                 width: '100%',
                                 boxSizing: 'border-box'
                               }}
@@ -5382,28 +7056,58 @@ export default function PersonalizationScreen() {
                               </span>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span style={{
-                                fontSize: '11px',
-                                fontWeight: storeFilterGlowTarget === 'text' ? 'bold' : 'normal',
-                                color: storeFilterGlowTarget === 'text' ? '#00e5ff' : '#ddd'
-                              }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight:
+                                    storeFilterGlowTarget === 'text'
+                                      ? 'bold'
+                                      : 'normal',
+                                  color:
+                                    storeFilterGlowTarget === 'text'
+                                      ? '#00e5ff'
+                                      : '#ddd'
+                                }}
+                              >
                                 Só no Nome
                               </span>
                               {storeFilterGlowTarget === 'text' && (
-                                <span style={{ fontSize: '10px', color: '#00e5ff', fontWeight: 'bold' }}>✓</span>
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    color: '#00e5ff',
+                                    fontWeight: 'bold'
+                                  }}
+                                >
+                                  ✓
+                                </span>
                               )}
                             </div>
                           </div>
 
                           {/* Card 3: Em Ambos */}
                           <div
-                            onClick={() => handleStoreFilterGlowTargetChange('both')}
+                            onClick={() =>
+                              handleStoreFilterGlowTargetChange('both')
+                            }
                             className={`target-effect-card ${storeFilterGlowTarget === 'both' ? 'target-effect-card--selected' : ''}`}
                             style={{
                               cursor: 'pointer',
-                              background: storeFilterGlowTarget === 'both' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                              border: storeFilterGlowTarget === 'both' ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                              background:
+                                storeFilterGlowTarget === 'both'
+                                  ? 'rgba(0, 229, 255, 0.08)'
+                                  : 'rgba(255, 255, 255, 0.03)',
+                              border:
+                                storeFilterGlowTarget === 'both'
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.08)',
                               borderRadius: '8px',
                               padding: '10px 6px',
                               display: 'flex',
@@ -5411,7 +7115,10 @@ export default function PersonalizationScreen() {
                               alignItems: 'center',
                               gap: '8px',
                               transition: 'all 0.25s ease',
-                              boxShadow: storeFilterGlowTarget === 'both' ? '0 0 12px rgba(0, 229, 255, 0.25)' : 'none',
+                              boxShadow:
+                                storeFilterGlowTarget === 'both'
+                                  ? '0 0 12px rgba(0, 229, 255, 0.25)'
+                                  : 'none',
                               position: 'relative'
                             }}
                           >
@@ -5423,14 +7130,16 @@ export default function PersonalizationScreen() {
                                 gap: '6px',
                                 padding: '5px 8px',
                                 borderRadius: `${Math.min(storeBtnBorderRadius, 8)}px`,
-                                background: storeBtnDefaultBgOpacity === 0
-                                  ? 'transparent'
-                                  : storeBtnDefaultBgGradientEnabled
-                                    ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
-                                    : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
-                                border: storeBtnDefaultBgOpacity === 0
-                                  ? '1px solid transparent'
-                                  : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
+                                background:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? 'transparent'
+                                    : storeBtnDefaultBgGradientEnabled
+                                      ? `linear-gradient(135deg, rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity}) 0%, rgba(${rgbStoreDefaultBg2.r}, ${rgbStoreDefaultBg2.g}, ${rgbStoreDefaultBg2.b}, ${storeBtnDefaultBgOpacity}) 100%)`
+                                      : `rgba(${rgbStoreDefaultBg1.r}, ${rgbStoreDefaultBg1.g}, ${rgbStoreDefaultBg1.b}, ${storeBtnDefaultBgOpacity})`,
+                                border:
+                                  storeBtnDefaultBgOpacity === 0
+                                    ? '1px solid transparent'
+                                    : `1px solid rgba(${rgbStoreDefaultBgGlow.r}, ${rgbStoreDefaultBgGlow.g}, ${rgbStoreDefaultBgGlow.b}, ${Math.min(1, storeBtnDefaultBgOpacity * 2.5 + 0.05)})`,
                                 width: '100%',
                                 boxSizing: 'border-box'
                               }}
@@ -5486,33 +7195,85 @@ export default function PersonalizationScreen() {
                               </span>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span style={{
-                                fontSize: '11px',
-                                fontWeight: storeFilterGlowTarget === 'both' ? 'bold' : 'normal',
-                                color: storeFilterGlowTarget === 'both' ? '#00e5ff' : '#ddd'
-                              }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight:
+                                    storeFilterGlowTarget === 'both'
+                                      ? 'bold'
+                                      : 'normal',
+                                  color:
+                                    storeFilterGlowTarget === 'both'
+                                      ? '#00e5ff'
+                                      : '#ddd'
+                                }}
+                              >
                                 Em Ambos
                               </span>
                               {storeFilterGlowTarget === 'both' && (
-                                <span style={{ fontSize: '10px', color: '#00e5ff', fontWeight: 'bold' }}>✓</span>
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    color: '#00e5ff',
+                                    fontWeight: 'bold'
+                                  }}
+                                >
+                                  ✓
+                                </span>
                               )}
                             </div>
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {storeBtnGradientEnabled ? 'Cor do Efeito (Degradê)' : 'Cor do Efeito Neon'}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          {storeBtnGradientEnabled
+                            ? 'Cor do Efeito (Degradê)'
+                            : 'Cor do Efeito Neon'}
                         </span>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                          <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                            Degradê
+                          </span>
+                          <label
+                            className="premium-switch"
+                            style={{ cursor: 'pointer', margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               checked={storeBtnGradientEnabled}
-                              onChange={(e) => handleStoreGradientToggle(e.target.checked)}
+                              onChange={(e) =>
+                                handleStoreGradientToggle(e.target.checked)
+                              }
                             />
                             <span className="premium-slider"></span>
                           </label>
@@ -5520,7 +7281,13 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {storeBtnGradientEnabled && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -5537,9 +7304,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeStoreColorTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeStoreColorTab === 'color1'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeStoreColorTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeStoreColorTab === 'color1'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -5551,7 +7324,15 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: storeBtnBgColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: storeBtnBgColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Inicial
                             </button>
                             <button
@@ -5560,9 +7341,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeStoreColorTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeStoreColorTab === 'color2'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeStoreColorTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeStoreColorTab === 'color2'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -5574,7 +7361,15 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: storeBtnBgColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: storeBtnBgColor2,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Final
                             </button>
                             <button
@@ -5583,9 +7378,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeStoreColorTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeStoreColorTab === 'glow'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeStoreColorTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeStoreColorTab === 'glow'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -5603,7 +7404,9 @@ export default function PersonalizationScreen() {
                                   height: '8px',
                                   borderRadius: '50%',
                                   background: storeBtnSyncGlowWithGradient
-                                    ? (storeBtnGradientEnabled ? `linear-gradient(135deg, ${storeBtnBgColor}, ${storeBtnBgColor2})` : storeBtnBgColor)
+                                    ? storeBtnGradientEnabled
+                                      ? `linear-gradient(135deg, ${storeBtnBgColor}, ${storeBtnBgColor2})`
+                                      : storeBtnBgColor
                                     : storeBtnGlowColor,
                                   border: '1px solid rgba(255,255,255,0.3)'
                                 }}
@@ -5612,19 +7415,42 @@ export default function PersonalizationScreen() {
                             </button>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '2px 4px'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Sincronizar Glow com Degradê
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleStoreSyncGlowToggle(!storeBtnSyncGlowWithGradient)}
+                              onClick={() =>
+                                handleStoreSyncGlowToggle(
+                                  !storeBtnSyncGlowWithGradient
+                                )
+                              }
                               style={{
-                                background: storeBtnSyncGlowWithGradient ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                color: storeBtnSyncGlowWithGradient ? '#00e5ff' : '#fff',
-                                border: storeBtnSyncGlowWithGradient ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                background: storeBtnSyncGlowWithGradient
+                                  ? 'rgba(0, 229, 255, 0.18)'
+                                  : 'rgba(255, 255, 255, 0.05)',
+                                color: storeBtnSyncGlowWithGradient
+                                  ? '#00e5ff'
+                                  : '#fff',
+                                border: storeBtnSyncGlowWithGradient
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
                                 borderRadius: '4px',
                                 padding: '4px 10px',
                                 fontSize: '11px',
-                                fontWeight: storeBtnSyncGlowWithGradient ? 'bold' : 'normal',
+                                fontWeight: storeBtnSyncGlowWithGradient
+                                  ? 'bold'
+                                  : 'normal',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
@@ -5632,16 +7458,33 @@ export default function PersonalizationScreen() {
                                 gap: '5px'
                               }}
                             >
-                              {storeBtnSyncGlowWithGradient ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                              {storeBtnSyncGlowWithGradient
+                                ? '✓ Glow Sincronizado'
+                                : '🔄 Sincronizar'}
                             </button>
                           </div>
                         </div>
                       )}
 
-                      <SVBox hexColor={currentEditingStoreColor} onChange={currentEditingStoreHandler} />
+                      <SVBox
+                        hexColor={currentEditingStoreColor}
+                        onChange={currentEditingStoreHandler}
+                      />
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -5650,21 +7493,33 @@ export default function PersonalizationScreen() {
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
                               const rgbVal = hexToRgb(currentEditingStoreColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               currentEditingStoreHandler(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': currentEditingStoreColor,
-                              '--thumb-border-color': currentEditingStoreColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': currentEditingStoreColor,
+                                '--thumb-border-color': currentEditingStoreColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -5678,11 +7533,21 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={currentEditingStoreColor.replace('#', '')}
-                            onChange={(e) => currentEditingStoreHandler('#' + e.target.value)}
+                            onChange={(e) =>
+                              currentEditingStoreHandler('#' + e.target.value)
+                            }
                             placeholder="00ffff"
                             style={{
                               background: 'transparent',
@@ -5699,9 +7564,12 @@ export default function PersonalizationScreen() {
                               width: '18px',
                               height: '18px',
                               borderRadius: '4px',
-                              background: (activeStoreColorTab === 'glow' && storeBtnSyncGlowWithGradient && storeBtnGradientEnabled)
-                                ? `linear-gradient(135deg, ${storeBtnBgColor}, ${storeBtnBgColor2})`
-                                : currentEditingStoreColor,
+                              background:
+                                activeStoreColorTab === 'glow' &&
+                                storeBtnSyncGlowWithGradient &&
+                                storeBtnGradientEnabled
+                                  ? `linear-gradient(135deg, ${storeBtnBgColor}, ${storeBtnBgColor2})`
+                                  : currentEditingStoreColor,
                               border: '1px solid rgba(255, 255, 255, 0.2)',
                               flexShrink: 0
                             }}
@@ -5709,20 +7577,49 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Força do Efeito Neon (Glow)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{storeBtnGlowStrength}px</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Força do Efeito Neon (Glow)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {storeBtnGlowStrength}px
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="40"
                             step="1"
                             value={storeBtnGlowStrength}
-                            onChange={(e) => handleStoreGlowStrengthChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleStoreGlowStrengthChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -5738,16 +7635,55 @@ export default function PersonalizationScreen() {
                   )}
 
                   {/* Divisor antes do Background */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      margin: '4px 0'
+                    }}
+                  />
 
                   {/* 3. BACKGROUND INDIVIDUAL DA LOJA */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '8px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Background Individual da Loja
                         </span>
-                        <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: 'rgba(255, 255, 255, 0.5)'
+                          }}
+                        >
                           Cor e transparência do fundo de cada cápsula de loja
                         </span>
                       </div>
@@ -5755,13 +7691,19 @@ export default function PersonalizationScreen() {
                       {/* Botão para trocar a cor do background */}
                       <button
                         type="button"
-                        onClick={() => setShowStoreBgColorPicker(!showStoreBgColorPicker)}
+                        onClick={() =>
+                          setShowStoreBgColorPicker(!showStoreBgColorPicker)
+                        }
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: '8px',
-                          background: showStoreBgColorPicker ? 'rgba(0, 229, 255, 0.15)' : 'rgba(255, 255, 255, 0.06)',
-                          border: showStoreBgColorPicker ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.12)',
+                          background: showStoreBgColorPicker
+                            ? 'rgba(0, 229, 255, 0.15)'
+                            : 'rgba(255, 255, 255, 0.06)',
+                          border: showStoreBgColorPicker
+                            ? '1px solid #00e5ff'
+                            : '1px solid rgba(255, 255, 255, 0.12)',
                           color: showStoreBgColorPicker ? '#00e5ff' : '#fff',
                           borderRadius: '6px',
                           padding: '6px 12px',
@@ -5769,7 +7711,9 @@ export default function PersonalizationScreen() {
                           fontWeight: 'bold',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease',
-                          boxShadow: showStoreBgColorPicker ? '0 0 10px rgba(0, 229, 255, 0.2)' : 'none'
+                          boxShadow: showStoreBgColorPicker
+                            ? '0 0 10px rgba(0, 229, 255, 0.2)'
+                            : 'none'
                         }}
                       >
                         <div
@@ -5785,10 +7729,26 @@ export default function PersonalizationScreen() {
                           }}
                         />
                         <span>🎨 Trocar Cor do Fundo</span>
-                        <span style={{ fontSize: '10px', opacity: 0.7, fontFamily: 'monospace' }}>
-                          {storeBtnDefaultBgGradientEnabled ? 'Degradê' : storeBtnDefaultBgColor.toUpperCase()}
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            opacity: 0.7,
+                            fontFamily: 'monospace'
+                          }}
+                        >
+                          {storeBtnDefaultBgGradientEnabled
+                            ? 'Degradê'
+                            : storeBtnDefaultBgColor.toUpperCase()}
                         </span>
-                        <span style={{ fontSize: '8px', transform: showStoreBgColorPicker ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
+                        <span
+                          style={{
+                            fontSize: '8px',
+                            transform: showStoreBgColorPicker
+                              ? 'rotate(180deg)'
+                              : 'none',
+                            transition: 'transform 0.2s ease'
+                          }}
+                        >
                           ▼
                         </span>
                       </button>
@@ -5808,17 +7768,51 @@ export default function PersonalizationScreen() {
                         }}
                       >
                         {/* Header com Toggle Degradê */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                            {storeBtnDefaultBgGradientEnabled ? 'COR DO BACKGROUND (DEGRADÊ)' : 'COR DO BACKGROUND'}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 'bold',
+                              color: '#8a9bb0',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.5px'
+                            }}
+                          >
+                            {storeBtnDefaultBgGradientEnabled
+                              ? 'COR DO BACKGROUND (DEGRADÊ)'
+                              : 'COR DO BACKGROUND'}
                           </span>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                            <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                          <label
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Degradê
+                            </span>
+                            <label
+                              className="premium-switch"
+                              style={{ cursor: 'pointer', margin: 0 }}
+                            >
                               <input
                                 type="checkbox"
                                 checked={storeBtnDefaultBgGradientEnabled}
-                                onChange={(e) => handleStoreDefaultBgGradientToggle(e.target.checked)}
+                                onChange={(e) =>
+                                  handleStoreDefaultBgGradientToggle(
+                                    e.target.checked
+                                  )
+                                }
                               />
                               <span className="premium-slider"></span>
                             </label>
@@ -5827,7 +7821,13 @@ export default function PersonalizationScreen() {
 
                         {/* Abas Degradê (Cor Inicial, Cor Final, Cor Glow) */}
                         {storeBtnDefaultBgGradientEnabled && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px'
+                            }}
+                          >
                             <div
                               style={{
                                 display: 'flex',
@@ -5844,9 +7844,15 @@ export default function PersonalizationScreen() {
                                 style={{
                                   flex: 1,
                                   height: '28px',
-                                  background: activeStoreBgTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                  background:
+                                    activeStoreBgTab === 'color1'
+                                      ? 'rgba(255, 255, 255, 0.12)'
+                                      : 'transparent',
                                   color: '#fff',
-                                  border: activeStoreBgTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                  border:
+                                    activeStoreBgTab === 'color1'
+                                      ? '1px solid rgba(255, 255, 255, 0.15)'
+                                      : '1px solid transparent',
                                   borderRadius: '4px',
                                   fontSize: '11px',
                                   fontWeight: 'bold',
@@ -5858,7 +7864,15 @@ export default function PersonalizationScreen() {
                                   gap: '6px'
                                 }}
                               >
-                                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: storeBtnDefaultBgColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                                <div
+                                  style={{
+                                    width: '8px',
+                                    height: '8px',
+                                    borderRadius: '50%',
+                                    background: storeBtnDefaultBgColor,
+                                    border: '1px solid rgba(255,255,255,0.3)'
+                                  }}
+                                />
                                 Cor Inicial
                               </button>
                               <button
@@ -5867,9 +7881,15 @@ export default function PersonalizationScreen() {
                                 style={{
                                   flex: 1,
                                   height: '28px',
-                                  background: activeStoreBgTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                  background:
+                                    activeStoreBgTab === 'color2'
+                                      ? 'rgba(255, 255, 255, 0.12)'
+                                      : 'transparent',
                                   color: '#fff',
-                                  border: activeStoreBgTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                  border:
+                                    activeStoreBgTab === 'color2'
+                                      ? '1px solid rgba(255, 255, 255, 0.15)'
+                                      : '1px solid transparent',
                                   borderRadius: '4px',
                                   fontSize: '11px',
                                   fontWeight: 'bold',
@@ -5881,7 +7901,15 @@ export default function PersonalizationScreen() {
                                   gap: '6px'
                                 }}
                               >
-                                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: storeBtnDefaultBgColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                                <div
+                                  style={{
+                                    width: '8px',
+                                    height: '8px',
+                                    borderRadius: '50%',
+                                    background: storeBtnDefaultBgColor2,
+                                    border: '1px solid rgba(255,255,255,0.3)'
+                                  }}
+                                />
                                 Cor Final
                               </button>
                               <button
@@ -5890,9 +7918,15 @@ export default function PersonalizationScreen() {
                                 style={{
                                   flex: 1,
                                   height: '28px',
-                                  background: activeStoreBgTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                  background:
+                                    activeStoreBgTab === 'glow'
+                                      ? 'rgba(255, 255, 255, 0.12)'
+                                      : 'transparent',
                                   color: '#fff',
-                                  border: activeStoreBgTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                  border:
+                                    activeStoreBgTab === 'glow'
+                                      ? '1px solid rgba(255, 255, 255, 0.15)'
+                                      : '1px solid transparent',
                                   borderRadius: '4px',
                                   fontSize: '11px',
                                   fontWeight: 'bold',
@@ -5910,7 +7944,9 @@ export default function PersonalizationScreen() {
                                     height: '8px',
                                     borderRadius: '50%',
                                     background: storeBtnDefaultBgSyncGlow
-                                      ? (storeBtnDefaultBgGradientEnabled ? `linear-gradient(135deg, ${storeBtnDefaultBgColor}, ${storeBtnDefaultBgColor2})` : storeBtnDefaultBgColor)
+                                      ? storeBtnDefaultBgGradientEnabled
+                                        ? `linear-gradient(135deg, ${storeBtnDefaultBgColor}, ${storeBtnDefaultBgColor2})`
+                                        : storeBtnDefaultBgColor
                                       : storeBtnDefaultBgGlowColor,
                                     border: '1px solid rgba(255,255,255,0.3)'
                                   }}
@@ -5919,19 +7955,42 @@ export default function PersonalizationScreen() {
                               </button>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                              <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '2px 4px'
+                              }}
+                            >
+                              <span
+                                style={{ fontSize: '11px', color: '#8a9bb0' }}
+                              >
+                                Sincronizar Glow com Degradê
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => handleStoreDefaultBgSyncGlowToggle(!storeBtnDefaultBgSyncGlow)}
+                                onClick={() =>
+                                  handleStoreDefaultBgSyncGlowToggle(
+                                    !storeBtnDefaultBgSyncGlow
+                                  )
+                                }
                                 style={{
-                                  background: storeBtnDefaultBgSyncGlow ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                  color: storeBtnDefaultBgSyncGlow ? '#00e5ff' : '#fff',
-                                  border: storeBtnDefaultBgSyncGlow ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                  background: storeBtnDefaultBgSyncGlow
+                                    ? 'rgba(0, 229, 255, 0.18)'
+                                    : 'rgba(255, 255, 255, 0.05)',
+                                  color: storeBtnDefaultBgSyncGlow
+                                    ? '#00e5ff'
+                                    : '#fff',
+                                  border: storeBtnDefaultBgSyncGlow
+                                    ? '1px solid #00e5ff'
+                                    : '1px solid rgba(255, 255, 255, 0.1)',
                                   borderRadius: '4px',
                                   padding: '4px 10px',
                                   fontSize: '11px',
-                                  fontWeight: storeBtnDefaultBgSyncGlow ? 'bold' : 'normal',
+                                  fontWeight: storeBtnDefaultBgSyncGlow
+                                    ? 'bold'
+                                    : 'normal',
                                   cursor: 'pointer',
                                   transition: 'all 0.2s ease',
                                   display: 'flex',
@@ -5939,18 +7998,35 @@ export default function PersonalizationScreen() {
                                   gap: '5px'
                                 }}
                               >
-                                {storeBtnDefaultBgSyncGlow ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                                {storeBtnDefaultBgSyncGlow
+                                  ? '✓ Glow Sincronizado'
+                                  : '🔄 Sincronizar'}
                               </button>
                             </div>
                           </div>
                         )}
 
                         {/* SVBox */}
-                        <SVBox hexColor={currentEditingStoreBgColor} onChange={currentEditingStoreBgHandler} />
+                        <SVBox
+                          hexColor={currentEditingStoreBgColor}
+                          onChange={currentEditingStoreBgHandler}
+                        />
 
                         {/* Hue Slider */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
+                          <div
+                            style={{
+                              position: 'relative',
+                              display: 'flex',
+                              alignItems: 'center'
+                            }}
+                          >
                             <input
                               type="range"
                               min="0"
@@ -5958,23 +8034,46 @@ export default function PersonalizationScreen() {
                               value={currentEditingStoreBgHsl.h}
                               onChange={(e) => {
                                 const hVal = Number(e.target.value)
-                                const rgbVal = hexToRgb(currentEditingStoreBgColor)
-                                const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
-                                const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
-                                const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
+                                const rgbVal = hexToRgb(
+                                  currentEditingStoreBgColor
+                                )
+                                const hsvVal = rgbToHsv(
+                                  rgbVal.r,
+                                  rgbVal.g,
+                                  rgbVal.b
+                                )
+                                const newRgb = hsvToRgb(
+                                  hVal,
+                                  hsvVal.s,
+                                  hsvVal.v
+                                )
+                                const hex = rgbToHex(
+                                  newRgb.r,
+                                  newRgb.g,
+                                  newRgb.b
+                                )
                                 currentEditingStoreBgHandler(hex)
                               }}
                               className="color-picker-range hue-picker-range"
-                              style={{
-                                '--thumb-color': currentEditingStoreBgColor,
-                                '--thumb-border-color': currentEditingStoreBgColor
-                              } as React.CSSProperties}
+                              style={
+                                {
+                                  '--thumb-color': currentEditingStoreBgColor,
+                                  '--thumb-border-color':
+                                    currentEditingStoreBgColor
+                                } as React.CSSProperties
+                              }
                             />
                           </div>
                         </div>
 
                         {/* Hex input com thumbnail */}
-                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            width: '100%'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -5988,11 +8087,26 @@ export default function PersonalizationScreen() {
                               boxSizing: 'border-box'
                             }}
                           >
-                            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                            <span
+                              style={{
+                                color: 'rgba(255,255,255,0.4)',
+                                fontSize: '14px',
+                                fontFamily: 'monospace'
+                              }}
+                            >
+                              #
+                            </span>
                             <input
                               type="text"
-                              value={currentEditingStoreBgColor.replace('#', '')}
-                              onChange={(e) => currentEditingStoreBgHandler('#' + e.target.value)}
+                              value={currentEditingStoreBgColor.replace(
+                                '#',
+                                ''
+                              )}
+                              onChange={(e) =>
+                                currentEditingStoreBgHandler(
+                                  '#' + e.target.value
+                                )
+                              }
                               placeholder="ffffff"
                               style={{
                                 background: 'transparent',
@@ -6009,9 +8123,12 @@ export default function PersonalizationScreen() {
                                 width: '18px',
                                 height: '18px',
                                 borderRadius: '4px',
-                                background: (activeStoreBgTab === 'glow' && storeBtnDefaultBgSyncGlow && storeBtnDefaultBgGradientEnabled)
-                                  ? `linear-gradient(135deg, ${storeBtnDefaultBgColor}, ${storeBtnDefaultBgColor2})`
-                                  : currentEditingStoreBgColor,
+                                background:
+                                  activeStoreBgTab === 'glow' &&
+                                  storeBtnDefaultBgSyncGlow &&
+                                  storeBtnDefaultBgGradientEnabled
+                                    ? `linear-gradient(135deg, ${storeBtnDefaultBgColor}, ${storeBtnDefaultBgColor2})`
+                                    : currentEditingStoreBgColor,
                                 border: '1px solid rgba(255, 255, 255, 0.2)',
                                 flexShrink: 0
                               }}
@@ -6022,21 +8139,50 @@ export default function PersonalizationScreen() {
                     )}
 
                     {/* Slider de Transparência do Background */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                        <span style={{ color: '#fff' }}>Transparência do Background</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          Transparência do Background
+                        </span>
                         <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
-                          {Math.round(storeBtnDefaultBgOpacity * 100)}%{storeBtnDefaultBgOpacity === 0 ? ' (0% - Totalmente Transparente)' : ''}
+                          {Math.round(storeBtnDefaultBgOpacity * 100)}%
+                          {storeBtnDefaultBgOpacity === 0
+                            ? ' (0% - Totalmente Transparente)'
+                            : ''}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          height: '20px',
+                          paddingTop: '10px',
+                          paddingBottom: '10px'
+                        }}
+                      >
                         <input
                           type="range"
                           min="0"
                           max="1"
                           step="0.01"
                           value={storeBtnDefaultBgOpacity}
-                          onChange={(e) => handleStoreDefaultBgOpacityChange(Number(e.target.value))}
+                          onChange={(e) =>
+                            handleStoreDefaultBgOpacityChange(
+                              Number(e.target.value)
+                            )
+                          }
                           style={{
                             width: '100%',
                             accentColor: '#4CAF50',
@@ -6051,20 +8197,52 @@ export default function PersonalizationScreen() {
                   </div>
 
                   {/* Arredondamento das Bordas comum a ambos os modos */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <span style={{ color: '#fff' }}>Arredondamento das Bordas</span>
-                      <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{storeBtnBorderRadius}px</span>
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      margin: '4px 0'
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '12px'
+                      }}
+                    >
+                      <span style={{ color: '#fff' }}>
+                        Arredondamento das Bordas
+                      </span>
+                      <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                        {storeBtnBorderRadius}px
+                      </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        height: '20px',
+                        paddingTop: '10px',
+                        paddingBottom: '10px'
+                      }}
+                    >
                       <input
                         type="range"
                         min="0"
                         max="30"
                         step="1"
                         value={storeBtnBorderRadius}
-                        onChange={(e) => handleStoreBorderRadiusChange(Number(e.target.value))}
+                        onChange={(e) =>
+                          handleStoreBorderRadiusChange(Number(e.target.value))
+                        }
                         style={{
                           width: '100%',
                           accentColor: '#4CAF50',
@@ -6082,8 +8260,17 @@ export default function PersonalizationScreen() {
           ) : rightPanelMode === 'alphabet' ? (
             <>
               {/* PAINEL 2: FILTRO ALFABÉTICO & TOTAL DE JOGOS (CONTADOR) */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <span style={styles.sectionTitle}>FILTRO ALFABÉTICO & TOTAL DE JOGOS</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '20px'
+                }}
+              >
+                <span style={styles.sectionTitle}>
+                  FILTRO ALFABÉTICO & TOTAL DE JOGOS
+                </span>
                 <button
                   onClick={() => setRightPanelMode('default')}
                   style={{
@@ -6102,10 +8289,12 @@ export default function PersonalizationScreen() {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.08)'
                   }}
                 >
                   ← Voltar
@@ -6125,11 +8314,23 @@ export default function PersonalizationScreen() {
                   marginBottom: '16px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
+                >
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 'bold',
+                      color: '#8a9bb0',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px'
+                    }}
+                  >
                     Preview:
                   </span>
-                  <span style={{ fontSize: '13px', color: '#fff', fontWeight: 600 }}>
+                  <span
+                    style={{ fontSize: '13px', color: '#fff', fontWeight: 600 }}
+                  >
                     Todos os Jogos
                   </span>
                   <span
@@ -6145,33 +8346,40 @@ export default function PersonalizationScreen() {
                       padding: '0 8px',
                       boxSizing: 'border-box',
                       borderRadius: `${alphabetBtnBorderRadius}px`,
-                      background: alphabetGlowMode === 'neon' && alphabetBtnGradientEnabled
-                        ? `linear-gradient(135deg, ${alphabetBtnBgColor} 0%, ${alphabetBtnBgColor2} 100%)`
-                        : (
-                          alphabetDefaultBgOpacity === 0 ? 'transparent' : (
-                            alphabetDefaultBgGradientEnabled
+                      background:
+                        alphabetGlowMode === 'neon' &&
+                        alphabetBtnGradientEnabled
+                          ? `linear-gradient(135deg, ${alphabetBtnBgColor} 0%, ${alphabetBtnBgColor2} 100%)`
+                          : alphabetDefaultBgOpacity === 0
+                            ? 'transparent'
+                            : alphabetDefaultBgGradientEnabled
                               ? `linear-gradient(135deg, ${alphabetDefaultBgColor} 0%, ${alphabetDefaultBgColor2} 100%)`
-                              : alphabetDefaultBgColor
-                          )
-                        ),
-                      border: alphabetDefaultBgOpacity === 0 ? 'none' : (
-                        alphabetBtnBorderEnabled ? `1px solid ${alphabetDefaultBgColor}` : 'none'
-                      ),
-                      ...(alphabetGlowMode === 'neon' ? (
-                        alphabetBtnGradientEnabled ? {
-                          WebkitBackgroundClip: 'text',
-                          backgroundClip: 'text',
-                          WebkitTextFillColor: 'transparent',
-                          filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba2})`
-                        } : {
-                          color: alphabetBtnBgColor,
-                          textShadow: `0 0 2px ${effectivePreviewAlphabetGlow1}, 0 0 ${alphabetGlowStrength}px ${effectiveAlphabetGlowRgba1}`
-                        }
-                      ) : {
-                        color: '#ffffff'
-                      }),
-                      backdropFilter: alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
-                      WebkitBackdropFilter: alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
+                              : alphabetDefaultBgColor,
+                      border:
+                        alphabetDefaultBgOpacity === 0
+                          ? 'none'
+                          : alphabetBtnBorderEnabled
+                            ? `1px solid ${alphabetDefaultBgColor}`
+                            : 'none',
+                      ...(alphabetGlowMode === 'neon'
+                        ? alphabetBtnGradientEnabled
+                          ? {
+                              WebkitBackgroundClip: 'text',
+                              backgroundClip: 'text',
+                              WebkitTextFillColor: 'transparent',
+                              filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba2})`
+                            }
+                          : {
+                              color: alphabetBtnBgColor,
+                              textShadow: `0 0 2px ${effectivePreviewAlphabetGlow1}, 0 0 ${alphabetGlowStrength}px ${effectiveAlphabetGlowRgba1}`
+                            }
+                        : {
+                            color: '#ffffff'
+                          }),
+                      backdropFilter:
+                        alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
+                      WebkitBackdropFilter:
+                        alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
                       fontFamily: 'inherit',
                       fontSize: '15px',
                       fontWeight: 600,
@@ -6182,47 +8390,61 @@ export default function PersonalizationScreen() {
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Letra:</span>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
+                  <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                    Letra:
+                  </span>
                   <div
                     style={{
                       width: '36px',
                       height: '36px',
                       borderRadius: `${alphabetBtnBorderRadius}px`,
-                      background: alphabetDefaultBgOpacity === 0 ? 'transparent' : (
-                        alphabetDefaultBgGradientEnabled
-                          ? `linear-gradient(135deg, ${alphabetDefaultBgColor} 0%, ${alphabetDefaultBgColor2} 100%)`
-                          : alphabetDefaultBgColor
-                      ),
-                      border: alphabetDefaultBgOpacity === 0 ? 'none' : (
-                        alphabetBtnBorderEnabled ? `1px solid ${alphabetDefaultBgColor}` : 'none'
-                      ),
+                      background:
+                        alphabetDefaultBgOpacity === 0
+                          ? 'transparent'
+                          : alphabetDefaultBgGradientEnabled
+                            ? `linear-gradient(135deg, ${alphabetDefaultBgColor} 0%, ${alphabetDefaultBgColor2} 100%)`
+                            : alphabetDefaultBgColor,
+                      border:
+                        alphabetDefaultBgOpacity === 0
+                          ? 'none'
+                          : alphabetBtnBorderEnabled
+                            ? `1px solid ${alphabetDefaultBgColor}`
+                            : 'none',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontWeight: 600,
                       fontSize: '15px',
-                      backdropFilter: alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
-                      WebkitBackdropFilter: alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
+                      backdropFilter:
+                        alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
+                      WebkitBackdropFilter:
+                        alphabetDefaultBgOpacity === 0 ? 'none' : 'blur(12px)',
                       transition: 'all 0.2s ease-in-out'
                     }}
                   >
                     <span
-                      style={alphabetGlowMode === 'neon' ? (
-                        alphabetBtnGradientEnabled ? {
-                          background: `linear-gradient(135deg, ${alphabetBtnBgColor} 0%, ${alphabetBtnBgColor2} 100%)`,
-                          WebkitBackgroundClip: 'text',
-                          backgroundClip: 'text',
-                          WebkitTextFillColor: 'transparent',
-                          filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba2})`,
-                          display: 'inline-block'
-                        } : {
-                          color: alphabetBtnBgColor,
-                          textShadow: `0 0 2px ${effectivePreviewAlphabetGlow1}, 0 0 ${alphabetGlowStrength}px ${effectiveAlphabetGlowRgba1}`
-                        }
-                      ) : {
-                        color: '#ffffff'
-                      }}
+                      style={
+                        alphabetGlowMode === 'neon'
+                          ? alphabetBtnGradientEnabled
+                            ? {
+                                background: `linear-gradient(135deg, ${alphabetBtnBgColor} 0%, ${alphabetBtnBgColor2} 100%)`,
+                                WebkitBackgroundClip: 'text',
+                                backgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${effectiveAlphabetGlowRgba2})`,
+                                display: 'inline-block'
+                              }
+                            : {
+                                color: alphabetBtnBgColor,
+                                textShadow: `0 0 2px ${effectivePreviewAlphabetGlow1}, 0 0 ${alphabetGlowStrength}px ${effectiveAlphabetGlowRgba1}`
+                              }
+                          : {
+                              color: '#ffffff'
+                            }
+                      }
                     >
                       A
                     </span>
@@ -6246,23 +8468,44 @@ export default function PersonalizationScreen() {
                     Estilo das Letras A-Z e Contador
                   </span>
                   <span style={styles.toggleSub}>
-                    Personalize o estilo padrão vs neon suave, cores, degradê e brilho do filtro alfabético
+                    Personalize o estilo padrão vs neon suave, cores, degradê e
+                    brilho do filtro alfabético
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '6px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      padding: '4px',
+                      borderRadius: '8px'
+                    }}
+                  >
                     <button
                       type="button"
                       onClick={() => handleAlphabetGlowModeChange('disabled')}
                       style={{
-                        background: alphabetGlowMode === 'disabled' ? '#00e5ff' : 'transparent',
-                        color: alphabetGlowMode === 'disabled' ? '#000' : '#fff',
+                        background:
+                          alphabetGlowMode === 'disabled'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          alphabetGlowMode === 'disabled' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: alphabetGlowMode === 'disabled' ? 'bold' : 'normal',
+                        fontWeight:
+                          alphabetGlowMode === 'disabled' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -6274,13 +8517,17 @@ export default function PersonalizationScreen() {
                       type="button"
                       onClick={() => handleAlphabetGlowModeChange('neon')}
                       style={{
-                        background: alphabetGlowMode === 'neon' ? '#00e5ff' : 'transparent',
+                        background:
+                          alphabetGlowMode === 'neon'
+                            ? '#00e5ff'
+                            : 'transparent',
                         color: alphabetGlowMode === 'neon' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: alphabetGlowMode === 'neon' ? 'bold' : 'normal',
+                        fontWeight:
+                          alphabetGlowMode === 'neon' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -6289,7 +8536,12 @@ export default function PersonalizationScreen() {
                       ⚡ Novo Estilo Neon Suave
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255, 255, 255, 0.5)'
+                    }}
+                  >
                     {alphabetGlowMode === 'disabled'
                       ? 'Mantém a aparência padrão das letras A-Z com fundo customizável.'
                       : 'Aplica iluminação neon suave e contorno brilhante nas letras e contador.'}
@@ -6297,18 +8549,55 @@ export default function PersonalizationScreen() {
 
                   {/* Configurações Modo Neon */}
                   {alphabetGlowMode === 'neon' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {alphabetBtnGradientEnabled ? 'Cor do Efeito (Degradê)' : 'Cor do Efeito Neon'}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          {alphabetBtnGradientEnabled
+                            ? 'Cor do Efeito (Degradê)'
+                            : 'Cor do Efeito Neon'}
                         </span>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                          <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                            Degradê
+                          </span>
+                          <label
+                            className="premium-switch"
+                            style={{ cursor: 'pointer', margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               checked={alphabetBtnGradientEnabled}
-                              onChange={(e) => handleAlphabetGradientToggle(e.target.checked)}
+                              onChange={(e) =>
+                                handleAlphabetGradientToggle(e.target.checked)
+                              }
                             />
                             <span className="premium-slider"></span>
                           </label>
@@ -6316,7 +8605,13 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {alphabetBtnGradientEnabled && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -6329,13 +8624,21 @@ export default function PersonalizationScreen() {
                           >
                             <button
                               type="button"
-                              onClick={() => setActiveAlphabetColorTab('color1')}
+                              onClick={() =>
+                                setActiveAlphabetColorTab('color1')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeAlphabetColorTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeAlphabetColorTab === 'color1'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeAlphabetColorTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeAlphabetColorTab === 'color1'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -6347,18 +8650,34 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: alphabetBtnBgColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: alphabetBtnBgColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Inicial
                             </button>
                             <button
                               type="button"
-                              onClick={() => setActiveAlphabetColorTab('color2')}
+                              onClick={() =>
+                                setActiveAlphabetColorTab('color2')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeAlphabetColorTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeAlphabetColorTab === 'color2'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeAlphabetColorTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeAlphabetColorTab === 'color2'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -6370,7 +8689,15 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: alphabetBtnBgColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: alphabetBtnBgColor2,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Final
                             </button>
                             <button
@@ -6379,9 +8706,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeAlphabetColorTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeAlphabetColorTab === 'glow'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeAlphabetColorTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeAlphabetColorTab === 'glow'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -6393,24 +8726,55 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: alphabetGlowColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: alphabetGlowColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Glow
                             </button>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '2px 4px'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Sincronizar Glow com Degradê
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleAlphabetSyncGlowToggle(!alphabetSyncGlowWithGradient)}
+                              onClick={() =>
+                                handleAlphabetSyncGlowToggle(
+                                  !alphabetSyncGlowWithGradient
+                                )
+                              }
                               style={{
-                                background: alphabetSyncGlowWithGradient ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                color: alphabetSyncGlowWithGradient ? '#00e5ff' : '#fff',
-                                border: alphabetSyncGlowWithGradient ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                background: alphabetSyncGlowWithGradient
+                                  ? 'rgba(0, 229, 255, 0.18)'
+                                  : 'rgba(255, 255, 255, 0.05)',
+                                color: alphabetSyncGlowWithGradient
+                                  ? '#00e5ff'
+                                  : '#fff',
+                                border: alphabetSyncGlowWithGradient
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
                                 borderRadius: '4px',
                                 padding: '4px 10px',
                                 fontSize: '11px',
-                                fontWeight: alphabetSyncGlowWithGradient ? 'bold' : 'normal',
+                                fontWeight: alphabetSyncGlowWithGradient
+                                  ? 'bold'
+                                  : 'normal',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
@@ -6418,16 +8782,33 @@ export default function PersonalizationScreen() {
                                 gap: '5px'
                               }}
                             >
-                              {alphabetSyncGlowWithGradient ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                              {alphabetSyncGlowWithGradient
+                                ? '✓ Glow Sincronizado'
+                                : '🔄 Sincronizar'}
                             </button>
                           </div>
                         </div>
                       )}
 
-                      <SVBox hexColor={currentEditingAlphabetColor} onChange={currentEditingAlphabetHandler} />
+                      <SVBox
+                        hexColor={currentEditingAlphabetColor}
+                        onChange={currentEditingAlphabetHandler}
+                      />
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -6435,22 +8816,37 @@ export default function PersonalizationScreen() {
                             value={currentEditingAlphabetHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(currentEditingAlphabetColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                currentEditingAlphabetColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               currentEditingAlphabetHandler(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': currentEditingAlphabetColor,
-                              '--thumb-border-color': currentEditingAlphabetColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': currentEditingAlphabetColor,
+                                '--thumb-border-color':
+                                  currentEditingAlphabetColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -6464,11 +8860,23 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={currentEditingAlphabetColor.replace('#', '')}
-                            onChange={(e) => currentEditingAlphabetHandler('#' + e.target.value)}
+                            onChange={(e) =>
+                              currentEditingAlphabetHandler(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="00ffff"
                             style={{
                               background: 'transparent',
@@ -6485,9 +8893,12 @@ export default function PersonalizationScreen() {
                               width: '18px',
                               height: '18px',
                               borderRadius: '4px',
-                              background: (activeAlphabetColorTab === 'glow' && alphabetSyncGlowWithGradient && alphabetBtnGradientEnabled)
-                                ? `linear-gradient(135deg, ${alphabetBtnBgColor}, ${alphabetBtnBgColor2})`
-                                : currentEditingAlphabetColor,
+                              background:
+                                activeAlphabetColorTab === 'glow' &&
+                                alphabetSyncGlowWithGradient &&
+                                alphabetBtnGradientEnabled
+                                  ? `linear-gradient(135deg, ${alphabetBtnBgColor}, ${alphabetBtnBgColor2})`
+                                  : currentEditingAlphabetColor,
                               border: '1px solid rgba(255, 255, 255, 0.2)',
                               flexShrink: 0
                             }}
@@ -6495,19 +8906,50 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Efeito (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(alphabetOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Efeito (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(alphabetOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0.1"
                             max="1"
                             step="0.01"
                             value={alphabetOpacity}
-                            onChange={(e) => handleAlphabetOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleAlphabetOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -6520,19 +8962,49 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Força do Efeito Neon (Glow)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{alphabetGlowStrength}px</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Força do Efeito Neon (Glow)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {alphabetGlowStrength}px
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="40"
                             step="1"
                             value={alphabetGlowStrength}
-                            onChange={(e) => handleAlphabetGlowStrengthChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleAlphabetGlowStrengthChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -6548,30 +9020,78 @@ export default function PersonalizationScreen() {
                   )}
 
                   {/* Divisor antes do Background */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      margin: '4px 0'
+                    }}
+                  />
 
                   {/* 3. BACKGROUND INDIVIDUAL DO FILTRO ALFABÉTICO & CONTADOR */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '8px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Background Individual das Letras / Botões
                         </span>
-                        <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
-                          Cor e transparência do fundo de cada botão do filtro alfabético
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: 'rgba(255, 255, 255, 0.5)'
+                          }}
+                        >
+                          Cor e transparência do fundo de cada botão do filtro
+                          alfabético
                         </span>
                       </div>
 
                       {/* Botão para trocar a cor do background */}
                       <button
                         type="button"
-                        onClick={() => setShowAlphabetBgColorPicker(!showAlphabetBgColorPicker)}
+                        onClick={() =>
+                          setShowAlphabetBgColorPicker(
+                            !showAlphabetBgColorPicker
+                          )
+                        }
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: '8px',
-                          background: showAlphabetBgColorPicker ? 'rgba(0, 229, 255, 0.15)' : 'rgba(255, 255, 255, 0.06)',
-                          border: showAlphabetBgColorPicker ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.12)',
+                          background: showAlphabetBgColorPicker
+                            ? 'rgba(0, 229, 255, 0.15)'
+                            : 'rgba(255, 255, 255, 0.06)',
+                          border: showAlphabetBgColorPicker
+                            ? '1px solid #00e5ff'
+                            : '1px solid rgba(255, 255, 255, 0.12)',
                           color: showAlphabetBgColorPicker ? '#00e5ff' : '#fff',
                           borderRadius: '6px',
                           padding: '6px 12px',
@@ -6579,7 +9099,9 @@ export default function PersonalizationScreen() {
                           fontWeight: 'bold',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease',
-                          boxShadow: showAlphabetBgColorPicker ? '0 0 10px rgba(0, 229, 255, 0.2)' : 'none'
+                          boxShadow: showAlphabetBgColorPicker
+                            ? '0 0 10px rgba(0, 229, 255, 0.2)'
+                            : 'none'
                         }}
                       >
                         <div
@@ -6595,10 +9117,26 @@ export default function PersonalizationScreen() {
                           }}
                         />
                         <span>🎨 Trocar Cor do Fundo</span>
-                        <span style={{ fontSize: '10px', opacity: 0.7, fontFamily: 'monospace' }}>
-                          {alphabetDefaultBgGradientEnabled ? 'Degradê' : alphabetDefaultBgColor.toUpperCase()}
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            opacity: 0.7,
+                            fontFamily: 'monospace'
+                          }}
+                        >
+                          {alphabetDefaultBgGradientEnabled
+                            ? 'Degradê'
+                            : alphabetDefaultBgColor.toUpperCase()}
                         </span>
-                        <span style={{ fontSize: '8px', transform: showAlphabetBgColorPicker ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
+                        <span
+                          style={{
+                            fontSize: '8px',
+                            transform: showAlphabetBgColorPicker
+                              ? 'rotate(180deg)'
+                              : 'none',
+                            transition: 'transform 0.2s ease'
+                          }}
+                        >
                           ▼
                         </span>
                       </button>
@@ -6618,17 +9156,51 @@ export default function PersonalizationScreen() {
                         }}
                       >
                         {/* Header com Toggle Degradê */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                            {alphabetDefaultBgGradientEnabled ? 'COR DO BACKGROUND (DEGRADÊ)' : 'COR DO BACKGROUND'}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between'
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 'bold',
+                              color: '#8a9bb0',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.5px'
+                            }}
+                          >
+                            {alphabetDefaultBgGradientEnabled
+                              ? 'COR DO BACKGROUND (DEGRADÊ)'
+                              : 'COR DO BACKGROUND'}
                           </span>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                            <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                          <label
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Degradê
+                            </span>
+                            <label
+                              className="premium-switch"
+                              style={{ cursor: 'pointer', margin: 0 }}
+                            >
                               <input
                                 type="checkbox"
                                 checked={alphabetDefaultBgGradientEnabled}
-                                onChange={(e) => handleAlphabetDefaultBgGradientToggle(e.target.checked)}
+                                onChange={(e) =>
+                                  handleAlphabetDefaultBgGradientToggle(
+                                    e.target.checked
+                                  )
+                                }
                               />
                               <span className="premium-slider"></span>
                             </label>
@@ -6637,7 +9209,13 @@ export default function PersonalizationScreen() {
 
                         {/* Abas Degradê (Cor Inicial, Cor Final, Cor Glow) */}
                         {alphabetDefaultBgGradientEnabled && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px'
+                            }}
+                          >
                             <div
                               style={{
                                 display: 'flex',
@@ -6654,9 +9232,15 @@ export default function PersonalizationScreen() {
                                 style={{
                                   flex: 1,
                                   height: '28px',
-                                  background: activeAlphabetBgTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                  background:
+                                    activeAlphabetBgTab === 'color1'
+                                      ? 'rgba(255, 255, 255, 0.12)'
+                                      : 'transparent',
                                   color: '#fff',
-                                  border: activeAlphabetBgTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                  border:
+                                    activeAlphabetBgTab === 'color1'
+                                      ? '1px solid rgba(255, 255, 255, 0.15)'
+                                      : '1px solid transparent',
                                   borderRadius: '4px',
                                   fontSize: '11px',
                                   fontWeight: 'bold',
@@ -6668,7 +9252,15 @@ export default function PersonalizationScreen() {
                                   gap: '6px'
                                 }}
                               >
-                                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: alphabetDefaultBgColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                                <div
+                                  style={{
+                                    width: '8px',
+                                    height: '8px',
+                                    borderRadius: '50%',
+                                    background: alphabetDefaultBgColor,
+                                    border: '1px solid rgba(255,255,255,0.3)'
+                                  }}
+                                />
                                 Cor Inicial
                               </button>
                               <button
@@ -6677,9 +9269,15 @@ export default function PersonalizationScreen() {
                                 style={{
                                   flex: 1,
                                   height: '28px',
-                                  background: activeAlphabetBgTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                  background:
+                                    activeAlphabetBgTab === 'color2'
+                                      ? 'rgba(255, 255, 255, 0.12)'
+                                      : 'transparent',
                                   color: '#fff',
-                                  border: activeAlphabetBgTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                  border:
+                                    activeAlphabetBgTab === 'color2'
+                                      ? '1px solid rgba(255, 255, 255, 0.15)'
+                                      : '1px solid transparent',
                                   borderRadius: '4px',
                                   fontSize: '11px',
                                   fontWeight: 'bold',
@@ -6691,7 +9289,15 @@ export default function PersonalizationScreen() {
                                   gap: '6px'
                                 }}
                               >
-                                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: alphabetDefaultBgColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                                <div
+                                  style={{
+                                    width: '8px',
+                                    height: '8px',
+                                    borderRadius: '50%',
+                                    background: alphabetDefaultBgColor2,
+                                    border: '1px solid rgba(255,255,255,0.3)'
+                                  }}
+                                />
                                 Cor Final
                               </button>
                               <button
@@ -6700,9 +9306,15 @@ export default function PersonalizationScreen() {
                                 style={{
                                   flex: 1,
                                   height: '28px',
-                                  background: activeAlphabetBgTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                  background:
+                                    activeAlphabetBgTab === 'glow'
+                                      ? 'rgba(255, 255, 255, 0.12)'
+                                      : 'transparent',
                                   color: '#fff',
-                                  border: activeAlphabetBgTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                  border:
+                                    activeAlphabetBgTab === 'glow'
+                                      ? '1px solid rgba(255, 255, 255, 0.15)'
+                                      : '1px solid transparent',
                                   borderRadius: '4px',
                                   fontSize: '11px',
                                   fontWeight: 'bold',
@@ -6720,7 +9332,9 @@ export default function PersonalizationScreen() {
                                     height: '8px',
                                     borderRadius: '50%',
                                     background: alphabetDefaultBgSyncGlow
-                                      ? (alphabetDefaultBgGradientEnabled ? `linear-gradient(135deg, ${alphabetDefaultBgColor}, ${alphabetDefaultBgColor2})` : alphabetDefaultBgColor)
+                                      ? alphabetDefaultBgGradientEnabled
+                                        ? `linear-gradient(135deg, ${alphabetDefaultBgColor}, ${alphabetDefaultBgColor2})`
+                                        : alphabetDefaultBgColor
                                       : alphabetDefaultBgGlowColor,
                                     border: '1px solid rgba(255,255,255,0.3)'
                                   }}
@@ -6729,19 +9343,42 @@ export default function PersonalizationScreen() {
                               </button>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                              <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '2px 4px'
+                              }}
+                            >
+                              <span
+                                style={{ fontSize: '11px', color: '#8a9bb0' }}
+                              >
+                                Sincronizar Glow com Degradê
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => handleAlphabetDefaultBgSyncGlowToggle(!alphabetDefaultBgSyncGlow)}
+                                onClick={() =>
+                                  handleAlphabetDefaultBgSyncGlowToggle(
+                                    !alphabetDefaultBgSyncGlow
+                                  )
+                                }
                                 style={{
-                                  background: alphabetDefaultBgSyncGlow ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                  color: alphabetDefaultBgSyncGlow ? '#00e5ff' : '#fff',
-                                  border: alphabetDefaultBgSyncGlow ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                  background: alphabetDefaultBgSyncGlow
+                                    ? 'rgba(0, 229, 255, 0.18)'
+                                    : 'rgba(255, 255, 255, 0.05)',
+                                  color: alphabetDefaultBgSyncGlow
+                                    ? '#00e5ff'
+                                    : '#fff',
+                                  border: alphabetDefaultBgSyncGlow
+                                    ? '1px solid #00e5ff'
+                                    : '1px solid rgba(255, 255, 255, 0.1)',
                                   borderRadius: '4px',
                                   padding: '4px 10px',
                                   fontSize: '11px',
-                                  fontWeight: alphabetDefaultBgSyncGlow ? 'bold' : 'normal',
+                                  fontWeight: alphabetDefaultBgSyncGlow
+                                    ? 'bold'
+                                    : 'normal',
                                   cursor: 'pointer',
                                   transition: 'all 0.2s ease',
                                   display: 'flex',
@@ -6749,18 +9386,35 @@ export default function PersonalizationScreen() {
                                   gap: '5px'
                                 }}
                               >
-                                {alphabetDefaultBgSyncGlow ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                                {alphabetDefaultBgSyncGlow
+                                  ? '✓ Glow Sincronizado'
+                                  : '🔄 Sincronizar'}
                               </button>
                             </div>
                           </div>
                         )}
 
                         {/* SVBox */}
-                        <SVBox hexColor={currentEditingAlphabetBgColor} onChange={currentEditingAlphabetBgHandler} />
+                        <SVBox
+                          hexColor={currentEditingAlphabetBgColor}
+                          onChange={currentEditingAlphabetBgHandler}
+                        />
 
                         {/* Hue Slider */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
+                          <div
+                            style={{
+                              position: 'relative',
+                              display: 'flex',
+                              alignItems: 'center'
+                            }}
+                          >
                             <input
                               type="range"
                               min="0"
@@ -6768,23 +9422,47 @@ export default function PersonalizationScreen() {
                               value={currentEditingAlphabetBgHsl.h}
                               onChange={(e) => {
                                 const hVal = Number(e.target.value)
-                                const rgbVal = hexToRgb(currentEditingAlphabetBgColor)
-                                const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
-                                const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
-                                const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
+                                const rgbVal = hexToRgb(
+                                  currentEditingAlphabetBgColor
+                                )
+                                const hsvVal = rgbToHsv(
+                                  rgbVal.r,
+                                  rgbVal.g,
+                                  rgbVal.b
+                                )
+                                const newRgb = hsvToRgb(
+                                  hVal,
+                                  hsvVal.s,
+                                  hsvVal.v
+                                )
+                                const hex = rgbToHex(
+                                  newRgb.r,
+                                  newRgb.g,
+                                  newRgb.b
+                                )
                                 currentEditingAlphabetBgHandler(hex)
                               }}
                               className="color-picker-range hue-picker-range"
-                              style={{
-                                '--thumb-color': currentEditingAlphabetBgColor,
-                                '--thumb-border-color': currentEditingAlphabetBgColor
-                              } as React.CSSProperties}
+                              style={
+                                {
+                                  '--thumb-color':
+                                    currentEditingAlphabetBgColor,
+                                  '--thumb-border-color':
+                                    currentEditingAlphabetBgColor
+                                } as React.CSSProperties
+                              }
                             />
                           </div>
                         </div>
 
                         {/* Hex input com thumbnail */}
-                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            width: '100%'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -6798,11 +9476,26 @@ export default function PersonalizationScreen() {
                               boxSizing: 'border-box'
                             }}
                           >
-                            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                            <span
+                              style={{
+                                color: 'rgba(255,255,255,0.4)',
+                                fontSize: '14px',
+                                fontFamily: 'monospace'
+                              }}
+                            >
+                              #
+                            </span>
                             <input
                               type="text"
-                              value={currentEditingAlphabetBgColor.replace('#', '')}
-                              onChange={(e) => currentEditingAlphabetBgHandler('#' + e.target.value)}
+                              value={currentEditingAlphabetBgColor.replace(
+                                '#',
+                                ''
+                              )}
+                              onChange={(e) =>
+                                currentEditingAlphabetBgHandler(
+                                  '#' + e.target.value
+                                )
+                              }
                               placeholder="ffffff"
                               style={{
                                 background: 'transparent',
@@ -6819,9 +9512,12 @@ export default function PersonalizationScreen() {
                                 width: '18px',
                                 height: '18px',
                                 borderRadius: '4px',
-                                background: (activeAlphabetBgTab === 'glow' && alphabetDefaultBgSyncGlow && alphabetDefaultBgGradientEnabled)
-                                  ? `linear-gradient(135deg, ${alphabetDefaultBgColor}, ${alphabetDefaultBgColor2})`
-                                  : currentEditingAlphabetBgColor,
+                                background:
+                                  activeAlphabetBgTab === 'glow' &&
+                                  alphabetDefaultBgSyncGlow &&
+                                  alphabetDefaultBgGradientEnabled
+                                    ? `linear-gradient(135deg, ${alphabetDefaultBgColor}, ${alphabetDefaultBgColor2})`
+                                    : currentEditingAlphabetBgColor,
                                 border: '1px solid rgba(255, 255, 255, 0.2)',
                                 flexShrink: 0
                               }}
@@ -6832,21 +9528,50 @@ export default function PersonalizationScreen() {
                     )}
 
                     {/* Slider de Transparência do Background */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                        <span style={{ color: '#fff' }}>Transparência do Background</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <span style={{ color: '#fff' }}>
+                          Transparência do Background
+                        </span>
                         <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
-                          {Math.round(alphabetDefaultBgOpacity * 100)}%{alphabetDefaultBgOpacity === 0 ? ' (0% - Totalmente Transparente)' : ''}
+                          {Math.round(alphabetDefaultBgOpacity * 100)}%
+                          {alphabetDefaultBgOpacity === 0
+                            ? ' (0% - Totalmente Transparente)'
+                            : ''}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          height: '20px',
+                          paddingTop: '10px',
+                          paddingBottom: '10px'
+                        }}
+                      >
                         <input
                           type="range"
                           min="0"
                           max="1"
                           step="0.01"
                           value={alphabetDefaultBgOpacity}
-                          onChange={(e) => handleAlphabetDefaultBgOpacityChange(Number(e.target.value))}
+                          onChange={(e) =>
+                            handleAlphabetDefaultBgOpacityChange(
+                              Number(e.target.value)
+                            )
+                          }
                           style={{
                             width: '100%',
                             accentColor: '#4CAF50',
@@ -6861,20 +9586,54 @@ export default function PersonalizationScreen() {
                   </div>
 
                   {/* Arredondamento das Bordas comum a ambos os modos */}
-                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <span style={{ color: '#fff' }}>Arredondamento das Bordas</span>
-                      <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{alphabetBtnBorderRadius}px</span>
+                  <div
+                    style={{
+                      height: '1px',
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      margin: '4px 0'
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '12px'
+                      }}
+                    >
+                      <span style={{ color: '#fff' }}>
+                        Arredondamento das Bordas
+                      </span>
+                      <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+                        {alphabetBtnBorderRadius}px
+                      </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        height: '20px',
+                        paddingTop: '10px',
+                        paddingBottom: '10px'
+                      }}
+                    >
                       <input
                         type="range"
                         min="0"
                         max="30"
                         step="1"
                         value={alphabetBtnBorderRadius}
-                        onChange={(e) => handleAlphabetBorderRadiusChange(Number(e.target.value))}
+                        onChange={(e) =>
+                          handleAlphabetBorderRadiusChange(
+                            Number(e.target.value)
+                          )
+                        }
                         style={{
                           width: '100%',
                           accentColor: '#4CAF50',
@@ -6893,7 +9652,14 @@ export default function PersonalizationScreen() {
             <>
               <DownloadAppearanceSettings />
               {/* PAINEL 3: BARRA DE BUSCA & ADICIONAR JOGO */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '20px'
+                }}
+              >
                 <span style={styles.sectionTitle}>BUSCA E ADICIONAR JOGOS</span>
                 <button
                   onClick={() => setRightPanelMode('default')}
@@ -6913,10 +9679,12 @@ export default function PersonalizationScreen() {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.08)'
                   }}
                 >
                   ← Voltar
@@ -6939,23 +9707,48 @@ export default function PersonalizationScreen() {
                     Estilo da Busca e Botão Adicionar Jogo
                   </span>
                   <span style={styles.toggleSub}>
-                    Personalize o estilo padrão vs neon suave, cores, degradê e glow da busca e botão adicionar
+                    Personalize o estilo padrão vs neon suave, cores, degradê e
+                    glow da busca e botão adicionar
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '6px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      padding: '4px',
+                      borderRadius: '8px'
+                    }}
+                  >
                     <button
                       type="button"
-                      onClick={() => handleHeaderSearchGlowModeChange('disabled')}
+                      onClick={() =>
+                        handleHeaderSearchGlowModeChange('disabled')
+                      }
                       style={{
-                        background: headerSearchGlowMode === 'disabled' ? '#00e5ff' : 'transparent',
-                        color: headerSearchGlowMode === 'disabled' ? '#000' : '#fff',
+                        background:
+                          headerSearchGlowMode === 'disabled'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          headerSearchGlowMode === 'disabled' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: headerSearchGlowMode === 'disabled' ? 'bold' : 'normal',
+                        fontWeight:
+                          headerSearchGlowMode === 'disabled'
+                            ? 'bold'
+                            : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -6967,13 +9760,18 @@ export default function PersonalizationScreen() {
                       type="button"
                       onClick={() => handleHeaderSearchGlowModeChange('neon')}
                       style={{
-                        background: headerSearchGlowMode === 'neon' ? '#00e5ff' : 'transparent',
-                        color: headerSearchGlowMode === 'neon' ? '#000' : '#fff',
+                        background:
+                          headerSearchGlowMode === 'neon'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          headerSearchGlowMode === 'neon' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: headerSearchGlowMode === 'neon' ? 'bold' : 'normal',
+                        fontWeight:
+                          headerSearchGlowMode === 'neon' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -6982,7 +9780,12 @@ export default function PersonalizationScreen() {
                       ⚡ Novo Estilo Neon Suave
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255, 255, 255, 0.5)'
+                    }}
+                  >
                     {headerSearchGlowMode === 'disabled'
                       ? 'Mantém a barra de busca e botão adicionar com o fundo padrão customizável.'
                       : 'Aplica iluminação neon suave e contornos brilhantes nos campos de busca e botões de adicionar.'}
@@ -6990,18 +9793,57 @@ export default function PersonalizationScreen() {
 
                   {/* Configurações Modo Neon */}
                   {headerSearchGlowMode === 'neon' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {headerSearchGradientEnabled ? 'Cor do Efeito (Degradê)' : 'Cor do Efeito Neon'}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          {headerSearchGradientEnabled
+                            ? 'Cor do Efeito (Degradê)'
+                            : 'Cor do Efeito Neon'}
                         </span>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                          <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                            Degradê
+                          </span>
+                          <label
+                            className="premium-switch"
+                            style={{ cursor: 'pointer', margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               checked={headerSearchGradientEnabled}
-                              onChange={(e) => handleHeaderSearchGradientToggle(e.target.checked)}
+                              onChange={(e) =>
+                                handleHeaderSearchGradientToggle(
+                                  e.target.checked
+                                )
+                              }
                             />
                             <span className="premium-slider"></span>
                           </label>
@@ -7009,7 +9851,13 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {headerSearchGradientEnabled && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -7022,13 +9870,21 @@ export default function PersonalizationScreen() {
                           >
                             <button
                               type="button"
-                              onClick={() => setActiveHeaderSearchColorTab('color1')}
+                              onClick={() =>
+                                setActiveHeaderSearchColorTab('color1')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeHeaderSearchColorTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeHeaderSearchColorTab === 'color1'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeHeaderSearchColorTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeHeaderSearchColorTab === 'color1'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -7040,18 +9896,34 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: headerSearchColor1, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: headerSearchColor1,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Inicial
                             </button>
                             <button
                               type="button"
-                              onClick={() => setActiveHeaderSearchColorTab('color2')}
+                              onClick={() =>
+                                setActiveHeaderSearchColorTab('color2')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeHeaderSearchColorTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeHeaderSearchColorTab === 'color2'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeHeaderSearchColorTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeHeaderSearchColorTab === 'color2'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -7063,18 +9935,34 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: headerSearchColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: headerSearchColor2,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Final
                             </button>
                             <button
                               type="button"
-                              onClick={() => setActiveHeaderSearchColorTab('glow')}
+                              onClick={() =>
+                                setActiveHeaderSearchColorTab('glow')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeHeaderSearchColorTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeHeaderSearchColorTab === 'glow'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeHeaderSearchColorTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeHeaderSearchColorTab === 'glow'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -7086,24 +9974,55 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: headerSearchGlowColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: headerSearchGlowColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Glow
                             </button>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '2px 4px'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Sincronizar Glow com Degradê
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleHeaderSearchSyncGlowToggle(!headerSearchSyncGlowWithGradient)}
+                              onClick={() =>
+                                handleHeaderSearchSyncGlowToggle(
+                                  !headerSearchSyncGlowWithGradient
+                                )
+                              }
                               style={{
-                                background: headerSearchSyncGlowWithGradient ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                color: headerSearchSyncGlowWithGradient ? '#00e5ff' : '#fff',
-                                border: headerSearchSyncGlowWithGradient ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                background: headerSearchSyncGlowWithGradient
+                                  ? 'rgba(0, 229, 255, 0.18)'
+                                  : 'rgba(255, 255, 255, 0.05)',
+                                color: headerSearchSyncGlowWithGradient
+                                  ? '#00e5ff'
+                                  : '#fff',
+                                border: headerSearchSyncGlowWithGradient
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
                                 borderRadius: '4px',
                                 padding: '4px 10px',
                                 fontSize: '11px',
-                                fontWeight: headerSearchSyncGlowWithGradient ? 'bold' : 'normal',
+                                fontWeight: headerSearchSyncGlowWithGradient
+                                  ? 'bold'
+                                  : 'normal',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
@@ -7111,16 +10030,33 @@ export default function PersonalizationScreen() {
                                 gap: '5px'
                               }}
                             >
-                              {headerSearchSyncGlowWithGradient ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                              {headerSearchSyncGlowWithGradient
+                                ? '✓ Glow Sincronizado'
+                                : '🔄 Sincronizar'}
                             </button>
                           </div>
                         </div>
                       )}
 
-                      <SVBox hexColor={currentEditingHeaderSearchColor} onChange={currentEditingHeaderSearchHandler} />
+                      <SVBox
+                        hexColor={currentEditingHeaderSearchColor}
+                        onChange={currentEditingHeaderSearchHandler}
+                      />
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -7128,22 +10064,38 @@ export default function PersonalizationScreen() {
                             value={currentEditingHeaderSearchHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(currentEditingHeaderSearchColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                currentEditingHeaderSearchColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               currentEditingHeaderSearchHandler(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': currentEditingHeaderSearchColor,
-                              '--thumb-border-color': currentEditingHeaderSearchColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color':
+                                  currentEditingHeaderSearchColor,
+                                '--thumb-border-color':
+                                  currentEditingHeaderSearchColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -7157,11 +10109,26 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
-                            value={currentEditingHeaderSearchColor.replace('#', '')}
-                            onChange={(e) => currentEditingHeaderSearchHandler('#' + e.target.value)}
+                            value={currentEditingHeaderSearchColor.replace(
+                              '#',
+                              ''
+                            )}
+                            onChange={(e) =>
+                              currentEditingHeaderSearchHandler(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="00ffff"
                             style={{
                               background: 'transparent',
@@ -7186,19 +10153,50 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Efeito (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(headerSearchOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Efeito (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(headerSearchOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0.1"
                             max="1"
                             step="0.01"
                             value={headerSearchOpacity}
-                            onChange={(e) => handleHeaderSearchOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleHeaderSearchOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -7211,19 +10209,49 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Força do Efeito Neon (Glow)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{headerSearchGlowStrength}px</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Força do Efeito Neon (Glow)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {headerSearchGlowStrength}px
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="40"
                             step="1"
                             value={headerSearchGlowStrength}
-                            onChange={(e) => handleHeaderSearchGlowStrengthChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleHeaderSearchGlowStrengthChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -7240,17 +10268,53 @@ export default function PersonalizationScreen() {
 
                   {/* Configurações Modo Padrão */}
                   {headerSearchGlowMode === 'disabled' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Cor do Fundo Padrão
                         </span>
                       </div>
 
-                      <SVBox hexColor={headerSearchDefaultBgColor} onChange={handleHeaderSearchDefaultBgColorChange} />
+                      <SVBox
+                        hexColor={headerSearchDefaultBgColor}
+                        onChange={handleHeaderSearchDefaultBgColorChange}
+                      />
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -7258,22 +10322,37 @@ export default function PersonalizationScreen() {
                             value={headerSearchDefaultBgHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(headerSearchDefaultBgColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                headerSearchDefaultBgColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               handleHeaderSearchDefaultBgColorChange(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': headerSearchDefaultBgColor,
-                              '--thumb-border-color': headerSearchDefaultBgColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': headerSearchDefaultBgColor,
+                                '--thumb-border-color':
+                                  headerSearchDefaultBgColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -7287,11 +10366,23 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={headerSearchDefaultBgColor.replace('#', '')}
-                            onChange={(e) => handleHeaderSearchDefaultBgColorChange('#' + e.target.value)}
+                            onChange={(e) =>
+                              handleHeaderSearchDefaultBgColorChange(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="ffffff"
                             style={{
                               background: 'transparent',
@@ -7316,19 +10407,50 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Fundo (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(headerSearchDefaultBgOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Fundo (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(headerSearchDefaultBgOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="1"
                             step="0.01"
                             value={headerSearchDefaultBgOpacity}
-                            onChange={(e) => handleHeaderSearchDefaultBgOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleHeaderSearchDefaultBgOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -7348,8 +10470,17 @@ export default function PersonalizationScreen() {
           ) : rightPanelMode === 'sidebar' ? (
             <>
               {/* PAINEL 4: BARRA LATERAL ESQUERDA */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <span style={styles.sectionTitle}>BARRA LATERAL (NAVEGAÇÃO)</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '20px'
+                }}
+              >
+                <span style={styles.sectionTitle}>
+                  BARRA LATERAL (NAVEGAÇÃO)
+                </span>
                 <button
                   onClick={() => setRightPanelMode('default')}
                   style={{
@@ -7368,10 +10499,12 @@ export default function PersonalizationScreen() {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.08)'
                   }}
                 >
                   ← Voltar
@@ -7394,23 +10527,43 @@ export default function PersonalizationScreen() {
                     Estilo dos Ícones da Barra Lateral
                   </span>
                   <span style={styles.toggleSub}>
-                    Personalize o estilo padrão vs neon suave, cores, degradê e glow dos ícones da barra lateral
+                    Personalize o estilo padrão vs neon suave, cores, degradê e
+                    glow dos ícones da barra lateral
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '6px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      padding: '4px',
+                      borderRadius: '8px'
+                    }}
+                  >
                     <button
                       type="button"
                       onClick={() => handleSidebarGlowModeChange('disabled')}
                       style={{
-                        background: sidebarGlowMode === 'disabled' ? '#00e5ff' : 'transparent',
+                        background:
+                          sidebarGlowMode === 'disabled'
+                            ? '#00e5ff'
+                            : 'transparent',
                         color: sidebarGlowMode === 'disabled' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: sidebarGlowMode === 'disabled' ? 'bold' : 'normal',
+                        fontWeight:
+                          sidebarGlowMode === 'disabled' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -7422,13 +10575,17 @@ export default function PersonalizationScreen() {
                       type="button"
                       onClick={() => handleSidebarGlowModeChange('neon')}
                       style={{
-                        background: sidebarGlowMode === 'neon' ? '#00e5ff' : 'transparent',
+                        background:
+                          sidebarGlowMode === 'neon'
+                            ? '#00e5ff'
+                            : 'transparent',
                         color: sidebarGlowMode === 'neon' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: sidebarGlowMode === 'neon' ? 'bold' : 'normal',
+                        fontWeight:
+                          sidebarGlowMode === 'neon' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -7437,7 +10594,12 @@ export default function PersonalizationScreen() {
                       ⚡ Novo Estilo Neon Suave
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255, 255, 255, 0.5)'
+                    }}
+                  >
                     {sidebarGlowMode === 'disabled'
                       ? 'Mantém os ícones da barra lateral com estilo padrão e fundo customizável.'
                       : 'No hover e no estado ativo, os ícones acendem com iluminação neon suave e contorno brilhante.'}
@@ -7445,18 +10607,55 @@ export default function PersonalizationScreen() {
 
                   {/* Configurações Modo Neon */}
                   {sidebarGlowMode === 'neon' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {sidebarGradientEnabled ? 'Cor do Efeito (Degradê)' : 'Cor do Efeito Neon'}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          {sidebarGradientEnabled
+                            ? 'Cor do Efeito (Degradê)'
+                            : 'Cor do Efeito Neon'}
                         </span>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                          <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                            Degradê
+                          </span>
+                          <label
+                            className="premium-switch"
+                            style={{ cursor: 'pointer', margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               checked={sidebarGradientEnabled}
-                              onChange={(e) => handleSidebarGradientToggle(e.target.checked)}
+                              onChange={(e) =>
+                                handleSidebarGradientToggle(e.target.checked)
+                              }
                             />
                             <span className="premium-slider"></span>
                           </label>
@@ -7464,7 +10663,13 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {sidebarGradientEnabled && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -7481,9 +10686,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeSidebarColorTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeSidebarColorTab === 'color1'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeSidebarColorTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeSidebarColorTab === 'color1'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -7495,7 +10706,15 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: sidebarColor1, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: sidebarColor1,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Inicial
                             </button>
                             <button
@@ -7504,9 +10723,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeSidebarColorTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeSidebarColorTab === 'color2'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeSidebarColorTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeSidebarColorTab === 'color2'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -7518,7 +10743,15 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: sidebarColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: sidebarColor2,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Final
                             </button>
                             <button
@@ -7527,9 +10760,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeSidebarColorTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeSidebarColorTab === 'glow'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeSidebarColorTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeSidebarColorTab === 'glow'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -7541,24 +10780,55 @@ export default function PersonalizationScreen() {
                                 gap: '6px'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: sidebarGlowColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: sidebarGlowColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Glow
                             </button>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '2px 4px'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Sincronizar Glow com Degradê
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleSidebarSyncGlowToggle(!sidebarSyncGlowWithGradient)}
+                              onClick={() =>
+                                handleSidebarSyncGlowToggle(
+                                  !sidebarSyncGlowWithGradient
+                                )
+                              }
                               style={{
-                                background: sidebarSyncGlowWithGradient ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                color: sidebarSyncGlowWithGradient ? '#00e5ff' : '#fff',
-                                border: sidebarSyncGlowWithGradient ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                background: sidebarSyncGlowWithGradient
+                                  ? 'rgba(0, 229, 255, 0.18)'
+                                  : 'rgba(255, 255, 255, 0.05)',
+                                color: sidebarSyncGlowWithGradient
+                                  ? '#00e5ff'
+                                  : '#fff',
+                                border: sidebarSyncGlowWithGradient
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
                                 borderRadius: '4px',
                                 padding: '4px 10px',
                                 fontSize: '11px',
-                                fontWeight: sidebarSyncGlowWithGradient ? 'bold' : 'normal',
+                                fontWeight: sidebarSyncGlowWithGradient
+                                  ? 'bold'
+                                  : 'normal',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
@@ -7566,16 +10836,33 @@ export default function PersonalizationScreen() {
                                 gap: '5px'
                               }}
                             >
-                              {sidebarSyncGlowWithGradient ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                              {sidebarSyncGlowWithGradient
+                                ? '✓ Glow Sincronizado'
+                                : '🔄 Sincronizar'}
                             </button>
                           </div>
                         </div>
                       )}
 
-                      <SVBox hexColor={currentEditingSidebarColor} onChange={currentEditingSidebarHandler} />
+                      <SVBox
+                        hexColor={currentEditingSidebarColor}
+                        onChange={currentEditingSidebarHandler}
+                      />
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -7583,22 +10870,37 @@ export default function PersonalizationScreen() {
                             value={currentEditingSidebarHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(currentEditingSidebarColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                currentEditingSidebarColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               currentEditingSidebarHandler(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': currentEditingSidebarColor,
-                              '--thumb-border-color': currentEditingSidebarColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': currentEditingSidebarColor,
+                                '--thumb-border-color':
+                                  currentEditingSidebarColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -7612,11 +10914,21 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={currentEditingSidebarColor.replace('#', '')}
-                            onChange={(e) => currentEditingSidebarHandler('#' + e.target.value)}
+                            onChange={(e) =>
+                              currentEditingSidebarHandler('#' + e.target.value)
+                            }
                             placeholder="00ffff"
                             style={{
                               background: 'transparent',
@@ -7641,19 +10953,48 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Efeito (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(sidebarOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Efeito (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(sidebarOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0.1"
                             max="1"
                             step="0.01"
                             value={sidebarOpacity}
-                            onChange={(e) => handleSidebarOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleSidebarOpacityChange(Number(e.target.value))
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -7666,19 +11007,49 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Força do Efeito Neon (Glow)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{sidebarGlowStrength}px</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Força do Efeito Neon (Glow)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {sidebarGlowStrength}px
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="40"
                             step="1"
                             value={sidebarGlowStrength}
-                            onChange={(e) => handleSidebarGlowStrengthChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleSidebarGlowStrengthChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -7695,17 +11066,53 @@ export default function PersonalizationScreen() {
 
                   {/* Configurações Modo Padrão */}
                   {sidebarGlowMode === 'disabled' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Cor do Fundo Padrão
                         </span>
                       </div>
 
-                      <SVBox hexColor={sidebarDefaultBgColor} onChange={handleSidebarDefaultBgColorChange} />
+                      <SVBox
+                        hexColor={sidebarDefaultBgColor}
+                        onChange={handleSidebarDefaultBgColorChange}
+                      />
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -7714,21 +11121,33 @@ export default function PersonalizationScreen() {
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
                               const rgbVal = hexToRgb(sidebarDefaultBgColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               handleSidebarDefaultBgColorChange(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': sidebarDefaultBgColor,
-                              '--thumb-border-color': sidebarDefaultBgColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': sidebarDefaultBgColor,
+                                '--thumb-border-color': sidebarDefaultBgColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -7742,11 +11161,23 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={sidebarDefaultBgColor.replace('#', '')}
-                            onChange={(e) => handleSidebarDefaultBgColorChange('#' + e.target.value)}
+                            onChange={(e) =>
+                              handleSidebarDefaultBgColorChange(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="ffffff"
                             style={{
                               background: 'transparent',
@@ -7771,19 +11202,50 @@ export default function PersonalizationScreen() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Fundo (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(sidebarDefaultBgOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Fundo (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(sidebarDefaultBgOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="1"
                             step="0.01"
                             value={sidebarDefaultBgOpacity}
-                            onChange={(e) => handleSidebarDefaultBgOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleSidebarDefaultBgOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -7818,7 +11280,8 @@ export default function PersonalizationScreen() {
                     Ordem dos Botões da Barra Lateral
                   </span>
                   <span style={styles.toggleSub}>
-                    Reordene os botões da barra lateral arrastando na pré-visualização ou utilizando as setas abaixo:
+                    Reordene os botões da barra lateral arrastando na
+                    pré-visualização ou utilizando as setas abaixo:
                   </span>
                 </div>
 
@@ -7843,16 +11306,40 @@ export default function PersonalizationScreen() {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         padding: '6px 10px',
-                        background: item.id === 'external-games' ? 'rgba(0, 229, 255, 0.08)' : item.id === 'alazterflix' ? 'rgba(6, 182, 212, 0.08)' : 'rgba(255, 255, 255, 0.04)',
-                        border: item.id === 'external-games' ? '1px solid rgba(0, 229, 255, 0.3)' : item.id === 'alazterflix' ? '1px solid rgba(6, 182, 212, 0.3)' : '1px solid rgba(255, 255, 255, 0.05)',
+                        background:
+                          item.id === 'external-games'
+                            ? 'rgba(0, 229, 255, 0.08)'
+                            : item.id === 'alazterflix'
+                              ? 'rgba(6, 182, 212, 0.08)'
+                              : 'rgba(255, 255, 255, 0.04)',
+                        border:
+                          item.id === 'external-games'
+                            ? '1px solid rgba(0, 229, 255, 0.3)'
+                            : item.id === 'alazterflix'
+                              ? '1px solid rgba(6, 182, 212, 0.3)'
+                              : '1px solid rgba(255, 255, 255, 0.05)',
                         borderRadius: '6px',
                         fontSize: '12px',
                         color: '#fff'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px'
+                        }}
+                      >
                         {item.isDivider ? (
-                          <span style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: '11px', fontStyle: 'italic' }}>── Linha Divisória ──</span>
+                          <span
+                            style={{
+                              color: 'rgba(255, 255, 255, 0.35)',
+                              fontSize: '11px',
+                              fontStyle: 'italic'
+                            }}
+                          >
+                            ── Linha Divisória ──
+                          </span>
                         ) : (
                           <>
                             <div
@@ -7861,12 +11348,24 @@ export default function PersonalizationScreen() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: item.id === 'external-games' || item.id === 'alazterflix' ? '#00e5ff' : '#8a9bb0'
+                                color:
+                                  item.id === 'external-games' ||
+                                  item.id === 'alazterflix'
+                                    ? '#00e5ff'
+                                    : '#8a9bb0'
                               }}
                             >
-                              <FontAwesomeIcon icon={item.icon!} />
+                              <FontAwesomeIcon icon={item.icon} />
                             </div>
-                            <span style={{ fontWeight: item.id === 'external-games' || item.id === 'alazterflix' ? 'bold' : 'normal' }}>
+                            <span
+                              style={{
+                                fontWeight:
+                                  item.id === 'external-games' ||
+                                  item.id === 'alazterflix'
+                                    ? 'bold'
+                                    : 'normal'
+                              }}
+                            >
                               {item.title || item.id}
                             </span>
                             {item.id === 'external-games' && (
@@ -7903,7 +11402,13 @@ export default function PersonalizationScreen() {
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
                         <button
                           type="button"
                           disabled={index === 0}
@@ -7912,7 +11417,8 @@ export default function PersonalizationScreen() {
                             background: 'rgba(255, 255, 255, 0.08)',
                             border: '1px solid rgba(255, 255, 255, 0.1)',
                             borderRadius: '4px',
-                            color: index === 0 ? 'rgba(255, 255, 255, 0.2)' : '#fff',
+                            color:
+                              index === 0 ? 'rgba(255, 255, 255, 0.2)' : '#fff',
                             width: '24px',
                             height: '24px',
                             display: 'flex',
@@ -7934,13 +11440,19 @@ export default function PersonalizationScreen() {
                             background: 'rgba(255, 255, 255, 0.08)',
                             border: '1px solid rgba(255, 255, 255, 0.1)',
                             borderRadius: '4px',
-                            color: index === sidebarItems.length - 1 ? 'rgba(255, 255, 255, 0.2)' : '#fff',
+                            color:
+                              index === sidebarItems.length - 1
+                                ? 'rgba(255, 255, 255, 0.2)'
+                                : '#fff',
                             width: '24px',
                             height: '24px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            cursor: index === sidebarItems.length - 1 ? 'not-allowed' : 'pointer',
+                            cursor:
+                              index === sidebarItems.length - 1
+                                ? 'not-allowed'
+                                : 'pointer',
                             fontSize: '10px',
                             transition: 'all 0.2s'
                           }}
@@ -7957,8 +11469,17 @@ export default function PersonalizationScreen() {
           ) : rightPanelMode === 'headerControls' ? (
             <>
               {/* SEÇÃO 3: ÍCONES DE AÇÃO DO CABEÇALHO */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <span style={styles.sectionTitle}>ÍCONES DE AÇÃO DO CABEÇALHO</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '20px'
+                }}
+              >
+                <span style={styles.sectionTitle}>
+                  ÍCONES DE AÇÃO DO CABEÇALHO
+                </span>
                 <button
                   onClick={() => setRightPanelMode('default')}
                   style={{
@@ -7977,10 +11498,12 @@ export default function PersonalizationScreen() {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.08)'
                   }}
                 >
                   ← Voltar
@@ -8004,23 +11527,48 @@ export default function PersonalizationScreen() {
                     Ícones de Ação (Grade, Ordenação, Filtros, Atualizar)
                   </span>
                   <span style={styles.toggleSub}>
-                    Personalize o estilo neon, cores, degradê e glow dos 6 ícones de ação da biblioteca
+                    Personalize o estilo neon, cores, degradê e glow dos 6
+                    ícones de ação da biblioteca
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '6px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      padding: '4px',
+                      borderRadius: '8px'
+                    }}
+                  >
                     <button
                       type="button"
-                      onClick={() => handleActionIconsGlowModeChange('disabled')}
+                      onClick={() =>
+                        handleActionIconsGlowModeChange('disabled')
+                      }
                       style={{
-                        background: actionIconsGlowMode === 'disabled' ? '#00e5ff' : 'transparent',
-                        color: actionIconsGlowMode === 'disabled' ? '#000' : '#fff',
+                        background:
+                          actionIconsGlowMode === 'disabled'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          actionIconsGlowMode === 'disabled' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: actionIconsGlowMode === 'disabled' ? 'bold' : 'normal',
+                        fontWeight:
+                          actionIconsGlowMode === 'disabled'
+                            ? 'bold'
+                            : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -8032,13 +11580,17 @@ export default function PersonalizationScreen() {
                       type="button"
                       onClick={() => handleActionIconsGlowModeChange('neon')}
                       style={{
-                        background: actionIconsGlowMode === 'neon' ? '#00e5ff' : 'transparent',
+                        background:
+                          actionIconsGlowMode === 'neon'
+                            ? '#00e5ff'
+                            : 'transparent',
                         color: actionIconsGlowMode === 'neon' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: actionIconsGlowMode === 'neon' ? 'bold' : 'normal',
+                        fontWeight:
+                          actionIconsGlowMode === 'neon' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -8047,7 +11599,12 @@ export default function PersonalizationScreen() {
                       ⚡ Novo Estilo Neon Suave
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255, 255, 255, 0.5)'
+                    }}
+                  >
                     {actionIconsGlowMode === 'disabled'
                       ? 'Mantém o estilo padrão atual dos 6 ícones de ação da biblioteca.'
                       : 'No hover e no estado ativo, os ícones acendem com o efeito neon totalmente customizado abaixo.'}
@@ -8055,19 +11612,58 @@ export default function PersonalizationScreen() {
 
                   {/* Personalização Avançada de Cores, Transparência, Força e Degradê dos Ícones de Ação */}
                   {actionIconsGlowMode === 'neon' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
                       {/* Top Bar: Título + Switch de Degradê */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {actionIconsGradientEnabled ? 'Cor do Efeito (Degradê)' : 'Cor do Efeito Neon'}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          {actionIconsGradientEnabled
+                            ? 'Cor do Efeito (Degradê)'
+                            : 'Cor do Efeito Neon'}
                         </span>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                          <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                            Degradê
+                          </span>
+                          <label
+                            className="premium-switch"
+                            style={{ cursor: 'pointer', margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               checked={actionIconsGradientEnabled}
-                              onChange={(e) => handleActionIconsGradientToggle(e.target.checked)}
+                              onChange={(e) =>
+                                handleActionIconsGradientToggle(
+                                  e.target.checked
+                                )
+                              }
                             />
                             <span className="premium-slider"></span>
                           </label>
@@ -8076,7 +11672,13 @@ export default function PersonalizationScreen() {
 
                       {/* Tabs de Seleção de Cores em caso de Degradê Ativo */}
                       {actionIconsGradientEnabled && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -8089,13 +11691,21 @@ export default function PersonalizationScreen() {
                           >
                             <button
                               type="button"
-                              onClick={() => setActiveActionIconsColorTab('color1')}
+                              onClick={() =>
+                                setActiveActionIconsColorTab('color1')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeActionIconsColorTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeActionIconsColorTab === 'color1'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeActionIconsColorTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeActionIconsColorTab === 'color1'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -8108,18 +11718,34 @@ export default function PersonalizationScreen() {
                                 outline: 'none'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: actionIconsColor1, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: actionIconsColor1,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Inicial
                             </button>
                             <button
                               type="button"
-                              onClick={() => setActiveActionIconsColorTab('color2')}
+                              onClick={() =>
+                                setActiveActionIconsColorTab('color2')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeActionIconsColorTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeActionIconsColorTab === 'color2'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeActionIconsColorTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeActionIconsColorTab === 'color2'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -8132,7 +11758,15 @@ export default function PersonalizationScreen() {
                                 outline: 'none'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: actionIconsColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: actionIconsColor2,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Final
                             </button>
                             <button
@@ -8146,9 +11780,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeActionIconsColorTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeActionIconsColorTab === 'glow'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeActionIconsColorTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeActionIconsColorTab === 'glow'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -8161,25 +11801,58 @@ export default function PersonalizationScreen() {
                                 outline: 'none'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: actionIconsSyncGlowWithGradient ? `linear-gradient(135deg, ${actionIconsColor1}, ${actionIconsColor2})` : actionIconsGlowColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: actionIconsSyncGlowWithGradient
+                                    ? `linear-gradient(135deg, ${actionIconsColor1}, ${actionIconsColor2})`
+                                    : actionIconsGlowColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor do Glow
                             </button>
                           </div>
 
                           {/* Botão de Sincronizar Cor do Glow com o Degradê das duas primeiras cores */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '2px 4px'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Sincronizar Glow com Degradê
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleActionIconsSyncGlowToggle(!actionIconsSyncGlowWithGradient)}
+                              onClick={() =>
+                                handleActionIconsSyncGlowToggle(
+                                  !actionIconsSyncGlowWithGradient
+                                )
+                              }
                               style={{
-                                background: actionIconsSyncGlowWithGradient ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                color: actionIconsSyncGlowWithGradient ? '#00e5ff' : '#fff',
-                                border: actionIconsSyncGlowWithGradient ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                background: actionIconsSyncGlowWithGradient
+                                  ? 'rgba(0, 229, 255, 0.18)'
+                                  : 'rgba(255, 255, 255, 0.05)',
+                                color: actionIconsSyncGlowWithGradient
+                                  ? '#00e5ff'
+                                  : '#fff',
+                                border: actionIconsSyncGlowWithGradient
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
                                 borderRadius: '4px',
                                 padding: '4px 10px',
                                 fontSize: '11px',
-                                fontWeight: actionIconsSyncGlowWithGradient ? 'bold' : 'normal',
+                                fontWeight: actionIconsSyncGlowWithGradient
+                                  ? 'bold'
+                                  : 'normal',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
@@ -8187,18 +11860,35 @@ export default function PersonalizationScreen() {
                                 gap: '5px'
                               }}
                             >
-                              {actionIconsSyncGlowWithGradient ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                              {actionIconsSyncGlowWithGradient
+                                ? '✓ Glow Sincronizado'
+                                : '🔄 Sincronizar'}
                             </button>
                           </div>
                         </div>
                       )}
 
                       {/* 2D SV Box */}
-                      <SVBox hexColor={currentEditingActionIconsColor} onChange={currentEditingActionIconsHandler} />
+                      <SVBox
+                        hexColor={currentEditingActionIconsColor}
+                        onChange={currentEditingActionIconsHandler}
+                      />
 
                       {/* Hue Slider */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -8206,23 +11896,38 @@ export default function PersonalizationScreen() {
                             value={currentEditingActionIconsHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(currentEditingActionIconsColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                currentEditingActionIconsColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               currentEditingActionIconsHandler(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': currentEditingActionIconsColor,
-                              '--thumb-border-color': currentEditingActionIconsColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': currentEditingActionIconsColor,
+                                '--thumb-border-color':
+                                  currentEditingActionIconsColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
                       {/* Hex Input and Color Preview */}
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -8236,11 +11941,26 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
-                            value={currentEditingActionIconsColor.replace('#', '')}
-                            onChange={(e) => currentEditingActionIconsHandler('#' + e.target.value)}
+                            value={currentEditingActionIconsColor.replace(
+                              '#',
+                              ''
+                            )}
+                            onChange={(e) =>
+                              currentEditingActionIconsHandler(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="00ffff"
                             style={{
                               background: 'transparent',
@@ -8266,19 +11986,50 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {/* Slider 1: Transparência (Opacidade do Efeito) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Efeito (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(actionIconsOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Efeito (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(actionIconsOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0.1"
                             max="1"
                             step="0.01"
                             value={actionIconsOpacity}
-                            onChange={(e) => handleActionIconsOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleActionIconsOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -8292,19 +12043,49 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {/* Slider 2: Força do Efeito Neon (Intensidade do Glow) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Força do Efeito Neon (Glow)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{actionIconsGlowStrength}px</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Força do Efeito Neon (Glow)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {actionIconsGlowStrength}px
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="40"
                             step="1"
                             value={actionIconsGlowStrength}
-                            onChange={(e) => handleActionIconsGlowStrengthChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleActionIconsGlowStrengthChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -8321,19 +12102,55 @@ export default function PersonalizationScreen() {
 
                   {/* Personalização do Fundo Padrão (Background e Transparência) */}
                   {actionIconsGlowMode === 'disabled' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Cor do Fundo Padrão
                         </span>
                       </div>
 
                       {/* 2D SV Box */}
-                      <SVBox hexColor={actionIconsDefaultBgColor} onChange={handleActionIconsDefaultBgColorChange} />
+                      <SVBox
+                        hexColor={actionIconsDefaultBgColor}
+                        onChange={handleActionIconsDefaultBgColorChange}
+                      />
 
                       {/* Hue Slider */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -8342,22 +12159,35 @@ export default function PersonalizationScreen() {
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
                               const rgbVal = hexToRgb(actionIconsDefaultBgColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               handleActionIconsDefaultBgColorChange(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': actionIconsDefaultBgColor,
-                              '--thumb-border-color': actionIconsDefaultBgColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': actionIconsDefaultBgColor,
+                                '--thumb-border-color':
+                                  actionIconsDefaultBgColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
                       {/* Hex Input and Color Preview */}
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -8371,11 +12201,23 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={actionIconsDefaultBgColor.replace('#', '')}
-                            onChange={(e) => handleActionIconsDefaultBgColorChange('#' + e.target.value)}
+                            onChange={(e) =>
+                              handleActionIconsDefaultBgColorChange(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="ffffff"
                             style={{
                               background: 'transparent',
@@ -8401,19 +12243,50 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {/* Slider: Transparência do Fundo (Alpha) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Fundo (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(actionIconsDefaultBgOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Fundo (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(actionIconsDefaultBgOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="1"
                             step="0.01"
                             value={actionIconsDefaultBgOpacity}
-                            onChange={(e) => handleActionIconsDefaultBgOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleActionIconsDefaultBgOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -8433,8 +12306,17 @@ export default function PersonalizationScreen() {
           ) : rightPanelMode === 'headerButtons' ? (
             <>
               {/* SEÇÃO 4: BOTÕES DE AÇÃO DO CABEÇALHO */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <span style={styles.sectionTitle}>BOTÕES DE AÇÃO DO CABEÇALHO</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '20px'
+                }}
+              >
+                <span style={styles.sectionTitle}>
+                  BOTÕES DE AÇÃO DO CABEÇALHO
+                </span>
                 <button
                   onClick={() => setRightPanelMode('default')}
                   style={{
@@ -8453,10 +12335,12 @@ export default function PersonalizationScreen() {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.08)'
                   }}
                 >
                   ← Voltar
@@ -8480,23 +12364,50 @@ export default function PersonalizationScreen() {
                     Botões de Ação (Edição em Massa, Categorias, Filtros)
                   </span>
                   <span style={styles.toggleSub}>
-                    Personalize o estilo e contorno neon dos botões de ação e menus superiores
+                    Personalize o estilo e contorno neon dos botões de ação e
+                    menus superiores
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '6px',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      padding: '4px',
+                      borderRadius: '8px'
+                    }}
+                  >
                     <button
                       type="button"
-                      onClick={() => handleHeaderButtonsGlowModeChange('disabled')}
+                      onClick={() =>
+                        handleHeaderButtonsGlowModeChange('disabled')
+                      }
                       style={{
-                        background: headerButtonsGlowMode === 'disabled' ? '#00e5ff' : 'transparent',
-                        color: headerButtonsGlowMode === 'disabled' ? '#000' : '#fff',
+                        background:
+                          headerButtonsGlowMode === 'disabled'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          headerButtonsGlowMode === 'disabled'
+                            ? '#000'
+                            : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: headerButtonsGlowMode === 'disabled' ? 'bold' : 'normal',
+                        fontWeight:
+                          headerButtonsGlowMode === 'disabled'
+                            ? 'bold'
+                            : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -8508,13 +12419,18 @@ export default function PersonalizationScreen() {
                       type="button"
                       onClick={() => handleHeaderButtonsGlowModeChange('neon')}
                       style={{
-                        background: headerButtonsGlowMode === 'neon' ? '#00e5ff' : 'transparent',
-                        color: headerButtonsGlowMode === 'neon' ? '#000' : '#fff',
+                        background:
+                          headerButtonsGlowMode === 'neon'
+                            ? '#00e5ff'
+                            : 'transparent',
+                        color:
+                          headerButtonsGlowMode === 'neon' ? '#000' : '#fff',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '8px 4px',
                         fontSize: '11px',
-                        fontWeight: headerButtonsGlowMode === 'neon' ? 'bold' : 'normal',
+                        fontWeight:
+                          headerButtonsGlowMode === 'neon' ? 'bold' : 'normal',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
                         textAlign: 'center'
@@ -8523,7 +12439,12 @@ export default function PersonalizationScreen() {
                       ⚡ Novo Estilo Neon Suave
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255, 255, 255, 0.5)'
+                    }}
+                  >
                     {headerButtonsGlowMode === 'disabled'
                       ? 'Mantém o estilo padrão dos botões de ação e menus de filtros.'
                       : 'No hover e quando abertos, os botões e ícones acendem com o efeito neon totalmente customizado abaixo.'}
@@ -8531,19 +12452,58 @@ export default function PersonalizationScreen() {
 
                   {/* Personalização Avançada de Cores, Transparência, Força e Degradê dos Botões de Ação */}
                   {headerButtonsGlowMode === 'neon' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
                       {/* Top Bar: Título + Switch de Degradê */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {headerButtonsGradientEnabled ? 'Cor do Efeito (Degradê)' : 'Cor do Efeito Neon'}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
+                          {headerButtonsGradientEnabled
+                            ? 'Cor do Efeito (Degradê)'
+                            : 'Cor do Efeito Neon'}
                         </span>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Degradê</span>
-                          <label className="premium-switch" style={{ cursor: 'pointer', margin: 0 }}>
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', color: '#8a9bb0' }}>
+                            Degradê
+                          </span>
+                          <label
+                            className="premium-switch"
+                            style={{ cursor: 'pointer', margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               checked={headerButtonsGradientEnabled}
-                              onChange={(e) => handleHeaderButtonsGradientToggle(e.target.checked)}
+                              onChange={(e) =>
+                                handleHeaderButtonsGradientToggle(
+                                  e.target.checked
+                                )
+                              }
                             />
                             <span className="premium-slider"></span>
                           </label>
@@ -8552,7 +12512,13 @@ export default function PersonalizationScreen() {
 
                       {/* Tabs de Seleção de Cores em caso de Degradê Ativo */}
                       {headerButtonsGradientEnabled && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px'
+                          }}
+                        >
                           <div
                             style={{
                               display: 'flex',
@@ -8565,13 +12531,21 @@ export default function PersonalizationScreen() {
                           >
                             <button
                               type="button"
-                              onClick={() => setActiveHeaderButtonsColorTab('color1')}
+                              onClick={() =>
+                                setActiveHeaderButtonsColorTab('color1')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeHeaderButtonsColorTab === 'color1' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeHeaderButtonsColorTab === 'color1'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeHeaderButtonsColorTab === 'color1' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeHeaderButtonsColorTab === 'color1'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -8584,18 +12558,34 @@ export default function PersonalizationScreen() {
                                 outline: 'none'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: headerButtonsColor1, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: headerButtonsColor1,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Inicial
                             </button>
                             <button
                               type="button"
-                              onClick={() => setActiveHeaderButtonsColorTab('color2')}
+                              onClick={() =>
+                                setActiveHeaderButtonsColorTab('color2')
+                              }
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeHeaderButtonsColorTab === 'color2' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeHeaderButtonsColorTab === 'color2'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeHeaderButtonsColorTab === 'color2' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeHeaderButtonsColorTab === 'color2'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -8608,7 +12598,15 @@ export default function PersonalizationScreen() {
                                 outline: 'none'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: headerButtonsColor2, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: headerButtonsColor2,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor Final
                             </button>
                             <button
@@ -8622,9 +12620,15 @@ export default function PersonalizationScreen() {
                               style={{
                                 flex: 1,
                                 height: '28px',
-                                background: activeHeaderButtonsColorTab === 'glow' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                                background:
+                                  activeHeaderButtonsColorTab === 'glow'
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'transparent',
                                 color: '#fff',
-                                border: activeHeaderButtonsColorTab === 'glow' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid transparent',
+                                border:
+                                  activeHeaderButtonsColorTab === 'glow'
+                                    ? '1px solid rgba(255, 255, 255, 0.15)'
+                                    : '1px solid transparent',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
@@ -8637,25 +12641,58 @@ export default function PersonalizationScreen() {
                                 outline: 'none'
                               }}
                             >
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: headerButtonsSyncGlowWithGradient ? `linear-gradient(135deg, ${headerButtonsColor1}, ${headerButtonsColor2})` : headerButtonsGlowColor, border: '1px solid rgba(255,255,255,0.3)' }} />
+                              <div
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: headerButtonsSyncGlowWithGradient
+                                    ? `linear-gradient(135deg, ${headerButtonsColor1}, ${headerButtonsColor2})`
+                                    : headerButtonsGlowColor,
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
                               Cor do Glow
                             </button>
                           </div>
 
                           {/* Botão de Sincronizar Cor do Glow com o Degradê */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                            <span style={{ fontSize: '11px', color: '#8a9bb0' }}>Sincronizar Glow com Degradê</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '2px 4px'
+                            }}
+                          >
+                            <span
+                              style={{ fontSize: '11px', color: '#8a9bb0' }}
+                            >
+                              Sincronizar Glow com Degradê
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleHeaderButtonsSyncGlowToggle(!headerButtonsSyncGlowWithGradient)}
+                              onClick={() =>
+                                handleHeaderButtonsSyncGlowToggle(
+                                  !headerButtonsSyncGlowWithGradient
+                                )
+                              }
                               style={{
-                                background: headerButtonsSyncGlowWithGradient ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                color: headerButtonsSyncGlowWithGradient ? '#00e5ff' : '#fff',
-                                border: headerButtonsSyncGlowWithGradient ? '1px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.1)',
+                                background: headerButtonsSyncGlowWithGradient
+                                  ? 'rgba(0, 229, 255, 0.18)'
+                                  : 'rgba(255, 255, 255, 0.05)',
+                                color: headerButtonsSyncGlowWithGradient
+                                  ? '#00e5ff'
+                                  : '#fff',
+                                border: headerButtonsSyncGlowWithGradient
+                                  ? '1px solid #00e5ff'
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
                                 borderRadius: '4px',
                                 padding: '4px 10px',
                                 fontSize: '11px',
-                                fontWeight: headerButtonsSyncGlowWithGradient ? 'bold' : 'normal',
+                                fontWeight: headerButtonsSyncGlowWithGradient
+                                  ? 'bold'
+                                  : 'normal',
                                 cursor: 'pointer',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
@@ -8663,18 +12700,35 @@ export default function PersonalizationScreen() {
                                 gap: '5px'
                               }}
                             >
-                              {headerButtonsSyncGlowWithGradient ? '✓ Glow Sincronizado' : '🔄 Sincronizar'}
+                              {headerButtonsSyncGlowWithGradient
+                                ? '✓ Glow Sincronizado'
+                                : '🔄 Sincronizar'}
                             </button>
                           </div>
                         </div>
                       )}
 
                       {/* 2D SV Box */}
-                      <SVBox hexColor={currentEditingHeaderButtonsColor} onChange={currentEditingHeaderButtonsHandler} />
+                      <SVBox
+                        hexColor={currentEditingHeaderButtonsColor}
+                        onChange={currentEditingHeaderButtonsHandler}
+                      />
 
                       {/* Hue Slider */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -8682,23 +12736,39 @@ export default function PersonalizationScreen() {
                             value={currentEditingHeaderButtonsHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(currentEditingHeaderButtonsColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                currentEditingHeaderButtonsColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               currentEditingHeaderButtonsHandler(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': currentEditingHeaderButtonsColor,
-                              '--thumb-border-color': currentEditingHeaderButtonsColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color':
+                                  currentEditingHeaderButtonsColor,
+                                '--thumb-border-color':
+                                  currentEditingHeaderButtonsColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
                       {/* Hex Input and Color Preview */}
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -8712,11 +12782,26 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
-                            value={currentEditingHeaderButtonsColor.replace('#', '')}
-                            onChange={(e) => currentEditingHeaderButtonsHandler('#' + e.target.value)}
+                            value={currentEditingHeaderButtonsColor.replace(
+                              '#',
+                              ''
+                            )}
+                            onChange={(e) =>
+                              currentEditingHeaderButtonsHandler(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="00ffff"
                             style={{
                               background: 'transparent',
@@ -8742,19 +12827,50 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {/* Slider 1: Transparência do Efeito (Alpha) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Efeito (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(headerButtonsOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Efeito (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(headerButtonsOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0.1"
                             max="1"
                             step="0.01"
                             value={headerButtonsOpacity}
-                            onChange={(e) => handleHeaderButtonsOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleHeaderButtonsOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -8768,19 +12884,49 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {/* Slider 2: Força do Efeito Neon (Intensidade do Glow) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Força do Efeito Neon (Glow)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{headerButtonsGlowStrength}px</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Força do Efeito Neon (Glow)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {headerButtonsGlowStrength}px
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="40"
                             step="1"
                             value={headerButtonsGlowStrength}
-                            onChange={(e) => handleHeaderButtonsGlowStrengthChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleHeaderButtonsGlowStrengthChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',
@@ -8797,19 +12943,55 @@ export default function PersonalizationScreen() {
 
                   {/* Personalização do Fundo Padrão dos Botões de Ação */}
                   {headerButtonsGlowMode === 'disabled' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#8a9bb0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '14px',
+                        marginTop: '6px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            color: '#8a9bb0',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Cor do Fundo Padrão
                         </span>
                       </div>
 
                       {/* 2D SV Box */}
-                      <SVBox hexColor={headerButtonsDefaultBgColor} onChange={handleHeaderButtonsDefaultBgColorChange} />
+                      <SVBox
+                        hexColor={headerButtonsDefaultBgColor}
+                        onChange={handleHeaderButtonsDefaultBgColorChange}
+                      />
 
                       {/* Hue Slider */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'relative',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
@@ -8817,23 +12999,38 @@ export default function PersonalizationScreen() {
                             value={headerDefaultBgHsl.h}
                             onChange={(e) => {
                               const hVal = Number(e.target.value)
-                              const rgbVal = hexToRgb(headerButtonsDefaultBgColor)
-                              const hsvVal = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b)
+                              const rgbVal = hexToRgb(
+                                headerButtonsDefaultBgColor
+                              )
+                              const hsvVal = rgbToHsv(
+                                rgbVal.r,
+                                rgbVal.g,
+                                rgbVal.b
+                              )
                               const newRgb = hsvToRgb(hVal, hsvVal.s, hsvVal.v)
                               const hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b)
                               handleHeaderButtonsDefaultBgColorChange(hex)
                             }}
                             className="color-picker-range hue-picker-range"
-                            style={{
-                              '--thumb-color': headerButtonsDefaultBgColor,
-                              '--thumb-border-color': headerButtonsDefaultBgColor
-                            } as React.CSSProperties}
+                            style={
+                              {
+                                '--thumb-color': headerButtonsDefaultBgColor,
+                                '--thumb-border-color':
+                                  headerButtonsDefaultBgColor
+                              } as React.CSSProperties
+                            }
                           />
                         </div>
                       </div>
 
                       {/* Hex Input and Color Preview */}
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          width: '100%'
+                        }}
+                      >
                         <div
                           style={{
                             display: 'flex',
@@ -8847,11 +13044,23 @@ export default function PersonalizationScreen() {
                             boxSizing: 'border-box'
                           }}
                         >
-                          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', fontFamily: 'monospace' }}>#</span>
+                          <span
+                            style={{
+                              color: 'rgba(255,255,255,0.4)',
+                              fontSize: '14px',
+                              fontFamily: 'monospace'
+                            }}
+                          >
+                            #
+                          </span>
                           <input
                             type="text"
                             value={headerButtonsDefaultBgColor.replace('#', '')}
-                            onChange={(e) => handleHeaderButtonsDefaultBgColorChange('#' + e.target.value)}
+                            onChange={(e) =>
+                              handleHeaderButtonsDefaultBgColorChange(
+                                '#' + e.target.value
+                              )
+                            }
                             placeholder="ffffff"
                             style={{
                               background: 'transparent',
@@ -8877,19 +13086,50 @@ export default function PersonalizationScreen() {
                       </div>
 
                       {/* Slider: Transparência do Fundo (Alpha) */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#fff' }}>Transparência do Fundo (Alpha)</span>
-                          <span style={{ color: '#4CAF50', fontWeight: 'bold' }}>{Math.round(headerButtonsDefaultBgOpacity * 100)}%</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          marginTop: '4px'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span style={{ color: '#fff' }}>
+                            Transparência do Fundo (Alpha)
+                          </span>
+                          <span
+                            style={{ color: '#4CAF50', fontWeight: 'bold' }}
+                          >
+                            {Math.round(headerButtonsDefaultBgOpacity * 100)}%
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', height: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            height: '20px',
+                            paddingTop: '10px',
+                            paddingBottom: '10px'
+                          }}
+                        >
                           <input
                             type="range"
                             min="0"
                             max="1"
                             step="0.01"
                             value={headerButtonsDefaultBgOpacity}
-                            onChange={(e) => handleHeaderButtonsDefaultBgOpacityChange(Number(e.target.value))}
+                            onChange={(e) =>
+                              handleHeaderButtonsDefaultBgOpacityChange(
+                                Number(e.target.value)
+                              )
+                            }
                             style={{
                               width: '100%',
                               accentColor: '#4CAF50',

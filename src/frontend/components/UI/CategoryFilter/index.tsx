@@ -77,9 +77,15 @@ export default function CategoryFilter() {
       className="Header__dropdownWrapper categoriesFilter"
       data-tour="library-categories"
       title={
-        <span className="Header__dropdownTrigger" title={t('header.categories', 'Categorias')}>
+        <span
+          className="Header__dropdownTrigger"
+          title={t('header.categories', 'Categorias')}
+        >
           <FontAwesomeIcon icon={faTags} className="Header__actionIcon" />
-          <FontAwesomeIcon icon={faChevronDown} className="Header__dropdownChevron" />
+          <FontAwesomeIcon
+            icon={faChevronDown}
+            className="Header__dropdownChevron"
+          />
         </span>
       }
       popUpOnHover

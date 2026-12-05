@@ -22,14 +22,20 @@ describe('Validação da Base de Conhecimento e IA de Saves da Loja Piratas (48 
   })
 
   test('detects Windrose saves in the R5 Unreal project folder by title', async () => {
-    const saves = join(testHome,'AppData','Local','R5','Saved','SaveGames')
-    await mkdir(saves,{recursive:true})
-    await writeFile(join(saves,'settings.sav'),'settings')
-    const profiles = join(saves,'..','SaveProfiles')
+    const saves = join(testHome, 'AppData', 'Local', 'R5', 'Saved', 'SaveGames')
+    await mkdir(saves, { recursive: true })
+    await writeFile(join(saves, 'settings.sav'), 'settings')
+    const profiles = join(saves, '..', 'SaveProfiles')
     await mkdir(profiles)
-    await writeFile(join(profiles,'progress.sst'),'profile progress')
-    const result = await discoverSavePathForGame({appName:'external-windrose',title:'Windrose',directory:testGameDir,executable:join(testGameDir,'Windrose.exe'),homeDir:testHome})
-    expect(result.path).toBe(join(saves,'..'))
+    await writeFile(join(profiles, 'progress.sst'), 'profile progress')
+    const result = await discoverSavePathForGame({
+      appName: 'external-windrose',
+      title: 'Windrose',
+      directory: testGameDir,
+      executable: join(testGameDir, 'Windrose.exe'),
+      homeDir: testHome
+    })
+    expect(result.path).toBe(join(saves, '..'))
     expect(result.hasFiles).toBe(true)
   })
 
@@ -57,9 +63,18 @@ describe('Validação da Base de Conhecimento e IA de Saves da Loja Piratas (48 
   })
 
   test('deve detectar com precisão jogo da Knowledge Base (ex: Phasmophobia em LocalLow)', async () => {
-    const phasmoSaveDir = join(testHome, 'AppData', 'LocalLow', 'Kinetic Games', 'Phasmophobia')
+    const phasmoSaveDir = join(
+      testHome,
+      'AppData',
+      'LocalLow',
+      'Kinetic Games',
+      'Phasmophobia'
+    )
     await mkdir(phasmoSaveDir, { recursive: true })
-    await writeFile(join(phasmoSaveDir, 'saveData.txt'), 'test phasmo save content')
+    await writeFile(
+      join(phasmoSaveDir, 'saveData.txt'),
+      'test phasmo save content'
+    )
 
     const result = await discoverSavePathForGame({
       appName: '1m9JPXKsEZqutEwm8XLcUR',
@@ -82,7 +97,13 @@ describe('Validação da Base de Conhecimento e IA de Saves da Loja Piratas (48 
     await mkdir(dataDir, { recursive: true })
     await writeFile(join(dataDir, 'app.info'), 'IndieStudio\nCoolGame')
 
-    const localLowDir = join(testHome, 'AppData', 'LocalLow', 'IndieStudio', 'CoolGame')
+    const localLowDir = join(
+      testHome,
+      'AppData',
+      'LocalLow',
+      'IndieStudio',
+      'CoolGame'
+    )
     await mkdir(localLowDir, { recursive: true })
     await writeFile(join(localLowDir, 'save.json'), '{"level": 5}')
 
@@ -104,7 +125,13 @@ describe('Validação da Base de Conhecimento e IA de Saves da Loja Piratas (48 
     // Cria steam_appid.txt
     await writeFile(join(testGameDir, 'steam_appid.txt'), '1245620') // Elden Ring AppID
 
-    const goldbergDir = join(testHome, 'AppData', 'Roaming', 'Goldberg SteamEmu Saves', '1245620')
+    const goldbergDir = join(
+      testHome,
+      'AppData',
+      'Roaming',
+      'Goldberg SteamEmu Saves',
+      '1245620'
+    )
     await mkdir(goldbergDir, { recursive: true })
     await writeFile(join(goldbergDir, 'ER0000.sl2'), 'elden ring save binary')
 
@@ -130,7 +157,13 @@ describe('Validação da Base de Conhecimento e IA de Saves da Loja Piratas (48 
       appName: 'CustomUnrealGame',
       title: 'Unreal Engine 5 Action Game',
       directory: testGameDir,
-      executable: join(testGameDir, 'GameName', 'Binaries', 'Win64', 'GameName-Win64-Shipping.exe'),
+      executable: join(
+        testGameDir,
+        'GameName',
+        'Binaries',
+        'Win64',
+        'GameName-Win64-Shipping.exe'
+      ),
       homeDir: testHome
     })
 

@@ -96,7 +96,9 @@ describe('IMDb Image Resolver', () => {
     })
 
     test('returns null for non-IMDb URLs', async () => {
-      expect(await resolveImdbCoverImage('https://example.com/movie')).toBeNull()
+      expect(
+        await resolveImdbCoverImage('https://example.com/movie')
+      ).toBeNull()
       expect(await resolveImdbCoverImage('')).toBeNull()
     })
   })

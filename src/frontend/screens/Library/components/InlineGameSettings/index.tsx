@@ -1,38 +1,60 @@
-import React, { useState, useEffect, useContext, useRef, useMemo, useCallback } from 'react'
+import React, {
+  useState,
+  useEffect,
+  useContext,
+  useRef,
+  useMemo,
+  useCallback
+} from 'react'
 import { NavLink } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faTimes,
   faGlobe,
-  faArrowLeft,
   faShieldAlt,
   faTrashAlt,
   faExclamationTriangle,
   faFolderOpen
 } from '@fortawesome/free-solid-svg-icons'
-import { faSteam, faApple, faLinux, faWindows } from '@fortawesome/free-brands-svg-icons'
+import {
+  faSteam,
+  faApple,
+  faLinux,
+  faWindows
+} from '@fortawesome/free-brands-svg-icons'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { CircularProgress } from '@mui/material'
 import { useTranslation, Trans } from 'react-i18next'
 import { GameInfo } from 'common/types'
-import { UpdateComponent, PathSelectionBox, InfoBox, TextInputField, SteamGridDBPicker, CachedImage, WarningMessage } from 'frontend/components/UI'
+import {
+  UpdateComponent,
+  PathSelectionBox,
+  InfoBox,
+  SteamGridDBPicker,
+  CachedImage
+} from 'frontend/components/UI'
 import useSettingsContext from 'frontend/hooks/useSettingsContext'
 import SettingsContext from 'frontend/screens/Settings/SettingsContext'
-import useSetting from 'frontend/hooks/useSetting'
 import LauncherArgs from 'frontend/screens/Settings/components/LauncherArgs'
 import BeforeLaunchScriptPath from 'frontend/screens/Settings/components/BeforeLaunchScriptPath'
 import AfterLaunchScriptPath from 'frontend/screens/Settings/components/AfterLaunchScriptPath'
 import EnvVariablesTable from 'frontend/screens/Settings/components/EnvVariablesTable'
 import AlternativeExe from 'frontend/screens/Settings/components/AlternativeExe'
-import { sideloadLibrary, gameOverridesStore, configStore } from 'frontend/helpers/electronStores'
-import { clearAvailabilityCache, markGameAsUnavailable } from 'frontend/hooks/constants'
+import {
+  sideloadLibrary,
+  gameOverridesStore,
+  configStore
+} from 'frontend/helpers/electronStores'
+import {
+  clearAvailabilityCache,
+  markGameAsUnavailable
+} from 'frontend/hooks/constants'
 import { useRemovingGamesStore } from 'frontend/state/removingGamesStore'
 import { notify } from 'frontend/helpers'
 import { openGameFolder } from 'frontend/utils/pathUtils'
 
 // Material Icons para as Ações do Jogo e Visibilidade
 import {
-  Edit as EditIcon,
   Image as ImageIcon,
   Shortcut as ShortcutIcon,
   Delete as DeleteIcon,
@@ -49,13 +71,10 @@ import {
 // Componentes Globais do Heroic
 import ContextProvider from 'frontend/state/ContextProvider'
 import useGlobalState from 'frontend/state/GlobalStateV2'
-import EditGameDialog from 'frontend/components/UI/EditGameDialog'
 import UninstallModal from 'frontend/components/UI/UninstallModal'
-import { openInstallGameModal } from 'frontend/state/InstallGameModal'
 import GameVersionBadge from './GameVersionBadge'
 import GhostShieldSaveManager from 'frontend/components/UI/GhostShieldSaveManager'
 import MoveGameModal from './MoveGameModal'
-import ExternalGameLink from 'frontend/screens/ExternalGames/GameLink'
 import { isPirateOrNonOfficialGame } from 'frontend/helpers/customStoreFiltering'
 import {
   collectCandidateInstallDirectories,
@@ -77,16 +96,56 @@ interface ActionItem {
 
 const DEFAULT_ACTIONS: ActionItem[] = [
   { id: 'rename', name: 'Nome de jogo', iconKey: 'rename', isVisible: true },
-  { id: 'edit-cover', name: 'Editar capa do jogo', iconKey: 'edit', isVisible: true },
-  { id: 'shortcut', name: 'Adicionar atalho', iconKey: 'shortcut', isVisible: true },
-  { id: 'browse', name: 'Navegar pelos arquivos', iconKey: 'browse', isVisible: true },
-  { id: 'move-install', name: 'Mover Jogo de HD', iconKey: 'move-install', isVisible: true },
-  { id: 'categories', name: 'Categorias', iconKey: 'categories', isVisible: true },
+  {
+    id: 'edit-cover',
+    name: 'Editar capa do jogo',
+    iconKey: 'edit',
+    isVisible: true
+  },
+  {
+    id: 'shortcut',
+    name: 'Adicionar atalho',
+    iconKey: 'shortcut',
+    isVisible: true
+  },
+  {
+    id: 'browse',
+    name: 'Navegar pelos arquivos',
+    iconKey: 'browse',
+    isVisible: true
+  },
+  {
+    id: 'move-install',
+    name: 'Mover Jogo de HD',
+    iconKey: 'move-install',
+    isVisible: true
+  },
+  {
+    id: 'categories',
+    name: 'Categorias',
+    iconKey: 'categories',
+    isVisible: true
+  },
   { id: 'saves', name: 'GhostShield Saves', iconKey: 'saves', isVisible: true },
-  { id: 'steam', name: 'Adicionar ao Steam', iconKey: 'steam', isVisible: true },
+  {
+    id: 'steam',
+    name: 'Adicionar ao Steam',
+    iconKey: 'steam',
+    isVisible: true
+  },
   { id: 'logs', name: 'Logs detalhados', iconKey: 'logs', isVisible: true },
-  { id: 'uninstall', name: 'Desinstalar', iconKey: 'uninstall', isVisible: true },
-  { id: 'delete-game', name: 'Deletar do Computador', iconKey: 'delete-game', isVisible: true }
+  {
+    id: 'uninstall',
+    name: 'Desinstalar',
+    iconKey: 'uninstall',
+    isVisible: true
+  },
+  {
+    id: 'delete-game',
+    name: 'Deletar do Computador',
+    iconKey: 'delete-game',
+    isVisible: true
+  }
 ]
 
 const syncFrontendStoreForSideload = (updatedGame: GameInfo) => {
@@ -99,15 +158,21 @@ const syncFrontendStoreForSideload = (updatedGame: GameInfo) => {
     } else {
       games.push(updatedGame)
     }
-    sideloadLibrary.set('games', games);
-    (configStore as any).set('backup.lastModified', Date.now())
+    sideloadLibrary.set('games', games)
+    ;(configStore as any).set('backup.lastModified', Date.now())
     window.dispatchEvent(new Event('backupStateChanged'))
 
     if (updatedGame.title) {
       const overrides = gameOverridesStore.get('overrides', {})
       const currentOverride = overrides[updatedGame.app_name] || {}
-      const newCover = updatedGame.art_cover !== undefined ? updatedGame.art_cover : (currentOverride.art_cover || '')
-      const newSquare = updatedGame.art_square !== undefined ? updatedGame.art_square : (currentOverride.art_square || '')
+      const newCover =
+        updatedGame.art_cover !== undefined
+          ? updatedGame.art_cover
+          : currentOverride.art_cover || ''
+      const newSquare =
+        updatedGame.art_square !== undefined
+          ? updatedGame.art_square
+          : currentOverride.art_square || ''
       const newTitle = updatedGame.title || currentOverride.title || ''
 
       if (!newTitle && !newCover && !newSquare) {
@@ -137,10 +202,16 @@ const syncFrontendStoreForOverride = (
   try {
     const overrides = gameOverridesStore.get('overrides', {})
     const currentOverride = overrides[appName] || {}
-    const targetCover = artCover !== undefined ? artCover : (currentOverride.art_cover || '')
-    const targetSquare = artSquare !== undefined ? artSquare : (currentOverride.art_square || '')
-    const targetTitle = title !== undefined ? title : (currentOverride.title || '')
-    const isManual = (artCover !== undefined || artSquare !== undefined) ? true : Boolean(currentOverride.is_manual)
+    const targetCover =
+      artCover !== undefined ? artCover : currentOverride.art_cover || ''
+    const targetSquare =
+      artSquare !== undefined ? artSquare : currentOverride.art_square || ''
+    const targetTitle =
+      title !== undefined ? title : currentOverride.title || ''
+    const isManual =
+      artCover !== undefined || artSquare !== undefined
+        ? true
+        : Boolean(currentOverride.is_manual)
 
     if (!targetTitle && !targetCover && !targetSquare) {
       delete overrides[appName]
@@ -154,8 +225,8 @@ const syncFrontendStoreForOverride = (
       }
     }
     gameOverridesStore.set('overrides', overrides)
-    useGlobalState.getState().setGameOverrides(overrides);
-    (configStore as any).set('backup.lastModified', Date.now())
+    useGlobalState.getState().setGameOverrides(overrides)
+    ;(configStore as any).set('backup.lastModified', Date.now())
     window.dispatchEvent(new Event('backupStateChanged'))
   } catch (err) {
     console.error('Error syncing frontend overrides:', err)
@@ -250,7 +321,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     setSideloadExe(game.install?.executable || '')
   }, [game])
 
-  const [inlineSgdbTarget, setInlineSgdbTarget] = useState<'cover' | 'square' | null>(null)
+  const [inlineSgdbTarget, setInlineSgdbTarget] = useState<
+    'cover' | 'square' | null
+  >(null)
   const [editCover, setEditCover] = useState('')
   const [editSquare, setEditSquare] = useState('')
 
@@ -260,35 +333,45 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         gameOverride?.art_cover !== undefined
           ? gameOverride.art_cover
           : game.overrides?.art_cover !== undefined
-          ? game.overrides.art_cover
-          : game.art_cover || ''
+            ? game.overrides.art_cover
+            : game.art_cover || ''
       )
       setEditSquare(
         gameOverride?.art_square !== undefined
           ? gameOverride.art_square
           : game.overrides?.art_square !== undefined
-          ? game.overrides.art_square
-          : game.art_square || ''
+            ? game.overrides.art_square
+            : game.art_square || ''
       )
     }
-  }, [inlineSgdbTarget, game.art_cover, game.overrides?.art_cover, gameOverride?.art_cover, game.art_square, game.overrides?.art_square, gameOverride?.art_square])
+  }, [
+    inlineSgdbTarget,
+    game.art_cover,
+    game.overrides?.art_cover,
+    gameOverride?.art_cover,
+    game.art_square,
+    game.overrides?.art_square,
+    gameOverride?.art_square
+  ])
 
   useEffect(() => {
     const effCover =
       gameOverride?.art_cover !== undefined
         ? gameOverride.art_cover
         : game.overrides?.art_cover !== undefined
-        ? game.overrides.art_cover
-        : game.art_cover || ''
+          ? game.overrides.art_cover
+          : game.art_cover || ''
     const effSquare =
       gameOverride?.art_square !== undefined
         ? gameOverride.art_square
         : game.overrides?.art_square !== undefined
-        ? game.overrides.art_square
-        : game.art_square || ''
+          ? game.overrides.art_square
+          : game.art_square || ''
 
     if (inlineSgdbTarget) {
-      window.api.logInfo(`Dispatching real-time cover preview event for ${game.app_name}`)
+      window.api.logInfo(
+        `Dispatching real-time cover preview event for ${game.app_name}`
+      )
       window.dispatchEvent(
         new CustomEvent('heroicGameCoverChanged', {
           detail: {
@@ -311,7 +394,19 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         })
       )
     }
-  }, [editCover, editSquare, game.app_name, game.runner, inlineSgdbTarget, game.art_cover, game.overrides?.art_cover, gameOverride?.art_cover, game.art_square, game.overrides?.art_square, gameOverride?.art_square])
+  }, [
+    editCover,
+    editSquare,
+    game.app_name,
+    game.runner,
+    inlineSgdbTarget,
+    game.art_cover,
+    game.overrides?.art_cover,
+    gameOverride?.art_cover,
+    game.art_square,
+    game.overrides?.art_square,
+    gameOverride?.art_square
+  ])
 
   const handleSideloadExeChange = async (newPath: string) => {
     setSideloadExe(newPath)
@@ -333,7 +428,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         customUserAgent: game.customUserAgent || '',
         launchFullScreen: game.launchFullScreen || false
       }
-      
+
       syncFrontendStoreForSideload(updatedGame)
 
       await window.api.addNewApp(updatedGame)
@@ -371,8 +466,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
   const [showMoveModal, setShowMoveModal] = useState<boolean>(false)
   const [movedInstallPath, setMovedInstallPath] = useState<string>('')
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false)
-  const [isDeletingGame, setIsDeletingGame] = useState<boolean>(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [isDeletingGame, _setIsDeletingGame] = useState<boolean>(false)
+  const [deleteError, _setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     setMovedInstallPath('')
@@ -433,7 +528,10 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     useRemovingGamesStore.getState().startRemoval(appNameToDelete, 'deleting')
 
     try {
-      const res = await window.api.externalGamesDeleteGame(appNameToDelete, true)
+      const res = await window.api.externalGamesDeleteGame(
+        appNameToDelete,
+        true
+      )
       if (!res.success) {
         notify({
           title: 'Erro ao Deletar',
@@ -492,8 +590,10 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       }, 500)
     }
   }
-  
-  const verboseLogs = settingsContextValues ? settingsContextValues.getSetting('verboseLogs', true) : true
+
+  const verboseLogs = settingsContextValues
+    ? settingsContextValues.getSetting('verboseLogs', true)
+    : true
   const setVerboseLogs = (newVal: boolean) => {
     if (settingsContextValues) {
       settingsContextValues.setSetting('verboseLogs', newVal)
@@ -562,7 +662,10 @@ export default function InlineGameSettings({ game, onClose }: Props) {
 
   // Persistir ordem e visibilidade das ações do grid
   useEffect(() => {
-    localStorage.setItem('heroic_inline_settings_actions', JSON.stringify(actions))
+    localStorage.setItem(
+      'heroic_inline_settings_actions',
+      JSON.stringify(actions)
+    )
   }, [actions])
 
   // Drag and drop para ordenação das ações
@@ -584,7 +687,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
   const handleDrop = (e: React.DragEvent, targetIndex: number) => {
     e.preventDefault()
     if (draggedIndex === null || draggedIndex === targetIndex) return
-    
+
     const newActions = [...actions]
     const temp = newActions[draggedIndex]
     newActions[draggedIndex] = newActions[targetIndex]
@@ -655,7 +758,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     if (target) {
       openGameFolder(
         target,
-        !movedInstallPath && !game.install?.install_path && Boolean(sideloadExe || game.install?.executable)
+        !movedInstallPath &&
+          !game.install?.install_path &&
+          Boolean(sideloadExe || game.install?.executable)
       )
     }
   }
@@ -681,7 +786,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           install: {
             ...game.install,
             install_path: newInstallPath,
-            executable: newExecutable || sideloadExe || game.install?.executable || ''
+            executable:
+              newExecutable || sideloadExe || game.install?.executable || ''
           }
         }
         syncFrontendStoreForSideload(updatedGame)
@@ -749,7 +855,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         syncFrontendStoreForSideload(updatedGame)
 
         await window.api.addNewApp(updatedGame)
-        await window.api.setGameMetadataOverride({
+        window.api.setGameMetadataOverride({
           appName: game.app_name,
           title: game.title,
           art_cover: '',
@@ -763,7 +869,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           ''
         )
 
-        await window.api.setGameMetadataOverride({
+        window.api.setGameMetadataOverride({
           appName: game.app_name,
           title: game.overrides?.title || '',
           art_cover: '',
@@ -797,10 +903,13 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     }
   }
 
-  const confirmDeleteCover = () => {
+  const _confirmDeleteCover = () => {
     showDialogModal({
       title: t('delete_cover.title', 'Deletar Capa'),
-      message: t('delete_cover.message', 'Você gostaria de deletar essa capa de jogo?'),
+      message: t(
+        'delete_cover.message',
+        'Você gostaria de deletar essa capa de jogo?'
+      ),
       buttons: [
         {
           text: t('delete_cover.confirm', 'Deletar'),
@@ -849,7 +958,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           <ActionButton
             key="edit-cover"
             icon={<ImageIcon />}
-            label={game.runner === 'sideload' ? t('button.sideload.edit-cover', 'Editar capa do jogo') : t('button.edit-cover', 'Editar capa do jogo')}
+            label={
+              game.runner === 'sideload'
+                ? t('button.sideload.edit-cover', 'Editar capa do jogo')
+                : t('button.edit-cover', 'Editar capa do jogo')
+            }
             onClick={handleEdit}
           />
         )
@@ -858,7 +971,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           <ActionButton
             key="shortcut"
             icon={<ShortcutIcon />}
-            label={hasShortcuts ? t('submenu.removeShortcut', 'Remover atalhos') : t('submenu.addShortcut', 'Adicionar atalho')}
+            label={
+              hasShortcuts
+                ? t('submenu.removeShortcut', 'Remover atalhos')
+                : t('submenu.addShortcut', 'Adicionar atalho')
+            }
             onClick={handleShortcuts}
             steamBrandColor={hasShortcuts}
           />
@@ -912,7 +1029,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 <FontAwesomeIcon icon={faSteam} style={{ fontSize: '18px' }} />
               )
             }
-            label={addedToSteam ? t('submenu.removeFromSteam', 'Remover do Steam') : t('submenu.addToSteam', 'Adicionar ao Steam')}
+            label={
+              addedToSteam
+                ? t('submenu.removeFromSteam', 'Remover do Steam')
+                : t('submenu.addToSteam', 'Adicionar ao Steam')
+            }
             onClick={handleToggleSteam}
             steamBrandColor={addedToSteam}
           />
@@ -922,7 +1043,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           <ActionButton
             key="logs"
             icon={<TerminalIcon />}
-            label={verboseLogs ? t('button.verboseLogs.disable', 'Desativar logs detalhados') : t('button.verboseLogs.enable', 'Ativar logs detalhados')}
+            label={
+              verboseLogs
+                ? t('button.verboseLogs.disable', 'Desativar logs detalhados')
+                : t('button.verboseLogs.enable', 'Ativar logs detalhados')
+            }
             onClick={() => setVerboseLogs(!verboseLogs)}
             steamBrandColor={verboseLogs}
           />
@@ -932,7 +1057,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           <ActionButton
             key="uninstall"
             icon={<DeleteIcon />}
-            label={game.runner === 'sideload' || !game.is_installed ? t('button.remove', 'Remover da Biblioteca') : t('button.uninstall', 'Desinstalar')}
+            label={
+              game.runner === 'sideload' || !game.is_installed
+                ? t('button.remove', 'Remover da Biblioteca')
+                : t('button.uninstall', 'Desinstalar')
+            }
             onClick={() => setShowUninstallModal(true)}
             danger
           />
@@ -959,7 +1088,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     else if (act.id === 'logs') isSteamBrand = verboseLogs
     else if (act.id === 'shortcut') isSteamBrand = hasShortcuts
     else if (act.id === 'move-install') isSteamBrand = true
-    
+
     let iconNode = null
     if (act.id === 'rename') iconNode = <TitleIcon />
     else if (act.id === 'edit-cover') iconNode = <ImageIcon />
@@ -967,11 +1096,13 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     else if (act.id === 'browse') iconNode = <FolderIcon />
     else if (act.id === 'move-install') iconNode = <DriveFileMoveIcon />
     else if (act.id === 'categories') iconNode = <FormatListBulletedIcon />
-    else if (act.id === 'saves') iconNode = <FontAwesomeIcon icon={faShieldAlt} />
+    else if (act.id === 'saves')
+      iconNode = <FontAwesomeIcon icon={faShieldAlt} />
     else if (act.id === 'steam') iconNode = <FontAwesomeIcon icon={faSteam} />
     else if (act.id === 'logs') iconNode = <TerminalIcon />
     else if (act.id === 'uninstall') iconNode = <DeleteIcon />
-    else if (act.id === 'delete-game') iconNode = <FontAwesomeIcon icon={faTrashAlt} />
+    else if (act.id === 'delete-game')
+      iconNode = <FontAwesomeIcon icon={faTrashAlt} />
 
     const isHoveredTarget = hoveredIndex === idx && draggedIndex !== idx
 
@@ -992,38 +1123,50 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           opacity: act.isVisible ? (draggedIndex === idx ? 0.4 : 1) : 0.25,
           transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
           transform: isHoveredTarget ? 'scale(1.02)' : 'scale(1)',
-          outline: isHoveredTarget ? '2px dashed #00ffff' : '2px dashed transparent',
+          outline: isHoveredTarget
+            ? '2px dashed #00ffff'
+            : '2px dashed transparent',
           outlineOffset: '-2px',
           borderRadius: '10px'
         }}
       >
         <ActionButton
           icon={iconNode}
-          label={act.id === 'rename' ? 'Nome de jogo' : (act.id === 'edit-cover' && game.runner === 'sideload' ? t('button.sideload.edit-cover', 'Editar capa do jogo') : t(`button.${act.id}`, act.name))}
+          label={
+            act.id === 'rename'
+              ? 'Nome de jogo'
+              : act.id === 'edit-cover' && game.runner === 'sideload'
+                ? t('button.sideload.edit-cover', 'Editar capa do jogo')
+                : t(`button.${act.id}`, act.name)
+          }
           onClick={() => {}} // Clique gerenciado pela div pai
           danger={isDanger}
           steamBrandColor={isSteamBrand}
         />
         {/* Indicador de olho vetorizado perfeitamente alinhado e centralizado no canto superior direito */}
-        <div style={{
-          position: 'absolute',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          right: '16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: act.isVisible ? '#00ffff' : 'rgba(255, 255, 255, 0.4)',
-          background: 'rgba(0, 0, 0, 0.5)',
-          borderRadius: '50%',
-          width: '22px',
-          height: '22px',
-          pointerEvents: 'none',
-          userSelect: 'none',
-          border: act.isVisible ? '1px solid rgba(0, 255, 255, 0.25)' : '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-          zIndex: 10
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            right: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: act.isVisible ? '#00ffff' : 'rgba(255, 255, 255, 0.4)',
+            background: 'rgba(0, 0, 0, 0.5)',
+            borderRadius: '50%',
+            width: '22px',
+            height: '22px',
+            pointerEvents: 'none',
+            userSelect: 'none',
+            border: act.isVisible
+              ? '1px solid rgba(0, 255, 255, 0.25)'
+              : '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+            zIndex: 10
+          }}
+        >
           {act.isVisible ? (
             <EyeIcon style={{ fontSize: '13px' }} />
           ) : (
@@ -1036,21 +1179,23 @@ export default function InlineGameSettings({ game, onClose }: Props) {
 
   if (!settingsContextValues) {
     return (
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(30, 34, 40, 0.4)',
-        backdropFilter: 'blur(10px)',
-        borderRadius: '16px',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        padding: '24px',
-        marginTop: '-9px',
-        marginRight: '15px',
-        height: '100%',
-        minHeight: 0
-      }}>
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'rgba(30, 34, 40, 0.4)',
+          backdropFilter: 'blur(10px)',
+          borderRadius: '16px',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          padding: '24px',
+          marginTop: '-9px',
+          marginRight: '15px',
+          height: '100%',
+          minHeight: 0
+        }}
+      >
         <UpdateComponent />
       </div>
     )
@@ -1062,8 +1207,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       let icon = faGlobe
       if (appPlatform.includes('win')) icon = faWindows
       else if (appPlatform.includes('linux')) icon = faLinux
-      else if (appPlatform.includes('mac') || appPlatform.includes('osx')) icon = faApple
-      
+      else if (appPlatform.includes('mac') || appPlatform.includes('osx'))
+        icon = faApple
+
       return (
         <FontAwesomeIcon
           style={{ opacity: 0.6, fontSize: '16px' }}
@@ -1073,7 +1219,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     }
 
     return (
-      <div 
+      <div
         className="inline-game-settings-container"
         style={{
           flex: 1,
@@ -1094,21 +1240,39 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           overflow: 'hidden'
         }}
       >
-        <div style={{ display: 'flex', gap: '0px', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-          {/* Coluna Esquerda: Previews (Imagem 1) */}
-          <div style={{
+        <div
+          style={{
             display: 'flex',
-            flexDirection: 'column',
-            width: '260px',
-            flexShrink: 0,
-            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-            paddingRight: '12px',
-            height: '100%',
-            overflowY: 'auto'
-          }}>
+            gap: '0px',
+            flex: 1,
+            minHeight: 0,
+            overflow: 'hidden'
+          }}
+        >
+          {/* Coluna Esquerda: Previews (Imagem 1) */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              width: '260px',
+              flexShrink: 0,
+              borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+              paddingRight: '12px',
+              height: '100%',
+              overflowY: 'auto'
+            }}
+          >
             {/* Capa Vertical */}
             <div style={{ marginBottom: '16px' }}>
-              <span style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'rgba(255, 255, 255, 0.6)', marginBottom: '8px' }}>
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  color: 'rgba(255, 255, 255, 0.6)',
+                  marginBottom: '8px'
+                }}
+              >
                 Capa Vertical (Poster)
               </span>
               <div
@@ -1117,24 +1281,50 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   cursor: 'pointer',
                   borderRadius: '10px',
                   overflow: 'hidden',
-                  border: inlineSgdbTarget === 'square' ? '3px solid #3cf2e6' : '3px solid rgba(255, 255, 255, 0.08)',
+                  border:
+                    inlineSgdbTarget === 'square'
+                      ? '3px solid #3cf2e6'
+                      : '3px solid rgba(255, 255, 255, 0.08)',
                   transition: 'all 0.2s ease',
-                  transform: inlineSgdbTarget === 'square' ? 'scale(1.02)' : 'none',
-                  boxShadow: inlineSgdbTarget === 'square' ? '0 0 15px rgba(60, 242, 230, 0.35)' : 'none'
+                  transform:
+                    inlineSgdbTarget === 'square' ? 'scale(1.02)' : 'none',
+                  boxShadow:
+                    inlineSgdbTarget === 'square'
+                      ? '0 0 15px rgba(60, 242, 230, 0.35)'
+                      : 'none'
                 }}
                 onClick={() => setInlineSgdbTarget('square')}
                 title="Clique para buscar e selecionar Capas Verticais (Grids) no SteamGridDB"
               >
                 <CachedImage
-                  style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' }}
-                  src={editSquare || gameOverride?.art_square || game.overrides?.art_square || game.art_square || fallbackImage}
+                  style={{
+                    width: '100%',
+                    aspectRatio: '2/3',
+                    objectFit: 'cover',
+                    display: 'block'
+                  }}
+                  src={
+                    editSquare ||
+                    gameOverride?.art_square ||
+                    game.overrides?.art_square ||
+                    game.art_square ||
+                    fallbackImage
+                  }
                 />
               </div>
             </div>
 
             {/* Banner Horizontal (Hero) */}
             <div style={{ marginBottom: '16px' }}>
-              <span style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'rgba(255, 255, 255, 0.6)', marginBottom: '8px' }}>
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  color: 'rgba(255, 255, 255, 0.6)',
+                  marginBottom: '8px'
+                }}
+              >
                 Banner Horizontal (Hero)
               </span>
               <div
@@ -1143,31 +1333,61 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   cursor: 'pointer',
                   borderRadius: '10px',
                   overflow: 'hidden',
-                  border: inlineSgdbTarget === 'cover' ? '3px solid #3cf2e6' : '3px solid rgba(255, 255, 255, 0.08)',
+                  border:
+                    inlineSgdbTarget === 'cover'
+                      ? '3px solid #3cf2e6'
+                      : '3px solid rgba(255, 255, 255, 0.08)',
                   transition: 'all 0.2s ease',
-                  transform: inlineSgdbTarget === 'cover' ? 'scale(1.02)' : 'none',
-                  boxShadow: inlineSgdbTarget === 'cover' ? '0 0 15px rgba(60, 242, 230, 0.35)' : 'none'
+                  transform:
+                    inlineSgdbTarget === 'cover' ? 'scale(1.02)' : 'none',
+                  boxShadow:
+                    inlineSgdbTarget === 'cover'
+                      ? '0 0 15px rgba(60, 242, 230, 0.35)'
+                      : 'none'
                 }}
                 onClick={() => setInlineSgdbTarget('cover')}
                 title="Clique para buscar e selecionar Banners Horizontais (Heroes) no SteamGridDB"
               >
                 <CachedImage
-                  style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }}
-                  src={editCover || gameOverride?.art_cover || game.overrides?.art_cover || game.art_cover || fallbackImage}
+                  style={{
+                    width: '100%',
+                    aspectRatio: '16/9',
+                    objectFit: 'cover',
+                    display: 'block'
+                  }}
+                  src={
+                    editCover ||
+                    gameOverride?.art_cover ||
+                    game.overrides?.art_cover ||
+                    game.art_cover ||
+                    fallbackImage
+                  }
                 />
               </div>
             </div>
 
             {/* Informações do Jogo */}
-            <div style={{
-              marginTop: 'auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingTop: '16px',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)'
-            }}>
-              <span style={{ fontSize: '15px', fontWeight: '600', color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '8px' }}>
+            <div
+              style={{
+                marginTop: 'auto',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingTop: '16px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)'
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  color: '#fff',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  marginRight: '8px'
+                }}
+              >
                 {currentTitle}
               </span>
               {platformIcon()}
@@ -1175,7 +1395,15 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           </div>
 
           {/* Coluna Direita: SteamGridDBPicker */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100%' }}>
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              minWidth: 0,
+              height: '100%'
+            }}
+          >
             <SteamGridDBPicker
               initialTitle={currentTitle}
               mode={inlineSgdbTarget === 'cover' ? 'heroes' : 'grids'}
@@ -1193,15 +1421,17 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         </div>
 
         {/* Footer com botões Terminar / Cancelar */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '12px',
-          marginTop: '16px',
-          width: '100%',
-          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-          paddingTop: '16px'
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: '12px',
+            marginTop: '16px',
+            width: '100%',
+            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            paddingTop: '16px'
+          }}
+        >
           <button
             onClick={() => setInlineSgdbTarget(null)}
             style={{
@@ -1217,10 +1447,12 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               transition: 'background-color 0.2s'
             }}
             onMouseOver={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+              e.currentTarget.style.backgroundColor =
+                'rgba(255, 255, 255, 0.12)'
             }}
             onMouseOut={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.06)'
+              e.currentTarget.style.backgroundColor =
+                'rgba(255, 255, 255, 0.06)'
             }}
           >
             Cancelar
@@ -1259,15 +1491,23 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   syncFrontendStoreForSideload(updatedGame)
                   await window.api.addNewApp(updatedGame)
 
-                  await window.api.setGameMetadataOverride({
+                  window.api.setGameMetadataOverride({
                     appName: game.app_name,
                     title: game.overrides?.title || game.title,
                     art_cover: editCover,
                     art_square: editSquare
                   })
                 } else {
-                  const finalCover = editCover || game.overrides?.art_cover || game.art_cover || ''
-                  const finalSquare = editSquare || game.overrides?.art_square || game.art_square || ''
+                  const finalCover =
+                    editCover ||
+                    game.overrides?.art_cover ||
+                    game.art_cover ||
+                    ''
+                  const finalSquare =
+                    editSquare ||
+                    game.overrides?.art_square ||
+                    game.art_square ||
+                    ''
 
                   syncFrontendStoreForOverride(
                     game.app_name,
@@ -1276,7 +1516,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                     finalSquare
                   )
 
-                  await window.api.setGameMetadataOverride({
+                  window.api.setGameMetadataOverride({
                     appName: game.app_name,
                     title: game.overrides?.title || game.title || '',
                     art_cover: finalCover,
@@ -1325,7 +1565,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
 
   return (
     <SettingsContext.Provider value={settingsContextValues}>
-      <div 
+      <div
         className="inline-game-settings-container"
         style={{
           flex: 1,
@@ -1346,7 +1586,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           overflow: 'hidden'
         }}
       >
-        <style dangerouslySetInnerHTML={{ __html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           .inline-game-settings-container .helpLink {
             height: auto !important;
             margin-block-start: 0 !important;
@@ -1431,7 +1673,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             from { opacity: 0; transform: scale(0.95); }
             to { opacity: 1; transform: scale(1); }
           }
-        `}} />
+        `
+          }}
+        />
         {showUninstallModal && (
           <UninstallModal
             appName={game.app_name}
@@ -1539,7 +1783,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               </button>
 
               {/* Cabeçalho */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+              >
                 <div
                   style={{
                     width: '42px',
@@ -1558,10 +1804,23 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   <FontAwesomeIcon icon={faTrashAlt} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#fff' }}>
+                  <h3
+                    style={{
+                      margin: 0,
+                      fontSize: '18px',
+                      fontWeight: '700',
+                      color: '#fff'
+                    }}
+                  >
                     Deletar do Computador (Liberar Espaço)
                   </h3>
-                  <div style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.6)', marginTop: '2px' }}>
+                  <div
+                    style={{
+                      fontSize: '13px',
+                      color: 'rgba(255, 255, 255, 0.6)',
+                      marginTop: '2px'
+                    }}
+                  >
                     {currentTitle}
                   </div>
                 </div>
@@ -1583,7 +1842,10 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                     wordBreak: 'break-all'
                   }}
                 >
-                  <FontAwesomeIcon icon={faFolderOpen} style={{ color: '#00ffff', flexShrink: 0 }} />
+                  <FontAwesomeIcon
+                    icon={faFolderOpen}
+                    style={{ color: '#00ffff', flexShrink: 0 }}
+                  />
                   <span>{effectiveInstallDirectory}</span>
                 </div>
               )}
@@ -1603,9 +1865,16 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   lineHeight: '1.45'
                 }}
               >
-                <FontAwesomeIcon icon={faExclamationTriangle} style={{ color: '#ff5252', marginTop: '3px', flexShrink: 0 }} />
+                <FontAwesomeIcon
+                  icon={faExclamationTriangle}
+                  style={{ color: '#ff5252', marginTop: '3px', flexShrink: 0 }}
+                />
                 <div>
-                  <strong>Exclusão de arquivos físicos:</strong> Todos os arquivos desta pasta serão excluídos do computador para liberar espaço em disco. A capa personalizada, capa original e todos os dados do jogo continuarão intactos na sua biblioteca em repouso.
+                  <strong>Exclusão de arquivos físicos:</strong> Todos os
+                  arquivos desta pasta serão excluídos do computador para
+                  liberar espaço em disco. A capa personalizada, capa original e
+                  todos os dados do jogo continuarão intactos na sua biblioteca
+                  em repouso.
                 </div>
               </div>
 
@@ -1624,20 +1893,40 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   lineHeight: '1.45'
                 }}
               >
-                <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#10b981', fontSize: '16px', flexShrink: 0 }} />
+                <FontAwesomeIcon
+                  icon={faShieldAlt}
+                  style={{ color: '#10b981', fontSize: '16px', flexShrink: 0 }}
+                />
                 <div>
-                  <strong>Proteção GhostShield Ativa:</strong> Seus saves, perfis e progresso continuarão preservados com segurança no GhostShield.
+                  <strong>Proteção GhostShield Ativa:</strong> Seus saves,
+                  perfis e progresso continuarão preservados com segurança no
+                  GhostShield.
                 </div>
               </div>
 
               {deleteError && (
-                <div style={{ color: '#ff5252', fontSize: '12px', background: 'rgba(255,0,0,0.1)', padding: '8px 12px', borderRadius: '6px' }}>
+                <div
+                  style={{
+                    color: '#ff5252',
+                    fontSize: '12px',
+                    background: 'rgba(255,0,0,0.1)',
+                    padding: '8px 12px',
+                    borderRadius: '6px'
+                  }}
+                >
                   {deleteError}
                 </div>
               )}
 
               {/* Botões do Rodapé */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '6px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '12px',
+                  marginTop: '6px'
+                }}
+              >
                 <button
                   type="button"
                   disabled={isDeletingGame}
@@ -1654,10 +1943,14 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    if (!isDeletingGame) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)'
+                    if (!isDeletingGame)
+                      e.currentTarget.style.background =
+                        'rgba(255, 255, 255, 0.12)'
                   }}
                   onMouseOut={(e) => {
-                    if (!isDeletingGame) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'
+                    if (!isDeletingGame)
+                      e.currentTarget.style.background =
+                        'rgba(255, 255, 255, 0.06)'
                   }}
                 >
                   Cancelar
@@ -1685,13 +1978,15 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   onMouseOver={(e) => {
                     if (!isDeletingGame) {
                       e.currentTarget.style.background = '#ff3838'
-                      e.currentTarget.style.boxShadow = '0 0 22px rgba(255, 82, 82, 0.7)'
+                      e.currentTarget.style.boxShadow =
+                        '0 0 22px rgba(255, 82, 82, 0.7)'
                     }
                   }}
                   onMouseOut={(e) => {
                     if (!isDeletingGame) {
                       e.currentTarget.style.background = '#ff5252'
-                      e.currentTarget.style.boxShadow = '0 0 15px rgba(255, 82, 82, 0.4)'
+                      e.currentTarget.style.boxShadow =
+                        '0 0 15px rgba(255, 82, 82, 0.4)'
                     }
                   }}
                 >
@@ -1713,31 +2008,37 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         )}
 
         {/* Cabeçalho */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '16px',
-          width: '100%'
-        }}>
-          <div style={{
+        <div
+          style={{
             display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '12px',
-            minWidth: 0,
-            flex: 1,
-            marginRight: '16px'
-          }}>
-            <h2 style={{
-              fontSize: '22px',
-              fontWeight: '700',
-              color: '#fff',
-              margin: 0,
+            marginBottom: '16px',
+            width: '100%'
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
               minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
-            }}>
+              flex: 1,
+              marginRight: '16px'
+            }}
+          >
+            <h2
+              style={{
+                fontSize: '22px',
+                fontWeight: '700',
+                color: '#fff',
+                margin: 0,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
               {currentTitle} (Configurações)
             </h2>
             {(isPirateGame || game.runner === 'sideload') && (
@@ -1773,12 +2074,15 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   onMouseOver={(e) => {
                     e.currentTarget.style.background = 'rgba(0, 255, 255, 0.22)'
                     e.currentTarget.style.borderColor = '#00ffff'
-                    e.currentTarget.style.boxShadow = '0 0 16px rgba(0, 255, 255, 0.35)'
+                    e.currentTarget.style.boxShadow =
+                      '0 0 16px rgba(0, 255, 255, 0.35)'
                   }}
                   onMouseOut={(e) => {
                     e.currentTarget.style.background = 'rgba(0, 255, 255, 0.1)'
-                    e.currentTarget.style.borderColor = 'rgba(0, 255, 255, 0.35)'
-                    e.currentTarget.style.boxShadow = '0 0 10px rgba(0, 255, 255, 0.15)'
+                    e.currentTarget.style.borderColor =
+                      'rgba(0, 255, 255, 0.35)'
+                    e.currentTarget.style.boxShadow =
+                      '0 0 10px rgba(0, 255, 255, 0.15)'
                   }}
                 >
                   <FontAwesomeIcon icon={faShieldAlt} /> Saves
@@ -1786,9 +2090,24 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexShrink: 0 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '18px',
+              flexShrink: 0
+            }}
+          >
             {showNavArrows && (
-              <div className="settings-nav-arrows" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+              <div
+                className="settings-nav-arrows"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  flexShrink: 0
+                }}
+              >
                 <button
                   onClick={handlePrevGame}
                   title="Jogo Anterior"
@@ -1810,12 +2129,16 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                     flexShrink: 0
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.borderColor =
+                      'rgba(255, 255, 255, 0.3)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.05)'
+                    e.currentTarget.style.borderColor =
+                      'rgba(255, 255, 255, 0.1)'
                   }}
                 >
                   &lt;
@@ -1841,12 +2164,16 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                     flexShrink: 0
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.borderColor =
+                      'rgba(255, 255, 255, 0.3)'
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.05)'
+                    e.currentTarget.style.borderColor =
+                      'rgba(255, 255, 255, 0.1)'
                   }}
                 >
                   &gt;
@@ -1883,20 +2210,24 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         </div>
 
         {/* Abas e Personalizar */}
-        <div style={{
-          display: 'flex',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          marginBottom: '24px',
-          width: '100%',
-          boxSizing: 'border-box'
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            marginBottom: '24px',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}
+        >
           <button
             type="button"
             onClick={() => setIsCustomizing(false)}
             style={{
               background: 'transparent',
               border: 'none',
-              borderBottom: !isCustomizing ? '2px solid #00e5ff' : '2px solid transparent',
+              borderBottom: !isCustomizing
+                ? '2px solid #00e5ff'
+                : '2px solid transparent',
               color: !isCustomizing ? '#00e5ff' : 'rgba(255, 255, 255, 0.4)',
               padding: '8px 16px',
               fontSize: '13px',
@@ -1907,10 +2238,12 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               outline: 'none'
             }}
             onMouseOver={(e) => {
-              if (isCustomizing) e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
+              if (isCustomizing)
+                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
             }}
             onMouseOut={(e) => {
-              if (isCustomizing) e.currentTarget.style.color = 'rgba(255, 255, 255, 0.4)'
+              if (isCustomizing)
+                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.4)'
             }}
           >
             Avançado
@@ -1921,7 +2254,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             style={{
               background: 'transparent',
               border: 'none',
-              borderBottom: isCustomizing ? '2px solid #00e5ff' : '2px solid transparent',
+              borderBottom: isCustomizing
+                ? '2px solid #00e5ff'
+                : '2px solid transparent',
               color: isCustomizing ? '#00e5ff' : 'rgba(255, 255, 255, 0.4)',
               padding: '8px 16px',
               fontSize: '13px',
@@ -1932,10 +2267,12 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               outline: 'none'
             }}
             onMouseOver={(e) => {
-              if (!isCustomizing) e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
+              if (!isCustomizing)
+                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
             }}
             onMouseOut={(e) => {
-              if (!isCustomizing) e.currentTarget.style.color = 'rgba(255, 255, 255, 0.4)'
+              if (!isCustomizing)
+                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.4)'
             }}
           >
             Organizar Seções
@@ -1943,21 +2280,40 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         </div>
 
         {/* Área de rolagem para o conteúdo */}
-        <div style={{
-          flex: 1,
-          overflowY: 'auto',
-          paddingRight: '6px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '24px'
-        }}>
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            paddingRight: '6px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '24px'
+          }}
+        >
           {isCustomizing ? (
             /* TELA DE CUSTOMIZAÇÃO ALINHADA 100% COM A ESTÉTICA REAL */
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <p style={{ fontSize: '14px', color: 'rgba(255, 255, 255, 0.6)', marginBottom: '12px', lineHeight: '1.4' }}>
-                Arraste os botões para reordená-los. Clique em qualquer um deles para alternar sua visibilidade na página principal (botões ocultos ficam opacos).
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <p
+                style={{
+                  fontSize: '14px',
+                  color: 'rgba(255, 255, 255, 0.6)',
+                  marginBottom: '12px',
+                  lineHeight: '1.4'
+                }}
+              >
+                Arraste os botões para reordená-los. Clique em qualquer um deles
+                para alternar sua visibilidade na página principal (botões
+                ocultos ficam opacos).
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '12px'
+                }}
+              >
                 {actions.map((act, idx) => renderCustomizerButton(act, idx))}
               </div>
             </div>
@@ -1967,10 +2323,16 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               {/* AÇÕES DO JOGO (CUSTOMIZÁVEL) */}
               <div>
                 <h3 style={sectionHeaderStyle}>Ações do Jogo</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '12px'
+                  }}
+                >
                   {actions
-                    .filter(act => act.isVisible)
-                    .map(act => renderActionButton(act.id))}
+                    .filter((act) => act.isVisible)
+                    .map((act) => renderActionButton(act.id))}
                 </div>
               </div>
 
@@ -1978,44 +2340,77 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               <AlternativeExe />
 
               {/* Executável para Sideloaded Games */}
-              {game.runner === 'sideload' && game.install?.platform !== 'Browser' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'end', rowGap: '4px' }}>
-                  <label htmlFor="sideload-exe-inline" style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 'normal', color: 'var(--text-secondary)', justifySelf: 'start', textAlign: 'left' }}>
-                    {t('sideload.info.exe', 'Select Executable')}
-                  </label>
-                  <InfoBox
-                    align="right"
-                    text={t(
-                      'sideload.import-hint.title',
-                      'Important! Are you adding a game from Epic/GOG/Amazon? Click here!'
-                    )}
+              {game.runner === 'sideload' &&
+                game.install?.platform !== 'Browser' && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr auto',
+                      alignItems: 'end',
+                      rowGap: '4px'
+                    }}
                   >
-                    <div className="sideloadImportHint">
-                      <Trans i18n={i18n} ns="gamepage" i18nKey="sideload.import-hint.content">
-                        Do NOT use this feature for that.
-                        <br />
-                        Instead, <NavLink to={'/login'}>log into</NavLink> the
-                        store, look for the game in your library, open the
-                        installation dialog, and click the &quot;Import Game&quot;
-                        button
-                      </Trans>
+                    <label
+                      htmlFor="sideload-exe-inline"
+                      style={{
+                        margin: 0,
+                        fontSize: 'var(--text-md)',
+                        fontWeight: 'normal',
+                        color: 'var(--text-secondary)',
+                        justifySelf: 'start',
+                        textAlign: 'left'
+                      }}
+                    >
+                      {t('sideload.info.exe', 'Select Executable')}
+                    </label>
+                    <InfoBox
+                      align="right"
+                      text={t(
+                        'sideload.import-hint.title',
+                        'Important! Are you adding a game from Epic/GOG/Amazon? Click here!'
+                      )}
+                    >
+                      <div className="sideloadImportHint">
+                        <Trans
+                          i18n={i18n}
+                          ns="gamepage"
+                          i18nKey="sideload.import-hint.content"
+                        >
+                          Do NOT use this feature for that.
+                          <br />
+                          Instead, <NavLink to={'/login'}>log into</NavLink> the
+                          store, look for the game in your library, open the
+                          installation dialog, and click the &quot;Import
+                          Game&quot; button
+                        </Trans>
+                      </div>
+                    </InfoBox>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <PathSelectionBox
+                        type="file"
+                        onPathChange={handleSideloadExeChange}
+                        path={sideloadExe}
+                        placeholder={t(
+                          'sideload.info.exe',
+                          'Select Executable'
+                        )}
+                        pathDialogTitle={t(
+                          'box.sideload.exe',
+                          'Select Executable'
+                        )}
+                        pathDialogDefaultPath={
+                          sideloadExe ||
+                          game.install?.executable ||
+                          game.install?.install_path ||
+                          ''
+                        }
+                        htmlId="sideload-exe-inline"
+                        noDeleteButton
+                        openFolderOnClick
+                      />
                     </div>
-                  </InfoBox>
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <PathSelectionBox
-                      type="file"
-                      onPathChange={handleSideloadExeChange}
-                      path={sideloadExe}
-                      placeholder={t('sideload.info.exe', 'Select Executable')}
-                      pathDialogTitle={t('box.sideload.exe', 'Select Executable')}
-                      pathDialogDefaultPath={sideloadExe || game.install?.executable || game.install?.install_path || ''}
-                      htmlId="sideload-exe-inline"
-                      noDeleteButton
-                      openFolderOnClick
-                    />
                   </div>
-                </div>
-              )}
+                )}
 
               {/* Argumentos */}
               <div>
@@ -2025,7 +2420,13 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               {/* Scripts e Softwares */}
               <div>
                 <h3 style={sectionHeaderStyle}>Scripts e Softwares</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '20px'
+                  }}
+                >
                   <BeforeLaunchScriptPath />
                   <AfterLaunchScriptPath />
                 </div>
@@ -2056,7 +2457,7 @@ function GameTitleInput({
   isFocusedRef: React.MutableRefObject<boolean>
   onBlur: () => void
 }) {
-  const { t } = useTranslation('gamepage')
+  const { t: _t } = useTranslation('gamepage')
   const { refreshLibrary } = useContext(ContextProvider)
 
   // Mantém a referência do título mais recente para salvamento imediato no unmount
@@ -2068,7 +2469,10 @@ function GameTitleInput({
   useEffect(() => {
     return () => {
       const finalTitle = titleRef.current.trim()
-      const currentTitle = game.runner === 'sideload' ? game.title : (game.overrides?.title || game.title)
+      const currentTitle =
+        game.runner === 'sideload'
+          ? game.title
+          : game.overrides?.title || game.title
       if (finalTitle && finalTitle !== currentTitle) {
         try {
           if (game.runner === 'sideload') {
@@ -2102,8 +2506,10 @@ function GameTitleInput({
 
             const curOverrides = gameOverridesStore.get('overrides', {})
             const existing = curOverrides[game.app_name] || {}
-            const curCover = existing.art_cover || game.overrides?.art_cover || ''
-            const curSquare = existing.art_square || game.overrides?.art_square || ''
+            const curCover =
+              existing.art_cover || game.overrides?.art_cover || ''
+            const curSquare =
+              existing.art_square || game.overrides?.art_square || ''
 
             window.api.addNewApp(updatedGame)
             window.api.setGameMetadataOverride({
@@ -2115,8 +2521,10 @@ function GameTitleInput({
           } else {
             const curOverrides = gameOverridesStore.get('overrides', {})
             const existing = curOverrides[game.app_name] || {}
-            const curCover = existing.art_cover || game.overrides?.art_cover || ''
-            const curSquare = existing.art_square || game.overrides?.art_square || ''
+            const curCover =
+              existing.art_cover || game.overrides?.art_cover || ''
+            const curSquare =
+              existing.art_square || game.overrides?.art_square || ''
 
             syncFrontendStoreForOverride(
               game.app_name,
@@ -2148,7 +2556,10 @@ function GameTitleInput({
 
   // Efeito para salvamento automático com debounce de 350ms
   useEffect(() => {
-    const currentTitle = game.runner === 'sideload' ? game.title : (game.overrides?.title || game.title)
+    const currentTitle =
+      game.runner === 'sideload'
+        ? game.title
+        : game.overrides?.title || game.title
     if (title === currentTitle) return
 
     const trimmedTitle = title.trim()
@@ -2159,7 +2570,8 @@ function GameTitleInput({
         const curOverrides = gameOverridesStore.get('overrides', {})
         const existing = curOverrides[game.app_name] || {}
         const curCover = existing.art_cover || game.overrides?.art_cover || ''
-        const curSquare = existing.art_square || game.overrides?.art_square || ''
+        const curSquare =
+          existing.art_square || game.overrides?.art_square || ''
 
         if (game.runner === 'sideload') {
           // Para sideload, atualizamos o título no banco de dados do sideload
@@ -2193,7 +2605,7 @@ function GameTitleInput({
 
           await window.api.addNewApp(updatedGame)
           // Também atualizamos no sistema de overrides do Heroic para garantir sincronia em todo o app
-          await window.api.setGameMetadataOverride({
+          window.api.setGameMetadataOverride({
             appName: game.app_name,
             title: trimmedTitle,
             art_cover: curCover,
@@ -2208,7 +2620,7 @@ function GameTitleInput({
             curSquare
           )
 
-          await window.api.setGameMetadataOverride({
+          window.api.setGameMetadataOverride({
             appName: game.app_name,
             title: trimmedTitle === game.title ? '' : trimmedTitle,
             art_cover: curCover,
@@ -2238,21 +2650,25 @@ function GameTitleInput({
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      padding: '12px 16px',
-      background: 'rgba(0, 255, 255, 0.05)',
-      border: '1px solid rgba(0, 255, 255, 0.3)',
-      borderRadius: '10px',
-      width: '100%',
-      boxSizing: 'border-box'
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        padding: '12px 16px',
+        background: 'rgba(0, 255, 255, 0.05)',
+        border: '1px solid rgba(0, 255, 255, 0.3)',
+        borderRadius: '10px',
+        width: '100%',
+        boxSizing: 'border-box'
+      }}
+    >
       {/* 
         - **Remoção de Bordas e Contornos (Visual Premium)**: O navegador/sistema ou a biblioteca global (Bulma) aplicavam por padrão um contorno verde arredondado de alta especificidade na caixa de edição ativa do texto. Para anular isso de forma definitiva e impecável, criamos uma regra CSS local com **especificidade ultra-alta** (`#root .inline-game-settings-container input.inline-title-input`) que redefine de forma forçada (`!important`) as propriedades `outline: none`, `border: none` e `box-shadow: none` em todos os estados de foco e interação (`:focus`, `:focus-visible` e `:active`) ao focar, deixando a edição com um visual premium, limpo, totalmente desobstruído e perfeitamente integrado à estética original do Heroic.
         - **Sincronização de Altura e Padding (Sem Desvio de Layout)**: Anteriormente, a caixa de input possuía uma altura fixa e padding de tamanho diferente em comparação com os botões normais (`ActionButton`), o que causava uma mudança de tamanho (encolhimento) visual desagradável ao alternar para o modo de edição. Corrigimos isso igualando o padding do container de input exatamente com o do botão (`padding: 12px 16px`) e eliminando a altura fixa (`height: 46px`). Agora ambos possuem as mesmas dimensões dinâmicas exatas, mantendo a estabilidade de layout perfeita ao clicar.
       */}
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         #root .inline-game-settings-container input.inline-title-input,
         #root .inline-game-settings-container input.inline-title-input:focus,
         #root .inline-game-settings-container input.inline-title-input:focus-visible,
@@ -2261,19 +2677,25 @@ function GameTitleInput({
           border: none !important;
           box-shadow: none !important;
         }
-      `}} />
-      <TitleIcon style={{ color: '#00ffff', fontSize: '24px', marginRight: '12px' }} />
-      <span style={{
-        color: 'rgba(255, 255, 255, 0.5)',
-        fontSize: '14px',
-        fontWeight: '500',
-        fontFamily: 'inherit',
-        lineHeight: 'inherit',
-        marginRight: 0,
-        whiteSpace: 'pre',
-        userSelect: 'none'
-      }}>
-        Nome de jogo:{" "}
+      `
+        }}
+      />
+      <TitleIcon
+        style={{ color: '#00ffff', fontSize: '24px', marginRight: '12px' }}
+      />
+      <span
+        style={{
+          color: 'rgba(255, 255, 255, 0.5)',
+          fontSize: '14px',
+          fontWeight: '500',
+          fontFamily: 'inherit',
+          lineHeight: 'inherit',
+          marginRight: 0,
+          whiteSpace: 'pre',
+          userSelect: 'none'
+        }}
+      >
+        Nome de jogo:{' '}
       </span>
       <input
         autoFocus
@@ -2323,7 +2745,7 @@ function ActionButton({
   steamBrandColor?: boolean
 }) {
   const [hovered, setHovered] = useState(false)
-  
+
   const getHoverBg = () => {
     if (steamBrandColor) return 'rgba(102, 192, 244, 0.12)'
     return 'rgba(255, 255, 255, 0.08)'
@@ -2351,7 +2773,9 @@ function ActionButton({
         gap: '12px',
         padding: '12px 48px 12px 16px',
         background: hovered ? getHoverBg() : 'rgba(255, 255, 255, 0.05)',
-        border: hovered ? getHoverBorder() : '1px solid rgba(255, 255, 255, 0.1)',
+        border: hovered
+          ? getHoverBorder()
+          : '1px solid rgba(255, 255, 255, 0.1)',
         borderRadius: '10px',
         color: hovered ? getHoverColor() : 'rgba(255, 255, 255, 0.8)',
         fontSize: '14px',
@@ -2363,18 +2787,24 @@ function ActionButton({
         boxSizing: 'border-box'
       }}
     >
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '24px',
-        height: '24px',
-        flexShrink: 0,
-        fontSize: '20px',
-        opacity: hovered ? 1 : 0.7,
-        transition: 'opacity 0.2s ease',
-        color: hovered ? getHoverColor() : (steamBrandColor ? '#66c0f4' : 'rgba(255, 255, 255, 0.7)')
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '24px',
+          height: '24px',
+          flexShrink: 0,
+          fontSize: '20px',
+          opacity: hovered ? 1 : 0.7,
+          transition: 'opacity 0.2s ease',
+          color: hovered
+            ? getHoverColor()
+            : steamBrandColor
+              ? '#66c0f4'
+              : 'rgba(255, 255, 255, 0.7)'
+        }}
+      >
         {icon}
       </div>
       <span style={{ transition: 'color 0.2s ease' }}>{label}</span>

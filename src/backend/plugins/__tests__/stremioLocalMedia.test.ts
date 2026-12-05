@@ -11,7 +11,8 @@ function makeMovie(overrides: Partial<GhostMovie>): GhostMovie {
     id: overrides.id || 'm1',
     title: overrides.title || 'Untitled',
     cleanTitle: overrides.cleanTitle || overrides.title || 'Untitled',
-    filePath: overrides.filePath || 'T:\\Alazter Multimídia\\Filmes\\Untitled.mkv',
+    filePath:
+      overrides.filePath || 'T:\\Alazter Multimídia\\Filmes\\Untitled.mkv',
     fileName: overrides.fileName || 'Untitled.mkv',
     fileSize: overrides.fileSize || '2.5 GB',
     fileSizeBytes: overrides.fileSizeBytes || 2_500_000_000,
@@ -24,8 +25,12 @@ function makeMovie(overrides: Partial<GhostMovie>): GhostMovie {
 describe('stremioLocalMedia', () => {
   it('normalizes titles removing quality tags, years, extensions, and accents', () => {
     expect(normalizeLocalMediaKey('Akira - QUALIDADE 1')).toBe('akira')
-    expect(normalizeLocalMediaKey('Inception.2010.2160p.REMUX.Dual.mkv')).toBe('inception')
-    expect(normalizeLocalMediaKey('O Poderoso Chefão (1972)')).toBe('o poderoso chefao')
+    expect(normalizeLocalMediaKey('Inception.2010.2160p.REMUX.Dual.mkv')).toBe(
+      'inception'
+    )
+    expect(normalizeLocalMediaKey('O Poderoso Chefão (1972)')).toBe(
+      'o poderoso chefao'
+    )
   })
 
   it('matches local movies by IMDb ID even when local title is in Portuguese', () => {
@@ -36,7 +41,8 @@ describe('stremioLocalMedia', () => {
         cleanTitle: 'A Origem',
         imdbId: 'tt1375666',
         resolution: '4K',
-        filePath: 'T:\\Alazter Multimídia\\Filmes\\A Origem (2010)\\A.Origem.2160p.mkv',
+        filePath:
+          'T:\\Alazter Multimídia\\Filmes\\A Origem (2010)\\A.Origem.2160p.mkv',
         fileName: 'A.Origem.2160p.mkv'
       })
     ]
@@ -72,7 +78,8 @@ describe('stremioLocalMedia', () => {
         cleanTitle: 'Akira - QUALIDADE 2',
         year: 1988,
         resolution: '4K',
-        filePath: 'T:\\Alazter Multimídia\\Animes\\Akira\\Akira.2160p.REMUX.mkv',
+        filePath:
+          'T:\\Alazter Multimídia\\Animes\\Akira\\Akira.2160p.REMUX.mkv',
         fileName: 'Akira.2160p.REMUX.mkv'
       })
     ]
@@ -100,7 +107,8 @@ describe('stremioLocalMedia', () => {
         season: 1,
         episode: 1,
         resolution: '1080p',
-        filePath: 'T:\\Series\\Better Call Saul\\Season 1\\Better.Call.Saul.S01E01.mkv',
+        filePath:
+          'T:\\Series\\Better Call Saul\\Season 1\\Better.Call.Saul.S01E01.mkv',
         fileName: 'Better.Call.Saul.S01E01.mkv'
       }),
       makeMovie({
@@ -111,7 +119,8 @@ describe('stremioLocalMedia', () => {
         season: 1,
         episode: 2,
         resolution: '1080p',
-        filePath: 'T:\\Series\\Better Call Saul\\Season 1\\Better.Call.Saul.S01E02.mkv',
+        filePath:
+          'T:\\Series\\Better Call Saul\\Season 1\\Better.Call.Saul.S01E02.mkv',
         fileName: 'Better.Call.Saul.S01E02.mkv'
       })
     ]

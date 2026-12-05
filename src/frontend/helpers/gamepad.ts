@@ -23,10 +23,12 @@ let controllerIsDisabled = false
 let currentController = -1
 let webviewHasFocus = false
 
+// ts-prune-ignore-next
 export const toggleWebviewFocus = (focused: boolean) => {
   webviewHasFocus = focused
 }
 
+// ts-prune-ignore-next
 export const isUsingGamepad = () => currentController !== -1
 
 export type NavigateDirection = 'up' | 'down' | 'left' | 'right'
@@ -62,6 +64,7 @@ interface WebviewInputTarget {
 
 let webviewTarget: WebviewInputTarget | null = null
 
+// ts-prune-ignore-next
 export const setWebviewInputTarget = (target: WebviewInputTarget | null) => {
   webviewTarget = target
 }

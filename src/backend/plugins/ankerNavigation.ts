@@ -1,5 +1,10 @@
 import { builtinGameSources } from 'common/builtinGameSources'
-import { sourceCandidates, isSourceUrl, markSourceAvailable, sourceOrigins } from './sourceSettings'
+import {
+  sourceCandidates,
+  isSourceUrl,
+  markSourceAvailable,
+  sourceOrigins
+} from './sourceSettings'
 import type { BrowserWindow } from 'electron'
 
 export async function evaluateAnkerPage(
@@ -24,19 +29,29 @@ export async function evaluateAnkerPage(
 // A redirect can reject loadURL with ERR_ABORTED even as its replacement
 // document loads successfully. Wait for that document, not all subresources.
 export async function loadAnkerPage(
-  window: BrowserWindow, url: string, origin = new URL(url).origin, providerName = 'AnkerGames'
+  window: BrowserWindow,
+  url: string,
+  origin = new URL(url).origin,
+  providerName = 'AnkerGames'
 ): Promise<void> {
-  const source = builtinGameSources.find(item => isSourceUrl(item.id, url))
+  const source = builtinGameSources.find((item) => isSourceUrl(item.id, url))
   let failure: unknown
   for (const candidate of source ? sourceCandidates(source.id, url) : [url]) {
     if (window.isDestroyed()) break
     try {
-      await loadSinglePage(window, candidate, source ? new URL(candidate).origin : origin, providerName)
+      await loadSinglePage(
+        window,
+        candidate,
+        source ? new URL(candidate).origin : origin,
+        providerName
+      )
       if (source) markSourceAvailable(source.id, candidate)
       return
-    } catch (error) { failure = error }
+    } catch (error) {
+      failure = error
+    }
   }
-  throw failure || new Error('A janela foi fechada.')
+  throw (failure as Error | undefined) || new Error('A janela foi fechada.')
 }
 
 function loadSinglePage(
@@ -56,8 +71,15 @@ function loadSinglePage(
       if (error) reject(error)
       else resolve()
     }
-    const source = builtinGameSources.find(item => isSourceUrl(item.id, url))
-    const acceptedOrigins = source ? sourceOrigins(source.id).flatMap(value => [value, new URL(value).hostname.startsWith('www.') ? value : value.replace('https://', 'https://www.')]) : [origin]
+    const source = builtinGameSources.find((item) => isSourceUrl(item.id, url))
+    const acceptedOrigins = source
+      ? sourceOrigins(source.id).flatMap((value) => [
+          value,
+          new URL(value).hostname.startsWith('www.')
+            ? value
+            : value.replace('https://', 'https://www.')
+        ])
+      : [origin]
     const ready = () => {
       if (window.isDestroyed()) return
       void window.webContents

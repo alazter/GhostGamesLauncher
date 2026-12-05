@@ -33,6 +33,20 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-return': 'warn',
       '@typescript-eslint/require-await': 'warn',
       '@typescript-eslint/restrict-template-expressions': 'warn',
+      '@typescript-eslint/no-explicit-any': 'warn',
+
+      // Empty catch blocks are used on purpose for best-effort operations
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+          ignoreRestSiblings: true
+        }
+      ],
 
       'react/no-unknown-property': [
         'error',
@@ -74,10 +88,20 @@ export default tseslint.config(
     files: ['**/__tests__/**/*.ts', '**/__mocks__/**/*.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/unbound-method': 'warn'
+      '@typescript-eslint/unbound-method': 'warn',
+      // jest.mock factories and isolated module loading need require()
+      '@typescript-eslint/no-require-imports': 'off'
     }
   },
   {
-    ignores: ['build/', '**/*.js', '**/*.cjs', '**/*.mjs', 'eslint.config.mjs', '.github/scripts/', '.system_generated/']
+    ignores: [
+      'build/',
+      '**/*.js',
+      '**/*.cjs',
+      '**/*.mjs',
+      'eslint.config.mjs',
+      '.github/scripts/',
+      '.system_generated/'
+    ]
   }
 )

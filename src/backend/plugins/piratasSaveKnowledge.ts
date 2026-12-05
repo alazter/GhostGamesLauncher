@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
 import { join, resolve } from 'path'
 import type { SaveDiscoveryResult } from 'common/types/plugins'
 
-export interface SaveEnv {
+interface SaveEnv {
   home: string
   appData: string
   localAppData: string
@@ -13,9 +13,16 @@ export interface SaveEnv {
   gameDir?: string
 }
 
-export interface PiratasKnowledgeEntry {
+interface PiratasKnowledgeEntry {
   title: string
-  detectionType: 'knowledge_base' | 'unity' | 'crack' | 'unreal' | 'godot' | 'internal' | 'user_profile'
+  detectionType:
+    | 'knowledge_base'
+    | 'unity'
+    | 'crack'
+    | 'unreal'
+    | 'godot'
+    | 'internal'
+    | 'user_profile'
   details: string
   paths: (env: SaveEnv) => string[]
 }
@@ -30,474 +37,487 @@ export const EXCLUDED_PIRATAS_APP_NAMES = new Set<string>([
   '3gi84Lijrij2enLbTEbdyD', // Soulframe (Missing Path)
   'pqXZqBsJB9MCjETDoHXzh8', // OpenRCT2 (Open Source)
   'iVaZywHpCnWmHaKZjWGcox', // openttd-jgrpp- (Open Source)
-  '8eGbpKBrL7uC7fvnn7hCYn'  // Transport Tycoon (Open Source)
+  '8eGbpKBrL7uC7fvnn7hCYn' // Transport Tycoon (Open Source)
 ])
 
-export const PIRATAS_48_KNOWLEDGE_BASE: Record<string, PiratasKnowledgeEntry> = {
-  // 1. Super Woden GP 2
-  kwbk9DBKvr7MhUSfg45fYS: {
-    title: 'Super Woden GP 2',
-    detectionType: 'unity',
-    details: 'Unity Engine (ViJuDa)',
-    paths: (env) => [
-      join(env.localLow, 'ViJuDa', 'Super Woden GP 2'),
-      join(env.localLow, 'ViJuDa', 'SuperWodenGP2')
-    ]
-  },
-  // 2. Windrose
-  jyZkMvUX4pqAhDH3AoGmWw: {
-    title: 'Windrose',
-    detectionType: 'unreal',
-    details: 'Unreal Engine 5',
-    paths: (env) => [
-      // Windrose stores profile progress in SaveProfiles, beside SaveGames.
-      join(env.localAppData, 'R5', 'Saved'),
-      join(env.localAppData, 'Windrose', 'Saved', 'SaveGames'),
-      join(env.localAppData, 'Windrose')
-    ]
-  },
-  // 3. Romestead
-  jPkqCo1HDPLXj66juwr2Cn: {
-    title: 'Romestead',
-    detectionType: 'internal',
-    details: 'Goldberg / Internal UserData',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'UserData')] : []),
-      'S:\\Alazter Games\\Romestead\\UserData'
-    ]
-  },
-  // 4. Enshrouded
-  '78YPYrjGmg7GGCvALwNvcV': {
-    title: 'Enshrouded',
-    detectionType: 'crack',
-    details: 'Online-Fix Netplay (AppID 1203620)',
-    paths: (env) => [
-      join(env.publicDocs, 'OnlineFix', '1203620', 'Saves'),
-      join(env.localAppData, 'enshrouded')
-    ]
-  },
-  // 5. Paralives
-  x1KFeiwUqrWvvVRZV9YFFf: {
-    title: 'Paralives',
-    detectionType: 'unity',
-    details: 'Unity Engine (Paralives)',
-    paths: (env) => [join(env.localLow, 'Paralives', 'Paralives')]
-  },
-  // 6. BALL x PIT
-  seHHoehhHjLiuarDbuTCRB: {
-    title: 'BALL x PIT',
-    detectionType: 'unity',
-    details: 'Unity Engine (Kenny Sun)',
-    paths: (env) => [
-      join(env.localLow, 'Kenny Sun', 'BALL x PIT'),
-      ...(env.gameDir ? [join(env.gameDir, 'SteamData')] : []),
-      'S:\\Alazter Games\\BALLxPIT\\SteamData'
-    ]
-  },
-  // 7. Cities.Skylines.II.Ultimate.Edition.
-  '4eryZRAoBR2JoYE4dkt6HR': {
-    title: 'Cities.Skylines.II.Ultimate.Edition.',
-    detectionType: 'unity',
-    details: 'Unity Engine (Colossal Order)',
-    paths: (env) => [
-      join(env.localLow, 'Colossal Order', 'Cities Skylines II')
-    ]
-  },
-  // 8. Luma.Island.
-  tHzgeLv1gFypGCj7F1KZtU: {
-    title: 'Luma.Island.',
-    detectionType: 'unity',
-    details: 'Unity Engine (FeelFreeGames)',
-    paths: (env) => [
-      join(env.localLow, 'FeelFreeGames', 'Luma Island'),
-      ...(env.gameDir ? [join(env.gameDir, 'SteamData')] : []),
-      'S:\\Alazter Games\\Luma.Island.v1.20139-P2P\\SteamData'
-    ]
-  },
-  // 9. PVZ Replanted
-  hJ1EDbSWVyAv2mn8ovtoZL: {
-    title: 'PVZ Replanted',
-    detectionType: 'unity',
-    details: 'Unity Engine (PopCap Games)',
-    paths: (env) => [join(env.localLow, 'PopCap Games', 'PvZ Replanted')]
-  },
-  // 10. ShantyTown
-  nciyLGxDmrxDGgdteHUUwy: {
-    title: 'ShantyTown',
-    detectionType: 'unreal',
-    details: 'Unreal Engine 4/5',
-    paths: (env) => [
-      join(env.localAppData, 'ShantyTown', 'Saved', 'SaveGames'),
-      join(env.localAppData, 'ShantyTown')
-    ]
-  },
-  // 11. Stoneshard
-  hf8iyumgeibk2zVvJjW5Zm: {
-    title: 'Stoneshard',
-    detectionType: 'user_profile',
-    details: 'GameMaker LocalAppData',
-    paths: (env) => [join(env.localAppData, 'StoneShard')]
-  },
-  // 12. Whisper Mountain Outbreak
-  '3ehJCtC9LqA5ZERDNRuetM': {
-    title: 'Whisper Mountain Outbreak',
-    detectionType: 'unity',
-    details: 'Unity Engine (Toge Productions)',
-    paths: (env) => [
-      join(env.localLow, 'Toge Productions', 'Whisper Mountain Outbreak')
-    ]
-  },
-  // 13. Besiege
-  qYjpnH7SJPAHPzZuE8ESaj: {
-    title: 'Besiege',
-    detectionType: 'internal',
-    details: 'Spiderling / Besiege SavedMachines',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'Besiege_Data', 'SavedMachines')] : []),
-      'J:\\Jogos\\Besiege (alpha)\\Besiege_Alpha_Win_v0_02\\Besiege_Data\\SavedMachines',
-      join(env.docs, 'Besiege')
-    ]
-  },
-  // 14. Battlefield 2
-  oM5kDjDZGZheSmWygWSKJy: {
-    title: 'Battlefield 2',
-    detectionType: 'internal',
-    details: 'EA DICE Profiles',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'profiles')] : []),
-      'S:\\Origin Backups\\Battlefield 2 Complete Collection\\profiles',
-      join(env.docs, 'Battlefield 2')
-    ]
-  },
-  // 15. Phasmophobia
-  '1m9JPXKsEZqutEwm8XLcUR': {
-    title: 'Phasmophobia',
-    detectionType: 'unity',
-    details: 'Unity Engine (Kinetic Games)',
-    paths: (env) => [
-      join(env.localLow, 'Kinetic Games', 'Phasmophobia'),
-      join(env.publicDocs, 'OnlineFix', '739630', 'Saves')
-    ]
-  },
-  // 16. Slay the spire
-  pUSLpJAutnSPziGmQCGmgQ: {
-    title: 'Slay the spire',
-    detectionType: 'internal',
-    details: 'Mega Crit Internal Saves',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'saves')] : []),
-      'J:\\Jogos\\Slay the spire\\saves'
-    ]
-  },
-  // 17. Sonic Mania
-  eVcr1ixDFBHdQN3LcjsX2P: {
-    title: 'Sonic Mania',
-    detectionType: 'user_profile',
-    details: 'SEGA Roaming AppData / CODEX',
-    paths: (env) => [
-      join(env.appData, 'SEGA', 'SonicMania'),
-      join(env.publicDocs, 'Steam', 'CODEX', '584400', 'remote')
-    ]
-  },
-  // 18. Transport Fever
-  tJwWgcH5Sofm9qJyo5dRLp: {
-    title: 'Transport Fever',
-    detectionType: 'user_profile',
-    details: 'Urban Games Roaming AppData',
-    paths: (env) => [
-      join(env.appData, 'Transport Fever', 'save'),
-      ...(env.gameDir ? [join(env.gameDir, 'save')] : []),
-      'J:\\Jogos\\Transport Fever [FitGirl Repack]\\Transport Fever\\save'
-    ]
-  },
-  // 19. inZOI
-  '8boWf27kJMTLrAH8W4pTNa': {
-    title: 'inZOI',
-    detectionType: 'user_profile',
-    details: 'Krafton Documents',
-    paths: (env) => [
-      join(env.docs, 'inZOI'),
-      join(env.localAppData, 'inZOI', 'Saved', 'SaveGames')
-    ]
-  },
-  // 20. Outbound
-  '5Ez7e8XFujeBZujTGpnYCE': {
-    title: 'Outbound',
-    detectionType: 'unity',
-    details: 'Unity Engine (Square Glade Games) & OnlineFix',
-    paths: (env) => [
-      join(env.localLow, 'Square Glade Games', 'Outbound'),
-      join(env.publicDocs, 'OnlineFix', '2681030', 'Saves')
-    ]
-  },
-  // 21. Battlefield V
-  fSUh26scvPXEN1DJ7zhrR1: {
-    title: 'Battlefield V',
-    detectionType: 'user_profile',
-    details: 'EA Documents Settings',
-    paths: (env) => [
-      join(env.docs, 'Battlefield V', 'settings'),
-      join(env.docs, 'Battlefield V')
-    ]
-  },
-  // 22. Heroes of Might and Magic Olden Era
-  xfs1M2wtczLLmV5ZrkktgD: {
-    title: 'Heroes of Might and Magic Olden Era',
-    detectionType: 'unity',
-    details: 'Unity Engine (Unfrozen)',
-    paths: (env) => [join(env.localLow, 'Unfrozen', 'HeroesOldenEra')]
-  },
-  // 23. Liner Rider
-  jkWP8Adxc9WzmhQ1NXUwxW: {
-    title: 'Liner Rider',
-    detectionType: 'internal',
-    details: 'Local In-game Tracks',
-    paths: (env) => [env.gameDir || 'J:\\Jogos\\Liner Rider']
-  },
-  // 24. MOUSE P.I. For Hire
-  wGNGTdnvkyGNWxQjRJFVkC: {
-    title: 'MOUSE P.I. For Hire',
-    detectionType: 'unity',
-    details: 'Unity Engine (Fumi Games)',
-    paths: (env) => [
-      join(env.localLow, 'Fumi Games', 'MOUSE'),
-      join(env.localAppData, 'MOUSE', 'Saved', 'SaveGames')
-    ]
-  },
-  // 25. SimCity 2013
-  hQzAoiVeBm37pLux3k5ztw: {
-    title: 'SimCity 2013',
-    detectionType: 'user_profile',
-    details: 'Maxis EA Documents',
-    paths: (env) => [
-      join(env.docs, 'SimCity', 'Games'),
-      join(env.docs, 'SimCity')
-    ]
-  },
-  // 26. Warhammer 40k Rogue Trader
-  vD9ELxJqtvhRZQXrxigieB: {
-    title: 'Warhammer 40k Rogue Trader',
-    detectionType: 'unity',
-    details: 'Unity Engine (Owlcat Games)',
-    paths: (env) => [
-      join(env.localLow, 'Owlcat Games', 'Warhammer 40000 Rogue Trader', 'Saved Games'),
-      join(env.localLow, 'Owlcat Games', 'Warhammer 40000 Rogue Trader')
-    ]
-  },
-  // 27. Zombieville USA 3-D
-  '9XBZNPDrZfZkMupcY6Q7T6': {
-    title: 'Zombieville USA 3-D',
-    detectionType: 'unreal',
-    details: 'Unreal Engine Project Exodus',
-    paths: (env) => [
-      join(env.localAppData, 'Exodus', 'Saved', 'SaveGames'),
-      join(env.localAppData, 'Exodus')
-    ]
-  },
-  // 28. Warhammer 40000 Space Marine 2
-  nyFtHH2B6AmQL5HQp5EWdj: {
-    title: 'Warhammer 40000 Space Marine 2',
-    detectionType: 'crack',
-    details: 'Saber Interactive Local & RUNE (AppID 2183900)',
-    paths: (env) => [
-      join(env.localAppData, 'Saber', 'Space Marine 2', 'storage', 'steam', 'user'),
-      join(env.publicDocs, 'Steam', 'RUNE', '2183900', 'remote')
-    ]
-  },
-  // 29. S.T.A.L.K.E.R. 2 Heart of Chornobyl
-  '3EoHfd97sYY74fGJrbsGGm': {
-    title: 'S.T.A.L.K.E.R. 2 Heart of Chornobyl',
-    detectionType: 'unreal',
-    details: 'Unreal Engine 5 (Stalker2)',
-    paths: (env) => [
-      join(env.localAppData, 'Stalker2', 'Saved'),
-      join(env.localAppData, 'Stalker2', 'Saved', 'SaveGames')
-    ]
-  },
-  // 30. Northgard
-  wyAqX9mQGjZDBwPgrwEDGD: {
-    title: 'Northgard',
-    detectionType: 'internal',
-    details: 'Shiro Games Internal Save',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'Save')] : []),
-      'N:\\Alazter Games\\Northgard\\Northgard\\Save'
-    ]
-  },
-  // 31. Megabonk
-  aY1mzTUCznikwzTxFJfqM6: {
-    title: 'Megabonk',
-    detectionType: 'unity',
-    details: 'Unity Engine (Ved)',
-    paths: (env) => [join(env.localLow, 'Ved', 'Megabonk')]
-  },
-  // 32. All Will Fall
-  vsia5rG5exRhFBZ8cFiXj7: {
-    title: 'All Will Fall',
-    detectionType: 'unity',
-    details: 'Unity Engine (All Parts Connected)',
-    paths: (env) => [
-      join(env.localLow, 'All Parts Connected', 'All Will Fall'),
-      join(env.localAppData, 'AllWillFall', 'Saved', 'SaveGames')
-    ]
-  },
-  // 33. Replaced
-  xqKBJU8K3XLfwVrC6Y9dwS: {
-    title: 'Replaced',
-    detectionType: 'unity',
-    details: 'Unity Engine (SadCatStudios)',
-    paths: (env) => [
-      join(env.localLow, 'SadCatStudios', 'Replaced'),
-      join(env.localAppData, 'Replaced', 'Saved', 'SaveGames')
-    ]
-  },
-  // 34. Hytale
-  kwEZy1avg7oMhva44Ze5nh: {
-    title: 'Hytale',
-    detectionType: 'user_profile',
-    details: 'Hypixel Roaming AppData',
-    paths: (env) => [
-      join(env.appData, 'Hytale'),
-      join(env.localAppData, 'Hytale')
-    ]
-  },
-  // 35. ZERO Sievert
-  g9kBWxMXz1arytWxWgtxaD: {
-    title: 'ZERO Sievert',
-    detectionType: 'user_profile',
-    details: 'GameMaker LocalAppData (ZERO_Sievert)',
-    paths: (env) => [join(env.localAppData, 'ZERO_Sievert')]
-  },
-  // 36. TCG Card Shop Simulator
-  r98xmouuQHC46zmUdGSvqZ: {
-    title: 'TCG Card Shop Simulator',
-    detectionType: 'unity',
-    details: 'Unity Engine (OPNeonGames)',
-    paths: (env) => [
-      join(env.localLow, 'OPNeonGames', 'Card Shop Simulator')
-    ]
-  },
-  // 37. Balatro
-  '331FHSzfc1fQN5v4TByVxS': {
-    title: 'Balatro',
-    detectionType: 'user_profile',
-    details: 'Love2D Roaming AppData',
-    paths: (env) => [join(env.appData, 'Balatro')]
-  },
-  // 38. Punch Club 2
-  iCTx954JCCTBB8tNvtmM7F: {
-    title: 'Punch Club 2',
-    detectionType: 'unity',
-    details: 'Unity Engine (Lazy Bear Games)',
-    paths: (env) => [
-      join(env.localLow, 'Lazy Bear Games', 'Punch Club'),
-      join(env.localLow, 'Lazy Bear Games', 'Punch Club 2 Fast Forward')
-    ]
-  },
-  // 39. Hellcard
-  '5Q9VoaUQ1dB6TAUg7fiWC9': {
-    title: 'Hellcard',
-    detectionType: 'unity',
-    details: 'Thing Trunk LocalLow & OnlineFix',
-    paths: (env) => [
-      join(env.localLow, 'Thing Trunk', 'HELLCARD'),
-      join(env.publicDocs, 'OnlineFix', '1201540', 'Saves')
-    ]
-  },
-  // 40. Wartales
-  '8z4pqJajDzQ5ZzYxxrmQTu': {
-    title: 'Wartales',
-    detectionType: 'internal',
-    details: 'SteamRIP / Shiro Games Internal Save',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'Save')] : []),
-      'J:\\Jogos\\Wartales\\Wartales.Steam.Rip-InsaneRamZes\\Wartales\\Save'
-    ]
-  },
-  // 41. Tabletop Simulator
-  n7wcfCR4sSV1DPUhmrhC99: {
-    title: 'Tabletop Simulator',
-    detectionType: 'user_profile',
-    details: 'My Games Documents & OnlineFix',
-    paths: (env) => [
-      join(env.docs, 'My Games', 'Tabletop Simulator', 'Saves'),
-      join(env.docs, 'My Games', 'Tabletop Simulator'),
-      join(env.publicDocs, 'OnlineFix', '286160', 'Saves'),
-      join(env.publicDocs, 'OnlineFix', '324810', 'Saves')
-    ]
-  },
-  // 42. Internet Cafe Simulator
-  vm3ti4Zp8ksLm1VLWySvUf: {
-    title: 'Internet Cafe Simulator',
-    detectionType: 'unity',
-    details: 'Unity Engine (Cheesecake Dev)',
-    paths: (env) => [
-      join(env.localLow, 'Cheesecake Dev', 'Internet Cafe Simulator 2')
-    ]
-  },
-  // 43. Swag and Sorcery
-  ruFmqMp5M8wSNso17QuAbw: {
-    title: 'Swag and Sorcery',
-    detectionType: 'internal',
-    details: 'TinyBuild Internal Profile',
-    paths: (env) => [
-      ...(env.gameDir ? [join(env.gameDir, 'Profile')] : []),
-      'J:\\Jogos\\Swag and Sorcery\\Swag and Sorcery\\Profile'
-    ]
-  },
-  // 44. Parkitect.
-  kWQQb8NeYaZmq13Ee9NFQk: {
-    title: 'Parkitect.',
-    detectionType: 'user_profile',
-    details: 'Texel Raptor Documents',
-    paths: (env) => [
-      join(env.docs, 'Parkitect', 'Saves'),
-      join(env.docs, 'Parkitect')
-    ]
-  },
-  // 45. Assassins Creed Black Flag Resynced
-  gWLaxs7Tv9FyNmx2nWv2ft: {
-    title: 'Assassins Creed Black Flag Resynced',
-    detectionType: 'user_profile',
-    details: "Assassin's Creed Resynced Documents",
-    paths: (env) => [
-      join(env.docs, 'Assassin\'s Creed Black Flag Resynced'),
-      join(env.docs, 'Assassin\'s Creed IV Black Flag')
-    ]
-  },
-  // 46. Stonewards
-  '86RGbW69DwVqms4mMADax7': {
-    title: 'Stonewards',
-    detectionType: 'unity',
-    details: 'Unity Engine (Banana Tiger Studio)',
-    paths: (env) => [
-      join(env.localLow, 'Banana Tiger Studio', 'Stonewards'),
-      join(env.publicDocs, 'OnlineFix', '4502710', 'Saves')
-    ]
-  },
-  // 47. Corsair Cove
-  '8iMoiScdbsKwx4mLWzLy12': {
-    title: 'Corsair Cove',
-    detectionType: 'unreal',
-    details: 'Unreal Engine Project CorsairCove',
-    paths: (env) => [
-      join(env.localAppData, 'CorsairCove', 'Saved', 'SaveGames'),
-      join(env.localAppData, 'CorsairCove', 'Saved')
-    ]
-  },
-  // 48. Star Wars Zero Company
-  '4r2MYFtJy8x6d66u6BfsDs': {
-    title: 'Star Wars Zero Company',
-    detectionType: 'unreal',
-    details: 'Unreal Engine Project SWZeroCompany',
-    paths: (env) => [
-      join(env.localAppData, 'SWZeroCompany', 'Saved', 'SaveGames'),
-      join(env.localAppData, 'SWZeroCompany', 'Saved')
-    ]
+export const PIRATAS_48_KNOWLEDGE_BASE: Record<string, PiratasKnowledgeEntry> =
+  {
+    // 1. Super Woden GP 2
+    kwbk9DBKvr7MhUSfg45fYS: {
+      title: 'Super Woden GP 2',
+      detectionType: 'unity',
+      details: 'Unity Engine (ViJuDa)',
+      paths: (env) => [
+        join(env.localLow, 'ViJuDa', 'Super Woden GP 2'),
+        join(env.localLow, 'ViJuDa', 'SuperWodenGP2')
+      ]
+    },
+    // 2. Windrose
+    jyZkMvUX4pqAhDH3AoGmWw: {
+      title: 'Windrose',
+      detectionType: 'unreal',
+      details: 'Unreal Engine 5',
+      paths: (env) => [
+        // Windrose stores profile progress in SaveProfiles, beside SaveGames.
+        join(env.localAppData, 'R5', 'Saved'),
+        join(env.localAppData, 'Windrose', 'Saved', 'SaveGames'),
+        join(env.localAppData, 'Windrose')
+      ]
+    },
+    // 3. Romestead
+    jPkqCo1HDPLXj66juwr2Cn: {
+      title: 'Romestead',
+      detectionType: 'internal',
+      details: 'Goldberg / Internal UserData',
+      paths: (env) => [
+        ...(env.gameDir ? [join(env.gameDir, 'UserData')] : []),
+        'S:\\Alazter Games\\Romestead\\UserData'
+      ]
+    },
+    // 4. Enshrouded
+    '78YPYrjGmg7GGCvALwNvcV': {
+      title: 'Enshrouded',
+      detectionType: 'crack',
+      details: 'Online-Fix Netplay (AppID 1203620)',
+      paths: (env) => [
+        join(env.publicDocs, 'OnlineFix', '1203620', 'Saves'),
+        join(env.localAppData, 'enshrouded')
+      ]
+    },
+    // 5. Paralives
+    x1KFeiwUqrWvvVRZV9YFFf: {
+      title: 'Paralives',
+      detectionType: 'unity',
+      details: 'Unity Engine (Paralives)',
+      paths: (env) => [join(env.localLow, 'Paralives', 'Paralives')]
+    },
+    // 6. BALL x PIT
+    seHHoehhHjLiuarDbuTCRB: {
+      title: 'BALL x PIT',
+      detectionType: 'unity',
+      details: 'Unity Engine (Kenny Sun)',
+      paths: (env) => [
+        join(env.localLow, 'Kenny Sun', 'BALL x PIT'),
+        ...(env.gameDir ? [join(env.gameDir, 'SteamData')] : []),
+        'S:\\Alazter Games\\BALLxPIT\\SteamData'
+      ]
+    },
+    // 7. Cities.Skylines.II.Ultimate.Edition.
+    '4eryZRAoBR2JoYE4dkt6HR': {
+      title: 'Cities.Skylines.II.Ultimate.Edition.',
+      detectionType: 'unity',
+      details: 'Unity Engine (Colossal Order)',
+      paths: (env) => [
+        join(env.localLow, 'Colossal Order', 'Cities Skylines II')
+      ]
+    },
+    // 8. Luma.Island.
+    tHzgeLv1gFypGCj7F1KZtU: {
+      title: 'Luma.Island.',
+      detectionType: 'unity',
+      details: 'Unity Engine (FeelFreeGames)',
+      paths: (env) => [
+        join(env.localLow, 'FeelFreeGames', 'Luma Island'),
+        ...(env.gameDir ? [join(env.gameDir, 'SteamData')] : []),
+        'S:\\Alazter Games\\Luma.Island.v1.20139-P2P\\SteamData'
+      ]
+    },
+    // 9. PVZ Replanted
+    hJ1EDbSWVyAv2mn8ovtoZL: {
+      title: 'PVZ Replanted',
+      detectionType: 'unity',
+      details: 'Unity Engine (PopCap Games)',
+      paths: (env) => [join(env.localLow, 'PopCap Games', 'PvZ Replanted')]
+    },
+    // 10. ShantyTown
+    nciyLGxDmrxDGgdteHUUwy: {
+      title: 'ShantyTown',
+      detectionType: 'unreal',
+      details: 'Unreal Engine 4/5',
+      paths: (env) => [
+        join(env.localAppData, 'ShantyTown', 'Saved', 'SaveGames'),
+        join(env.localAppData, 'ShantyTown')
+      ]
+    },
+    // 11. Stoneshard
+    hf8iyumgeibk2zVvJjW5Zm: {
+      title: 'Stoneshard',
+      detectionType: 'user_profile',
+      details: 'GameMaker LocalAppData',
+      paths: (env) => [join(env.localAppData, 'StoneShard')]
+    },
+    // 12. Whisper Mountain Outbreak
+    '3ehJCtC9LqA5ZERDNRuetM': {
+      title: 'Whisper Mountain Outbreak',
+      detectionType: 'unity',
+      details: 'Unity Engine (Toge Productions)',
+      paths: (env) => [
+        join(env.localLow, 'Toge Productions', 'Whisper Mountain Outbreak')
+      ]
+    },
+    // 13. Besiege
+    qYjpnH7SJPAHPzZuE8ESaj: {
+      title: 'Besiege',
+      detectionType: 'internal',
+      details: 'Spiderling / Besiege SavedMachines',
+      paths: (env) => [
+        ...(env.gameDir
+          ? [join(env.gameDir, 'Besiege_Data', 'SavedMachines')]
+          : []),
+        'J:\\Jogos\\Besiege (alpha)\\Besiege_Alpha_Win_v0_02\\Besiege_Data\\SavedMachines',
+        join(env.docs, 'Besiege')
+      ]
+    },
+    // 14. Battlefield 2
+    oM5kDjDZGZheSmWygWSKJy: {
+      title: 'Battlefield 2',
+      detectionType: 'internal',
+      details: 'EA DICE Profiles',
+      paths: (env) => [
+        ...(env.gameDir ? [join(env.gameDir, 'profiles')] : []),
+        'S:\\Origin Backups\\Battlefield 2 Complete Collection\\profiles',
+        join(env.docs, 'Battlefield 2')
+      ]
+    },
+    // 15. Phasmophobia
+    '1m9JPXKsEZqutEwm8XLcUR': {
+      title: 'Phasmophobia',
+      detectionType: 'unity',
+      details: 'Unity Engine (Kinetic Games)',
+      paths: (env) => [
+        join(env.localLow, 'Kinetic Games', 'Phasmophobia'),
+        join(env.publicDocs, 'OnlineFix', '739630', 'Saves')
+      ]
+    },
+    // 16. Slay the spire
+    pUSLpJAutnSPziGmQCGmgQ: {
+      title: 'Slay the spire',
+      detectionType: 'internal',
+      details: 'Mega Crit Internal Saves',
+      paths: (env) => [
+        ...(env.gameDir ? [join(env.gameDir, 'saves')] : []),
+        'J:\\Jogos\\Slay the spire\\saves'
+      ]
+    },
+    // 17. Sonic Mania
+    eVcr1ixDFBHdQN3LcjsX2P: {
+      title: 'Sonic Mania',
+      detectionType: 'user_profile',
+      details: 'SEGA Roaming AppData / CODEX',
+      paths: (env) => [
+        join(env.appData, 'SEGA', 'SonicMania'),
+        join(env.publicDocs, 'Steam', 'CODEX', '584400', 'remote')
+      ]
+    },
+    // 18. Transport Fever
+    tJwWgcH5Sofm9qJyo5dRLp: {
+      title: 'Transport Fever',
+      detectionType: 'user_profile',
+      details: 'Urban Games Roaming AppData',
+      paths: (env) => [
+        join(env.appData, 'Transport Fever', 'save'),
+        ...(env.gameDir ? [join(env.gameDir, 'save')] : []),
+        'J:\\Jogos\\Transport Fever [FitGirl Repack]\\Transport Fever\\save'
+      ]
+    },
+    // 19. inZOI
+    '8boWf27kJMTLrAH8W4pTNa': {
+      title: 'inZOI',
+      detectionType: 'user_profile',
+      details: 'Krafton Documents',
+      paths: (env) => [
+        join(env.docs, 'inZOI'),
+        join(env.localAppData, 'inZOI', 'Saved', 'SaveGames')
+      ]
+    },
+    // 20. Outbound
+    '5Ez7e8XFujeBZujTGpnYCE': {
+      title: 'Outbound',
+      detectionType: 'unity',
+      details: 'Unity Engine (Square Glade Games) & OnlineFix',
+      paths: (env) => [
+        join(env.localLow, 'Square Glade Games', 'Outbound'),
+        join(env.publicDocs, 'OnlineFix', '2681030', 'Saves')
+      ]
+    },
+    // 21. Battlefield V
+    fSUh26scvPXEN1DJ7zhrR1: {
+      title: 'Battlefield V',
+      detectionType: 'user_profile',
+      details: 'EA Documents Settings',
+      paths: (env) => [
+        join(env.docs, 'Battlefield V', 'settings'),
+        join(env.docs, 'Battlefield V')
+      ]
+    },
+    // 22. Heroes of Might and Magic Olden Era
+    xfs1M2wtczLLmV5ZrkktgD: {
+      title: 'Heroes of Might and Magic Olden Era',
+      detectionType: 'unity',
+      details: 'Unity Engine (Unfrozen)',
+      paths: (env) => [join(env.localLow, 'Unfrozen', 'HeroesOldenEra')]
+    },
+    // 23. Liner Rider
+    jkWP8Adxc9WzmhQ1NXUwxW: {
+      title: 'Liner Rider',
+      detectionType: 'internal',
+      details: 'Local In-game Tracks',
+      paths: (env) => [env.gameDir || 'J:\\Jogos\\Liner Rider']
+    },
+    // 24. MOUSE P.I. For Hire
+    wGNGTdnvkyGNWxQjRJFVkC: {
+      title: 'MOUSE P.I. For Hire',
+      detectionType: 'unity',
+      details: 'Unity Engine (Fumi Games)',
+      paths: (env) => [
+        join(env.localLow, 'Fumi Games', 'MOUSE'),
+        join(env.localAppData, 'MOUSE', 'Saved', 'SaveGames')
+      ]
+    },
+    // 25. SimCity 2013
+    hQzAoiVeBm37pLux3k5ztw: {
+      title: 'SimCity 2013',
+      detectionType: 'user_profile',
+      details: 'Maxis EA Documents',
+      paths: (env) => [
+        join(env.docs, 'SimCity', 'Games'),
+        join(env.docs, 'SimCity')
+      ]
+    },
+    // 26. Warhammer 40k Rogue Trader
+    vD9ELxJqtvhRZQXrxigieB: {
+      title: 'Warhammer 40k Rogue Trader',
+      detectionType: 'unity',
+      details: 'Unity Engine (Owlcat Games)',
+      paths: (env) => [
+        join(
+          env.localLow,
+          'Owlcat Games',
+          'Warhammer 40000 Rogue Trader',
+          'Saved Games'
+        ),
+        join(env.localLow, 'Owlcat Games', 'Warhammer 40000 Rogue Trader')
+      ]
+    },
+    // 27. Zombieville USA 3-D
+    '9XBZNPDrZfZkMupcY6Q7T6': {
+      title: 'Zombieville USA 3-D',
+      detectionType: 'unreal',
+      details: 'Unreal Engine Project Exodus',
+      paths: (env) => [
+        join(env.localAppData, 'Exodus', 'Saved', 'SaveGames'),
+        join(env.localAppData, 'Exodus')
+      ]
+    },
+    // 28. Warhammer 40000 Space Marine 2
+    nyFtHH2B6AmQL5HQp5EWdj: {
+      title: 'Warhammer 40000 Space Marine 2',
+      detectionType: 'crack',
+      details: 'Saber Interactive Local & RUNE (AppID 2183900)',
+      paths: (env) => [
+        join(
+          env.localAppData,
+          'Saber',
+          'Space Marine 2',
+          'storage',
+          'steam',
+          'user'
+        ),
+        join(env.publicDocs, 'Steam', 'RUNE', '2183900', 'remote')
+      ]
+    },
+    // 29. S.T.A.L.K.E.R. 2 Heart of Chornobyl
+    '3EoHfd97sYY74fGJrbsGGm': {
+      title: 'S.T.A.L.K.E.R. 2 Heart of Chornobyl',
+      detectionType: 'unreal',
+      details: 'Unreal Engine 5 (Stalker2)',
+      paths: (env) => [
+        join(env.localAppData, 'Stalker2', 'Saved'),
+        join(env.localAppData, 'Stalker2', 'Saved', 'SaveGames')
+      ]
+    },
+    // 30. Northgard
+    wyAqX9mQGjZDBwPgrwEDGD: {
+      title: 'Northgard',
+      detectionType: 'internal',
+      details: 'Shiro Games Internal Save',
+      paths: (env) => [
+        ...(env.gameDir ? [join(env.gameDir, 'Save')] : []),
+        'N:\\Alazter Games\\Northgard\\Northgard\\Save'
+      ]
+    },
+    // 31. Megabonk
+    aY1mzTUCznikwzTxFJfqM6: {
+      title: 'Megabonk',
+      detectionType: 'unity',
+      details: 'Unity Engine (Ved)',
+      paths: (env) => [join(env.localLow, 'Ved', 'Megabonk')]
+    },
+    // 32. All Will Fall
+    vsia5rG5exRhFBZ8cFiXj7: {
+      title: 'All Will Fall',
+      detectionType: 'unity',
+      details: 'Unity Engine (All Parts Connected)',
+      paths: (env) => [
+        join(env.localLow, 'All Parts Connected', 'All Will Fall'),
+        join(env.localAppData, 'AllWillFall', 'Saved', 'SaveGames')
+      ]
+    },
+    // 33. Replaced
+    xqKBJU8K3XLfwVrC6Y9dwS: {
+      title: 'Replaced',
+      detectionType: 'unity',
+      details: 'Unity Engine (SadCatStudios)',
+      paths: (env) => [
+        join(env.localLow, 'SadCatStudios', 'Replaced'),
+        join(env.localAppData, 'Replaced', 'Saved', 'SaveGames')
+      ]
+    },
+    // 34. Hytale
+    kwEZy1avg7oMhva44Ze5nh: {
+      title: 'Hytale',
+      detectionType: 'user_profile',
+      details: 'Hypixel Roaming AppData',
+      paths: (env) => [
+        join(env.appData, 'Hytale'),
+        join(env.localAppData, 'Hytale')
+      ]
+    },
+    // 35. ZERO Sievert
+    g9kBWxMXz1arytWxWgtxaD: {
+      title: 'ZERO Sievert',
+      detectionType: 'user_profile',
+      details: 'GameMaker LocalAppData (ZERO_Sievert)',
+      paths: (env) => [join(env.localAppData, 'ZERO_Sievert')]
+    },
+    // 36. TCG Card Shop Simulator
+    r98xmouuQHC46zmUdGSvqZ: {
+      title: 'TCG Card Shop Simulator',
+      detectionType: 'unity',
+      details: 'Unity Engine (OPNeonGames)',
+      paths: (env) => [join(env.localLow, 'OPNeonGames', 'Card Shop Simulator')]
+    },
+    // 37. Balatro
+    '331FHSzfc1fQN5v4TByVxS': {
+      title: 'Balatro',
+      detectionType: 'user_profile',
+      details: 'Love2D Roaming AppData',
+      paths: (env) => [join(env.appData, 'Balatro')]
+    },
+    // 38. Punch Club 2
+    iCTx954JCCTBB8tNvtmM7F: {
+      title: 'Punch Club 2',
+      detectionType: 'unity',
+      details: 'Unity Engine (Lazy Bear Games)',
+      paths: (env) => [
+        join(env.localLow, 'Lazy Bear Games', 'Punch Club'),
+        join(env.localLow, 'Lazy Bear Games', 'Punch Club 2 Fast Forward')
+      ]
+    },
+    // 39. Hellcard
+    '5Q9VoaUQ1dB6TAUg7fiWC9': {
+      title: 'Hellcard',
+      detectionType: 'unity',
+      details: 'Thing Trunk LocalLow & OnlineFix',
+      paths: (env) => [
+        join(env.localLow, 'Thing Trunk', 'HELLCARD'),
+        join(env.publicDocs, 'OnlineFix', '1201540', 'Saves')
+      ]
+    },
+    // 40. Wartales
+    '8z4pqJajDzQ5ZzYxxrmQTu': {
+      title: 'Wartales',
+      detectionType: 'internal',
+      details: 'SteamRIP / Shiro Games Internal Save',
+      paths: (env) => [
+        ...(env.gameDir ? [join(env.gameDir, 'Save')] : []),
+        'J:\\Jogos\\Wartales\\Wartales.Steam.Rip-InsaneRamZes\\Wartales\\Save'
+      ]
+    },
+    // 41. Tabletop Simulator
+    n7wcfCR4sSV1DPUhmrhC99: {
+      title: 'Tabletop Simulator',
+      detectionType: 'user_profile',
+      details: 'My Games Documents & OnlineFix',
+      paths: (env) => [
+        join(env.docs, 'My Games', 'Tabletop Simulator', 'Saves'),
+        join(env.docs, 'My Games', 'Tabletop Simulator'),
+        join(env.publicDocs, 'OnlineFix', '286160', 'Saves'),
+        join(env.publicDocs, 'OnlineFix', '324810', 'Saves')
+      ]
+    },
+    // 42. Internet Cafe Simulator
+    vm3ti4Zp8ksLm1VLWySvUf: {
+      title: 'Internet Cafe Simulator',
+      detectionType: 'unity',
+      details: 'Unity Engine (Cheesecake Dev)',
+      paths: (env) => [
+        join(env.localLow, 'Cheesecake Dev', 'Internet Cafe Simulator 2')
+      ]
+    },
+    // 43. Swag and Sorcery
+    ruFmqMp5M8wSNso17QuAbw: {
+      title: 'Swag and Sorcery',
+      detectionType: 'internal',
+      details: 'TinyBuild Internal Profile',
+      paths: (env) => [
+        ...(env.gameDir ? [join(env.gameDir, 'Profile')] : []),
+        'J:\\Jogos\\Swag and Sorcery\\Swag and Sorcery\\Profile'
+      ]
+    },
+    // 44. Parkitect.
+    kWQQb8NeYaZmq13Ee9NFQk: {
+      title: 'Parkitect.',
+      detectionType: 'user_profile',
+      details: 'Texel Raptor Documents',
+      paths: (env) => [
+        join(env.docs, 'Parkitect', 'Saves'),
+        join(env.docs, 'Parkitect')
+      ]
+    },
+    // 45. Assassins Creed Black Flag Resynced
+    gWLaxs7Tv9FyNmx2nWv2ft: {
+      title: 'Assassins Creed Black Flag Resynced',
+      detectionType: 'user_profile',
+      details: "Assassin's Creed Resynced Documents",
+      paths: (env) => [
+        join(env.docs, "Assassin's Creed Black Flag Resynced"),
+        join(env.docs, "Assassin's Creed IV Black Flag")
+      ]
+    },
+    // 46. Stonewards
+    '86RGbW69DwVqms4mMADax7': {
+      title: 'Stonewards',
+      detectionType: 'unity',
+      details: 'Unity Engine (Banana Tiger Studio)',
+      paths: (env) => [
+        join(env.localLow, 'Banana Tiger Studio', 'Stonewards'),
+        join(env.publicDocs, 'OnlineFix', '4502710', 'Saves')
+      ]
+    },
+    // 47. Corsair Cove
+    '8iMoiScdbsKwx4mLWzLy12': {
+      title: 'Corsair Cove',
+      detectionType: 'unreal',
+      details: 'Unreal Engine Project CorsairCove',
+      paths: (env) => [
+        join(env.localAppData, 'CorsairCove', 'Saved', 'SaveGames'),
+        join(env.localAppData, 'CorsairCove', 'Saved')
+      ]
+    },
+    // 48. Star Wars Zero Company
+    '4r2MYFtJy8x6d66u6BfsDs': {
+      title: 'Star Wars Zero Company',
+      detectionType: 'unreal',
+      details: 'Unreal Engine Project SWZeroCompany',
+      paths: (env) => [
+        join(env.localAppData, 'SWZeroCompany', 'Saved', 'SaveGames'),
+        join(env.localAppData, 'SWZeroCompany', 'Saved')
+      ]
+    }
   }
-}
 
-export function inspectFolderSaveFiles(
+function inspectFolderSaveFiles(
   folderPath: string,
   depth = 0,
   counter = { files: 0 }
@@ -546,7 +566,7 @@ export function inspectFolderSaveFiles(
   return { fileCount, bytes }
 }
 
-export function findDeepAppId(dir?: string): string | undefined {
+function findDeepAppId(dir?: string): string | undefined {
   if (!dir || !existsSync(dir)) return undefined
 
   const checks = [
@@ -596,7 +616,9 @@ export function findDeepAppId(dir?: string): string | undefined {
   return undefined
 }
 
-export function findUnityAppInfo(dir?: string): { company: string; product: string } | undefined {
+function findUnityAppInfo(
+  dir?: string
+): { company: string; product: string } | undefined {
   if (!dir || !existsSync(dir)) return undefined
   try {
     const list = readdirSync(dir, { withFileTypes: true })
@@ -632,7 +654,9 @@ export async function discoverSavePathForGame(params: {
   const localLow = join(homeDir, 'AppData', 'LocalLow')
   const docs = join(homeDir, 'Documents')
   const oneDriveDocs = join(homeDir, 'OneDrive', 'Documentos')
-  const publicDocs = process.env.PUBLIC ? join(process.env.PUBLIC, 'Documents') : 'C:\\Users\\Public\\Documents'
+  const publicDocs = process.env.PUBLIC
+    ? join(process.env.PUBLIC, 'Documents')
+    : 'C:\\Users\\Public\\Documents'
   const env: SaveEnv = {
     home: homeDir,
     appData,
@@ -651,7 +675,11 @@ export async function discoverSavePathForGame(params: {
     const tNorm = norm(title)
     const foundKey = Object.keys(PIRATAS_48_KNOWLEDGE_BASE).find((k) => {
       const e = PIRATAS_48_KNOWLEDGE_BASE[k]
-      return norm(e.title) === tNorm || tNorm.includes(norm(e.title)) || norm(e.title).includes(tNorm)
+      return (
+        norm(e.title) === tNorm ||
+        tNorm.includes(norm(e.title)) ||
+        norm(e.title).includes(tNorm)
+      )
     })
     if (foundKey) kbEntry = PIRATAS_48_KNOWLEDGE_BASE[foundKey]
   }
@@ -706,15 +734,36 @@ export async function discoverSavePathForGame(params: {
   const appId = findDeepAppId(directory)
   if (appId) {
     const crackCandidates = [
-      { path: join(publicDocs, 'OnlineFix', appId, 'Saves'), label: `Online-Fix Netplay (${appId})` },
-      { path: join(publicDocs, 'OnlineFix', appId, 'saves'), label: `Online-Fix Netplay (${appId})` },
-      { path: join(publicDocs, 'Steam', 'RUNE', appId, 'remote'), label: `RUNE Steam Crack (${appId})` },
-      { path: join(publicDocs, 'Steam', 'CODEX', appId, 'remote'), label: `CODEX Steam Crack (${appId})` },
-      { path: join(appData, 'Goldberg SteamEmu Saves', appId, 'remote'), label: `Goldberg SteamEmu (${appId})` },
-      { path: join(appData, 'Goldberg SteamEmu Saves', appId), label: `Goldberg SteamEmu (${appId})` },
+      {
+        path: join(publicDocs, 'OnlineFix', appId, 'Saves'),
+        label: `Online-Fix Netplay (${appId})`
+      },
+      {
+        path: join(publicDocs, 'OnlineFix', appId, 'saves'),
+        label: `Online-Fix Netplay (${appId})`
+      },
+      {
+        path: join(publicDocs, 'Steam', 'RUNE', appId, 'remote'),
+        label: `RUNE Steam Crack (${appId})`
+      },
+      {
+        path: join(publicDocs, 'Steam', 'CODEX', appId, 'remote'),
+        label: `CODEX Steam Crack (${appId})`
+      },
+      {
+        path: join(appData, 'Goldberg SteamEmu Saves', appId, 'remote'),
+        label: `Goldberg SteamEmu (${appId})`
+      },
+      {
+        path: join(appData, 'Goldberg SteamEmu Saves', appId),
+        label: `Goldberg SteamEmu (${appId})`
+      },
       { path: join(localAppData, 'TENOKE', appId), label: `TENOKE (${appId})` },
       { path: join(appData, 'FLT', appId), label: `Fairlight FLT (${appId})` },
-      { path: join(localAppData, 'EMPRESS', appId, 'remote'), label: `EMPRESS (${appId})` }
+      {
+        path: join(localAppData, 'EMPRESS', appId, 'remote'),
+        label: `EMPRESS (${appId})`
+      }
     ]
     for (const c of crackCandidates) {
       if (existsSync(c.path)) {
@@ -735,23 +784,38 @@ export async function discoverSavePathForGame(params: {
   }
 
   // Camada 4: Unreal Engine 4/5
-  const rawExeBase = executable ? resolve(executable).replace(/\\/g, '/').split('/').pop()?.replace(/\.exe$/i, '') || '' : ''
-  const ueProjectName = rawExeBase.replace(/-(?:Win64|Win32)-(?:Shipping|Development|Test)$/i, '')
+  const rawExeBase = executable
+    ? resolve(executable)
+        .replace(/\\/g, '/')
+        .split('/')
+        .pop()
+        ?.replace(/\.exe$/i, '') || ''
+    : ''
+  const ueProjectName = rawExeBase.replace(
+    /-(?:Win64|Win32)-(?:Shipping|Development|Test)$/i,
+    ''
+  )
   const ueCandidates = [
     join(localAppData, cleanTitle, 'Saved', 'SaveGames'),
     join(localAppData, cleanTitle, 'Saved'),
-    ...(ueProjectName ? [
-      join(localAppData, ueProjectName, 'Saved', 'SaveGames'),
-      join(localAppData, ueProjectName, 'Saved')
-    ] : []),
-    ...(directory ? [
-      join(directory, 'Saved', 'SaveGames'),
-      join(directory, 'Saved'),
-      ...(ueProjectName ? [
-        join(directory, ueProjectName, 'Saved', 'SaveGames'),
-        join(directory, ueProjectName, 'Saved')
-      ] : [])
-    ] : [])
+    ...(ueProjectName
+      ? [
+          join(localAppData, ueProjectName, 'Saved', 'SaveGames'),
+          join(localAppData, ueProjectName, 'Saved')
+        ]
+      : []),
+    ...(directory
+      ? [
+          join(directory, 'Saved', 'SaveGames'),
+          join(directory, 'Saved'),
+          ...(ueProjectName
+            ? [
+                join(directory, ueProjectName, 'Saved', 'SaveGames'),
+                join(directory, ueProjectName, 'Saved')
+              ]
+            : [])
+        ]
+      : [])
   ]
 
   // Procura subpastas de projeto Unreal Engine (ex: <GameDir>/<Project>/Saved/SaveGames)
@@ -804,7 +868,15 @@ export async function discoverSavePathForGame(params: {
 
   // Camada 6: Saves Internos da Pasta do Jogo
   if (directory && existsSync(directory)) {
-    const internalSubdirs = ['saves', 'save', 'UserData', 'Profile', 'profiles', 'SavedMachines', join('steam_settings', 'saves')]
+    const internalSubdirs = [
+      'saves',
+      'save',
+      'UserData',
+      'Profile',
+      'profiles',
+      'SavedMachines',
+      join('steam_settings', 'saves')
+    ]
     for (const sub of internalSubdirs) {
       const p = join(directory, sub)
       if (existsSync(p)) {
@@ -857,14 +929,25 @@ export async function discoverSavePathForGame(params: {
   }
 
   // Fallback: Retorna o caminho alvo mapeado mais provável mesmo se ainda não criado
-  const fallbackPath = defaultCandidatePath || join(localLow, cleanTitle, cleanTitle)
+  const fallbackPath =
+    defaultCandidatePath || join(localLow, cleanTitle, cleanTitle)
   const isExisting = existsSync(fallbackPath)
-  const stats = isExisting ? inspectFolderSaveFiles(fallbackPath) : { fileCount: 0, bytes: 0 }
+  const stats = isExisting
+    ? inspectFolderSaveFiles(fallbackPath)
+    : { fileCount: 0, bytes: 0 }
 
   return {
     path: resolve(fallbackPath),
-    detectionType: kbEntry ? kbEntry.detectionType : (unityInfo ? 'unity' : 'user_profile'),
-    details: kbEntry ? kbEntry.details : (unityInfo ? `Unity Engine (${unityInfo.company})` : `Diretório Mapeado (${cleanTitle})`),
+    detectionType: kbEntry
+      ? kbEntry.detectionType
+      : unityInfo
+        ? 'unity'
+        : 'user_profile',
+    details: kbEntry
+      ? kbEntry.details
+      : unityInfo
+        ? `Unity Engine (${unityInfo.company})`
+        : `Diretório Mapeado (${cleanTitle})`,
     existsOnDisk: isExisting,
     hasFiles: stats.fileCount > 0,
     fileCount: stats.fileCount,

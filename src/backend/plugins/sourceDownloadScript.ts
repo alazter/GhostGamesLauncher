@@ -1,13 +1,23 @@
 import { directNonDownloadUrl } from './directHosters'
 
 /** Known terminal source page, distinct from an interactive verification. */
-export function sourceDownloadPageStatus() {
+function sourceDownloadPageStatus() {
   const title = (document.title || '').trim()
-  const headings = [...document.querySelectorAll('h1, h2')].map(node => (node.textContent || '').trim())
-  const unavailable = /^ops matey[,]? no downloads here/i.test(title) ||
-    (headings.some(text => /^download unavailable$/i.test(text)) &&
-      /please complete the verification challenge and try again|error details|return home/i.test(document.body?.textContent || ''))
-  return { unavailable, ready: document.readyState === 'interactive' || document.readyState === 'complete' }
+  const headings = [...document.querySelectorAll('h1, h2')].map((node) =>
+    (node.textContent || '').trim()
+  )
+  const unavailable =
+    /^ops matey[,]? no downloads here/i.test(title) ||
+    (headings.some((text) => /^download unavailable$/i.test(text)) &&
+      /please complete the verification challenge and try again|error details|return home/i.test(
+        document.body?.textContent || ''
+      ))
+  return {
+    unavailable,
+    ready:
+      document.readyState === 'interactive' ||
+      document.readyState === 'complete'
+  }
 }
 
 export function sourceDownloadStatusScript(): string {

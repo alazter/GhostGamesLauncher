@@ -67,15 +67,22 @@ function stripLeadingArticle(normalized: string): string {
   return normalized.replace(/^(?:the|a|an|o|os|as|um|uma)\s+/i, '').trim()
 }
 
-function extractFolderTitleCandidate(filePath?: string, showDirectory?: string): string | null {
-  const targetDir = showDirectory || (filePath ? filePath.replace(/[\\/][^\\/]+$/, '') : '')
+function extractFolderTitleCandidate(
+  filePath?: string,
+  showDirectory?: string
+): string | null {
+  const targetDir =
+    showDirectory || (filePath ? filePath.replace(/[\\/][^\\/]+$/, '') : '')
   if (!targetDir) return null
   const parts = targetDir.split(/[\\/]/).filter(Boolean)
   for (let i = parts.length - 1; i >= 0; i--) {
     const part = parts[i].trim()
     if (!part) continue
     // Skip season folders (Season 1, Temporada 02, S01, Specials)
-    if (/^(?:season|temporada|temp|s)\s*\d+$/i.test(part) || /^(?:specials|especiais|extras|ovas?)$/i.test(part)) {
+    if (
+      /^(?:season|temporada|temp|s)\s*\d+$/i.test(part) ||
+      /^(?:specials|especiais|extras|ovas?)$/i.test(part)
+    ) {
       continue
     }
     const norm = normalizeLocalMediaKey(part)
@@ -101,7 +108,11 @@ export interface LocalMediaIndex {
   allMovies: GhostMovie[]
 }
 
-function pushToMap(map: Map<string, GhostMovie[]>, key: string, movie: GhostMovie): void {
+function pushToMap(
+  map: Map<string, GhostMovie[]>,
+  key: string,
+  movie: GhostMovie
+): void {
   if (!key) return
   const list = map.get(key)
   if (!list) {
@@ -111,7 +122,9 @@ function pushToMap(map: Map<string, GhostMovie[]>, key: string, movie: GhostMovi
   }
 }
 
-export function buildLocalMediaIndex(localMovies: GhostMovie[]): LocalMediaIndex {
+export function buildLocalMediaIndex(
+  localMovies: GhostMovie[]
+): LocalMediaIndex {
   const byExternalId = new Map<string, GhostMovie[]>()
   const byTitle = new Map<string, GhostMovie[]>()
   const byArticlelessTitle = new Map<string, GhostMovie[]>()
@@ -123,7 +136,8 @@ export function buildLocalMediaIndex(localMovies: GhostMovie[]): LocalMediaIndex
     // 1. Index by IMDb / Metadata IDs
     const idCandidates = new Set<string>()
     if (movie.imdbId) idCandidates.add(movie.imdbId.trim().toLowerCase())
-    if (movie.metadataId) idCandidates.add(movie.metadataId.trim().toLowerCase())
+    if (movie.metadataId)
+      idCandidates.add(movie.metadataId.trim().toLowerCase())
     const fromPath = extractImdbId(movie.filePath)
     if (fromPath) idCandidates.add(fromPath)
     const fromName = extractImdbId(movie.fileName)
@@ -183,7 +197,10 @@ function resolveBestResolution(movies: GhostMovie[]): string | undefined {
   return best
 }
 
-function filterByYearCompatibility(movies: GhostMovie[], targetYear: number | null): GhostMovie[] {
+function filterByYearCompatibility(
+  movies: GhostMovie[],
+  targetYear: number | null
+): GhostMovie[] {
   if (!targetYear || movies.length === 0) return movies
   const compatible = movies.filter(
     (m) => !m.year || Math.abs(Number(m.year) - targetYear) <= 2
@@ -239,7 +256,9 @@ export function matchStremioItemToLocal(
       }
       const noArticle = stripLeadingArticle(norm)
       if (noArticle) {
-        const alt = index.byTitle.get(noArticle) || index.byArticlelessTitle.get(noArticle)
+        const alt =
+          index.byTitle.get(noArticle) ||
+          index.byArticlelessTitle.get(noArticle)
         if (alt && alt.length > 0) {
           matched = filterByYearCompatibility(alt, targetYear)
           break
@@ -276,7 +295,9 @@ export function matchStremioItemToLocal(
 
   const isSeries =
     wantsSeries ||
-    matched.some((m) => m.isSeries || m.season !== undefined || m.episode !== undefined)
+    matched.some(
+      (m) => m.isSeries || m.season !== undefined || m.episode !== undefined
+    )
 
   return {
     movies: matched,
@@ -315,13 +336,21 @@ export function findLocalFilesForEpisode(
   // 2. Fallback: parse SxxExx / Exx from fileName if movie metadata lacked season/episode
   const sPad = String(season).padStart(2, '0')
   const ePad = String(episode).padStart(2, '0')
-  const seRegex = new RegExp(`(?:S0?${season}[\\s._-]*E0?${episode}\\b|\\b${season}x0?${episode}\\b|S${sPad}E${ePad})`, 'i')
-  const byFileName = matchedMovies.filter((m) => seRegex.test(m.fileName || '') || seRegex.test(m.title || ''))
+  const seRegex = new RegExp(
+    `(?:S0?${season}[\\s._-]*E0?${episode}\\b|\\b${season}x0?${episode}\\b|S${sPad}E${ePad})`,
+    'i'
+  )
+  const byFileName = matchedMovies.filter(
+    (m) => seRegex.test(m.fileName || '') || seRegex.test(m.title || '')
+  )
   if (byFileName.length > 0) return byFileName
 
   // 3. Fallback for single-season anime files numbered simply as " - 05 " or "Ep 05" when season === 1
   if (season === 1 && episode > 0) {
-    const epOnlyRegex = new RegExp(`(?:\\b(?:ep|episode|episodio|e)[\\s._-]*0?${episode}\\b|[\\s._-]0?${episode}(?:\\s|\\.|\\[|\\(|$))`, 'i')
+    const epOnlyRegex = new RegExp(
+      `(?:\\b(?:ep|episode|episodio|e)[\\s._-]*0?${episode}\\b|[\\s._-]0?${episode}(?:\\s|\\.|\\[|\\(|$))`,
+      'i'
+    )
     return matchedMovies.filter(
       (m) =>
         m.episode === undefined &&

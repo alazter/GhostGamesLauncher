@@ -50,7 +50,9 @@ if (typeof window !== 'undefined' && window.api?.externalGamesState) {
 }
 
 export function useExternalGames() {
-  const [state, setState] = useState<ExternalGamesState>(() => cachedExternalGamesState)
+  const [state, setState] = useState<ExternalGamesState>(
+    () => cachedExternalGamesState
+  )
   const [error, setError] = useState('')
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -80,8 +82,12 @@ export function useExternalGames() {
       void refresh()
     }
 
-    const removeLibrary = window.api.handleRefreshLibrary(() => { void refresh() })
-    const onFocus = () => { void refresh() }
+    const removeLibrary = window.api.handleRefreshLibrary(() => {
+      void refresh()
+    })
+    const onFocus = () => {
+      void refresh()
+    }
     window.addEventListener('focus', onFocus)
     return () => {
       mounted = false

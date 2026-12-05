@@ -7,9 +7,7 @@ import {
   refreshTrackedProducts,
   mergeReleaseTrackingStates,
   RELEASE_TRACKING_KEY,
-  RELEASE_TRACKING_RECOVERY_KEY
-} from 'frontend/helpers/releaseTracking'
-import {
+  RELEASE_TRACKING_RECOVERY_KEY,
   restoreTrackedReleaseVersion,
   resumeTrackedReleaseUpdates
 } from 'frontend/helpers/releaseTracking'

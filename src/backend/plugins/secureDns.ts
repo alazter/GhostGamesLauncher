@@ -95,15 +95,24 @@ export function secureDispatcher() {
 }
 
 /** GET-only file requests: retry connection establishment, never a partial body. */
-export async function secureDownloadFetch(url: string, options: RequestInit): Promise<Response> {
-  const request = (agent: Agent) => fetch(url, { ...options, dispatcher: agent } as RequestInit)
+export async function secureDownloadFetch(
+  url: string,
+  options: RequestInit
+): Promise<Response> {
+  const request = (agent: Agent) =>
+    fetch(url, { ...options, dispatcher: agent } as RequestInit)
   try {
-    return await request(downloadDispatcher ??= makeDispatcher(false, 30000))
+    return await request((downloadDispatcher ??= makeDispatcher(false, 30000)))
   } catch (error) {
     options.signal?.throwIfAborted()
     const code = (error as { cause?: { code?: string } }).cause?.code
-    if (!['UND_ERR_CONNECT_TIMEOUT', 'ENETUNREACH', 'EHOSTUNREACH'].includes(code || '')) throw error
-    return request(ipv4Dispatcher ??= makeDispatcher(true, 30000))
+    if (
+      !['UND_ERR_CONNECT_TIMEOUT', 'ENETUNREACH', 'EHOSTUNREACH'].includes(
+        code || ''
+      )
+    )
+      throw error
+    return request((ipv4Dispatcher ??= makeDispatcher(true, 30000)))
   }
 }
 

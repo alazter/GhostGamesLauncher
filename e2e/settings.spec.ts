@@ -38,7 +38,7 @@ electronTest('Settings', async (app, page) => {
       .locator('.Sidebar__item', { hasText: 'Settings' })
       .click()
     page.getByText('Global Settings')
-    await page.getByText('Advanced').click()
+    await page.getByRole('tab', { name: 'Advanced' }).click()
   })
 
   await test.step('shows alternative binaries inputs', async () => {

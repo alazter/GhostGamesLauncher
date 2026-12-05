@@ -58,7 +58,11 @@ export default class SideloadGame implements Game {
       // @ts-expect-error TODO: As with LegendaryGame and GOGGame, handle this properly
       return {}
     }
-    if (info.accountProvider && info.is_installed && (!info.install?.executable || info.install.executable.trim() === '')) {
+    if (
+      info.accountProvider &&
+      info.is_installed &&
+      (!info.install?.executable || info.install.executable.trim() === '')
+    ) {
       return { ...info, is_installed: false }
     }
     return info
@@ -100,7 +104,9 @@ export default class SideloadGame implements Game {
     args: string[] = []
   ): Promise<boolean> {
     if (!ExternalGames.getInstance().canLaunch(this.id)) {
-      logWriter.logError(['O Ghost está protegendo os saves ou finalizando uma instalação. Aguarde a operação terminar.'])
+      logWriter.logError([
+        'O Ghost está protegendo os saves ou finalizando uma instalação. Aguarde a operação terminar.'
+      ])
       return false
     }
     return launchGame(this, logWriter, args)
@@ -112,9 +118,10 @@ export default class SideloadGame implements Game {
 
     if (executable) {
       const gameSettings = await this.getSettings()
-      const target = game.install.romPlatform === 'switch'
-        ? GlobalConfig.get().getSettings().switchEmulatorPath
-        : gameSettings.targetExe || executable
+      const target =
+        game.install.romPlatform === 'switch'
+          ? GlobalConfig.get().getSettings().switchEmulatorPath
+          : gameSettings.targetExe || executable
       if (!target) return
       const split = target.split(/[/\\]/)
       const exe = split[split.length - 1]
@@ -300,7 +307,8 @@ export default class SideloadGame implements Game {
   async moveInstall(
     newInstallPath: string
   ): Promise<
-    { status: 'done'; installPath?: string } | { status: 'error'; error?: string }
+    | { status: 'done'; installPath?: string }
+    | { status: 'error'; error?: string }
   > {
     try {
       const gameInfo = this.getGameInfo()
@@ -324,7 +332,8 @@ export default class SideloadGame implements Game {
       if (!sourceDir) {
         return {
           status: 'error',
-          error: 'Pasta de instalação original do jogo não foi encontrada no disco.'
+          error:
+            'Pasta de instalação original do jogo não foi encontrada no disco.'
         }
       }
 
@@ -352,7 +361,13 @@ export default class SideloadGame implements Game {
 
       if (moveResult.status === 'error') {
         logError(
-          ['[SideloadGame] Error moving', gameInfo.title, 'to', newInstallPath, moveResult.error],
+          [
+            '[SideloadGame] Error moving',
+            gameInfo.title,
+            'to',
+            newInstallPath,
+            moveResult.error
+          ],
           LogPrefix.Backend
         )
         return { status: 'error', error: moveResult.error }
@@ -414,7 +429,10 @@ export default class SideloadGame implements Game {
       return { status: 'done', installPath: finalInstallPath }
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : String(err)
-      logError(['[SideloadGame] Unexpected error in moveInstall:', err], LogPrefix.Backend)
+      logError(
+        ['[SideloadGame] Unexpected error in moveInstall:', err],
+        LogPrefix.Backend
+      )
       return { status: 'error', error: errorMsg }
     }
   }
@@ -459,12 +477,22 @@ export default class SideloadGame implements Game {
       try {
         gameInfo = this.getGameInfo()
       } catch {}
-      const targetFolder = gameInfo?.folder_name || gameInfo?.install?.install_path
-      const inst = extManager.snapshot().installations.find(
-        (i) => i.appName === this.id || (targetFolder && i.directory && i.directory.toLowerCase() === targetFolder.toLowerCase())
-      )
+      const targetFolder =
+        gameInfo?.folder_name || gameInfo?.install?.install_path
+      const inst = extManager
+        .snapshot()
+        .installations.find(
+          (i) =>
+            i.appName === this.id ||
+            (targetFolder &&
+              i.directory &&
+              i.directory.toLowerCase() === targetFolder.toLowerCase())
+        )
       if (inst?.availableUpdate) {
-        logInfo(`[SideloadGame] Auto-updating ${inst.game.title} via ${inst.availableUpdate.providerName}...`, LogPrefix.Backend)
+        logInfo(
+          `[SideloadGame] Auto-updating ${inst.game.title} via ${inst.availableUpdate.providerName}...`,
+          LogPrefix.Backend
+        )
         const res = await PluginManager.getInstance().installExternalGame({
           game: inst.availableUpdate,
           sourceId: inst.availableUpdate.providerId,
@@ -474,7 +502,10 @@ export default class SideloadGame implements Game {
         if (res.success) return { status: 'done' }
       }
     } catch (err) {
-      logError(['[SideloadGame] Error during game update:', err], LogPrefix.Backend)
+      logError(
+        ['[SideloadGame] Error during game update:', err],
+        LogPrefix.Backend
+      )
     }
     return { status: 'error' }
   }

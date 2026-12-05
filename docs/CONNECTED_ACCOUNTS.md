@@ -81,23 +81,29 @@ O usuário relatou novamente falhas EA/Ubisoft. A execução local foi verificad
 - 28 testes das integrações passaram. EA e Ubisoft continuam sem confirmação real; aguardando nova tentativa com diagnóstico ativo.
 
 ### Evidência real EA — 25/09/2026, 14:17
+
 A tentativa monitorada terminou em `opening-ea-catalog`, com `tokenObserved=true`, antes de validar a sessão. O carregamento da página de ofertas falhou depois de emitir a requisição Juno autenticável. Alterado esse caso para continuar a verificação do token e importação pela API; falha de página sem token continua sendo erro. Adicionado teste específico; 29 testes passaram. Importação real após essa correção ainda pendente.
 
 ### Retestes reais às 14:20 e 14:21
-EA ainda falhou em opening-ea-catalog, agora com tokenObserved=false. Portanto a correção condicional anterior não resolveu o caso real. Erro de carregamento passa a preservar somente o código ERR_* (sem URL) na mensagem e registro, para distinguir falha de rede/bloqueio. Não declarar EA corrigida. Nova tentativa necessária para obter o código exato; Ubisoft continua bloqueada.
+
+EA ainda falhou em opening-ea-catalog, agora com tokenObserved=false. Portanto a correção condicional anterior não resolveu o caso real. Erro de carregamento passa a preservar somente o código ERR\_\* (sem URL) na mensagem e registro, para distinguir falha de rede/bloqueio. Não declarar EA corrigida. Nova tentativa necessária para obter o código exato; Ubisoft continua bloqueada.
 
 ### Retorno sem código e tratamento de contexto Electron
+
 Às 14:23:40, o erro ainda veio como AUTH_PAGE_FAILED. A extração anterior dependia de instanceof Error; agora lê estruturalmente code/errno/message e reconhece ERR_ABORTED/errno -3 mesmo de outro contexto V8. Isso é uma correção de robustez, não uma comprovação da causa real. Incluídos testes de erro entre contextos e de não exposição de URL. 31 testes passaram; EA e Ubisoft continuam pendentes de validação real.
 
 ## EA conectada, importação recusada — 25/09/2026
+
 Registro real às 14:27:44: sessão EA validada e salva (`connected: true`), falha em `importing-library` por CATALOG_INCOMPLETE. Revisada a paginação: o cursor `next` define o final, não igualdade rígida com totalCount. Divergência de contagem é registrada; resposta vazia contraditória com total positivo, ciclos, troca de identidade e erros GraphQL continuam recusados. 33 testes passaram. Aguardando sincronização real; usuário não precisa autenticar novamente.
 
 Ubisoft: usuário confirmou login normal no navegador comum, enquanto a janela do Ghost segue bloqueada. Isso não implica sessão compartilhada entre navegadores. Integração Ubisoft ainda não funcional neste ambiente.
 
 ### Resultado real confirmado às 14:31 — EA
+
 A sincronização salvou 52 jogos, connected=true, erro removido e lastSync atualizado. Registro: pages=1, records=52, reportedTotal=212. A resposta não forneceu próximo cursor. Confirmado que a igualdade rígida de contagem bloqueava esses 52 registros válidos. Não afirmar importação de todos os 212: escopo da diferença ainda não foi verificado. Ubisoft permanece bloqueada na janela integrada.
 
 ## Cartões e nomes de perfil — 25/09/2026
+
 Cartões conectados exibem apenas logo, nick e Desconectar. Removidos contadores e ações auxiliares. getConnectedAccounts consulta originName autenticado no perfil EA e battleTag.name no perfil Battle.net quando há nome provisório; falha de perfil preserva a biblioteca e usa o nome da plataforma, nunca um ID numérico. A sincronização preserva nick salvo.
 
 O aviso anterior Battle.net juntava HTTP 401 e 403, portanto não era prova de expiração: indicava falha de consulta e os 11 jogos permaneciam em cache. Mensagens agora distinguem autenticação recusada de acesso recusado. A checagem da sessão Battle.net usa POST /api/, como o site oficial. 35 testes passaram e prévia validou cartões com única ação e sem contagem; nicks reais ainda dependem de consulta bem-sucedida ao abrir a tela.

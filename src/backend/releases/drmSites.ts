@@ -14,8 +14,7 @@ import {
 const BROWSER_HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  Accept:
-    'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'en-US,en;q=0.9'
 }
 
@@ -57,15 +56,10 @@ async function page(
         response.status < 400 &&
         response.headers.get('location')
       ) {
-        const nextUrl = new URL(
-          response.headers.get('location')!,
-          targetUrl
-        ).href
+        const nextUrl = new URL(response.headers.get('location')!, targetUrl)
+          .href
         await response.body?.cancel().catch(() => undefined)
-        if (
-          !safeDrmSourceUrl(nextUrl) ||
-          new URL(nextUrl).hostname !== host
-        ) {
+        if (!safeDrmSourceUrl(nextUrl) || new URL(nextUrl).hostname !== host) {
           throw new Error('Redirecionamento da fonte não permitido.')
         }
         targetUrl = nextUrl

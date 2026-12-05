@@ -70,7 +70,9 @@ let state: StoredGhostIptvState = {
 let isBusy = false
 let checkInterval: NodeJS.Timeout | undefined
 
-export function setGhostIptvLocalDevPathForTest(pathOrNull?: string | null): void {
+export function setGhostIptvLocalDevPathForTest(
+  pathOrNull?: string | null
+): void {
   customLocalDevPath = pathOrNull
 }
 
@@ -273,16 +275,12 @@ export async function fetchGitHubRawFile(
   const localDev = getEffectiveLocalDevPath()
   if (localDev && existsSync(join(localDev, '.git'))) {
     try {
-      const out = execFileSync(
-        'git',
-        ['show', `origin/main:${cleanPath}`],
-        {
-          cwd: localDev,
-          timeout: 8000,
-          maxBuffer: 15 * 1024 * 1024,
-          windowsHide: true
-        }
-      )
+      const out = execFileSync('git', ['show', `origin/main:${cleanPath}`], {
+        cwd: localDev,
+        timeout: 8000,
+        maxBuffer: 15 * 1024 * 1024,
+        windowsHide: true
+      })
       if (out && out.length > 0) return Buffer.from(out)
     } catch {}
   }
@@ -360,7 +358,9 @@ function readActualDirVersion(dir: string): {
     const manifestPath = join(dir, 'plugin.json')
     if (existsSync(manifestPath)) {
       const parsed = JSON.parse(
-        readFileSync(manifestPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+        readFileSync(manifestPath, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
       )
       if (parsed?.version) {
         manifestVersion = String(parsed.version).replace(/^v/i, '').trim()
@@ -373,7 +373,9 @@ function readActualDirVersion(dir: string): {
     if (existsSync(vp)) {
       try {
         const parsed = JSON.parse(
-          readFileSync(vp, 'utf-8').replace(/^\uFEFF/, '').trim()
+          readFileSync(vp, 'utf-8')
+            .replace(/^\uFEFF/, '')
+            .trim()
         )
         if (parsed?.version) {
           const v = String(parsed.version).replace(/^v/i, '').trim()
@@ -469,7 +471,9 @@ export function isInstalledWebOutOfSync(targetVersion?: string): boolean {
       const vPath = join(localDev, 'version.json')
       if (existsSync(vPath)) {
         const parsed = JSON.parse(
-          readFileSync(vPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+          readFileSync(vPath, 'utf-8')
+            .replace(/^\uFEFF/, '')
+            .trim()
         )
         if (parsed?.version) {
           localDevVer = String(parsed.version).replace(/^v/i, '').trim()
@@ -489,13 +493,19 @@ export function isInstalledWebOutOfSync(targetVersion?: string): boolean {
     ) {
       return true
     }
-    if (targetVersion && info.webVersion && engineVersionGt(targetVersion, info.webVersion)) {
+    if (
+      targetVersion &&
+      info.webVersion &&
+      engineVersionGt(targetVersion, info.webVersion)
+    ) {
       return true
     }
     if (
       localDevSize > 0 &&
       info.hasWebHtml &&
-      (!targetVersion || !localDevVer || !engineVersionGt(targetVersion, localDevVer))
+      (!targetVersion ||
+        !localDevVer ||
+        !engineVersionGt(targetVersion, localDevVer))
     ) {
       if (
         info.htmlSize !== localDevSize ||
@@ -539,9 +549,12 @@ export function readInstalledVersionFromManifest(): string {
       const localVersionPath = join(localDev, 'version.json')
       if (existsSync(localVersionPath)) {
         const parsed = JSON.parse(
-          readFileSync(localVersionPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+          readFileSync(localVersionPath, 'utf-8')
+            .replace(/^\uFEFF/, '')
+            .trim()
         )
-        if (parsed.version) return String(parsed.version).replace(/^v/i, '').trim()
+        if (parsed.version)
+          return String(parsed.version).replace(/^v/i, '').trim()
       }
     } catch {}
   }
@@ -596,7 +609,9 @@ export function initializeGhostIptvUpdate(userDataPath: string): void {
   if (existsSync(filePath)) {
     try {
       const loaded = JSON.parse(
-        readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, '').trim()
+        readFileSync(filePath, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
       )
       state = { ...state, ...loaded }
     } catch {}
@@ -631,9 +646,12 @@ export function initializeGhostIptvUpdate(userDataPath: string): void {
     timer.unref()
 
     if (!checkInterval) {
-      checkInterval = setInterval(() => {
-        void checkGhostIptvUpdates(Boolean(state.automatic)).catch(() => {})
-      }, 2 * 3600 * 1000)
+      checkInterval = setInterval(
+        () => {
+          void checkGhostIptvUpdates(Boolean(state.automatic)).catch(() => {})
+        },
+        2 * 3600 * 1000
+      )
       checkInterval.unref()
     }
   }
@@ -663,19 +681,19 @@ export function ghostIptvState(): GhostIptvUpdateState {
 
   const hasNewerUpstream = Boolean(
     upstream &&
-      installed &&
-      (engineVersionGt(upstream, installed) ||
-        (normUpstream !== normInstalled && upstream !== installed))
+    installed &&
+    (engineVersionGt(upstream, installed) ||
+      (normUpstream !== normInstalled && upstream !== installed))
   )
 
   const outOfSync = isInstalledWebOutOfSync(upstream)
 
   const updateAvailable = Boolean(
     hasNewerUpstream ||
-      outOfSync ||
-      (state.available &&
-        state.available !== installed &&
-        engineVersionGt(state.available, installed))
+    outOfSync ||
+    (state.available &&
+      state.available !== installed &&
+      engineVersionGt(state.available, installed))
   )
 
   const localDev = getEffectiveLocalDevPath()
@@ -759,7 +777,10 @@ export async function checkGhostIptvUpdates(
         const verBuf = await fetchGitHubRawFile('version.json')
         if (verBuf) {
           const vJson = JSON.parse(
-            verBuf.toString('utf-8').replace(/^\uFEFF/, '').trim()
+            verBuf
+              .toString('utf-8')
+              .replace(/^\uFEFF/, '')
+              .trim()
           )
           if (vJson && vJson.version) {
             const ver = String(vJson.version).replace(/^v/i, '').trim()
@@ -786,7 +807,7 @@ export async function checkGhostIptvUpdates(
             }
           )
           if (commitRes && commitRes.ok) {
-            const commitData = (await commitRes.json()) as any
+            const commitData = await commitRes.json()
             if (commitData?.sha) {
               state.upstreamCommit = String(commitData.sha).slice(0, 12)
             }
@@ -908,7 +929,9 @@ function writeUpdatedManifest(
   if (existsSync(manifestPath)) {
     try {
       manifest = JSON.parse(
-        readFileSync(manifestPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+        readFileSync(manifestPath, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
       )
     } catch {}
   }
@@ -991,7 +1014,9 @@ function copyLocalDevFilesToPluginDir(
   if (existsSync(vPath)) {
     try {
       const vObj = JSON.parse(
-        readFileSync(vPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+        readFileSync(vPath, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
       )
       if (versionOverride) vObj.version = versionOverride
       const serialized = JSON.stringify(vObj, null, 2)
@@ -1025,13 +1050,17 @@ export async function syncGhostIptvFromLocalDev(): Promise<{
     if (existsSync(vPath)) {
       try {
         const vData = JSON.parse(
-          readFileSync(vPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+          readFileSync(vPath, 'utf-8')
+            .replace(/^\uFEFF/, '')
+            .trim()
         )
         if (vData.version) {
           localVersion = String(vData.version).replace(/^v/i, '').trim()
         }
         if (Array.isArray(vData.changelog)) {
-          localChangelog = vData.changelog.map((c: string) => `• ${c}`).join('\n')
+          localChangelog = vData.changelog
+            .map((c: string) => `• ${c}`)
+            .join('\n')
         }
       } catch {}
     }
@@ -1110,7 +1139,9 @@ export async function performGhostIptvInstall(
       if (existsSync(vPath)) {
         try {
           const parsed = JSON.parse(
-            readFileSync(vPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+            readFileSync(vPath, 'utf-8')
+              .replace(/^\uFEFF/, '')
+              .trim()
           )
           if (parsed?.version) {
             localVer = String(parsed.version).replace(/^v/i, '').trim()
@@ -1147,7 +1178,8 @@ export async function performGhostIptvInstall(
           chBuf.length > 2
         ) {
           const chStr = chBuf.toString('utf-8').trim()
-          const epgStr = epgBuf && epgBuf.length > 2 ? epgBuf.toString('utf-8').trim() : '{}'
+          const epgStr =
+            epgBuf && epgBuf.length > 2 ? epgBuf.toString('utf-8').trim() : '{}'
           const injection = `<script id="embeddedEpgData">\nwindow.EMBEDDED_CHANNELS = ${chStr};\nwindow.EMBEDDED_EPG = ${epgStr};\n</script>\n`
           if (finalHtml.includes('<script src="assets/hls.min.js">')) {
             finalHtml = finalHtml.replace(
@@ -1170,8 +1202,10 @@ export async function performGhostIptvInstall(
                     cleanTarget
                       .split('.')
                       .map((n) => parseInt(n, 10) || 0)
-                      .reduce((acc, v, idx) => acc + v * [100, 10, 1][idx]!, 0) ||
-                    248,
+                      .reduce(
+                        (acc, v, idx) => acc + v * [100, 10, 1][idx],
+                        0
+                      ) || 248,
                   repository: GHOST_IPTV_GITHUB_REPO,
                   private_repo: true
                 },
@@ -1220,7 +1254,9 @@ export async function performGhostIptvInstall(
             vObj = {
               ...vObj,
               ...JSON.parse(
-                readFileSync(vFile, 'utf-8').replace(/^\uFEFF/, '').trim()
+                readFileSync(vFile, 'utf-8')
+                  .replace(/^\uFEFF/, '')
+                  .trim()
               )
             }
           } catch {}
@@ -1334,7 +1370,11 @@ export async function ghostIptvAction(
         localDev && existsSync(localDev)
           ? localDev
           : getActivePluginDirs()[0] ||
-            join(storageDir || app.getPath('userData'), 'plugins', 'com.ghost.iptv')
+            join(
+              storageDir || app.getPath('userData'),
+              'plugins',
+              'com.ghost.iptv'
+            )
       shell.openPath(targetDir)
       return ghostIptvState()
     }

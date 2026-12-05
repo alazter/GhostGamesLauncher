@@ -6,21 +6,21 @@ Este documento estabelece as regras e convenções deste repositório, incluindo
 
 ## 1. Stack Tecnológica & Versões Vigentes
 
-* **Linguagem Principal**: [Ex: TypeScript 5.x / Python 3.12 / C# .NET 8]
-* **Framework Principal**: [Ex: NestJS / FastAPI / React 19 / ASP.NET Core]
-* **Banco de Dados**: [Ex: PostgreSQL 16 + Redis]
-* **Gerenciador de Pacotes**: [Ex: pnpm / poetry / npm]
+- **Linguagem Principal**: [Ex: TypeScript 5.x / Python 3.12 / C# .NET 8]
+- **Framework Principal**: [Ex: NestJS / FastAPI / React 19 / ASP.NET Core]
+- **Banco de Dados**: [Ex: PostgreSQL 16 + Redis]
+- **Gerenciador de Pacotes**: [Ex: pnpm / poetry / npm]
 
 ---
 
 ## 2. Convenções Atuais (O que o projeto JÁ adota)
 
-| Elemento | Convenção Vigente | Exemplo |
-| :--- | :--- | :--- |
-| **Banco de Dados (Tabelas/Colunas)** | `snake_case` | `user_account`, `created_at` |
-| **Chaves de Payloads de API (JSON)** | `snake_case` (ou `camelCase`) | `user_id` |
-| **Estrutura de Pastas** | Por Módulo / Domínio | `src/modules/[nome]/` |
-| **Injeção de Dependências** | Construtor / Framework | `@Injectable()` |
+| Elemento                             | Convenção Vigente             | Exemplo                      |
+| :----------------------------------- | :---------------------------- | :--------------------------- |
+| **Banco de Dados (Tabelas/Colunas)** | `snake_case`                  | `user_account`, `created_at` |
+| **Chaves de Payloads de API (JSON)** | `snake_case` (ou `camelCase`) | `user_id`                    |
+| **Estrutura de Pastas**              | Por Módulo / Domínio          | `src/modules/[nome]/`        |
+| **Injeção de Dependências**          | Construtor / Framework        | `@Injectable()`              |
 
 ---
 
@@ -30,13 +30,15 @@ Este documento estabelece as regras e convenções deste repositório, incluindo
 > A IA **NUNCA** deve usar estas práticas ou bibliotecas, mesmo que as encontre em arquivos antigos do projeto.
 
 ### 🚫 Bibliotecas Proibidas (Legadas / Depreciadas)
-* **NÃO USE** `[Nome da lib antiga, ex: request / axios / moment.js]`.  
+
+- **NÃO USE** `[Nome da lib antiga, ex: request / axios / moment.js]`.  
   👉 **USE EM VEZ DISSO**: `[Nova lib ou nativo, ex: fetch / date-fns]`.
-* **NÃO USE** `[Outra lib antiga]`.  
+- **NÃO USE** `[Outra lib antiga]`.  
   👉 **USE EM VEZ DISSO**: `[Substituto oficial]`.
 
 ### 🚫 Pastas Restritas
-* Não adicione novas classes ou arquivos em: `[ex: src/legacy/ ou src/v1/]`. Novos códigos devem sempre ser criados na estrutura moderna: `[ex: src/modules/]`.
+
+- Não adicione novas classes ou arquivos em: `[ex: src/legacy/ ou src/v1/]`. Novos códigos devem sempre ser criados na estrutura moderna: `[ex: src/modules/]`.
 
 ---
 

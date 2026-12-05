@@ -140,7 +140,7 @@ describe('Ghost Cinema & Filmes Plugin Subsystem', () => {
     const server = MediaStreamServer.getInstance()
     const testVideoFile = path.join(tempDir, 'Filme.Exemplo.2024.1080p.mkv')
     const testSrtFile = path.join(tempDir, 'Filme.Exemplo.2024.1080p.srt')
-    
+
     fs.writeFileSync(testVideoFile, Buffer.alloc(100, 1))
     const srtSample = `1
 00:00:01,500 --> 00:00:04,200
@@ -151,7 +151,7 @@ Olá, isto é um teste de legenda em português!
 Segunda linha de fala perfeitamente sincronizada.`
     fs.writeFileSync(testSrtFile, srtSample, 'utf8')
 
-    const port = await server.start()
+    const _port = await server.start()
     const localSubs = await server.getLocalSubtitles(testVideoFile)
     expect(localSubs.length).toBeGreaterThan(0)
     expect(localSubs[0].filePath).toBe(testSrtFile)
@@ -166,7 +166,9 @@ Segunda linha de fala perfeitamente sincronizada.`
     }>((resolve, reject) => {
       const req = http.get(subUrl, (res) => {
         let body = ''
-        res.on('data', (c) => { body += c.toString('utf8') })
+        res.on('data', (c) => {
+          body += c.toString('utf8')
+        })
         res.on('end', () => {
           resolve({
             statusCode: res.statusCode || 0,
@@ -191,8 +193,10 @@ Segunda linha de fala perfeitamente sincronizada.`
 
   test('MediaStreamServer inspects user real files for subtitles if present', async () => {
     const server = MediaStreamServer.getInstance()
-    const dbzFile = 'T:\\Alazter Multimídia\\Animes\\Dragon Ball\\Filmes\\Filme 2 - Dragon Ball Z - O Renascimento de Freeza\\Dragon.Ball.Z.O.Renascimento.de.Freeza.2015.1080p.BluRay.DUAL-LAPUMiA.mkv'
-    const bossFile = 'T:\\Alazter Multimídia\\Filmes\\Boss Level\\Mate ou Morra 2021 1080p BluRay DUAL 2.0.mkv'
+    const dbzFile =
+      'T:\\Alazter Multimídia\\Animes\\Dragon Ball\\Filmes\\Filme 2 - Dragon Ball Z - O Renascimento de Freeza\\Dragon.Ball.Z.O.Renascimento.de.Freeza.2015.1080p.BluRay.DUAL-LAPUMiA.mkv'
+    const bossFile =
+      'T:\\Alazter Multimídia\\Filmes\\Boss Level\\Mate ou Morra 2021 1080p BluRay DUAL 2.0.mkv'
 
     if (fs.existsSync(dbzFile)) {
       const dbzSubs = await server.getLocalSubtitles(dbzFile)
@@ -202,12 +206,20 @@ Segunda linha de fala perfeitamente sincronizada.`
       const subRes = await new Promise<string>((resolve) => {
         http.get(dbzSubs[0].streamUrl, (res) => {
           let b = ''
-          res.on('data', (c) => { b += c.toString('utf8') })
+          res.on('data', (c) => {
+            b += c.toString('utf8')
+          })
           res.on('end', () => resolve(b))
         })
       })
-      console.log('[TEST] DBZ VTT Snippet (first 5 lines):\n', subRes.split('\n').slice(0, 5).join('\n'))
-      const { parseVttContent, findCueAtTime } = require('common/subtitleEngine')
+      console.log(
+        '[TEST] DBZ VTT Snippet (first 5 lines):\n',
+        subRes.split('\n').slice(0, 5).join('\n')
+      )
+      const {
+        parseVttContent,
+        findCueAtTime
+      } = require('common/subtitleEngine')
       const dbzCues = parseVttContent(subRes)
       console.log('[TEST] DBZ parsed cues count:', dbzCues.length)
       expect(dbzCues.length).toBeGreaterThan(100)
@@ -218,19 +230,31 @@ Segunda linha de fala perfeitamente sincronizada.`
 
     if (fs.existsSync(bossFile)) {
       const bossSubs = await server.getLocalSubtitles(bossFile)
-      console.log('[TEST] Boss Level Subs detected:', JSON.stringify(bossSubs, null, 2))
+      console.log(
+        '[TEST] Boss Level Subs detected:',
+        JSON.stringify(bossSubs, null, 2)
+      )
       expect(bossSubs.length).toBeGreaterThan(0)
 
-      const fullSub = bossSubs.find(s => s.name.includes('FULL')) || bossSubs[0]
+      const fullSub =
+        bossSubs.find((s) => s.name.includes('FULL')) || bossSubs[0]
       const subRes = await new Promise<string>((resolve) => {
         http.get(fullSub.streamUrl, (res) => {
           let b = ''
-          res.on('data', (c) => { b += c.toString('utf8') })
+          res.on('data', (c) => {
+            b += c.toString('utf8')
+          })
           res.on('end', () => resolve(b))
         })
       })
-      console.log('[TEST] Boss Level VTT Snippet (first 8 lines):\n', subRes.split('\n').slice(0, 8).join('\n'))
-      const { parseVttContent, findCueAtTime } = require('common/subtitleEngine')
+      console.log(
+        '[TEST] Boss Level VTT Snippet (first 8 lines):\n',
+        subRes.split('\n').slice(0, 8).join('\n')
+      )
+      const {
+        parseVttContent,
+        findCueAtTime
+      } = require('common/subtitleEngine')
       const bossCues = parseVttContent(subRes)
       console.log('[TEST] Boss Level parsed cues count:', bossCues.length)
       expect(bossCues.length).toBeGreaterThan(500)
@@ -339,7 +363,7 @@ Segunda linha de fala perfeitamente sincronizada.`
     expect(fs.existsSync(destGhost)).toBe(true)
 
     const unpackDir = path.join(tempDir, 'unpacked-alazterflix')
-    const unpacked = await PluginPacker.unpack(destGhost, unpackDir)
+    const unpacked = PluginPacker.unpack(destGhost, unpackDir)
     expect(unpacked.manifest.id).toBe('com.ghost.alazterflix')
     expect(unpacked.manifest.version).toBe(sourceManifest.version)
     expect(unpacked.checksum).toBeDefined()
@@ -357,7 +381,11 @@ Segunda linha de fala perfeitamente sincronizada.`
 00:00:15.000 --> 00:00:18.500 line:85%,end
 <b>Aproveite seus filmes com máxima fluidez.</b>`
 
-    const { parseVttContent, findCueAtTime, sanitizeSubtitleHtml } = require('common/subtitleEngine')
+    const {
+      parseVttContent,
+      findCueAtTime,
+      sanitizeSubtitleHtml
+    } = require('common/subtitleEngine')
     const cues = parseVttContent(rawVtt)
     expect(cues.length).toBe(2)
     expect(cues[0].startTime).toBe(10.5)
@@ -373,7 +401,9 @@ Segunda linha de fala perfeitamente sincronizada.`
     // Sanitize
     const clean = sanitizeSubtitleHtml(active!.text)
     expect(clean).toBe('<i>Olá, seja bem-vindo ao Ghost!</i>')
-    expect(sanitizeSubtitleHtml('Linha 1\nLinha 2')).toBe('Linha 1<br />Linha 2')
+    expect(sanitizeSubtitleHtml('Linha 1\nLinha 2')).toBe(
+      'Linha 1<br />Linha 2'
+    )
   })
 
   test('MediaStreamServer finds exact keyframe and aligns transcode stream startTime with 0 drift', async () => {
@@ -381,7 +411,8 @@ Segunda linha de fala perfeitamente sincronizada.`
     expect(await server.findExactKeyframe('non_existent.mkv', 0)).toBe(0)
     expect(await server.findExactKeyframe('non_existent.mkv', 60)).toBe(60)
 
-    const userMovie = 'T:\\Alazter Multimídia\\Filmes\\Boss Level\\Mate ou Morra 2021 1080p BluRay DUAL 2.0.mkv'
+    const userMovie =
+      'T:\\Alazter Multimídia\\Filmes\\Boss Level\\Mate ou Morra 2021 1080p BluRay DUAL 2.0.mkv'
     if (fs.existsSync(userMovie)) {
       const kf = await server.findExactKeyframe(userMovie, 1159.4)
       console.log('[TEST] Boss Level exact keyframe at 1159.4s:', kf)
@@ -393,4 +424,3 @@ Segunda linha de fala perfeitamente sincronizada.`
     }
   })
 })
-

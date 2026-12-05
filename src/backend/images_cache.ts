@@ -7,17 +7,14 @@ import {
 } from 'graceful-fs'
 import { createHash } from 'crypto'
 import { join } from 'path'
-import { protocol, net, ipcMain } from 'electron'
+import { protocol, net } from 'electron'
+import { addHandler } from 'backend/ipc'
 import { appFolder } from './constants/paths'
 import { isAnimatedImageBuffer } from './animatedImageDetector'
 
 const imagesCachePath = join(appFolder, 'images-cache')
 const cachedHashes = new Set<string>()
 const failedUrls = new Set<string>()
-
-export const clearImageCacheNegative = () => {
-  failedUrls.clear()
-}
 
 interface MemoryCacheEntry {
   buffer: Buffer
@@ -53,7 +50,11 @@ export const invalidateLocalImage = (path: string) => {
   for (const key of memoryCache.keys()) {
     if (key === path || key.startsWith(`${path}?v=`)) {
       const entry = memoryCache.get(key)
-      if (entry) currentMemoryBytes = Math.max(0, currentMemoryBytes - entry.buffer.byteLength)
+      if (entry)
+        currentMemoryBytes = Math.max(
+          0,
+          currentMemoryBytes - entry.buffer.byteLength
+        )
       memoryCache.delete(key)
     }
   }
@@ -64,7 +65,10 @@ const setMemoryCache = (key: string, entry: MemoryCacheEntry) => {
   if (entry.buffer.byteLength > MAX_SINGLE_IMAGE_BYTES) return
   const existing = memoryCache.get(key)
   if (existing) {
-    currentMemoryBytes = Math.max(0, currentMemoryBytes - existing.buffer.byteLength)
+    currentMemoryBytes = Math.max(
+      0,
+      currentMemoryBytes - existing.buffer.byteLength
+    )
     memoryCache.delete(key)
   }
   while (
@@ -75,7 +79,11 @@ const setMemoryCache = (key: string, entry: MemoryCacheEntry) => {
     const oldest = memoryCache.keys().next().value
     if (!oldest) break
     const oldEntry = memoryCache.get(oldest)
-    if (oldEntry) currentMemoryBytes = Math.max(0, currentMemoryBytes - oldEntry.buffer.byteLength)
+    if (oldEntry)
+      currentMemoryBytes = Math.max(
+        0,
+        currentMemoryBytes - oldEntry.buffer.byteLength
+      )
     memoryCache.delete(oldest)
   }
   memoryCache.set(key, entry)
@@ -100,7 +108,7 @@ export const initImagesCache = () => {
     return getImageFromCache(request)
   })
 
-  ipcMain.handle('clearImageCacheNegative', () => {
+  addHandler('clearImageCacheNegative', () => {
     failedUrls.clear()
     return true
   })
@@ -192,7 +200,9 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
   const revision = cleanUrl.match(/\?v=(\d+)$/)?.[1]
   const rawUrl = decodeURIComponent(cleanUrl.replace(/\?v=\d+$/, ''))
   // Strip any ?reconnect=N or &reconnect=N query params added by the reconnect engine
-  const realUrl = rawUrl.replace(/[?&](?:reconnect|retry)=\d+/, '').replace(/\?$/, '')
+  const realUrl = rawUrl
+    .replace(/[?&](?:reconnect|retry)=\d+/, '')
+    .replace(/\?$/, '')
   const memoryKey = revision ? `${realUrl}?v=${revision}` : realUrl
 
   // 1. Instant negative cache check (0ms for known 404s)
@@ -209,7 +219,12 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
   // 2. Check ultra-fast in-memory RAM cache (0ms latency)
   const memHit = memoryCache.get(memoryKey)
   if (memHit) {
-    return createImageResponse(memHit.buffer, memHit.mime, memHit.animated, isHead)
+    return createImageResponse(
+      memHit.buffer,
+      memHit.mime,
+      memHit.animated,
+      isHead
+    )
   }
 
   // 3. Local file path on disk
@@ -240,7 +255,7 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
         setMemoryCache(memoryKey, { buffer, mime, animated })
 
         return createImageResponse(buffer, mime, animated, isHead)
-      } catch (err) {
+      } catch {
         return new Response(isHead ? null : 'File read error', {
           status: 500,
           headers: { 'Access-Control-Allow-Origin': '*' }
@@ -336,9 +351,8 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
 
     if (!response.ok && response.status === 403 && isReleases) {
       try {
-        const { ensureReleaseClearance, getSourceSession } = await import(
-          './releases/catalog'
-        )
+        const { ensureReleaseClearance, getSourceSession } =
+          await import('./releases/catalog')
         await ensureReleaseClearance('us', true)
         const ses = getSourceSession('us')
         const cookies = await ses.cookies.get({ domain: 'releases.com' })
@@ -378,10 +392,10 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
     // Only cache genuine 404 so subsequent requests respond in 0ms!
     if (response.status === 404 && !isReleases) {
       if (failedUrls.size >= 2000) {
-      const oldestFailed = failedUrls.values().next().value
-      if (oldestFailed) failedUrls.delete(oldestFailed)
-    }
-    failedUrls.add(realUrl)
+        const oldestFailed = failedUrls.values().next().value
+        if (oldestFailed) failedUrls.delete(oldestFailed)
+      }
+      failedUrls.add(realUrl)
     }
     return new Response('Not found', {
       status: response.status || 404,
@@ -390,7 +404,7 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
           response.status === 404 ? 'public, max-age=86400' : 'no-cache'
       }
     })
-  } catch (err) {
+  } catch {
     // DO NOT blacklist transient timeouts or network interruptions in failedUrls!
     return new Response('Not found', {
       status: 404,

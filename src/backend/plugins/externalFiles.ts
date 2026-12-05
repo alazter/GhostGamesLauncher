@@ -46,17 +46,48 @@ async function getExtractZip(): Promise<ExtractZipType | null> {
   return null
 }
 
-async function extractWithArchiveTool(file: string, destination: string, password?: string): Promise<void> {
+async function extractWithArchiveTool(
+  file: string,
+  destination: string,
+  password?: string
+): Promise<void> {
   const { tool, entries, bytes } = await listArchive(file, password)
   const disk = await statfs(dirname(destination))
   if (bytes > disk.bavail * disk.bsize)
-    throw new Error('Espaço insuficiente para extrair o pacote. A instalação anterior foi preservada.')
-  for (const entry of entries) if (!inside(destination, join(destination, entry.name)))
-    throw new Error('O pacote contém caminho inseguro. Extração interrompida.')
+    throw new Error(
+      'Espaço insuficiente para extrair o pacote. A instalação anterior foi preservada.'
+    )
+  for (const entry of entries)
+    if (!inside(destination, join(destination, entry.name)))
+      throw new Error(
+        'O pacote contém caminho inseguro. Extração interrompida.'
+      )
   const passwordArg = password ? `-p${password}` : '-p-'
-  await archiveCommand(tool, tool.kind === '7zip'
-    ? ['x', `-o${resolve(destination)}`, '-y', '-aoa', passwordArg, '--', resolve(file)]
-    : ['x', '-y', '-o+', '-idq', '-cfg-', '-scu', passwordArg, '--', resolve(file), resolve(destination) + sep])
+  await archiveCommand(
+    tool,
+    tool.kind === '7zip'
+      ? [
+          'x',
+          `-o${resolve(destination)}`,
+          '-y',
+          '-aoa',
+          passwordArg,
+          '--',
+          resolve(file)
+        ]
+      : [
+          'x',
+          '-y',
+          '-o+',
+          '-idq',
+          '-cfg-',
+          '-scu',
+          passwordArg,
+          '--',
+          resolve(file),
+          resolve(destination) + sep
+        ]
+  )
 }
 
 export async function hashFile(file: string): Promise<string> {
@@ -98,13 +129,24 @@ export const UNVERIFIED_PACKAGE_SUFFIX = '.ghost-crc-check'
  * extract-zip não confere CRC de ZIP. Por isso ZIPs marcados passam por `7z t`.
  */
 export async function verifyDownloadedPackage(file: string): Promise<void> {
-  if (!existsSync(`${file}${UNVERIFIED_PACKAGE_SUFFIX}`) || !/\.zip$/i.test(file)) return
+  if (
+    !existsSync(`${file}${UNVERIFIED_PACKAGE_SUFFIX}`) ||
+    !/\.zip$/i.test(file)
+  )
+    return
   const sevenZip = await resolve7zPath()
   if (!sevenZip) return
   try {
-    await archiveCommand({ kind: '7zip', path: sevenZip }, ['t', '-p-', '--', resolve(file)])
+    await archiveCommand({ kind: '7zip', path: sevenZip }, [
+      't',
+      '-p-',
+      '--',
+      resolve(file)
+    ])
   } catch {
-    throw new Error('O pacote baixado falhou na verificação de integridade (CRC). Use Retomar para baixar novamente.')
+    throw new Error(
+      'O pacote baixado falhou na verificação de integridade (CRC). Use Retomar para baixar novamente.'
+    )
   }
 }
 
@@ -144,7 +186,8 @@ export async function extractGame(
               )
             }
             const key = name.toLowerCase()
-            if (seen.has(key)) throw new Error('ZIP contém caminhos duplicados.')
+            if (seen.has(key))
+              throw new Error('ZIP contém caminhos duplicados.')
             seen.add(key)
             bytes += entry.uncompressedSize
             if (bytes > available)
@@ -169,7 +212,10 @@ export async function extractGame(
           errMsg.includes('limite')
 
         const sevenZip = await resolve7zPath()
-        if (password && (errMsg.includes('encrypted') || errMsg.includes('criptografado'))) {
+        if (
+          password &&
+          (errMsg.includes('encrypted') || errMsg.includes('criptografado'))
+        ) {
           await extractWithArchiveTool(file, destination, password)
         } else if (sevenZip && !isSecurityOrSpaceErr) {
           await extractWithArchiveTool(file, destination, password)
@@ -184,7 +230,8 @@ export async function extractGame(
   }
 
   const files = await regularFiles(destination)
-  if (platform === 'switch') return files.filter(file => /\.(nsp|xci|nsz|xcz)$/i.test(file))
+  if (platform === 'switch')
+    return files.filter((file) => /\.(nsp|xci|nsz|xcz)$/i.test(file))
   return files.filter(
     (f) =>
       /\.exe$/i.test(f) &&

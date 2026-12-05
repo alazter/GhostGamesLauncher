@@ -1,8 +1,11 @@
 /** Mesma limpeza de getCanonicalGameTitle (externalGameGroups), sem dependência circular. */
 function canonical(title: string): string {
   return title
-    .replace(/[\[\(].*?[\]\)]/g, ' ')
-    .replace(/\b(?:ofme|rune|tenoke|codex|skidrow|flt|reloaded|hoodlum|empress|cpy|elamigos|fitgirl|dodi|goldberg|clean steam files|own csf)\b/gi, ' ')
+    .replace(/[[(].*?[\])]/g, ' ')
+    .replace(
+      /\b(?:ofme|rune|tenoke|codex|skidrow|flt|reloaded|hoodlum|empress|cpy|elamigos|fitgirl|dodi|goldberg|clean steam files|own csf)\b/gi,
+      ' '
+    )
     .replace(/\b(?:build\s*)?\d{5,}\b/gi, ' ')
     .replace(/\b(?:v|ver|version)?\s*\d+(?:\.\d+)+\b/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -23,8 +26,14 @@ export function displayGameTitle(raw: string): string {
     .replace(/\s+(?:NSP|XCI|NSZ|XCZ)\b.*$/i, '')
     // "PC Game Download", "Free Download", "Download Free", "Pre-Installed", "Repack"
     .replace(/\b(?:PC\s+)?Game\s+Download\b/gi, ' ')
-    .replace(/\bFree\s+(?:PC\s+)?Download\b|\bDownload\s+(?:Free|Grátis)\b|\bBaixar\s+Grátis\b/gi, ' ')
-    .replace(/\b(?:Pre-?installed|Repack|Portable|Torrent|Direct\s+Link)\b/gi, ' ')
+    .replace(
+      /\bFree\s+(?:PC\s+)?Download\b|\bDownload\s+(?:Free|Grátis)\b|\bBaixar\s+Grátis\b/gi,
+      ' '
+    )
+    .replace(
+      /\b(?:Pre-?installed|Repack|Portable|Torrent|Direct\s+Link)\b/gi,
+      ' '
+    )
   title = canonical(title)
     // "+ Co-op", "+ All DLC + Online", "+ Update" que sobram fora de parênteses
     .replace(/\s*\+\s*.*$/, '')
@@ -49,7 +58,10 @@ export function isGameSuggestion(title: string): boolean {
 }
 
 /** Limpa, filtra e remove duplicatas (sem diferenciar maiúsculas/pontuação). */
-export function cleanGameSuggestions(raw: Iterable<string>, limit = 8): string[] {
+export function cleanGameSuggestions(
+  raw: Iterable<string>,
+  limit = 8
+): string[] {
   const seen = new Set<string>()
   const result: string[] = []
   for (const item of raw) {

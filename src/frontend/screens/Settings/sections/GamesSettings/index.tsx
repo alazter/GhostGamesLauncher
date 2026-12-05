@@ -253,8 +253,8 @@ export default function GamesSettings() {
                 fontWeight: 500
               }}
             >
-              🧰 Conectado à sua loja personalizada &quot;{primaryStoreName}&quot; (
-              {softwareStoreItems.length}{' '}
+              🧰 Conectado à sua loja personalizada &quot;{primaryStoreName}
+              &quot; ({softwareStoreItems.length}{' '}
               {softwareStoreItems.length === 1
                 ? 'app disponível'
                 : 'apps disponíveis'}

@@ -1,5 +1,14 @@
 {
+    "accounts": {
+        "openOfficialStore": "Abrir página oficial",
+        "openStore": "Abrir {{store}}"
+    },
+    "badge": {
+        "new": "NOVO",
+        "update": "UPDATE"
+    },
     "box": {
+        "cancel": "Cancelar",
         "change": {
             "message": "This will change the install location of this game, are you sure?",
             "path": "Choose a new install path",
@@ -20,6 +29,10 @@
             "title": "Offline Warning"
         },
         "ok": "OK",
+        "remove": {
+            "not_installed_hint": "O jogo será removido da biblioteca. Você poderá restaurá-lo a qualquer momento ativando \"Mostrar Jogos Ocultos\" nos Filtros.",
+            "not_installed_message": "Deseja remover \"{{title}}\" da sua biblioteca?"
+        },
         "repair": {
             "message": "Do you want to try to repair this game? This can take a long time.",
             "title": "Verify and Repair"
@@ -52,10 +65,9 @@
             "checkbox": "Remove prefix: {{prefix}}{{newLine}}Note: This can't be undone and will also remove not backed up save files.",
             "dlc": "Do you want to uninstall \"{{title}}\" (DLC)?",
             "gameIsRunning": "{{title}} is running. Close the game to uninstall it.",
-            "message": "Do you want to uninstall \"{{title}}\"?",
+            "message_with_remove": "Deseja remover \"{{title}}\" da biblioteca e desinstalar os arquivos locais?",
             "prefix_warning": "The Wine prefix for this game is the default prefix. If you really want to delete it, you have to do it manually.",
-            "settingcheckbox": "Erase settings and remove log{{newLine}}Note: This can't be undone. Any modified settings will be forgotten and log will be deleted.",
-            "title": "Uninstall"
+            "settingcheckbox": "Erase settings and remove log{{newLine}}Note: This can't be undone. Any modified settings will be forgotten and log will be deleted."
         },
         "update": {
             "message": "This game has an update, apply update now?",
@@ -68,13 +80,17 @@
         "yes": "YES"
     },
     "button": {
+        "add_manual": "Adicionar Manual",
         "add_to_favourites": "Add To Favourites",
+        "auto_scanner": "Auto-Scanner",
         "browse_files": "Browse Files",
         "browse_wine_prefix": "Browse Wine Prefix",
         "cancel": "Pause/Cancel",
         "changelog": "Show Changelog",
         "continue": "Continue Downloading",
+        "delete": "Excluir Jogo",
         "details": "Details",
+        "edit-cover": "Edit Cover Art",
         "edit-game": "Edit Game",
         "finish": "Finish",
         "force_update": "Force Update if Available",
@@ -87,20 +103,33 @@
         "queue": {
             "remove": "Remove from Queue"
         },
+        "remove": "Remover da Biblioteca",
         "remove_from_favourites": "Remove From Favourites",
+        "remove_from_library": "Remover da Biblioteca",
         "remove_from_recent": "Remove From Recent",
         "run-exe-first": "Run Installer First",
         "running-setup": "Running Setup",
-        "edit-cover": "Edit Cover Art",
+        "settings": "Configurações",
         "sideload": {
             "edit": "Edit App/Game",
             "edit-cover": "Edit Cover Art"
         },
+        "store": "Store",
         "unhide_game": "Unhide Game",
         "uninstall": "Uninstall",
-        "update": "Update"
+        "update": "Update",
+        "verboseLogs": {
+            "disable": "Desativar logs detalhados",
+            "enable": "Ativar logs detalhados"
+        }
     },
     "cloud_save_unsupported": "Unsupported",
+    "delete_cover": {
+        "cancel": "Cancelar",
+        "confirm": "Deletar",
+        "message": "Você gostaria de deletar essa capa de jogo?",
+        "title": "Deletar Capa"
+    },
     "disabled": "Disabled",
     "edit-game": {
         "advanced": "Advanced",
@@ -198,12 +227,7 @@
             "ok": "Ok",
             "title": "Anticheat Broken/Denied"
         },
-        "disk-space-left": "Space Available",
-        "flatpak-path-not-writtable": "Error: Sandbox access not granted to this path, data loss will occur.",
-        "not-enough-disk-space": "Not enough disk space",
         "path": "Select Install Path",
-        "path-not-writtable": "Warning: path might not be writable.",
-        "space-after-install": "After Install",
         "wineprefix": "WinePrefix",
         "wineversion": "Wine version"
     },
@@ -238,6 +262,7 @@
     },
     "not_logged_in": {
         "amazon": "You are not logged in with an Amazon account in Heroic. Don't use the store page to login, click the following button instead:",
+        "dont_show_again": "Não mostrar este aviso novamente",
         "epic": "You are not logged in with an Epic account in Heroic. Don't use the store page to login, click the following button instead:",
         "gog": "You are not logged in with a GOG account in Heroic. Don't use the store page to login, click the following button instead:",
         "login": "Log in",
@@ -248,7 +273,6 @@
     "open-saves-folder": "Open Saves Folder",
     "queue": {
         "label": {
-            "canceled": "Canceled",
             "pause": "Pause download",
             "remove": "Remove from Downloads",
             "resume": "Resume download"
@@ -265,11 +289,10 @@
         "winecrossoverbottle": "CrossOver Bottle"
     },
     "sideload": {
+        "add_title": "Adicionar Jogo",
         "field": {
+            "store": "Vincular a esta Loja:",
             "title": "Title"
-        },
-        "images": {
-            "summary": "Images"
         },
         "import-hint": {
             "content": "Do NOT use this feature for that.<br />Instead, <3>log into</3> the store, look for the game in your library, open the installation dialog, and click the &quot;Import Game&quot; button",
@@ -277,19 +300,28 @@
         },
         "info": {
             "broser": "BrowserURL",
-            "cover-hint": "Cover/Hero Art (click on the image to search on SteamGridDB)",
             "exe": "Select Executable",
             "fullscreen": "Launch Fullscreen (F11 to exit)",
-            "image-hint": "Square Art (click on the image to search on SteamGridDB)",
             "title": "Game/App Title",
             "useragent": "Custom User Agent"
         },
         "placeholder": {
-            "image": "Paste an URL of an Image or select one from your computer",
             "title": "Add a title to your Game/App",
             "url": "Paste the Game URL here",
             "useragent": "Write a custom user agent here to be used on this browser app/game"
-        }
+        },
+        "section": {
+            "info": "Informações Gerais",
+            "path": "Caminho do Jogo",
+            "store": "Loja de Origem",
+            "wine": "Runner e Configurações"
+        },
+        "store": {
+            "none": "Nenhuma Loja (Sem vínculo)",
+            "remember_default": "Vincular automaticamente todos os próximos jogos adicionados a esta loja"
+        },
+        "xbox-hint": "Dica para jogos do Xbox App/Game Pass: Devido a restrições de permissão do Windows na pasta XboxGames, a busca pelo navegador de arquivos pode falhar. Se isso ocorrer, copie o caminho completo do executável no explorer e cole diretamente no campo acima (aspas serão removidas automaticamente).",
+        "xbox-hint-title": "Importante! Se for adicionar um jogo Xbox app/Game Pass clique aqui para obter informações"
     },
     "specs": {
         "minimum": "Minimum",
@@ -319,7 +351,6 @@
         "reparing": "Repairing Game, please wait",
         "syncingSaves": "Syncing Saves",
         "this-game-uses-third-party": "This game uses third party launcher and it is not supported yet",
-        "totalDownloaded": "Total Downloaded",
         "uninstalling": "Uninstalling",
         "updating": "Updating Game",
         "winetricks": "Applying Winetricks fixes"

@@ -49,7 +49,12 @@ interface StremioHubProps {
   onPlayStream: (
     stream: StremioStreamItem,
     meta: StremioMetaPreview,
-    episodeInfo?: { videoId: string; season: number; episode: number; title: string }
+    episodeInfo?: {
+      videoId: string
+      season: number
+      episode: number
+      title: string
+    }
   ) => Promise<void> | void
   onPlayLocalMovie: (movie: GhostMovie) => Promise<void> | void
   onFeedback?: (msg: string) => void
@@ -77,13 +82,19 @@ export default function StremioHub({
   })
 
   // Discover / Catalog State
-  const [discoverType, setDiscoverType] = useState<'series' | 'movie' | 'anime'>('series')
-  const [discoverCatalogId, setDiscoverCatalogId] = useState<'top' | 'imdbRating'>('top')
+  const [discoverType, setDiscoverType] = useState<
+    'series' | 'movie' | 'anime'
+  >('series')
+  const [discoverCatalogId, setDiscoverCatalogId] = useState<
+    'top' | 'imdbRating'
+  >('top')
   const [discoverItems, setDiscoverItems] = useState<StremioMetaPreview[]>([])
   const [discoverLoading, setDiscoverLoading] = useState(false)
 
   // Detail Modal State
-  const [modalTarget, setModalTarget] = useState<StremioModalTarget | null>(null)
+  const [modalTarget, setModalTarget] = useState<StremioModalTarget | null>(
+    null
+  )
 
   // Account Sync Modal State
   const [accountModalOpen, setAccountModalOpen] = useState(false)
@@ -100,7 +111,7 @@ export default function StremioHub({
     [onFeedback]
   )
 
-  const refreshLibrary = useCallback(async () => {
+  const _refreshLibrary = useCallback(async () => {
     try {
       const items = await window.api.cinemaStremioGetLibrary()
       setLibrary(Array.isArray(items) ? items : [])
@@ -143,7 +154,9 @@ export default function StremioHub({
     ;(async () => {
       const [lib, status] = await Promise.all([
         window.api.cinemaStremioGetLibrary().catch(() => []),
-        window.api.cinemaStremioGetAccountStatus().catch(() => ({ connected: false }))
+        window.api
+          .cinemaStremioGetAccountStatus()
+          .catch(() => ({ connected: false }))
       ])
       if (!active) return
       setLibrary(Array.isArray(lib) ? lib : [])
@@ -161,109 +174,115 @@ export default function StremioHub({
     if (section !== 'discover') return
     let cancelled = false
 
-    const timer = setTimeout(async () => {
-      try {
-        setDiscoverLoading(true)
-        const query = searchQuery.trim()
-        const cinemetaAddon =
-          addons.find(
+    const timer = setTimeout(
+      async () => {
+        try {
+          setDiscoverLoading(true)
+          const query = searchQuery.trim()
+          const cinemetaAddon =
+            addons.find(
+              (a) =>
+                a.id === 'org.stremio.cinemeta' || a.id === 'com.linvo.cinemeta'
+            ) ||
+            addons.find((a) => a.isEnabled !== false) ||
+            addons[0]
+
+          const animeAddon = addons.find(
             (a) =>
-              a.id === 'org.stremio.cinemeta' || a.id === 'com.linvo.cinemeta'
-          ) ||
-          addons.find((a) => a.isEnabled !== false) ||
-          addons[0]
+              a.isEnabled !== false &&
+              (a.id.toLowerCase().includes('kitsu') ||
+                a.types?.includes('anime') ||
+                a.catalogs?.some((c) => c.type === 'anime'))
+          )
 
-        const animeAddon = addons.find(
-          (a) =>
-            a.isEnabled !== false &&
-            (a.id.toLowerCase().includes('kitsu') ||
-              a.types?.includes('anime') ||
-              a.catalogs?.some((c) => c.type === 'anime'))
-        )
+          if (query) {
+            // Search across both series and movies so the user finds anything fast
+            const targetAddonId =
+              discoverType === 'anime' && animeAddon
+                ? animeAddon.id
+                : cinemetaAddon?.id || 'org.stremio.cinemeta'
 
-        if (query) {
-          // Search across both series and movies so the user finds anything fast
-          const targetAddonId =
-            discoverType === 'anime' && animeAddon
-              ? animeAddon.id
-              : cinemetaAddon?.id || 'org.stremio.cinemeta'
-
-          if (discoverType === 'anime' && animeAddon) {
-            const animeCat =
-              animeAddon.catalogs?.find((c) => c.type === 'anime')?.id || 'kitsu-anime-airing'
-            const res = await window.api.cinemaStremioGetCatalog(
-              targetAddonId,
-              'anime',
-              animeCat,
-              0,
-              query
-            )
-            if (!cancelled) setDiscoverItems(res?.metas || [])
+            if (discoverType === 'anime' && animeAddon) {
+              const animeCat =
+                animeAddon.catalogs?.find((c) => c.type === 'anime')?.id ||
+                'kitsu-anime-airing'
+              const res = await window.api.cinemaStremioGetCatalog(
+                targetAddonId,
+                'anime',
+                animeCat,
+                0,
+                query
+              )
+              if (!cancelled) setDiscoverItems(res?.metas || [])
+            } else {
+              const [seriesRes, movieRes] = await Promise.all([
+                window.api
+                  .cinemaStremioGetCatalog(
+                    cinemetaAddon?.id || 'org.stremio.cinemeta',
+                    'series',
+                    'top',
+                    0,
+                    query
+                  )
+                  .catch(() => ({ metas: [] })),
+                window.api
+                  .cinemaStremioGetCatalog(
+                    cinemetaAddon?.id || 'org.stremio.cinemeta',
+                    'movie',
+                    'top',
+                    0,
+                    query
+                  )
+                  .catch(() => ({ metas: [] }))
+              ])
+              const combined =
+                discoverType === 'movie'
+                  ? [...(movieRes?.metas || []), ...(seriesRes?.metas || [])]
+                  : [...(seriesRes?.metas || []), ...(movieRes?.metas || [])]
+              const seen = new Set<string>()
+              const unique = combined.filter((m) => {
+                if (!m?.id || seen.has(m.id)) return false
+                seen.add(m.id)
+                return true
+              })
+              if (!cancelled) setDiscoverItems(unique)
+            }
           } else {
-            const [seriesRes, movieRes] = await Promise.all([
-              window.api
-                .cinemaStremioGetCatalog(
-                  cinemetaAddon?.id || 'org.stremio.cinemeta',
-                  'series',
-                  'top',
-                  0,
-                  query
-                )
-                .catch(() => ({ metas: [] })),
-              window.api
-                .cinemaStremioGetCatalog(
-                  cinemetaAddon?.id || 'org.stremio.cinemeta',
-                  'movie',
-                  'top',
-                  0,
-                  query
-                )
-                .catch(() => ({ metas: [] }))
-            ])
-            const combined =
-              discoverType === 'movie'
-                ? [...(movieRes?.metas || []), ...(seriesRes?.metas || [])]
-                : [...(seriesRes?.metas || []), ...(movieRes?.metas || [])]
-            const seen = new Set<string>()
-            const unique = combined.filter((m) => {
-              if (!m?.id || seen.has(m.id)) return false
-              seen.add(m.id)
-              return true
-            })
-            if (!cancelled) setDiscoverItems(unique)
+            if (discoverType === 'anime' && animeAddon) {
+              const animeCat =
+                animeAddon.catalogs?.find((c) => c.type === 'anime')?.id ||
+                'kitsu-anime-airing'
+              const res = await window.api.cinemaStremioGetCatalog(
+                animeAddon.id,
+                'anime',
+                animeCat,
+                0
+              )
+              if (!cancelled) setDiscoverItems(res?.metas || [])
+            } else {
+              const effectiveType =
+                discoverType === 'anime' ? 'series' : discoverType
+              const extra =
+                discoverType === 'anime' ? { genre: 'Animation' } : undefined
+              const res = await window.api.cinemaStremioGetCatalog(
+                cinemetaAddon?.id || 'org.stremio.cinemeta',
+                effectiveType,
+                discoverCatalogId,
+                0,
+                undefined,
+                extra
+              )
+              if (!cancelled) setDiscoverItems(res?.metas || [])
+            }
           }
-        } else {
-          if (discoverType === 'anime' && animeAddon) {
-            const animeCat =
-              animeAddon.catalogs?.find((c) => c.type === 'anime')?.id || 'kitsu-anime-airing'
-            const res = await window.api.cinemaStremioGetCatalog(
-              animeAddon.id,
-              'anime',
-              animeCat,
-              0
-            )
-            if (!cancelled) setDiscoverItems(res?.metas || [])
-          } else {
-            const effectiveType = discoverType === 'anime' ? 'series' : discoverType
-            const extra =
-              discoverType === 'anime' ? { genre: 'Animation' } : undefined
-            const res = await window.api.cinemaStremioGetCatalog(
-              cinemetaAddon?.id || 'org.stremio.cinemeta',
-              effectiveType,
-              discoverCatalogId,
-              0,
-              undefined,
-              extra
-            )
-            if (!cancelled) setDiscoverItems(res?.metas || [])
-          }
+        } catch {
+          if (!cancelled) setDiscoverItems([])
+        } finally {
+          if (!cancelled) setDiscoverLoading(false)
         }
-      } catch {
-        if (!cancelled) setDiscoverItems([])
-      } finally {
-        if (!cancelled) setDiscoverLoading(false)
-      }
-    }, searchQuery.trim() ? 320 : 0)
+      },
+      searchQuery.trim() ? 320 : 0
+    )
 
     return () => {
       cancelled = true
@@ -315,7 +334,12 @@ export default function StremioHub({
         ['series', 'anime', 'cartoon'].includes(m.mediaCategory || '')
       seen.set(candidateId, {
         id: candidateId,
-        type: m.mediaCategory === 'anime' && candidateId.startsWith('kitsu:') ? 'anime' : isSeries ? 'series' : 'movie',
+        type:
+          m.mediaCategory === 'anime' && candidateId.startsWith('kitsu:')
+            ? 'anime'
+            : isSeries
+              ? 'series'
+              : 'movie',
         name: (isSeries
           ? m.customShowTitle || m.showTitle || m.cleanTitle || m.title
           : m.customTitle || m.cleanTitle || m.title
@@ -381,7 +405,11 @@ export default function StremioHub({
       setLibrary(updated)
       notify(`✓ "${meta.name}" adicionado à sua Biblioteca Stremio!`)
       const t = (meta.type || '').toLowerCase()
-      if (t === 'series' || t === 'anime' || meta.id.toLowerCase().startsWith('kitsu:')) {
+      if (
+        t === 'series' ||
+        t === 'anime' ||
+        meta.id.toLowerCase().startsWith('kitsu:')
+      ) {
         refreshCalendar(false)
       }
     },
@@ -403,7 +431,11 @@ export default function StremioHub({
 
   const handleToggleWatched = useCallback(
     async (id: string, isWatched: boolean, videoId?: string) => {
-      const updated = await window.api.cinemaStremioToggleWatched(id, isWatched, videoId)
+      const updated = await window.api.cinemaStremioToggleWatched(
+        id,
+        isWatched,
+        videoId
+      )
       setLibrary(updated)
       if (videoId) {
         // Update calendar watched state locally right away
@@ -504,7 +536,12 @@ export default function StremioHub({
     async (
       stream: StremioStreamItem,
       meta: StremioMetaPreview,
-      episodeInfo?: { videoId: string; season: number; episode: number; title: string }
+      episodeInfo?: {
+        videoId: string
+        season: number
+        episode: number
+        title: string
+      }
     ) => {
       // Ensure the item is tracked with lastWatchedAt in library if it already exists
       if (libraryMap.has(meta.id)) {
@@ -633,9 +670,15 @@ export default function StremioHub({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && section === 'library' && searchQuery.trim()) {
+                if (
+                  e.key === 'Enter' &&
+                  section === 'library' &&
+                  searchQuery.trim()
+                ) {
                   const hasLocalMatch = library.some((i) =>
-                    i.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+                    i.name
+                      .toLowerCase()
+                      .includes(searchQuery.trim().toLowerCase())
                   )
                   if (!hasLocalMatch) setSection('discover')
                 }
@@ -723,7 +766,9 @@ export default function StremioHub({
                 genres: item.genres
               })
             }
-            onToggleWatched={(item) => handleToggleWatched(item.id, !item.isWatched)}
+            onToggleWatched={(item) =>
+              handleToggleWatched(item.id, !item.isWatched)
+            }
             onRemoveItem={(item) => handleRemoveFromLibrary(item.id)}
             onGoDiscover={() => setSection('discover')}
             onOpenAccountSync={() => setAccountModalOpen(true)}
@@ -814,7 +859,8 @@ export default function StremioHub({
                 <FontAwesomeIcon icon={faCompass} className="empty-ico" />
                 <h4>Nenhum título encontrado</h4>
                 <p>
-                  Tente outro termo de busca ou verifique seus addons ativos em Configurações.
+                  Tente outro termo de busca ou verifique seus addons ativos em
+                  Configurações.
                 </p>
               </div>
             ) : (
@@ -854,10 +900,16 @@ export default function StremioHub({
                     >
                       <div className="stremio-card-poster-box">
                         {item.poster ? (
-                          <img src={item.poster} alt={item.name} loading="lazy" />
+                          <img
+                            src={item.poster}
+                            alt={item.name}
+                            loading="lazy"
+                          />
                         ) : (
                           <div className="stremio-card-fallback">
-                            <FontAwesomeIcon icon={isSeriesItem ? faTv : faFilm} />
+                            <FontAwesomeIcon
+                              icon={isSeriesItem ? faTv : faFilm}
+                            />
                           </div>
                         )}
 
@@ -876,7 +928,10 @@ export default function StremioHub({
                               zIndex: 3
                             }}
                           >
-                            <FontAwesomeIcon icon={faStar} style={{ marginRight: 3 }} />
+                            <FontAwesomeIcon
+                              icon={faStar}
+                              style={{ marginRight: 3 }}
+                            />
                             {item.imdbRating}
                           </div>
                         )}
@@ -909,12 +964,19 @@ export default function StremioHub({
                           >
                             <FontAwesomeIcon icon={faHardDrive} />
                             <span>
-                              NO PC{localMatch.isSeries && localMatch.episodesCount > 1 ? ` · ${localMatch.episodesCount}` : ''}
+                              NO PC
+                              {localMatch.isSeries &&
+                              localMatch.episodesCount > 1
+                                ? ` · ${localMatch.episodesCount}`
+                                : ''}
                             </span>
                           </div>
                         )}
 
-                        <div className="stremio-card-play-circle" aria-hidden="true">
+                        <div
+                          className="stremio-card-play-circle"
+                          aria-hidden="true"
+                        >
                           <FontAwesomeIcon icon={faPlay} />
                         </div>
                       </div>
@@ -982,8 +1044,11 @@ export default function StremioHub({
                     <>
                       <br />
                       Última sincronização:{' '}
-                      {new Date(accountStatus.lastSyncAt).toLocaleString('pt-BR')} (
-                      {accountStatus.syncedItemsCount || library.length} títulos)
+                      {new Date(accountStatus.lastSyncAt).toLocaleString(
+                        'pt-BR'
+                      )}{' '}
+                      ({accountStatus.syncedItemsCount || library.length}{' '}
+                      títulos)
                     </>
                   )}
                 </p>
@@ -995,7 +1060,9 @@ export default function StremioHub({
                     disabled={accountBusy}
                   >
                     <FontAwesomeIcon icon={faRotate} spin={accountBusy} />
-                    <span>{accountBusy ? 'Sincronizando...' : 'Sincronizar Agora'}</span>
+                    <span>
+                      {accountBusy ? 'Sincronizando...' : 'Sincronizar Agora'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -1014,7 +1081,11 @@ export default function StremioHub({
                 style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
               >
                 <p>
-                  Entre com sua conta oficial do Stremio para importar automaticamente toda a sua <strong>Biblioteca</strong>, progresso assistido e acompanhar suas séries no <strong>Calendário</strong>. Sua chave de sessão é armazenada criptografada no Windows (DPAPI).
+                  Entre com sua conta oficial do Stremio para importar
+                  automaticamente toda a sua <strong>Biblioteca</strong>,
+                  progresso assistido e acompanhar suas séries no{' '}
+                  <strong>Calendário</strong>. Sua chave de sessão é armazenada
+                  criptografada no Windows (DPAPI).
                 </p>
 
                 <input
@@ -1069,7 +1140,13 @@ export default function StremioHub({
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 10
+                  }}
+                >
                   <button
                     type="button"
                     className="stremio-secondary-btn"
@@ -1087,7 +1164,9 @@ export default function StremioHub({
                       icon={accountBusy ? faRotate : faCloudArrowDown}
                       spin={accountBusy}
                     />
-                    <span>{accountBusy ? 'Importando...' : 'Conectar & Importar'}</span>
+                    <span>
+                      {accountBusy ? 'Importando...' : 'Conectar & Importar'}
+                    </span>
                   </button>
                 </div>
               </form>

@@ -5,4 +5,3 @@ function getHeroicVersion(): string {
 }
 
 export { getHeroicVersion }
-

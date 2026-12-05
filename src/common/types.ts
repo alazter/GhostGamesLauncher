@@ -20,7 +20,13 @@ import type { HeroicHowLongToBeatEntry } from 'backend/wiki_game_info/howlongtob
 import type { Path } from 'backend/schemas'
 import type LogWriter from 'backend/logger/log_writer'
 
-export type Runner = 'legendary' | 'gog' | 'sideload' | 'nile' | 'zoom' | 'steam'
+export type Runner =
+  | 'legendary'
+  | 'gog'
+  | 'sideload'
+  | 'nile'
+  | 'zoom'
+  | 'steam'
 
 // NOTE: Do not put enum's in this module or it will break imports
 
@@ -69,7 +75,7 @@ interface About {
   shortDescription: string
 }
 
-export type ReleaseAsset = {
+type ReleaseAsset = {
   name: string
   browser_download_url: string
   size: number
@@ -254,7 +260,6 @@ export interface GameCandidate {
   launchParameters?: string
   originalExecutable?: string
 }
-
 
 export interface GameSettings {
   autoInstallDxvk: boolean
@@ -887,7 +892,7 @@ interface GameScopeSettings {
   additionalOptions: string
 }
 
-export interface SteamInstallInfo {
+interface SteamInstallInfo {
   manifest: {
     disk_size: number
     download_size: number

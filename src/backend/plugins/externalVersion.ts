@@ -40,7 +40,12 @@ export async function refreshExternalRelease(
     throw new Error(
       'A edição da fonte mudou. Busque o jogo novamente antes de baixar.'
     )
-  return { ...cached, ...latest, version: latest.version,
-    sourceDate: parseDateToIso(latest.sourceDate) || parseDateToIso(latest.uploadDate),
-    uploadDate: latest.uploadDate }
+  return {
+    ...cached,
+    ...latest,
+    version: latest.version,
+    sourceDate:
+      parseDateToIso(latest.sourceDate) || parseDateToIso(latest.uploadDate),
+    uploadDate: latest.uploadDate
+  }
 }

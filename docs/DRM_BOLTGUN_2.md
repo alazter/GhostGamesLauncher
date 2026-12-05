@@ -18,11 +18,11 @@ Na ação geral **Verificar DRM**, SkidrowReloaded ganha um fallback de página 
 
 ## Resultado de acesso inicial observado
 
-| Fonte | Evidência e limite |
-| --- | --- |
-| SkidrowReloaded | Anúncio e busca obtidos inicialmente com HTTP 200; parser corrigido reconheceu a página real salva. A consulta seguinte por Electron recebeu HTTP 403/Just a moment, e o fallback de navegador também não liberou a busca. Não declarar o fluxo ao vivo liberado por causa do teste com o HTML já obtido. |
-| AnkerGames | [Página pública existente](https://ankergames.net/game/warhammer-40000-boltgun-2), marcada Own CSF na leitura web. A conexão local recebeu HTTP 429/Cloudflare 1015. Esse resultado exige aguardar; não confirma status de DRM. |
-| HizSearch | [Página de consulta](https://hizsearch.pages.dev/?q=boltgun%202) carregou, mas o campo `game-search-input` estava desativado e havia verificação humana. O botão existente **Liberar acesso ao HizSearch** permite ao usuário concluí-la e repetir somente essa fonte. Não foi declarada uma pesquisa real concluída. |
+| Fonte           | Evidência e limite                                                                                                                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SkidrowReloaded | Anúncio e busca obtidos inicialmente com HTTP 200; parser corrigido reconheceu a página real salva. A consulta seguinte por Electron recebeu HTTP 403/Just a moment, e o fallback de navegador também não liberou a busca. Não declarar o fluxo ao vivo liberado por causa do teste com o HTML já obtido.             |
+| AnkerGames      | [Página pública existente](https://ankergames.net/game/warhammer-40000-boltgun-2), marcada Own CSF na leitura web. A conexão local recebeu HTTP 429/Cloudflare 1015. Esse resultado exige aguardar; não confirma status de DRM.                                                                                       |
+| HizSearch       | [Página de consulta](https://hizsearch.pages.dev/?q=boltgun%202) carregou, mas o campo `game-search-input` estava desativado e havia verificação humana. O botão existente **Liberar acesso ao HizSearch** permite ao usuário concluí-la e repetir somente essa fonte. Não foi declarada uma pesquisa real concluída. |
 
 Nenhum jogo foi baixado. Perfis de teste isolados, sem alterar biblioteca, contas ou histórico de DRM do usuário. Não foi introduzida uma exceção de título nem um status fixo para Boltgun 2 no código de produção.
 

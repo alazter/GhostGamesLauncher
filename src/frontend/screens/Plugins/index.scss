@@ -330,7 +330,9 @@
 
   &.enabled {
     border-color: rgba(0, 255, 255, 0.38);
-    box-shadow: 0 0 20px rgba(0, 255, 255, 0.1), 0 4px 18px rgba(0, 0, 0, 0.5);
+    box-shadow:
+      0 0 20px rgba(0, 255, 255, 0.1),
+      0 4px 18px rgba(0, 0, 0, 0.5);
   }
 
   &.disabled {
@@ -342,7 +344,9 @@
   &:hover {
     transform: translateY(-2px);
     border-color: rgba(0, 255, 255, 0.6);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7), 0 0 18px rgba(0, 255, 255, 0.2);
+    box-shadow:
+      0 8px 25px rgba(0, 0, 0, 0.7),
+      0 0 18px rgba(0, 255, 255, 0.2);
   }
 }
 
@@ -679,7 +683,9 @@
   border: 1px solid rgba(0, 255, 255, 0.35);
   border-radius: 16px;
   padding: 24px 30px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 255, 255, 0.08);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    0 0 15px rgba(0, 255, 255, 0.08);
 
   h2 {
     color: #fff;
@@ -735,7 +741,9 @@
 
   &:hover {
     border-color: rgba(0, 255, 255, 0.5);
-    box-shadow: 0 0 18px rgba(0, 255, 255, 0.2), 0 6px 24px rgba(0, 0, 0, 0.6);
+    box-shadow:
+      0 0 18px rgba(0, 255, 255, 0.2),
+      0 6px 24px rgba(0, 0, 0, 0.6);
   }
 
   .dev-card-icon {
@@ -802,16 +810,59 @@
   max-height: 85vh;
   padding: 26px;
   overflow: auto;
-  &::backdrop { background: #000a; }
-  > div { position: relative; }
-  h2 { padding-right: 35px; }
-  p, small { color: #afc7cf; }
-  .source-close { position: absolute; right: 0; top: 0; border: 0; background: transparent; font-size: 28px; }
-  .source-address-row { border-bottom: 1px solid #31404b; padding: 12px 0; overflow-wrap: anywhere; }
-  .source-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-  input[type=url] { flex: 1; min-width: 180px; padding: 10px; background: #0b1117; color: white; border: 1px solid #425764; border-radius: 6px; }
-  button { color: #6ffaff; background: #172832; border: 1px solid #42636a; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: wait; }
+  &::backdrop {
+    background: #000a;
+  }
+  > div {
+    position: relative;
+  }
+  h2 {
+    padding-right: 35px;
+  }
+  p,
+  small {
+    color: #afc7cf;
+  }
+  .source-close {
+    position: absolute;
+    right: 0;
+    top: 0;
+    border: 0;
+    background: transparent;
+    font-size: 28px;
+  }
+  .source-address-row {
+    border-bottom: 1px solid #31404b;
+    padding: 12px 0;
+    overflow-wrap: anywhere;
+  }
+  .source-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  input[type='url'] {
+    flex: 1;
+    min-width: 180px;
+    padding: 10px;
+    background: #0b1117;
+    color: white;
+    border: 1px solid #425764;
+    border-radius: 6px;
+  }
+  button {
+    color: #6ffaff;
+    background: #172832;
+    border: 1px solid #42636a;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
 }
 .ghost-engine-panel {
   display: flex;

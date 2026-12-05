@@ -53,7 +53,11 @@ describe('SideloadLibraryManager - Connected Accounts & is_installed integrity',
   beforeEach(() => {
     mockStore = { games: [] }
     manager = new SideloadLibraryManager()
-    jest.spyOn(gracefulFs, 'existsSync').mockImplementation((p: any) => Boolean(p && String(p).includes('installed_game.exe')))
+    jest
+      .spyOn(gracefulFs, 'existsSync')
+      .mockImplementation((p: any) =>
+        Boolean(p && String(p).includes('installed_game.exe'))
+      )
     jest.spyOn(gracefulFs, 'readdirSync').mockImplementation(() => [] as any)
   })
 
@@ -94,7 +98,9 @@ describe('SideloadLibraryManager - Connected Accounts & is_installed integrity',
 
     const updated = libraryStore.get('games', [])[0]
     expect(updated.is_installed).toBe(false)
-    expect(updated.art_cover).toBe('https://cdn2.steamgriddb.com/grid/custom_cover.jpg')
+    expect(updated.art_cover).toBe(
+      'https://cdn2.steamgriddb.com/grid/custom_cover.jpg'
+    )
     expect(updated.folder_name).toBeUndefined()
   })
 
@@ -126,7 +132,9 @@ describe('SideloadLibraryManager - Connected Accounts & is_installed integrity',
 
     const updated = libraryStore.get('games', [])[0]
     expect(updated.is_installed).toBe(true)
-    expect(updated.install.executable).toBe('C:\\Games\\Diablo IV\\installed_game.exe')
+    expect(updated.install.executable).toBe(
+      'C:\\Games\\Diablo IV\\installed_game.exe'
+    )
   })
 
   test('sanitizeExistingSideloadLibrary resets false installed connected accounts', () => {

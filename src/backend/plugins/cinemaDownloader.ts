@@ -1,4 +1,13 @@
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'fs'
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  writeFileSync
+} from 'fs'
 import { basename, extname, join } from 'path'
 import http from 'http'
 import https from 'https'
@@ -47,11 +56,16 @@ const CONFIG_FILE = join(userDataPath, 'cinema_download_directories.json')
 export function getCinemaDownloadDirectories(): CinemaDownloadDirectories {
   try {
     if (existsSync(CONFIG_FILE)) {
-      const raw = readFileSync(CONFIG_FILE, 'utf-8').replace(/^\uFEFF/, '').trim()
+      const raw = readFileSync(CONFIG_FILE, 'utf-8')
+        .replace(/^\uFEFF/, '')
+        .trim()
       return JSON.parse(raw)
     }
   } catch (err) {
-    logError(LogPrefix.General, `Erro ao carregar diretórios de download do Cinema: ${err}`)
+    logError(
+      LogPrefix.General,
+      `Erro ao carregar diretórios de download do Cinema: ${err}`
+    )
   }
   return {
     autoOrganize: true
@@ -73,7 +87,10 @@ export function setCinemaDownloadDirectories(
       writeFileSync(CONFIG_FILE, content, 'utf-8')
     }
   } catch (err) {
-    logError(LogPrefix.General, `Erro ao salvar diretórios de download do Cinema: ${err}`)
+    logError(
+      LogPrefix.General,
+      `Erro ao salvar diretórios de download do Cinema: ${err}`
+    )
   }
   return updated
 }
@@ -114,7 +131,9 @@ export function buildMediaDestinationPath(
   const ext = '.mkv'
 
   if (payload.type === 'movie') {
-    const folderName = payload.year ? `${cleanTitle} (${payload.year})` : cleanTitle
+    const folderName = payload.year
+      ? `${cleanTitle} (${payload.year})`
+      : cleanTitle
     const fileName = `${folderName}${ext}`
     const folderPath = join(baseDir, folderName)
     return {
@@ -128,7 +147,9 @@ export function buildMediaDestinationPath(
   const epNum = payload.episode || 1
   const sTag = String(seasonNum).padStart(2, '0')
   const eTag = String(epNum).padStart(2, '0')
-  const epTitle = payload.episodeTitle ? ` - ${sanitizePathPart(payload.episodeTitle)}` : ''
+  const epTitle = payload.episodeTitle
+    ? ` - ${sanitizePathPart(payload.episodeTitle)}`
+    : ''
   const fileName = `${cleanTitle} - S${sTag}E${eTag}${epTitle}${ext}`
   const folderPath = join(baseDir, cleanTitle, `Temporada ${seasonNum}`)
 
@@ -165,7 +186,8 @@ export function findLocalMediaFile(payload: {
 } {
   try {
     const dirs = getCinemaDownloadDirectories()
-    const mediaType = payload.type || (payload.season !== undefined ? 'series' : 'movie')
+    const mediaType =
+      payload.type || (payload.season !== undefined ? 'series' : 'movie')
     const candidateDirs = Array.from(
       new Set(
         [
@@ -244,14 +266,19 @@ export function findLocalMediaFile(payload: {
           try {
             const isDir = statSync(fullItem).isDirectory()
             if (isDir) {
-              const sMatch = item.match(/(?:temporada|season|temp|s)\s*0*(\d+)/i)
+              const sMatch = item.match(
+                /(?:temporada|season|temp|s)\s*0*(\d+)/i
+              )
               if (!sMatch || parseInt(sMatch[1], 10) === seasonNum) {
                 const subFiles = readdirSync(fullItem)
                 for (const sf of subFiles) {
                   const ext = extname(sf).toLowerCase()
                   if (videoExts.includes(ext)) {
                     const epMatch = sf.match(
-                      new RegExp(`(?:s0*${seasonNum}[._-]?e0*${epNum}|s${sTag}e${eTag}|${seasonNum}x0*${epNum})`, 'i')
+                      new RegExp(
+                        `(?:s0*${seasonNum}[._-]?e0*${epNum}|s${sTag}e${eTag}|${seasonNum}x0*${epNum})`,
+                        'i'
+                      )
                     )
                     if (epMatch) {
                       const stats = statSync(join(fullItem, sf))
@@ -270,7 +297,10 @@ export function findLocalMediaFile(payload: {
               const ext = extname(item).toLowerCase()
               if (videoExts.includes(ext)) {
                 const epMatch = item.match(
-                  new RegExp(`(?:s0*${seasonNum}[._-]?e0*${epNum}|s${sTag}e${eTag}|${seasonNum}x0*${epNum})`, 'i')
+                  new RegExp(
+                    `(?:s0*${seasonNum}[._-]?e0*${epNum}|s${sTag}e${eTag}|${seasonNum}x0*${epNum})`,
+                    'i'
+                  )
                 )
                 if (epMatch || mediaType === 'movie') {
                   const stats = statSync(fullItem)
@@ -327,7 +357,9 @@ export async function saveStremioMediaToLibrary(
 
   const task: CinemaDownloadTask = {
     id: taskId,
-    title: payload.episodeTitle ? `${payload.title} - ${payload.episodeTitle}` : payload.title,
+    title: payload.episodeTitle
+      ? `${payload.title} - ${payload.episodeTitle}`
+      : payload.title,
     targetPath: filePath,
     bytesDownloaded: 0,
     totalBytes: 0,
@@ -345,7 +377,10 @@ export async function saveStremioMediaToLibrary(
   }
   activeTasks.set(taskId, task)
 
-  logInfo(LogPrefix.General, `Iniciando download de mídia "${payload.title}" para ${filePath}`)
+  logInfo(
+    LogPrefix.General,
+    `Iniciando download de mídia "${payload.title}" para ${filePath}`
+  )
 
   // Start background streaming download
   const streamUrl = payload.streamUrl
@@ -356,81 +391,101 @@ export async function saveStremioMediaToLibrary(
   }
 
   // Asynchronously download stream to file
-  const downloadPromise = new Promise<{ success: boolean; targetPath: string; message: string }>(
-    (resolveDownload, rejectDownload) => {
-      const fileStream = createWriteStream(filePath)
-      let lastReport = Date.now()
-      let lastBytes = 0
+  const downloadPromise = new Promise<{
+    success: boolean
+    targetPath: string
+    message: string
+  }>((resolveDownload, rejectDownload) => {
+    const fileStream = createWriteStream(filePath)
+    let lastReport = Date.now()
+    let lastBytes = 0
 
-      const handleResponse = (res: http.IncomingMessage) => {
-        if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          // Follow redirect
-          const redirectUrl = res.headers.location
-          const client = redirectUrl.startsWith('https') ? https : http
-          client.get(redirectUrl, { signal: controller.signal }, handleResponse).on('error', (err) => {
+    const handleResponse = (res: http.IncomingMessage) => {
+      if (
+        res.statusCode &&
+        res.statusCode >= 300 &&
+        res.statusCode < 400 &&
+        res.headers.location
+      ) {
+        // Follow redirect
+        const redirectUrl = res.headers.location
+        const client = redirectUrl.startsWith('https') ? https : http
+        client
+          .get(redirectUrl, { signal: controller.signal }, handleResponse)
+          .on('error', (err) => {
             fileStream.close()
             task.status = 'error'
             task.error = err.message
             rejectDownload(err)
           })
-          return
-        }
-
-        const total = parseInt(res.headers['content-length'] || '0', 10)
-        task.totalBytes = total
-
-        res.on('data', (chunk: Buffer) => {
-          task.bytesDownloaded += chunk.length
-          const now = Date.now()
-          if (now - lastReport >= 500) {
-            const timeDiff = (now - lastReport) / 1000
-            const bytesDiff = task.bytesDownloaded - lastBytes
-            task.speedBytesPerSec = Math.round(bytesDiff / (timeDiff || 1))
-            task.progressPercent = task.totalBytes > 0
-              ? Math.min(100, Math.round((task.bytesDownloaded / task.totalBytes) * 100))
-              : 0
-            lastReport = now
-            lastBytes = task.bytesDownloaded
-            if (onProgress) onProgress(task)
-          }
-        })
-
-        res.pipe(fileStream)
-
-        fileStream.on('finish', () => {
-          fileStream.close()
-          task.status = 'completed'
-          task.progressPercent = 100
-          abortControllers.delete(taskId)
-          logInfo(LogPrefix.General, `Download concluído com sucesso: ${filePath}`)
-          if (onProgress) onProgress(task)
-          resolveDownload({
-            success: true,
-            targetPath: filePath,
-            message: `Mídia salva com sucesso na biblioteca: ${filePath}`
-          })
-        })
-
-        fileStream.on('error', (err) => {
-          task.status = 'error'
-          task.error = err.message
-          abortControllers.delete(taskId)
-          rejectDownload(err)
-        })
+        return
       }
 
-      const client = streamUrl.startsWith('https') ? https : http
-      const req = client.get(streamUrl, { signal: controller.signal }, handleResponse)
+      const total = parseInt(res.headers['content-length'] || '0', 10)
+      task.totalBytes = total
 
-      req.on('error', (err) => {
+      res.on('data', (chunk: Buffer) => {
+        task.bytesDownloaded += chunk.length
+        const now = Date.now()
+        if (now - lastReport >= 500) {
+          const timeDiff = (now - lastReport) / 1000
+          const bytesDiff = task.bytesDownloaded - lastBytes
+          task.speedBytesPerSec = Math.round(bytesDiff / (timeDiff || 1))
+          task.progressPercent =
+            task.totalBytes > 0
+              ? Math.min(
+                  100,
+                  Math.round((task.bytesDownloaded / task.totalBytes) * 100)
+                )
+              : 0
+          lastReport = now
+          lastBytes = task.bytesDownloaded
+          if (onProgress) onProgress(task)
+        }
+      })
+
+      res.pipe(fileStream)
+
+      fileStream.on('finish', () => {
         fileStream.close()
+        task.status = 'completed'
+        task.progressPercent = 100
+        abortControllers.delete(taskId)
+        logInfo(
+          LogPrefix.General,
+          `Download concluído com sucesso: ${filePath}`
+        )
+        if (onProgress) onProgress(task)
+        resolveDownload({
+          success: true,
+          targetPath: filePath,
+          message: `Mídia salva com sucesso na biblioteca: ${filePath}`
+        })
+      })
+
+      fileStream.on('error', (err) => {
         task.status = 'error'
         task.error = err.message
         abortControllers.delete(taskId)
         rejectDownload(err)
       })
     }
-  )
+
+    const client = streamUrl.startsWith('https') ? https : http
+    const req = client.get(
+      streamUrl,
+      { signal: controller.signal },
+      handleResponse
+    )
+
+    req.on('error', (err) => {
+      fileStream.close()
+      task.status = 'error'
+      task.error = err.message
+      abortControllers.delete(taskId)
+      rejectDownload(err)
+    })
+  })
 
   void downloadPromise.catch(() => {})
   // Save posters / backdrops if provided
@@ -439,13 +494,15 @@ export async function saveStremioMediaToLibrary(
       const posterPath = join(folderPath, 'poster.jpg')
       if (!existsSync(posterPath)) {
         const client = payload.posterUrl.startsWith('https') ? https : http
-        client.get(payload.posterUrl, (res) => {
-          if (res.statusCode === 200) {
-            const ps = createWriteStream(posterPath)
-            ps.on('error', () => ps.close())
-            res.pipe(ps)
-          }
-        }).on('error', () => {})
+        client
+          .get(payload.posterUrl, (res) => {
+            if (res.statusCode === 200) {
+              const ps = createWriteStream(posterPath)
+              ps.on('error', () => ps.close())
+              res.pipe(ps)
+            }
+          })
+          .on('error', () => {})
       }
     } catch {}
   }

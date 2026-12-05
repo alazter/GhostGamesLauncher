@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SourceSettings } from 'common/types/plugins'
 
 export default function SourceSettingsDialog({

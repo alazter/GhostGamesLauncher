@@ -25,7 +25,9 @@ function state() {
     const file = join(settingsRoot, 'source-addresses.json')
     try {
       if (existsSync(file)) {
-        const raw = readFileSync(file, 'utf8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(file, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         settings = raw ? JSON.parse(raw) : {}
       } else {
         settings = {}

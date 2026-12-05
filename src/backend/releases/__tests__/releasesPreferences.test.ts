@@ -1,5 +1,3 @@
-import { RELEASE_CATEGORIES } from 'common/types/releases'
-
 describe('Releases Preferences Persistence', () => {
   const values = new Map<string, string>()
   const store = new Map<string, unknown>()
@@ -23,9 +21,11 @@ describe('Releases Preferences Persistence', () => {
           storeGet: jest.fn((storeName: string, key: string) =>
             storeName === 'configStore' ? store.get(key) : undefined
           ),
-          storeSet: jest.fn((storeName: string, key: string, value: unknown) => {
-            if (storeName === 'configStore') store.set(key, value)
-          }),
+          storeSet: jest.fn(
+            (storeName: string, key: string, value: unknown) => {
+              if (storeName === 'configStore') store.set(key, value)
+            }
+          ),
           syncLocalStorageBackup: jest.fn().mockResolvedValue(undefined)
         }
       })
@@ -59,7 +59,10 @@ describe('Releases Preferences Persistence', () => {
     expect(parsed.platforms).toEqual(['pc', 'pc-early-access'])
     expect(parsed.platformsByCategory.games).toEqual(['pc', 'pc-early-access'])
 
-    const storedConfig = window.api.storeGet('configStore', 'releasesPreferences')
+    const storedConfig = window.api.storeGet(
+      'configStore',
+      'releasesPreferences'
+    )
     expect(storedConfig).toEqual(preferencesData)
   })
 

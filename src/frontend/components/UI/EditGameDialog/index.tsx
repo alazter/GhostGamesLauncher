@@ -4,7 +4,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { GameInfo } from 'common/types'
 import {
   CachedImage,
-  TextInputField,
   SteamGridDBPicker,
   WarningMessage
 } from 'frontend/components/UI'

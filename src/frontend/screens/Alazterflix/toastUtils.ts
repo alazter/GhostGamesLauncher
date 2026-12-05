@@ -13,7 +13,9 @@ export function computeToastDuration(message: string): number {
   return isInProgress ? 20000 : 4000
 }
 
-export function resolveToastIconType(message: string): 'loading' | 'error' | 'success' {
+export function resolveToastIconType(
+  message: string
+): 'loading' | 'error' | 'success' {
   if (message.includes('…') || message.includes('...')) {
     return 'loading'
   }

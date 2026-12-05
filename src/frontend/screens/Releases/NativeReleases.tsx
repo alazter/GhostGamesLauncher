@@ -486,7 +486,16 @@ export default function NativeReleases() {
       void window.api
         .releasesProduct(id, prefs.region, prefs.collector)
         .then(setSelected)
-        .catch((error) => setError(String(error).replace(/^Error:\s*/, '').replace(/Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')))
+        .catch((error) =>
+          setError(
+            String(error)
+              .replace(/^Error:\s*/, '')
+              .replace(
+                /Error invoking remote method '[^']+':\s*(Error:\s*)?/,
+                ''
+              )
+          )
+        )
   }, [location.key])
 
   useEffect(() => {
@@ -1381,8 +1390,10 @@ export default function NativeReleases() {
                                           transition: 'opacity 0.2s ease-in-out'
                                         }}
                                         onLoad={(event) => {
-                                          event.currentTarget.style.opacity = '1'
-                                          event.currentTarget.style.display = 'block'
+                                          event.currentTarget.style.opacity =
+                                            '1'
+                                          event.currentTarget.style.display =
+                                            'block'
                                         }}
                                         onError={(event) => {
                                           const img = event.currentTarget
@@ -1393,13 +1404,16 @@ export default function NativeReleases() {
                                             img.dataset.retryCount = String(
                                               retries + 1
                                             )
-                                            setTimeout(() => {
-                                              const originalSrc =
-                                                releaseImageUrl(product.image)
-                                              if (originalSrc) {
-                                                img.src = `${originalSrc}${originalSrc.includes('?') ? '&' : '?'}retry=${Date.now()}`
-                                              }
-                                            }, 1200 * (retries + 1))
+                                            setTimeout(
+                                              () => {
+                                                const originalSrc =
+                                                  releaseImageUrl(product.image)
+                                                if (originalSrc) {
+                                                  img.src = `${originalSrc}${originalSrc.includes('?') ? '&' : '?'}retry=${Date.now()}`
+                                                }
+                                              },
+                                              1200 * (retries + 1)
+                                            )
                                           } else {
                                             img.style.opacity = '0'
                                             img.style.display = 'none'

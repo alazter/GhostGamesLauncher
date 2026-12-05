@@ -8,8 +8,6 @@ import './index.scss'
 import UpdatePopupModal from 'frontend/components/UI/UpdatePopupModal'
 import { Release } from 'common/types'
 
-import flagsB64 from 'frontend/assets/flags_b64.json'
-
 const storage = window.localStorage
 const lastVersion = storage.getItem('last_version')?.replaceAll('"', '')
 
@@ -22,11 +20,8 @@ export default React.memo(function HeroicVersion() {
     useState(false)
   const [updateToPrompt, setUpdateToPrompt] = useState<Release | null>(null)
 
-  const {
-    hideChangelogsOnStartup,
-    lastChangelogShown,
-    setLastChangelogShown
-  } = useContext(ContextProvider)
+  const { hideChangelogsOnStartup, lastChangelogShown, setLastChangelogShown } =
+    useContext(ContextProvider)
 
   useEffect(() => {
     void window.api.getHeroicVersion().then((version) => {
@@ -105,7 +100,10 @@ export default React.memo(function HeroicVersion() {
           title={
             shouldShowUpdates && latestRelease
               ? `${t('info.heroic.newReleases', 'Update Available!')} (${latestRelease.tag_name})`
-              : t('info.heroic.click-to-see-changelog', 'Click to see changelog')
+              : t(
+                  'info.heroic.click-to-see-changelog',
+                  'Click to see changelog'
+                )
           }
           onClick={() => {
             setShowChangelogModalOnClick((current) => !current)

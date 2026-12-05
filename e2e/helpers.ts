@@ -9,7 +9,7 @@ import {
 const main_js = join(__dirname, '../build/main/main.js')
 
 /**
- * Helper function to define a test requiring Heroic to be running
+ * Helper function to define a test requiring Ghost to be running
  * @param name The name of the test
  * @param func The test callback
  */
@@ -30,14 +30,50 @@ function electronTest(
     //   .process()!
     //   .stderr?.on('data', (error) => console.log(`stderr: ${error}`))
 
-    const page = await electronApp.firstWindow()
+    try {
+      const page = await electronApp.firstWindow()
+      await dismissStartupDialogs(page)
 
-    await func(electronApp, page)
+      await func(electronApp, page)
 
-    await resetAllStubs(electronApp)
-
-    await electronApp.close()
+      await resetAllStubs(electronApp)
+    } finally {
+      // Ghost minimizes to the tray when the window is closed (exitToTray is
+      // on by default), so closing the window would leave the process
+      // running. Quit the app explicitly instead, even when the test failed.
+      const closed = electronApp.waitForEvent('close').catch(() => undefined)
+      await electronApp
+        .evaluate(({ app }) => app.exit(0))
+        .catch(() => undefined)
+      const exited = await Promise.race([
+        closed.then(() => true),
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(false), 5000)
+        )
+      ])
+      if (!exited) electronApp.process().kill('SIGKILL')
+    }
   })
+}
+
+/**
+ * On a fresh profile Ghost opens the changelog dialog at startup, and the
+ * MUI backdrop intercepts every click. Close any dialog that shows up.
+ */
+async function dismissStartupDialogs(page: Page) {
+  const dialog = page.locator('.MuiDialog-root')
+  try {
+    await dialog.first().waitFor({ state: 'visible', timeout: 10000 })
+  } catch {
+    return
+  }
+  for (let attempt = 0; attempt < 5 && (await dialog.count()) > 0; attempt++) {
+    await page.keyboard.press('Escape')
+    await dialog
+      .first()
+      .waitFor({ state: 'detached', timeout: 2000 })
+      .catch(() => undefined)
+  }
 }
 
 async function resetAllStubs(app: ElectronApplication) {

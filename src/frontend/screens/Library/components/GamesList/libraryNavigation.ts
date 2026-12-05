@@ -1,7 +1,7 @@
 export const LIBRARY_GO_TO_END_EVENT = 'heroicLibraryGoToEnd'
 export const LIBRARY_GO_TO_START_EVENT = 'heroicLibraryGoToStart'
 
-export interface LibraryNavigation {
+interface LibraryNavigation {
   total: number
   columns: number
   pageRows: number

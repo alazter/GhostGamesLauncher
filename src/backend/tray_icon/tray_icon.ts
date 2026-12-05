@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron'
 import i18next from 'i18next'
 import { addListener } from 'backend/ipc'
-import { RecentGame, WindowProps } from 'common/types'
+import { RecentGame } from 'common/types'
 import { logInfo, LogPrefix } from 'backend/logger'
 import { handleProtocol } from '../protocol'
 import { getRecentGames, maxRecentGames } from '../recent_games/recent_games'
@@ -48,7 +48,7 @@ export const initTrayIcon = async (mainWindow: BrowserWindow) => {
         x: 0,
         y: 0,
         maximized: false
-      }) as WindowProps
+      })
       if (windowProps?.maximized && !mainWindow.isMaximized()) {
         mainWindow.maximize()
       }
@@ -118,7 +118,9 @@ const contextMenu = (
     return {
       click: function () {
         const runnerParam = game.runner ? `&runner=${game.runner}` : ''
-        handleProtocol([`heroic://launch?appName=${game.appName}${runnerParam}`])
+        handleProtocol([
+          `heroic://launch?appName=${game.appName}${runnerParam}`
+        ])
       },
       label: game.title
     }

@@ -1,11 +1,6 @@
-import {
-  faDownload,
-  faHardDrive,
-  faSpinner
-} from '@fortawesome/free-solid-svg-icons'
+import { faSpinner } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
-import classNames from 'classnames'
 import {
   GameInfo,
   GameStatus,
@@ -19,7 +14,7 @@ import {
   DLCInfo as LegendaryDLCInfo
 } from 'common/types/legendary'
 import { BuildItem, DLCInfo as GOGDLCInfo } from 'common/types/gog'
-import { PathSelectionBox, ToggleSwitch } from 'frontend/components/UI'
+import { ToggleSwitch } from 'frontend/components/UI'
 import Anticheat from 'frontend/components/UI/Anticheat'
 import {
   DialogHeader,
@@ -492,7 +487,7 @@ export default function DownloadDialog({
       gameInstallInfo?.game?.owned_dlc) ||
     []
 
-  const downloadSize = useMemo(() => {
+  const _downloadSize = useMemo(() => {
     if (
       gameInstallInfo &&
       gameInstallInfo.manifest &&
@@ -561,11 +556,11 @@ export default function DownloadDialog({
   }, [gameInstallInfo, installLanguage, platformToInstall, dlcsToInstall])
 
   const {
-    validPath,
+    validPath: _validPath,
     validFlatpakPath,
     notEnoughDiskSpace,
-    message,
-    spaceLeftAfter
+    message: _message,
+    spaceLeftAfter: _spaceLeftAfter
   } = spaceLeft
   const title = gameInfo?.title
 
@@ -687,7 +682,11 @@ export default function DownloadDialog({
         {children}
       </DialogContent>
       <DialogFooter>
-        <button onClick={backdropClick} className="button is-secondary" style={{ minWidth: '100px' }}>
+        <button
+          onClick={backdropClick}
+          className="button is-secondary"
+          style={{ minWidth: '100px' }}
+        >
           {t('button.cancel', 'Cancelar')}
         </button>
         <button onClick={handleSwitchToImport} className="button is-secondary">
@@ -697,10 +696,19 @@ export default function DownloadDialog({
           onClick={async () => handleInstall()}
           className="button is-primary"
           disabled={!readyToInstall}
-          style={{ minWidth: '130px', background: '#2a80eb', borderColor: '#4da3ff', fontWeight: 700 }}
+          style={{
+            minWidth: '130px',
+            background: '#2a80eb',
+            borderColor: '#4da3ff',
+            fontWeight: 700
+          }}
         >
           {!readyToInstall ? (
-            <FontAwesomeIcon className="fa-spin-pulse" icon={faSpinner} style={{ marginRight: '6px' }} />
+            <FontAwesomeIcon
+              className="fa-spin-pulse"
+              icon={faSpinner}
+              style={{ marginRight: '6px' }}
+            />
           ) : null}
           {getInstallLabel()}
         </button>

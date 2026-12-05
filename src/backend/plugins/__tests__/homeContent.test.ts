@@ -7,8 +7,6 @@ import {
 } from 'common/defaultHomeContent'
 import type { GhostSearchResult } from 'common/types/plugins'
 
-let mockUserDataPath = ''
-
 jest.mock('electron', () => ({
   app: {
     isPackaged: false,
@@ -22,7 +20,9 @@ jest.mock('backend/constants/paths', () => {
   const fs = jest.requireActual<typeof import('fs')>('fs')
   const path = jest.requireActual<typeof import('path')>('path')
   const os = jest.requireActual<typeof import('os')>('os')
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ghost-home-test-paths-'))
+  const tempDir = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'ghost-home-test-paths-')
+  )
   return {
     userDataPath: tempDir,
     appFolder: tempDir,
@@ -64,7 +64,6 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
 
   beforeEach(() => {
     rootDir = fs.mkdtempSync(join(tmpdir(), 'ghost-home-test-'))
-    mockUserDataPath = rootDir
   })
 
   afterEach(() => {
@@ -102,7 +101,10 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
     const manager = PluginManager.getInstance()
     // Força limpeza do cache interno para o teste
     ;(manager as any).homeContentCache = null
-    ;(manager as any).homeCacheFile = join(rootDir, 'ghost_home_content_cache.json')
+    ;(manager as any).homeCacheFile = join(
+      rootDir,
+      'ghost_home_content_cache.json'
+    )
 
     const homeContent = await manager.getHomeContent()
     expect(homeContent).toBeDefined()
@@ -140,7 +142,10 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
   test('getHomeContent dynamically updates shelves and hero banner when catalogs return new scraped games', async () => {
     const manager = PluginManager.getInstance()
     ;(manager as any).homeContentCache = null
-    ;(manager as any).homeCacheFile = join(rootDir, 'ghost_home_content_cache.json')
+    ;(manager as any).homeCacheFile = join(
+      rootDir,
+      'ghost_home_content_cache.json'
+    )
 
     const mockAnkerGame: GhostSearchResult = {
       id: 'scraped-gta6',
@@ -213,40 +218,76 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
 
     // O Hero Spotlight 0 foi atualizado dinamicamente com o novo destaque da AnkerGames
     expect(refreshed.spotlightGames[0].title).toBe('Grand Theft Auto VI')
-    expect(refreshed.spotlightGames[0].backdropUrl).toBe('https://ankergames.net/uploads/poster/gta6.jpg')
+    expect(refreshed.spotlightGames[0].backdropUrl).toBe(
+      'https://ankergames.net/uploads/poster/gta6.jpg'
+    )
 
     // O Hero Spotlight 1 foi atualizado dinamicamente com o novo destaque do SteamRIP
     expect(refreshed.spotlightGames[1].title).toBe('Half-Life 3')
 
     // As lojas que falharam (Online-Fix e Switch) mantiveram seus fallbacks seguros
-    expect(refreshed.shelves.find((s) => s.id === 'onlinefix')?.games.length).toBeGreaterThan(0)
-    expect(refreshed.shelves.find((s) => s.id === 'switch')?.games.length).toBeGreaterThan(0)
+    expect(
+      refreshed.shelves.find((s) => s.id === 'onlinefix')?.games.length
+    ).toBeGreaterThan(0)
+    expect(
+      refreshed.shelves.find((s) => s.id === 'switch')?.games.length
+    ).toBeGreaterThan(0)
   })
 
   test('getHomeContent filters out bogus navigation cards from SteamRIP and takes 20 games from Recently Added', async () => {
     const manager = PluginManager.getInstance()
     ;(manager as any).homeContentCache = null
-    ;(manager as any).homeCacheFile = join(rootDir, 'ghost_home_content_cache.json')
+    ;(manager as any).homeCacheFile = join(
+      rootDir,
+      'ghost_home_content_cache.json'
+    )
 
     // Simula resposta do SteamRIP contendo os 4 cards não-jogos seguidos de 25 jogos reais da seção Recently Added
     const bogusCards: GhostSearchResult[] = [
-      { id: 'sr-top-games', title: 'Top Games', pageUrl: 'https://steamrip.com/category/top-games/', providerId: 'com.ghost.steamrip-source', providerName: 'SteamRIP' },
-      { id: 'sr-recent-updates', title: 'Recent Updates', pageUrl: 'https://steamrip.com/recent-updates/', providerId: 'com.ghost.steamrip-source', providerName: 'SteamRIP' },
-      { id: 'sr-all-games', title: 'All Games Games Collection', pageUrl: 'https://steamrip.com/all-games-collection/', providerId: 'com.ghost.steamrip-source', providerName: 'SteamRIP' },
-      { id: 'sr-how-to-run', title: 'How to Run Games', pageUrl: 'https://steamrip.com/how-to-run-games/', providerId: 'com.ghost.steamrip-source', providerName: 'SteamRIP' }
+      {
+        id: 'sr-top-games',
+        title: 'Top Games',
+        pageUrl: 'https://steamrip.com/category/top-games/',
+        providerId: 'com.ghost.steamrip-source',
+        providerName: 'SteamRIP'
+      },
+      {
+        id: 'sr-recent-updates',
+        title: 'Recent Updates',
+        pageUrl: 'https://steamrip.com/recent-updates/',
+        providerId: 'com.ghost.steamrip-source',
+        providerName: 'SteamRIP'
+      },
+      {
+        id: 'sr-all-games',
+        title: 'All Games Games Collection',
+        pageUrl: 'https://steamrip.com/all-games-collection/',
+        providerId: 'com.ghost.steamrip-source',
+        providerName: 'SteamRIP'
+      },
+      {
+        id: 'sr-how-to-run',
+        title: 'How to Run Games',
+        pageUrl: 'https://steamrip.com/how-to-run-games/',
+        providerId: 'com.ghost.steamrip-source',
+        providerName: 'SteamRIP'
+      }
     ]
 
-    const realGames: GhostSearchResult[] = Array.from({ length: 25 }, (_, i) => ({
-      id: `sr-recent-game-${i + 1}`,
-      title: `Recently Added Game ${i + 1}`,
-      pageUrl: `https://steamrip.com/game-${i + 1}-free-download/`,
-      providerId: 'com.ghost.steamrip-source',
-      providerName: 'SteamRIP',
-      size: `${i + 5} GB`,
-      genre: 'Ação',
-      coverUrl: `https://steamrip.com/covers/game-${i + 1}.jpg`,
-      description: `Descrição do jogo ${i + 1}`
-    }))
+    const realGames: GhostSearchResult[] = Array.from(
+      { length: 25 },
+      (_, i) => ({
+        id: `sr-recent-game-${i + 1}`,
+        title: `Recently Added Game ${i + 1}`,
+        pageUrl: `https://steamrip.com/game-${i + 1}-free-download/`,
+        providerId: 'com.ghost.steamrip-source',
+        providerName: 'SteamRIP',
+        size: `${i + 5} GB`,
+        genre: 'Ação',
+        coverUrl: `https://steamrip.com/covers/game-${i + 1}.jpg`,
+        description: `Descrição do jogo ${i + 1}`
+      })
+    )
 
     jest.spyOn(manager, 'getPlugins').mockReturnValue([
       {
@@ -277,10 +318,18 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
     expect(steamripShelf?.games.length).toBe(20)
 
     // Nenhum dos 4 cards de navegação/artigos deve estar presente na prateleira
-    expect(steamripShelf?.games.some((g) => g.title === 'Top Games')).toBe(false)
-    expect(steamripShelf?.games.some((g) => g.title === 'Recent Updates')).toBe(false)
-    expect(steamripShelf?.games.some((g) => g.title === 'All Games Games Collection')).toBe(false)
-    expect(steamripShelf?.games.some((g) => g.title === 'How to Run Games')).toBe(false)
+    expect(steamripShelf?.games.some((g) => g.title === 'Top Games')).toBe(
+      false
+    )
+    expect(steamripShelf?.games.some((g) => g.title === 'Recent Updates')).toBe(
+      false
+    )
+    expect(
+      steamripShelf?.games.some((g) => g.title === 'All Games Games Collection')
+    ).toBe(false)
+    expect(
+      steamripShelf?.games.some((g) => g.title === 'How to Run Games')
+    ).toBe(false)
 
     // Os jogos da prateleira devem começar exatamente pelo primeiro jogo real
     expect(steamripShelf?.games[0].title).toBe('Recently Added Game 1')

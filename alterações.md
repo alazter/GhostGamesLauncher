@@ -1,6 +1,7 @@
 # 📝 Registro Permanente de Alterações de Código — Ghost Games Launcher
 
 > **Regra Canônica 197 — Estrutura e Protocolo de Registro**:
+>
 > 1. **Estrutura Obrigatória com Data e Hora**: Toda e qualquer alteração, refatoração, criação ou correção no código DEVE ser documentada neste arquivo com data e hora exatas (`[DD/MM/AAAA às HH:MM]`) de forma estruturada e organizada, seguindo o padrão canônico:
 >    - **📅 Data e Hora**: Carimbo de tempo do registro (`[DD/MM/AAAA às HH:MM]`).
 >    - **🎯 Título / Funcionalidade**: Identificação clara e concisa do que foi tratado.
@@ -70,7 +71,7 @@
      - Fiel 1:1 ao Mockup v5 aprovado pelo usuário (`width: min(1160px, 94vw)`, portal no `document.body`, botão fechar sem moldura Regra 12, fechamento por `Esc`, brilho dinâmico ciano/vermelho).
      - **3 Modos Rápidos lado a lado**: `💿 Deletar do PC` (padrão, apaga pastas raiz e mantém capas como `"Arquivos indisponíveis"` + GhostShield), `🛡️ Remover (Salvar Dados)` (remove cards arquivando saves/capas) e `🔥 Apagar Tudo` (deleta arquivos, remove cards, limpa metadados, vínculos de loja, configurações, logs e prefixos).
      - **Lista Ampliada de Jogos (`7fr`, altura `310px–370px`)**: Checkbox individual + `Marcar/Desmarcar todos`, miniatura real da capa via `<CachedImage>` (`40×56px`), título completo, pasta raiz resolvida (`collectCandidateInstallDirectories`), badge do Drive (`N:`, `E:`, `S:`) e cálculo assíncrono real do tamanho da pasta via `window.api.getGameFolderSize`.
-     - **4 Opções Granulares + Resumo Dinâmico + Progresso ao Vivo**: Permite combinar livremente *Excluir arquivos físicos do HD*, *Remover cards da Biblioteca*, *Manter Saves e Dados (GhostShield)* e *Apagar configurações, logs e prefixos*, com barra de progresso jogo a jogo.
+     - **4 Opções Granulares + Resumo Dinâmico + Progresso ao Vivo**: Permite combinar livremente _Excluir arquivos físicos do HD_, _Remover cards da Biblioteca_, _Manter Saves e Dados (GhostShield)_ e _Apagar configurações, logs e prefixos_, com barra de progresso jogo a jogo.
   2. **Integração na Edição em Massa (`GamesList/index.tsx`) e IPC `cleanupGameSettings` (`uninstaller.ts`, `main.ts`, `library.ts`, `ipc.ts`)**:
      - Substituídos os 3 `window.confirm()` antigos em `handleBulkUninstall` pela abertura do `<BulkUninstallModal />`.
      - Adicionado handler IPC `cleanupGameSettings` para limpeza opcional de configurações, logs e prefixos Wine/Proton mesmo sem remover o card da biblioteca.
@@ -119,7 +120,7 @@
 
 - **📅 Data e Hora**: 28/11/2026 às 04:26
 - **🎯 Título / Funcionalidade**: Exclusão Imediata de Jogos Deletados (`"Arquivos indisponíveis"`) da Lista e Contadores de Atualizações Pendentes Sem Removê-los da Biblioteca do Ghost
-- **💡 Motivação**: Após o usuário deletar jogos pelo botão **"Deletar do Computador"** (ex.: *S.T.A.L.K.E.R. 2*, *Warhammer 40,000: Space Marine 2*, *inZOI*), os cards permaneciam corretamente na Biblioteca como `"Arquivos indisponíveis"`, mas continuavam aparecendo dentro do filtro **"Jogos com atualizações pendentes"** (`↓ N`), no badge da caveira e exibindo a faixa vermelha `UPDATE`.
+- **💡 Motivação**: Após o usuário deletar jogos pelo botão **"Deletar do Computador"** (ex.: _S.T.A.L.K.E.R. 2_, _Warhammer 40,000: Space Marine 2_, _inZOI_), os cards permaneciam corretamente na Biblioteca como `"Arquivos indisponíveis"`, mas continuavam aparecendo dentro do filtro **"Jogos com atualizações pendentes"** (`↓ N`), no badge da caveira e exibindo a faixa vermelha `UPDATE`.
 - **🛠️ O que foi feito**:
   1. **Limpeza Imediata e Auto-Cura em `ExternalGames` (`src/backend/plugins/externalGames.ts`)**:
      - Em `deleteInstallationAndFiles(appName, true)`, limpa imediatamente `installation.availableUpdate = undefined` e `installation.updateMessage = undefined` antes de salvar e disparar `external-games-updated`.
@@ -152,14 +153,14 @@
 - **💡 Motivação**: O usuário relatou que ao usar o botão **"Deletar do Computador"** nas configurações do jogo na Biblioteca, os arquivos físicos do jogo não eram deletados e continuavam no disco, e solicitou também uma auditoria e correção completa do botão **"Remover da Biblioteca"** para garantir que ambos os botões e todas as suas opções funcionem com 100% de precisão.
 - **🛠️ O que foi feito**:
   1. **Resolução Inteligente da Pasta Raiz do Jogo e Sanitização de Caminhos (`src/common/gameInstallDirectory.ts`)**:
-     - Criado o utilitário compartilhado `gameInstallDirectory.ts` com `sanitizeInstallPathString` (remove aspas residuais `"..."` vindas do *"Copiar como caminho"* do Windows), `GAMES_LIBRARY_CONTAINER_NAMES` (identifica containers de biblioteca como `Alazter Games`, `Jogos`, `Games`, `Gog`, `GOG Games`, `Steamfix`, `Origin Backups`, `Decompiladores`, `Emuladores`, `steamapps\common` e resolve deterministicamente a pasta filha direta logo abaixo do container — ex.: `N:\Alazter Games\Gran Turismo 7\Launcher` → `N:\Alazter Games\Gran Turismo 7`), `resolveGameRootInstallDirectory` (sobe automaticamente de subpastas técnicas/binárias/versão como `Launcher`, `Exe`, `windows_content`, `bin`, `pc`, `win64`, `client_pc\root\bin\pc`, `stable\v3.2.0` e pastas wrapper duplicadas até a pasta raiz real do jogo, parando estritamente antes de containers protegidos), `collectCandidateInstallDirectories` e `isProtectedSystemOrContainerDir`.
+     - Criado o utilitário compartilhado `gameInstallDirectory.ts` com `sanitizeInstallPathString` (remove aspas residuais `"..."` vindas do _"Copiar como caminho"_ do Windows), `GAMES_LIBRARY_CONTAINER_NAMES` (identifica containers de biblioteca como `Alazter Games`, `Jogos`, `Games`, `Gog`, `GOG Games`, `Steamfix`, `Origin Backups`, `Decompiladores`, `Emuladores`, `steamapps\common` e resolve deterministicamente a pasta filha direta logo abaixo do container — ex.: `N:\Alazter Games\Gran Turismo 7\Launcher` → `N:\Alazter Games\Gran Turismo 7`), `resolveGameRootInstallDirectory` (sobe automaticamente de subpastas técnicas/binárias/versão como `Launcher`, `Exe`, `windows_content`, `bin`, `pc`, `win64`, `client_pc\root\bin\pc`, `stable\v3.2.0` e pastas wrapper duplicadas até a pasta raiz real do jogo, parando estritamente antes de containers protegidos), `collectCandidateInstallDirectories` e `isProtectedSystemOrContainerDir`.
   2. **Correção das 3 Causas Raízes do Botão "Deletar do Computador" (`src/backend/plugins/externalGames.ts`, `src/frontend/screens/Library/components/InlineGameSettings/index.tsx`)**:
      - **Causa A (Aspas residuais e candidato único sem fallback)**: `deleteInstallationAndFiles` pegava apenas o primeiro `candidateDir` sem remover aspas (`"\"T:\\Jogos\\..."`), fazendo `existsSync` retornar `false` e pular silenciosamente a exclusão enquanto retornava `{ success: true }`. Agora coleta todos os candidatos (`installation.directory`, `install_path`, `folder_name`, `dirname(executable)`), sanitiza aspas, resolve a pasta raiz real do jogo e valida no disco.
      - **Causa B (Exclusão apenas da subpasta do `.exe`)**: Jogos cujo executável ficava em subpastas (`Launcher\RyGT7.exe`, `client_pc\root\bin\pc`, `stable\v3.2.0`) tinham apenas a subpasta apontada em vez da pasta raiz do jogo. Agora `resolveGameRootInstallDirectory` garante a exclusão da pasta raiz completa do jogo (encerrando antes qualquer processo aberto do jogo e usando `rm(..., { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })` + verificação pós-exclusão `!existsSync`).
      - **Causa C (Frontend sobrescrevendo `sideloadLibrary` com o `executable` antigo)**: Após o backend limpar `install.executable = ''`, `InlineGameSettings/index.tsx` regravava `sideloadLibrary.set('games', updatedGames)` mantendo `...g` com o `g.install.executable` antigo em memória. Agora o frontend também limpa `install: { ...g.install, install_path: cleanDir, executable: '' }` e chama `refreshLibrary`.
   3. **Correção Completa do Botão "Remover da Biblioteca" (`src/frontend/components/UI/UninstallModal/index.tsx`, `src/backend/storeManagers/sideload/games.ts`, `src/backend/utils/uninstaller.ts`, `src/frontend/screens/Library/components/GameCard/index.tsx`)**:
      - Em `UninstallModal/index.tsx`: `window.api.uninstall` agora é chamado **antes** de remover o jogo do `sideloadLibrary` no frontend, e em `SideloadGame.uninstall` (`sideload/games.ts`), `removeShortcutsUtil(this)` e `removeNonSteamGame(this)` são executados **antes** de `libraryStore.set('games', current)`, garantindo que `this.getGameInfo()` ainda encontre o jogo para remover atalhos da Área de Trabalho, Menu Iniciar e Steam.
-     - Em `UninstallModal/index.tsx`: `archiveGameData` agora recebe `gameInfo.install?.install_path || gameInfo.folder_name` (preservando o diretório no modo *"Manter Saves e Dados"*); no modo *"Remover e Apagar Todos os Dados"*, limpa também `heroic_game_assignments[appName]`, `clearAvailabilityCache` e chama `refreshLibrary` do `ContextProvider`, além de fechar imediatamente o painel `InlineGameSettings`.
+     - Em `UninstallModal/index.tsx`: `archiveGameData` agora recebe `gameInfo.install?.install_path || gameInfo.folder_name` (preservando o diretório no modo _"Manter Saves e Dados"_); no modo _"Remover e Apagar Todos os Dados"_, limpa também `heroic_game_assignments[appName]`, `clearAvailabilityCache` e chama `refreshLibrary` do `ContextProvider`, além de fechar imediatamente o painel `InlineGameSettings`.
      - Em `GameCard/index.tsx`: O item **"Remover da Biblioteca"** no menu de contexto do botão direito agora permanece visível e funcional mesmo quando o jogo está com `"Arquivos indisponíveis"` (`!isInstalled`).
 - **📂 Arquivos Alterados**:
   - `src/common/gameInstallDirectory.ts` (novo)
@@ -173,7 +174,7 @@
   - `src/backend/plugins/__tests__/externalGames.test.ts`
 - **🚀 Benefício & Impacto**:
   - **"Deletar do Computador"** exclui de fato 100% da pasta raiz do jogo no disco (mesmo com subpastas de binários/launchers ou caminhos com aspas), mantendo o card na biblioteca como `"Arquivos indisponíveis"` com capas e saves intactos.
-  - **"Remover da Biblioteca"** funciona de ponta a ponta tanto no modo *"Manter Saves e Dados"* quanto em *"Remover e Apagar Todos os Dados"*, limpando atalhos, registros, caches e atualizando a Biblioteca instantaneamente.
+  - **"Remover da Biblioteca"** funciona de ponta a ponta tanto no modo _"Manter Saves e Dados"_ quanto em _"Remover e Apagar Todos os Dados"_, limpando atalhos, registros, caches e atualizando a Biblioteca instantaneamente.
 
 ---
 
@@ -208,7 +209,7 @@
 
 - **📅 Data e Hora**: 27/11/2026 às 06:02
 - **🎯 Título / Funcionalidade**: Substituição do Ícone 'X' (Fechar) por Seta 'Voltar' (`faArrowLeft`) na Janela de Escolha de Capa (`SteamGridDBPicker`) ao Adicionar/Editar Jogo
-- **💡 Motivação**: O usuário relatou que, ao adicionar um jogo e clicar na capa para escolher uma arte na janela do `SteamGridDBPicker`, o botão superior direito exibia um ícone `X` (`faTimes`) em vez de uma seta de voltar, induzindo o usuário a achar que clicar nele fecharia toda a janela de adicionar jogo em vez de retornar para a tela anterior (*"quando eu estou adicionando um jogo e clico para adicionar uma capa para o jogo a proxima janela para escolher uma capa para o jogo que será adicionado possui o X de fechar a janela porém era pra ser uma seta voltar pois o x induz o usuario que se eu apertar ele fecha toda a janela e nao que vai voltar para a janela de adicionar jogo poderia arrumar isso"*).
+- **💡 Motivação**: O usuário relatou que, ao adicionar um jogo e clicar na capa para escolher uma arte na janela do `SteamGridDBPicker`, o botão superior direito exibia um ícone `X` (`faTimes`) em vez de uma seta de voltar, induzindo o usuário a achar que clicar nele fecharia toda a janela de adicionar jogo em vez de retornar para a tela anterior (_"quando eu estou adicionando um jogo e clico para adicionar uma capa para o jogo a proxima janela para escolher uma capa para o jogo que será adicionado possui o X de fechar a janela porém era pra ser uma seta voltar pois o x induz o usuario que se eu apertar ele fecha toda a janela e nao que vai voltar para a janela de adicionar jogo poderia arrumar isso"_).
 - **🛠️ O que foi feito**:
   - Em `src/frontend/components/UI/SteamGridDBPicker/index.tsx`, o botão `.SteamGridDBPicker__close-btn` no cabeçalho da seleção de capas foi atualizado do ícone `faTimes` (`X`) para `faArrowLeft` (seta voltar `←`), com `aria-label="back"` e tooltip `title={t('button.back', 'Voltar')}`, deixando claro que a ação retorna para a tela de Adicionar/Configurar Jogo (`setSgdbTarget(null)`).
 - **📝 O que foi alterado**:
@@ -283,7 +284,7 @@
 
 - **📅 Data e Hora**: 22/11/2026 às 03:20
 - **🎯 Título / Funcionalidade**: Navegação Horizontal por Clique e Arraste com o Mouse (`grab` / `grabbing`) + Roda do Mouse Sem Barra de Rolagem Visível e Eliminação de Sobreposição de Nomes Quando Há Muitas Lojas
-- **💡 Motivação**: O usuário enviou um print da tela de Personalização mostrando 20 lojas simultâneas cujos nomes se espremiam e encavalavam (*"ArcadesBattle.netUbisoft SoftwarePlaystation..."*) e solicitou: *"na pagina personalizaçao faça um slide para essas lojas da imagem digo slide nao com uma barra mas clicar e arrastar com o mouse para direta ou para esquerda para visualizar essas lojas"*.
+- **💡 Motivação**: O usuário enviou um print da tela de Personalização mostrando 20 lojas simultâneas cujos nomes se espremiam e encavalavam (_"ArcadesBattle.netUbisoft SoftwarePlaystation..."_) e solicitou: _"na pagina personalizaçao faça um slide para essas lojas da imagem digo slide nao com uma barra mas clicar e arrastar com o mouse para direta ou para esquerda para visualizar essas lojas"_.
 - **🛠️ O que foi feito**:
   1. **Slide Horizontal por Clique e Arraste (`Personalization/index.tsx`, `LibrarySearchBar/index.tsx`)**:
      - Adicionados listeners globais `mousemove`/`mouseup` com cursor `grab` → `grabbing` permitindo clicar em qualquer ponto da barra de lojas (`.preview-platforms-bar` e `.platforms-bar`) e arrastar suavemente para a esquerda ou direita;
@@ -305,7 +306,7 @@
 
 - **📅 Data e Hora**: 22/11/2026 às 03:00
 - **🎯 Título / Funcionalidade**: Aumento Padrão de +1px Entre Logo e Nome das Lojas (`2px` → `3px`), +2px Entre o Cabeçalho (Busca/Adicionar Jogo) e as Lojas (`8px` → `10px`), e Inclusão do 4º Slider de Espaçamento Vertical (`heroic_search_to_store_gap`)
-- **💡 Motivação**: O usuário solicitou distanciar em `1px` o logo do nome das lojas personalizadas, distanciar em `2px` o bloco das lojas em relação à barra de busca/adicionar jogo e adicionar o slider dedicado para controlar esse espaçamento entre cabeçalho e lojas (*"o logo das lojas personalizadas e seus respectivos nomes estao muito proximos poderia distancialos 1px e tbm as lojas personalizadas todo o conjunto logo + nomes ficaram proximos da area buscar jogos, adicionar jogo poderia distancia-los 2px"* e *"faltou adicionar o slide do espaçamento das lojas personalizadas e o cabeçalho"*).
+- **💡 Motivação**: O usuário solicitou distanciar em `1px` o logo do nome das lojas personalizadas, distanciar em `2px` o bloco das lojas em relação à barra de busca/adicionar jogo e adicionar o slider dedicado para controlar esse espaçamento entre cabeçalho e lojas (_"o logo das lojas personalizadas e seus respectivos nomes estao muito proximos poderia distancialos 1px e tbm as lojas personalizadas todo o conjunto logo + nomes ficaram proximos da area buscar jogos, adicionar jogo poderia distancia-los 2px"_ e _"faltou adicionar o slide do espaçamento das lojas personalizadas e o cabeçalho"_).
 - **🛠️ O que foi feito**:
   1. **+1px Entre Logo e Nome da Loja (`LibrarySearchBar/index.tsx`, `LibrarySearchBar/index.css`, `Personalization/index.tsx`, `Personalization/index.css`)**:
      - Padrão de `heroic_store_inner_gap` ajustado de `2px` para `3px` (e fallbacks CSS ajustados em `+1px` para todos os modos).
@@ -326,7 +327,7 @@
 
 - **📅 Data e Hora**: 22/11/2026 às 02:40
 - **🎯 Título / Funcionalidade**: Redução dos Espaços Vazios Entre a Barra de Lojas, o Filtro Alfabético e as Capas da Biblioteca + Sliders de Controle de Espaçamento Vertical na Personalização
-- **💡 Motivação**: O usuário aprovou manter o design limpo atual do Filtro Alfabético e Total de Jogos e solicitou a redução dos espaços verticais entre o logo/nome das lojas, a linha do filtro alfabético e o topo das capas de jogos (*"acho melhor propormos uma organizaçao de espaços diminua os espaços entre capa com o filtro alfabeto e area do nome das lojas e logos em relaçao ao alfabeto"*).
+- **💡 Motivação**: O usuário aprovou manter o design limpo atual do Filtro Alfabético e Total de Jogos e solicitou a redução dos espaços verticais entre o logo/nome das lojas, a linha do filtro alfabético e o topo das capas de jogos (_"acho melhor propormos uma organizaçao de espaços diminua os espaços entre capa com o filtro alfabeto e area do nome das lojas e logos em relaçao ao alfabeto"_).
 - **🛠️ O que foi feito**:
   1. **Eliminação de Paddings e Alturas Vazias Ociosas (`Header/index.css`, `LibrarySearchBar/index.tsx`, `LibrarySearchBar/index.css`, `AlphabetFilter/index.css`, `LibraryHeader/index.tsx`, `LibraryHeader/index.css`, `Library/index.tsx`)**:
      - Removido o padding inferior de `.Header` (`4px` → `0px`) e reduzido o gap entre a barra de busca e a barra de lojas (`20px` → `8px`);
@@ -386,7 +387,7 @@
 
 - **📅 Data e Hora**: 21/11/2026 às 22:32
 - **🎯 Título / Funcionalidade**: Sliders Independentes de Tamanho dos Ícones (`14px–72px`) e Tamanho do Texto (`8px–36px`) Salvos Individualmente para Cada um dos 3 Grupos de Estilo da Barra de Lojas
-- **💡 Motivação**: O usuário solicitou a adição de sliders para ajustar o tamanho dos ícones e do texto individualmente para cada grupo de estilo da barra de lojas (*"coloque um slide para eu poder aumentar os icones e texto individualmente para cada grupo de estilo de loja deve ter seus sliders texto e icone"*).
+- **💡 Motivação**: O usuário solicitou a adição de sliders para ajustar o tamanho dos ícones e do texto individualmente para cada grupo de estilo da barra de lojas (_"coloque um slide para eu poder aumentar os icones e texto individualmente para cada grupo de estilo de loja deve ter seus sliders texto e icone"_).
 - **🛠️ O que foi feito**:
   1. **Persistência Independente por Grupo de Estilo (`src/frontend/index.tsx`, `Personalization/index.tsx`, `LibrarySearchBar/index.tsx`)**:
      - Criadas 6 chaves dedicadas no `localStorage` para armazenar separadamente os tamanhos de ícone e texto de cada grupo:
@@ -416,7 +417,7 @@
 
 - **📅 Data e Hora**: 21/11/2026 às 21:36
 - **🎯 Título / Funcionalidade**: Opção de Layout em Linha Única Auto-Calibrada (`single-vertical` com Ícone Acima do Nome e `single-horizontal` Lado a Lado Compacto) vs Padrão Multi-Linha na Categoria "Barra de Filtro de Lojas" da Tela de Personalização
-- **💡 Motivação**: O usuário aprovou a Ideia 1 para organização da Barra de Lojas da Biblioteca (*"gostei muito da ideia 1 quero deixa-lo como opçao para ser ativada na pagina personalizaçao na categoria barra de filtro lojas com preview e tudo para a livre escolha do usuario"*), de modo que todas as 15 lojas possam ficar alinhadas em 1 única linha sem scroll e sem quebrar 2 lojas isoladas na segunda fileira, mantendo a opção padrão para livre escolha do usuário com preview ao vivo.
+- **💡 Motivação**: O usuário aprovou a Ideia 1 para organização da Barra de Lojas da Biblioteca (_"gostei muito da ideia 1 quero deixa-lo como opçao para ser ativada na pagina personalizaçao na categoria barra de filtro lojas com preview e tudo para a livre escolha do usuario"_), de modo que todas as 15 lojas possam ficar alinhadas em 1 única linha sem scroll e sem quebrar 2 lojas isoladas na segunda fileira, mantendo a opção padrão para livre escolha do usuário com preview ao vivo.
 - **🛠️ O que foi feito**:
   1. **Persistência e Estado Global (`heroic_store_bar_layout`)**:
      - Adicionada a chave `heroic_store_bar_layout` (`'default' | 'single-vertical' | 'single-horizontal'`) inicializada em `src/frontend/index.tsx` e sincronizada via evento `heroicSettingsChanged` e backup automático (`HEROIC_PREFIXES`).
@@ -474,9 +475,9 @@
 
 - **📅 Data e Hora**: 20/11/2026 às 21:18
 - **🎯 Título / Funcionalidade**: Cobertura de Releases `Early Access`, `Build <N>`/`v<X.Y.Z>`, Normalização `&` ↔ `and` e Priorização de Candidatos no SkidrowReloaded
-- **💡 Motivação**: O usuário testou jogos reais presentes no SkidrowReloaded (*Littlelands*, *Derelikt*, *Burning Sword: Death Sun*, *Crusader Kings III: Silk & Silver*) e apontou que a ferramenta ainda não conseguia confirmar alguns deles mesmo estando listados no site.
+- **💡 Motivação**: O usuário testou jogos reais presentes no SkidrowReloaded (_Littlelands_, _Derelikt_, _Burning Sword: Death Sun_, _Crusader Kings III: Silk & Silver_) e apontou que a ferramenta ainda não conseguia confirmar alguns deles mesmo estando listados no site.
 - **🛠️ O que foi feito**:
-  1. **Normalização `&` ↔ `and` (`src/common/releaseDrm.ts` & `src/backend/releases/drmSites.ts`)**: `normalizeDrmTitle` agora converte `&` para ` and `, alinhando títulos de lojas (`Silk & Silver`) aos nomes de release da cena (`Silk and Silver-RUNE`); adicionadas queries alternativas com `&` → `and` na busca do SkidrowReloaded.
+  1. **Normalização `&` ↔ `and` (`src/common/releaseDrm.ts` & `src/backend/releases/drmSites.ts`)**: `normalizeDrmTitle` agora converte `&` para `and`, alinhando títulos de lojas (`Silk & Silver`) aos nomes de release da cena (`Silk and Silver-RUNE`); adicionadas queries alternativas com `&` → `and` na busca do SkidrowReloaded.
   2. **Suporte a Releases `Early Access` e `Build`/`vX.Y.Z` sem `-GROUP` (`src/backend/releases/drmSitesParser.ts`)**: `matchingTitle` agora remove sufixo `Early Access` e combinações com versão/build, e `skidrowAnnouncement` reconhece anúncios completos em `PC GAMES` ou `REQUEST ACCEPTED` (rejeitando `GAME UPDATES`/`PC REPACK`) que possuam `Title:`, `Release Date:` e parágrafo `Size:` válidos.
   3. **Priorização de Releases com Grupo e Continuação em Candidatos `listed` (`src/backend/releases/drmSitesParser.ts` & `drmSites.ts`)**: `findDrmSiteGames` prioriza candidatos com grupo explícito (`DERELIKT-P2P`) antes de builds sem grupo (`DERELIKT Build 26681065`), e `lookup` não interrompe mais a busca ao encontrar apenas `availability: 'listed'` sem `status`.
   4. **Invalidação de Cache (`src/backend/releases/drm.ts`)**: `lookupVersion` atualizado de `7` para `8` para reconsultar automaticamente os resultados antigos.
@@ -487,7 +488,7 @@
   - `src/backend/releases/drm.ts`
   - `src/backend/releases/__tests__/drmSites.test.ts`
 - **🚀 Benefício & Impacto**:
-  - Teste ao vivo 5/5 (100%) no SkidrowReloaded para os jogos recém-consultados pelo usuário: *Littlelands*, *Derelikt*, *Burning Sword: Death Sun*, *Crusader Kings III: Silk & Silver* e *Dawn Of Defense* agora retornam `status: 'cracked'` com URL direta e grupo/categoria corretos. 14/14 suítes DRM (87/87 testes) e `tsc --noEmit` (0 erros).
+  - Teste ao vivo 5/5 (100%) no SkidrowReloaded para os jogos recém-consultados pelo usuário: _Littlelands_, _Derelikt_, _Burning Sword: Death Sun_, _Crusader Kings III: Silk & Silver_ e _Dawn Of Defense_ agora retornam `status: 'cracked'` com URL direta e grupo/categoria corretos. 14/14 suítes DRM (87/87 testes) e `tsc --noEmit` (0 erros).
 
 ---
 
@@ -511,7 +512,7 @@
   4. **Reddit r/CrackWatch (`drmReddit.ts`) e HizSearch (`drmManual.ts`)**:
      - Limpeza do token `Electron/...` do `User-Agent` nas sessões dedicadas; no Reddit, detecção imediata de bloqueio HTTP 403 / tela de proteção de rede sem aguardar 22s de timeout nem tentar burlar desafios anti-bot.
   5. **Testes & Verificação Empírica**:
-     - Adicionados testes unitários em `drmSites.test.ts` (86/86 testes em 14/14 suítes DRM aprovados; `pnpm run codecheck` com 0 erros TS) e validação ao vivo contra `skidrowreloaded.com` resolvendo *Elden Ring* (`cracked`, `P2P`) e *DOOM: The Dark Ages* (`cracked`, `P2P`).
+     - Adicionados testes unitários em `drmSites.test.ts` (86/86 testes em 14/14 suítes DRM aprovados; `pnpm run codecheck` com 0 erros TS) e validação ao vivo contra `skidrowreloaded.com` resolvendo _Elden Ring_ (`cracked`, `P2P`) e _DOOM: The Dark Ages_ (`cracked`, `P2P`).
 - **📝 O que foi alterado**:
   - `src/common/releaseDrm.ts`: permissão de `/search` em `isitcracked.com`.
   - `src/backend/releases/drmSitesParser.ts`: grupos de cena/P2P/GOG, `VERSION_SUFFIX_RE`, `Size:` case-insensitive, `canonical` normalizado e `findDrmSiteGames`.
@@ -542,7 +543,7 @@
 
 - **📅 Data e Hora**: 20/11/2026 às 19:33
 - **🎯 Título / Funcionalidade**: Integração Visual do Hub Stremio com o Fundo Personalizado e Tema do Ghost Games Launcher (Regra Canônica 198)
-- **💡 Motivação**: O usuário definiu que o roxo característico do Stremio deve dar lugar ao fundo personalizado do Ghost Games Launcher (*"o roxo caracteristico do stremio deve dar lugar ao fundo personalizado do ghost games launcher"*).
+- **💡 Motivação**: O usuário definiu que o roxo característico do Stremio deve dar lugar ao fundo personalizado do Ghost Games Launcher (_"o roxo caracteristico do stremio deve dar lugar ao fundo personalizado do ghost games launcher"_).
 - **🛠️ O que foi feito**:
   1. Adicionada a classe `alazterflixScreen--stremio-active` em `#alazterflix-page` (`Alazterflix/index.tsx`) quando `activeTab === 'stremio'`, liberando `background: transparent !important` para que o wallpaper/fundo personalizado configurado em Personalização (`#app` / `heroic_custom_bg`) apareça diretamente atrás do Stremio Hub.
   2. Reescrito `stremioHub.scss` removendo integralmente as cores e gradientes roxos opacos (`#0c0b1e`, `#16142e`, `#1e1b3d`, `#121028`, `#7b5bf5`), substituindo por vidro escuro translúcido (`rgba(12, 16, 22, 0.34)`), painéis neutros `#131a20` / `rgba(19, 26, 32, 0.68)` alinhados ao design system do Ghost e acento `var(--accent, #00e5ff)`.
@@ -566,7 +567,7 @@
 
 - **📅 Data e Hora**: 20/11/2026 às 19:21
 - **🎯 Título / Funcionalidade**: Instalação e Execução em Sandbox Isolado de Repositórios de Fontes Nuvio/Prism (ex.: `nuvio-fontes-ptbr-plugin`) no Alazterflix / Stremio
-- **💡 Motivação**: Ao tentar instalar a URL `https://raw.githubusercontent.com/nathanael540/nuvio-fontes-ptbr-plugin/main/prism/all/1080p/pt-br/manifest.json`, o Ghost exibia *"Manifesto Stremio v3 inválido: campos id, name ou version ausentes"* porque repositórios do ecossistema Nuvio/Prism usam o esquema `{ name, version, scrapers: [...] }` (sem `id` na raiz e com scrapers JS client-side em `filename`), diferente do protocolo Stremio v3.
+- **💡 Motivação**: Ao tentar instalar a URL `https://raw.githubusercontent.com/nathanael540/nuvio-fontes-ptbr-plugin/main/prism/all/1080p/pt-br/manifest.json`, o Ghost exibia _"Manifesto Stremio v3 inválido: campos id, name ou version ausentes"_ porque repositórios do ecossistema Nuvio/Prism usam o esquema `{ name, version, scrapers: [...] }` (sem `id` na raiz e com scrapers JS client-side em `filename`), diferente do protocolo Stremio v3.
 - **🛠️ O que foi feito**:
   1. **Detecção e Instalação de Repositórios Nuvio (`plugins/alazterflix/index.js`)**:
      - `stremioAddAddon` agora reconhece tanto **Addons Stremio v3** quanto **Repositórios de Scrapers Nuvio/Prism** (`Array.isArray(manifest.scrapers)`), gerando ID determinístico (`nuvio.scrapers.<slug>`), validando URLs relativas/absolutas de `filename` e registrando `pluginFormat: 'nuvio-scrapers'` com a lista de fontes (`scrapers[]`).
@@ -602,7 +603,7 @@
 
 - **📅 Data e Hora**: 20/11/2026 às 19:02
 - **🎯 Título / Funcionalidade**: Detecção Inteligente de Mídias Locais do PC (Filmes, Séries, Animes e Episódios `SxxExx`) em todo o Hub Stremio (Explorar, Biblioteca, Calendário e Modal de Detalhes) + Aprimoramento de `cinemaFindLocalMedia`
-- **💡 Motivação**: O usuário relatou que o catálogo do Stremio não estava identificando as mídias já existentes localmente no PC (*"o catalogo do stremio nao está identificando midias que eu tenho local no pc poderia arrumar isso"*).
+- **💡 Motivação**: O usuário relatou que o catálogo do Stremio não estava identificando as mídias já existentes localmente no PC (_"o catalogo do stremio nao está identificando midias que eu tenho local no pc poderia arrumar isso"_).
 - **🛠️ O que foi feito**:
   1. **Motor Unificado de Correspondência Local (`src/common/stremioLocalMedia.ts`)**:
      - Indexação O(1) em memória de todos os filmes, séries e animes locais de `state.movies` por: (a) IDs externos (`imdbId`, `metadataId`, `tt...` no caminho/nome do arquivo); (b) normalização de títulos removendo acentos, anos, tags de release (`1080p`, `4K`, `REMUX`, `Dual`, `QUALIDADE 1`, etc.), artigos iniciais e nome da pasta da obra; e (c) busca exata por temporada/episódio (`findLocalFilesForEpisode`).
@@ -640,7 +641,7 @@
 
 - **📅 Data e Hora**: 20/11/2026 às 17:45
 - **🎯 Título / Funcionalidade**: Biblioteca Stremio Completa (filtros, ordenação, progresso, assistidos, badges `+N` e sincronização opcional de conta) + Calendário Mensal Funcional e Atualizado de Episódios das Séries da Biblioteca
-- **💡 Motivação**: O usuário solicitou implementar no plugin do Stremio a **Biblioteca** idêntica ao layout oficial do Stremio (com filtros por tipo, ordenação *Últimos Assistidos / A-Z / Z-A / Mais Assistidos / Assistidos / Não Assistidos*, badge amarelo de assistido, badge `+N` de novos episódios e barra de progresso) e o **Calendário** mensal funcional e atualizado exibindo nos dias os episódios das séries adicionadas à biblioteca com painel lateral de detalhes do dia e próximos lançamentos.
+- **💡 Motivação**: O usuário solicitou implementar no plugin do Stremio a **Biblioteca** idêntica ao layout oficial do Stremio (com filtros por tipo, ordenação _Últimos Assistidos / A-Z / Z-A / Mais Assistidos / Assistidos / Não Assistidos_, badge amarelo de assistido, badge `+N` de novos episódios e barra de progresso) e o **Calendário** mensal funcional e atualizado exibindo nos dias os episódios das séries adicionadas à biblioteca com painel lateral de detalhes do dia e próximos lançamentos.
 - **🛠️ O que foi feito**:
   1. **Serviço Backend Dedicado (`src/backend/plugins/stremioLibraryService.ts`)**:
      - Persistência atômica (`.tmp` + `renameSync`) e cache em RAM em `%APPDATA%\ghost\stremio_data` (`stremio_library.json`, `stremio_calendar_cache.json`, `stremio_account.json`), protegendo o SSD (TBW).
@@ -732,7 +733,7 @@
 
 - **📅 Data e Hora**: 18/11/2026 às 03:54
 - **🎯 Título / Funcionalidade**: Terceira Rodada de Auditoria Sênior Global (Varredura 100% Exaustiva) e Aplicação das 18 Correções Finais de Proteção de Disco (SSD/TBW), CPU/RAM, Estabilidade e Cibersegurança
-- **💡 Motivação**: O usuário solicitou uma varredura 100% exaustiva em todos os arquivos do projeto para garantir que nenhum ponto cego restasse nos 5 pilares (Proteção de Disco/SSD e I/O, Uso de CPU/RAM/Processos, Estabilidade/Crashes, Segurança/Vulnerabilidades e Manutenção) e autorizou a aplicação cirúrgica das 18 correções finais (*"pode fazer a correçao dos 18"*).
+- **💡 Motivação**: O usuário solicitou uma varredura 100% exaustiva em todos os arquivos do projeto para garantir que nenhum ponto cego restasse nos 5 pilares (Proteção de Disco/SSD e I/O, Uso de CPU/RAM/Processos, Estabilidade/Crashes, Segurança/Vulnerabilidades e Manutenção) e autorizou a aplicação cirúrgica das 18 correções finais (_"pode fazer a correçao dos 18"_).
 - **🛠️ O que foi feito**:
   1. **Trava de Fronteira na Exclusão de Jogos Sideload (`src/backend/storeManagers/sideload/games.ts`)**: `uninstall` agora valida `resolve(dirname(executable))` bloqueando raízes de unidade, pastas do perfil do usuário (`Desktop`, `Downloads`, `Documents`, `AppData`), pastas do sistema (`Windows`, `Program Files`) e pastas-mãe de bibliotecas (`Alazter Games`, `Jogos`, `Games`) antes de chamar `rmSync`.
   2. **Criptografia `safeStorage` do Token GitHub, `os.homedir()` e Escrita Atômica (`src/backend/plugins/ghostIptvUpdate.ts` e `src/backend/plugins/nuvioAddonUpdate.ts`)**: `ghost_iptv_github_token.txt` agora é criptografado via `safeStorage` (`enc:...`, mantendo leitura retrocompatível), caminhos fixos substituídos por `os.homedir()`, e `persistState()` usa escrita atômica `.tmp` + `renameSync`.
@@ -741,7 +742,7 @@
   5. **Cache em Memória RAM e Serialização Única em `ReleaseArchive` (`src/backend/releases/archive.ts`)**: Adicionado `memoryCache` validado por `mtimeMs`/`size`, evitando releituras e `JSON.stringify` repetidos de até 16 MB em cada operação.
   6. **Cache de Badge HTML por `mtimeMs`/`size` no Ghost IPTV (`src/backend/plugins/ghostIptvUpdate.ts`)**: `htmlBadgeCache` evita reler `alazterflix_tv.html` (~500 KB–1 MB) sincronicamente até 6 vezes por consulta de `ghostIptvState()`.
   7. **Eliminação de `fsync` Redundante em Blocos Fora de Ordem (`src/backend/plugins/rangedDownload.ts`)**: `saveCheckpoint()` verifica `lastSavedPrefix` para só executar `file.sync()` e regravar `.resume.json` quando o prefixo contíguo realmente avança.
-  8. **Prevenção de Condição de Corrida (*Lost Update*) e Consolidação de Escritas de Capas (`src/backend/storeManagers/sideload/library.ts` e `src/backend/storeManagers/connectedAccounts/service.ts`)**: `refresh()` usa trava `isRefreshingCovers` e mescla apenas as capas novas no `libraryStore.get('games', [])` mais recente; `enrichCovers` consolida a gravação no SSD ao final do processamento.
+  8. **Prevenção de Condição de Corrida (_Lost Update_) e Consolidação de Escritas de Capas (`src/backend/storeManagers/sideload/library.ts` e `src/backend/storeManagers/connectedAccounts/service.ts`)**: `refresh()` usa trava `isRefreshingCovers` e mescla apenas as capas novas no `libraryStore.get('games', [])` mais recente; `enrichCovers` consolida a gravação no SSD ao final do processamento.
   9. **Cache em Memória RAM em `DownloadEngineMemory` e `DirectDownloadRuleStore` (`src/backend/plugins/downloadEngineMemory.ts` e `src/backend/plugins/directDownloadLearning.ts`)**: Cache em memória validado por `mtimeMs`/`size` elimina leituras síncronas repetitivas dentro de loops.
   10. **Limites de Profundidade, Contagem de Arquivos e Proteção contra Symlinks em `inspectFolderSaveFiles` (`src/backend/plugins/piratasSaveKnowledge.ts`)**: Ignora symlinks (`entry.isSymbolicLink()`), pastas de cache/logs (`shadercache`, `pipelinecaches`, `crashes`, `logs`, `webcache`) e limita a `depth <= 5` e `2000` arquivos.
   11. **Consulta Única ao `tasklist` no Monitor da Steam (`src/backend/storeManagers/steam/processWatcher.ts`)**: `findActiveGameProcesses` substitui o loop de N chamadas `tasklist` por uma única consulta filtrada em memória com `Set`.
@@ -761,7 +762,7 @@
 
 - **📅 Data e Hora**: 16/11/2026 às 03:40
 - **🎯 Título / Funcionalidade**: Segunda Rodada de Auditoria Sênior e Aplicação das 8 Correções de Proteção de SSD (TBW), Coalescência de Logs, Blindagem de Streaming e Limites de Memória RAM
-- **💡 Motivação**: Atendimento imediato à solicitação e autorização do usuário (*"autorizado que vc aplique as 8 correçoes agora e rode a bateria de testes para comprovar que tudo continua funcionando perfeitamente"*) após nova auditoria completa nos 5 pilares (Proteção de Disco/SSD e I/O, Uso de CPU/RAM/Processos, Estabilidade/Crashes, Segurança/Vulnerabilidades e Manutenção) com zero regressão e edições cirúrgicas.
+- **💡 Motivação**: Atendimento imediato à solicitação e autorização do usuário (_"autorizado que vc aplique as 8 correçoes agora e rode a bateria de testes para comprovar que tudo continua funcionando perfeitamente"_) após nova auditoria completa nos 5 pilares (Proteção de Disco/SSD e I/O, Uso de CPU/RAM/Processos, Estabilidade/Crashes, Segurança/Vulnerabilidades e Manutenção) com zero regressão e edições cirúrgicas.
 - **🛠️ O que foi feito**:
   1. **Cache em Memória RAM (`storageCache`), Auto-Cura de JSON e Escrita Conjunta (`setBatch`) em `PluginHost` e `Alazterflix` (`src/backend/plugins/pluginHost.ts` e `plugins/alazterflix/index.js`)**: `loadStorage()` agora mantém os dados do plugin em memória RAM (0 leituras de disco em `ghost.storage.get`), sanitiza UTF-8 BOM e recupera automaticamente JSON corrompido sem derrubar o plugin; adicionado `setBatch` para que `saveProgress` no Alazterflix salve `playback_history` e `movies` em uma única gravação atômica no SSD em vez de duas.
   2. **Coalescência de Gravações em Voo no `LogWriter` (`src/backend/logger/log_writer.ts`)**: Múltiplas linhas de log disparadas simultaneamente são agrupadas em `#pendingBuffer` na memória RAM e gravadas em uma única chamada `fsPromises.appendFile` protegida por `try/catch`, reduzindo drasticamente micro-escritas no SSD sem atrasar a visualização dos logs.
@@ -805,7 +806,7 @@
 
 - **📅 Data e Hora**: 16/11/2026 às 02:15
 - **🎯 Título / Funcionalidade**: Auditoria Sênior e Aplicação das 13 Correções de Proteção de Disco (SSD), CPU/RAM, Estabilidade e Cibersegurança
-- **💡 Motivação**: O usuário solicitou uma auditoria completa de Engenharia de Software Sênior, Performance e Cibersegurança nos 5 pilares (Proteção de Disco/SSD e I/O, Uso de CPU/RAM/Processos, Estabilidade/Crashes, Segurança/Vulnerabilidades e Manutenção) com zero regressão e edições cirúrgicas, autorizando a aplicação das 13 correções mapeadas (*"entao faça as 13 correçoes"*).
+- **💡 Motivação**: O usuário solicitou uma auditoria completa de Engenharia de Software Sênior, Performance e Cibersegurança nos 5 pilares (Proteção de Disco/SSD e I/O, Uso de CPU/RAM/Processos, Estabilidade/Crashes, Segurança/Vulnerabilidades e Manutenção) com zero regressão e edições cirúrgicas, autorizando a aplicação das 13 correções mapeadas (_"entao faça as 13 correçoes"_).
 - **🛠️ O que foi feito**:
   1. **Blindagem contra Injeção de Comandos (`src/backend/utils.ts`)**: Substituído `exec('start "" "' + url + '"')` por `spawn('cmd.exe', ['/c', 'start', '""', url])` com validação de metacaracteres em `openUrlOrFile`, e substituído `execAsync('echo ' + path)` por expansão segura de variáveis de ambiente em memória em `getShellPath`.
   2. **Proteção contra Path Traversal e Vazamento de Stream (`src/backend/main.ts` e `src/backend/plugins/ghostIptvServer.ts`)**: Adicionada validação de fronteira de diretório (`path.resolve` + `startsWith`) na restauração de snapshots de `.GhostBackup` e no servidor estático do Ghost IPTV, sanitização com `path.basename` em `getThemeCSS`, e handlers `.on('error')` / `.on('close')` nos streams de arquivo.
@@ -856,7 +857,7 @@
 
 - **📅 Data e Hora**: 15/11/2026 às 20:55
 - **🎯 Título / Funcionalidade**: Resolução Definitiva do Erro 153 no Player de Trailers do YouTube na Tela de Lançamentos (`Releases`)
-- **💡 Motivação**: O usuário relatou que no plugin/tela de Lançamentos (`Releases`) o player embarcado do YouTube voltou a apresentar o **Erro 153** (*"no plugin lançamentos o player do youtube voltou a apresentar o erro 153 poderia verificar o motivo e corrigi-lo"*).
+- **💡 Motivação**: O usuário relatou que no plugin/tela de Lançamentos (`Releases`) o player embarcado do YouTube voltou a apresentar o **Erro 153** (_"no plugin lançamentos o player do youtube voltou a apresentar o erro 153 poderia verificar o motivo e corrigi-lo"_).
 - **🛠️ O que foi feito**:
   1. **Diagnóstico da Causa Raiz Fatal**:
      - **Sobrescrita do Listener `onBeforeSendHeaders` no Electron (`src/backend/main.ts`)**: Na linha 465 de `src/backend/main.ts`, a função `installRendererRequestHeaders(session.defaultSession, ...)` registrava o listener responsável por injetar `Referer: https://com.ghostgameslauncher.ghost/` (`YOUTUBE_APP_REFERER`) nas requisições `subFrame` de `/embed/<id>` do YouTube (necessário porque páginas locais `file://` não enviam cabeçalho HTTP `Referer`, e o YouTube bloqueia embeds sem `Referer` válido com o **Erro 153**). Contudo, logo abaixo (na linha 527 de `src/backend/main.ts`), havia uma segunda chamada direta a `session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['*://*/*'] }, ...)`. Como a API `WebRequest` do Electron suporta **apenas um único listener `onBeforeSendHeaders` por `Session`**, essa segunda chamada **sobrescrevia e apagava completamente** o listener do `installRendererRequestHeaders`!
@@ -885,7 +886,7 @@
 
 - **📅 Data e Hora**: 10/11/2026 às 23:54
 - **🎯 Título / Funcionalidade**: Resolução Definitiva de Congelamento da Interface na Biblioteca Piratas (Cooldown de I/O em Snapshot/Manifestos, Throttling de Atribuição, Cache de Credenciais GOG e Desbloqueio de Cliques do Mouse)
-- **💡 Motivação**: O usuário relatou que após um tempo de uso, o Ghost Games Launcher travava completamente e não era possível mexer ou interagir nele, embora o consumo excessivo de CPU tivesse sido resolvido (*"o meu ghost travou depois de um tempo com essa nova atualização o problema de cpu na loja pirata foi resolvido porém o ghost travou e nao consigo mecher nele entao temos algo travando que temos que resolver"*).
+- **💡 Motivação**: O usuário relatou que após um tempo de uso, o Ghost Games Launcher travava completamente e não era possível mexer ou interagir nele, embora o consumo excessivo de CPU tivesse sido resolvido (_"o meu ghost travou depois de um tempo com essa nova atualização o problema de cpu na loja pirata foi resolvido porém o ghost travou e nao consigo mecher nele entao temos algo travando que temos que resolver"_).
 - **🛠️ O que foi feito**:
   1. **Diagnóstico da Causa Raiz Fatal**:
      - **I/O Bloqueante em Loop de Snapshot (`externalGames.ts`)**: A cada chamada de `window.api.externalGamesState()` (disparada em cascata por `syncPiratasStoreAssignments`, recargas de tela e eventos de foco), o método `snapshot(heal = true)` executava `healInstallations(games)`. Essa rotina percorria todos os 59 jogos instalados da biblioteca pirata realizando verificações síncronas de disco (`existsSync`, `findManifestForExecutable` com subida de até 5 diretórios pai e `readGhostManifest`). Em discos secundários, HDDs lentos ou suspensos, isso gerava mais de 300 chamadas síncronas ao sistema de arquivos no processo principal do Electron, travando o event loop do Node.js e congelando a resposta de IPC para o renderizador.
@@ -927,16 +928,16 @@
 
 - **📅 Data e Hora**: 10/11/2026 às 17:15
 - **🎯 Título / Funcionalidade**: Eliminação de Repaint Contínuo por Animação de Box-Shadow (pulseUpdateRibbon) nos Badges de Update da Loja Piratas na Biblioteca
-- **💡 Motivação**: O usuário relatou que, ao selecionar a loja "Piratas" na Biblioteca (`/library`), o uso de CPU e GPU permanecia elevado (~15-25% de CPU e ~5% de GPU), enquanto ao alternar para qualquer outra loja (Indies, Steam, Epic Games, GOG, Amazon, EA Games, Xbox, Switch, Emulador, Battle.net, Ubisoft, Software) o uso de CPU despencava para ~0% (*"eu na biblioteca com a loja 'Pirata' selecionada como vc pode ver na imagem e o consumo ainda está alto se eu acessar outra loja como indies, steam, epic games, gog, amaozn, ea games, xbox, switch, emulador, battle.net, ubisoft e software o uso de cpu despenca é somente com a loja Piratas que o uso de cpu fica elevado temos que arrumar isso."*).
+- **💡 Motivação**: O usuário relatou que, ao selecionar a loja "Piratas" na Biblioteca (`/library`), o uso de CPU e GPU permanecia elevado (~15-25% de CPU e ~5% de GPU), enquanto ao alternar para qualquer outra loja (Indies, Steam, Epic Games, GOG, Amazon, EA Games, Xbox, Switch, Emulador, Battle.net, Ubisoft, Software) o uso de CPU despencava para ~0% (_"eu na biblioteca com a loja 'Pirata' selecionada como vc pode ver na imagem e o consumo ainda está alto se eu acessar outra loja como indies, steam, epic games, gog, amaozn, ea games, xbox, switch, emulador, battle.net, ubisoft e software o uso de cpu despenca é somente com a loja Piratas que o uso de cpu fica elevado temos que arrumar isso."_).
 - **🛠️ O que foi feito**:
   1. **Diagnóstico da Causa Raiz Fatal**:
      - O backend do Ghost estava praticamente inativo (zero chamadas de subprocessos ou loops).
      - Toda a sobrecarga de CPU estava concentrada nos subprocessos do Electron: Processo de GPU (PID 16728 com quase 700 segundos de CPU acumulados) e Processo Renderer (PID 53192 com quase 200 segundos de CPU).
-     - Na loja "Piratas", há 11 jogos instalados com atualizações detectadas (`hasUpdate: true`, como *Minecraft Dungeons II*, *STALKER 2*, *Corsair's Cove*, *Space Marine 2*, *All Will Fall*, etc.). Para esses jogos, o componente `GameCard` renderiza uma faixa diagonal no canto superior esquerdo da capa: `<div className="cornerRibbonUpdate">UPDATE</div>`.
+     - Na loja "Piratas", há 11 jogos instalados com atualizações detectadas (`hasUpdate: true`, como _Minecraft Dungeons II_, _STALKER 2_, _Corsair's Cove_, _Space Marine 2_, _All Will Fall_, etc.). Para esses jogos, o componente `GameCard` renderiza uma faixa diagonal no canto superior esquerdo da capa: `<div className="cornerRibbonUpdate">UPDATE</div>`.
      - No CSS (`src/frontend/screens/Library/components/GameCard/index.css`), a classe continha a diretiva:
        `animation: pulseUpdateRibbon 2.5s infinite ease-in-out;`
        com um `@keyframes pulseUpdateRibbon` alternando a propriedade `box-shadow` entre `0 2px 10px rgba(255, 60, 0, 0.55)` e `0 2px 16px rgba(255, 120, 0, 0.85)`.
-     - No Chromium / Blink, a propriedade `box-shadow` **não é uma propriedade tratada exclusivamente pelo compositor da GPU** (ao contrário de `transform` e `opacity`). Ela é uma propriedade de pintura (*paint property*).
+     - No Chromium / Blink, a propriedade `box-shadow` **não é uma propriedade tratada exclusivamente pelo compositor da GPU** (ao contrário de `transform` e `opacity`). Ela é uma propriedade de pintura (_paint property_).
      - Como os ribbons possuem rotação diagonal (`transform: rotate(-45deg)`), estão sobrepostos à arte das capas e contêm múltiplos elementos simultâneos na tela (5 a 10 cards no viewport), o Chromium era forçado a **invalidar o retângulo de pintura e repintar as sombras na CPU em cada frame (60 a 144 vezes por segundo)**.
      - As threads de rasterização da CPU (`--num-raster-threads=4`) geravam novos bitmaps continuamente e os enviavam via IPC para o processo de GPU compor, drenando a CPU.
      - Nas outras lojas (Indies, Steam, Epic, GOG, Amazon, etc.), nenhum jogo possuía esse ribbon de update ativo, o que permitia ao Chromium pausar o renderizador em 0 FPS quando inativo (0% de CPU).
@@ -964,7 +965,7 @@
 
 - **📅 Data e Hora**: 10/11/2026 às 16:25
 - **🎯 Título / Funcionalidade**: Eliminação de Spawns Ocultos de BrowserWindow no Resolvedor de Capas e Resolução Imediata de Capas de Fontes Externas (SteamRIP, Online-Fix, etc.) na Loja Pirata
-- **💡 Motivação**: O usuário notou que o consumo de CPU (15-25%) e GPU só ocorria quando estava na "loja pirata" (tela de Buscar Jogos / `ExternalGames`), enquanto nas outras lojas e telas do launcher o consumo permanecia baixo (*"notei que o uso de cpu é só quando eu estou na loja pirata nas outras lojas o uso de cpu é baixo poderia verificar esse problema"*).
+- **💡 Motivação**: O usuário notou que o consumo de CPU (15-25%) e GPU só ocorria quando estava na "loja pirata" (tela de Buscar Jogos / `ExternalGames`), enquanto nas outras lojas e telas do launcher o consumo permanecia baixo (_"notei que o uso de cpu é só quando eu estou na loja pirata nas outras lojas o uso de cpu é baixo poderia verificar esse problema"_).
 - **🛠️ O que foi feito**:
   1. **Diagnóstico da Causa Raiz Fatal**:
      - Na tela de Buscar Jogos (`ExternalGames`), cada prateleira horizontal (Anker, SteamRIP, Online-Fix, Switch) renderiza de 16 a 20 cards usando o componente `PreferredGameCover`.
@@ -1145,26 +1146,28 @@
   - Eliminação de timers perpétuos no DOM da Biblioteca.
   - Redução drástica da utilização de CPU com a janela em primeiro plano (CPU cai para ~0% quando ocioso).
 
-
 ## [22/11/2026 às 03:40] — Hardening Multiplataforma de CI/CD no GitHub Actions (AppImage Linux, macOS e Windows Portable), Atualização Integral do Review e Wrap-Up Diário
 
 ### Motivação
+
 Auditoria dos pipelines de integração contínua (GitHub Actions) nos workflows Build on main/stable push e Flatpak-CI após os commits recentes identificou: (1) Falha no empacotador AppImage do Linux (pp-builder-bin em Go) devido a declaração em lista YAML de ileAssociations em electron-builder.yml; (2) Falha no macOS procurando por recurso inexistente uild/win_icon.icns; (3) Falha no Windows por tentativa de publicação sem --publish=never ou token GH_TOKEN.
 
 ### O Que Foi Feito
+
 1. **Reestruturação Atômica de ileAssociations (electron-builder.yml)**: Separada a extensão .GhostBackup e .Ghost.Backup em entradas atômicas individuais com ext: string, permitindo que o compilador de AppImage do Linux faça a leitura correta de string sem erro de sintaxe.
 2. **Ícone .icns para macOS (uild/win_icon.icns)**: Criada a cópia espelhada de alta resolução para win_icon.icns a partir do mac-icon.icns, garantindo resolução imediata de recurso pelo electron-builder no runner macOS.
-3. **Hardening de Passos Windows no CI (.github/workflows/build-base.yml)**: Adicionada a flag --publish=never e mapeadas as variáveis de ambiente GITHUB_TOKEN e GH_TOKEN nas etapas de compilação x64 e ARM64 do Windows, além de adequar o glob de artefatos para dist/*.exe, dist/*x64.dmg e dist/*x86_64.AppImage.
-4. **Atualização Consolidada do 
-eview.md**: Adicionadas as seções 63 (4 Rodadas de Auditoria Sênior Global - 51 correções), 64 (Ecossistema Completo Stremio no Alazterflix) e 65 (Auditoria DRM e Hardening de CI/CD), data do cabeçalho atualizada para 22/11/2026 e registro de novos arquivos criados/modificados.
+3. **Hardening de Passos Windows no CI (.github/workflows/build-base.yml)**: Adicionada a flag --publish=never e mapeadas as variáveis de ambiente GITHUB_TOKEN e GH_TOKEN nas etapas de compilação x64 e ARM64 do Windows, além de adequar o glob de artefatos para dist/*.exe, dist/*x64.dmg e dist/\*x86_64.AppImage.
+4. **Atualização Consolidada do
+   eview.md**: Adicionadas as seções 63 (4 Rodadas de Auditoria Sênior Global - 51 correções), 64 (Ecossistema Completo Stremio no Alazterflix) e 65 (Auditoria DRM e Hardening de CI/CD), data do cabeçalho atualizada para 22/11/2026 e registro de novos arquivos criados/modificados.
 
 ### Arquivos Modificados
+
 - electron-builder.yml: Desdobramento atômico de ileAssociations para .GhostBackup.
 - .github/workflows/build-base.yml: --publish=never e tokens em etapas Windows.
 - uild/win_icon.icns: Ícone mac para empacotamento.
-- 
-eview.md: Seções 63, 64, 65 e arquivos criados.
+- eview.md: Seções 63, 64, 65 e arquivos criados.
 - lterações.md: Registro da Conquista.
 
 ### Benefício / Impacto
+
 Garante que todos os pipelines automatizados de CI/CD do GitHub Actions rodem 100% verdes em todos os sistemas operacionais (Windows, Linux, macOS e Flatpak), permitindo lançamentos automáticos contínuos e documentação completa de todas as conquistas do Ghost Games Launcher.

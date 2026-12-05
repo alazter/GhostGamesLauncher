@@ -90,9 +90,12 @@ export class NileUser {
     const commandParts = ['auth', '--logout']
 
     try {
-      const res = await libraryManagerMap['nile'].runRunnerCommand(commandParts, {
-        abortId: 'nile-logout'
-      })
+      const res = await libraryManagerMap['nile'].runRunnerCommand(
+        commandParts,
+        {
+          abortId: 'nile-logout'
+        }
+      )
       if (res.abort) {
         logError('Failed to logout: abort by user', LogPrefix.Nile)
       }
@@ -152,7 +155,9 @@ export class NileUser {
 
     if (existsSync(nileUserData)) {
       try {
-        const diskUser: NileUserData = JSON.parse(readFileSync(nileUserData, 'utf-8'))
+        const diskUser: NileUserData = JSON.parse(
+          readFileSync(nileUserData, 'utf-8')
+        )
         if (diskUser && Object.keys(diskUser).length && diskUser.user_id) {
           configStore.set('userData', diskUser)
           return true

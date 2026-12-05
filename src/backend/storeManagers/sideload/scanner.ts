@@ -4,7 +4,6 @@ import { readdir, stat } from 'fs/promises'
 import { join, dirname, basename } from 'path'
 import { libraryStore } from './electronStores'
 import { libraryManagerMap } from 'backend/storeManagers'
-import { GlobalConfig } from 'backend/config'
 import { GameConfig } from 'backend/game_config'
 import { logInfo, logError } from 'backend/logger'
 import short from 'short-uuid'
@@ -35,26 +34,41 @@ interface ScannerRules {
 import loadedRulesJson from './scanner_rules.json'
 const loadedRules = loadedRulesJson as ScannerRules
 
-export function cleanScannedGameTitle(rawTitle: string): string {
+function cleanScannedGameTitle(rawTitle: string): string {
   if (!rawTitle) return ''
   let t = rawTitle.trim()
 
   // 1. Remove bracketed/parenthesized scene/repack/release/translation tags
-  t = t.replace(/\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi, '')
-  t = t.replace(/\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi, '')
+  t = t.replace(
+    /\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi,
+    ''
+  )
+  t = t.replace(
+    /\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi,
+    ''
+  )
 
   // 2. Remove trailing scene/release group tags
-  t = t.replace(/[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi, '')
+  t = t.replace(
+    /[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi,
+    ''
+  )
 
   // 3. Remove version / build suffixes
-  t = t.replace(/(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi, '')
+  t = t.replace(
+    /(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi,
+    ''
+  )
   t = t.replace(/[._-]build[._-]\d+/gi, '')
   t = t.replace(/[._-]alpha[._-]win[._-]v?\d+([._-]\d+)*/gi, '')
 
   // 4. Replace dot-separated title words if dot-concatenated (e.g. Cities.Skylines.II or Luma.Island or TCG.Card.Shop.Simulator)
   if (t.includes('.') && !/^[a-z]\.([a-z]\.)+/i.test(t)) {
     const parts = t.split('.')
-    if (parts.length > 2 && parts.every(p => p.length > 1 || /^\d+$/.test(p))) {
+    if (
+      parts.length > 2 &&
+      parts.every((p) => p.length > 1 || /^\d+$/.test(p))
+    ) {
       t = parts.join(' ')
     }
   }
@@ -77,15 +91,20 @@ export function cleanScannedGameTitle(rawTitle: string): string {
 function getSimilarity(s1: string, s2: string): number {
   const norm1 = s1.toLowerCase().replace(/[^a-z0-9]/g, '')
   const norm2 = s2.toLowerCase().replace(/[^a-z0-9]/g, '')
-  
+
   if (norm1 === norm2) return 1.0
   if (!norm1 || !norm2) return 0.0
 
   if (norm1.includes(norm2) || norm2.includes(norm1)) {
-    return Math.min(norm1.length, norm2.length) / Math.max(norm1.length, norm2.length)
+    return (
+      Math.min(norm1.length, norm2.length) /
+      Math.max(norm1.length, norm2.length)
+    )
   }
 
-  const track = Array(norm2.length + 1).fill(null).map(() => Array(norm1.length + 1).fill(null))
+  const track = Array(norm2.length + 1)
+    .fill(null)
+    .map(() => Array(norm1.length + 1).fill(null))
   for (let i = 0; i <= norm1.length; i += 1) track[0][i] = i
   for (let j = 0; j <= norm2.length; j += 1) track[j][0] = j
   for (let j = 1; j <= norm2.length; j += 1) {
@@ -106,29 +125,55 @@ function getSimilarity(s1: string, s2: string): number {
 function isAcronym(exeName: string, folderTitle: string): boolean {
   const normExe = exeName.toLowerCase().replace(/[^a-z0-9]/g, '')
   if (normExe.length < 2) return false
-  
+
   // Extract first letter of each word in the folder title
-  const words = folderTitle.toLowerCase().split(/[^a-z0-9]+/g).filter(Boolean)
+  const words = folderTitle
+    .toLowerCase()
+    .split(/[^a-z0-9]+/g)
+    .filter(Boolean)
   if (words.length < 2) return false
-  
-  const acronym = words.map(w => w[0]).join('')
+
+  const acronym = words.map((w) => w[0]).join('')
   if (normExe.startsWith(acronym) || acronym.startsWith(normExe)) {
     return true
   }
-  
+
   // Also check acronym without short stop-words like 'of', 'the', 'a', 'to', 'for', 'and'
-  const filteredWords = words.filter(w => !['of', 'the', 'a', 'to', 'for', 'and', 'in', 'on', 'at', 'with', 'by'].includes(w))
+  const filteredWords = words.filter(
+    (w) =>
+      ![
+        'of',
+        'the',
+        'a',
+        'to',
+        'for',
+        'and',
+        'in',
+        'on',
+        'at',
+        'with',
+        'by'
+      ].includes(w)
+  )
   if (filteredWords.length >= 2) {
-    const filteredAcronym = filteredWords.map(w => w[0]).join('')
-    if (normExe.startsWith(filteredAcronym) || filteredAcronym.startsWith(normExe)) {
+    const filteredAcronym = filteredWords.map((w) => w[0]).join('')
+    if (
+      normExe.startsWith(filteredAcronym) ||
+      filteredAcronym.startsWith(normExe)
+    ) {
       return true
     }
   }
-  
+
   return false
 }
 
-function isCandidateExeValid(exePath: string, folderTitle: string, matchedRule?: ScannerRule, bypassStrictFilters = false): boolean {
+function isCandidateExeValid(
+  exePath: string,
+  folderTitle: string,
+  matchedRule?: ScannerRule,
+  bypassStrictFilters = false
+): boolean {
   const fileName = basename(exePath).toLowerCase()
 
   // Must end with .exe (prevents text files like steam_appid.txt)
@@ -137,43 +182,101 @@ function isCandidateExeValid(exePath: string, folderTitle: string, matchedRule?:
   }
 
   // 1. Known ignore exes
-  if (matchedRule && matchedRule.ignore_exes && matchedRule.ignore_exes.some(k => fileName.includes(k.toLowerCase()))) {
+  if (
+    matchedRule &&
+    matchedRule.ignore_exes &&
+    matchedRule.ignore_exes.some((k) => fileName.includes(k.toLowerCase()))
+  ) {
     return false
   }
 
   // 2. Known launcher/store exes that should never be selected as a game runner
-  if (['steam.exe', 'epicgameslauncher.exe', 'galaxyclient.exe', 'ea.exe', 'origin.exe', 'riotclientservices.exe'].includes(fileName)) {
+  if (
+    [
+      'steam.exe',
+      'epicgameslauncher.exe',
+      'galaxyclient.exe',
+      'ea.exe',
+      'origin.exe',
+      'riotclientservices.exe'
+    ].includes(fileName)
+  ) {
     return false
   }
 
   // 3. Blacklisted tool/auxiliary keywords
   const blacklistKeywords = [
-    'unins', 'uninstall', 'setup', 'install', 'crash', 'reporter', 'report', 'config',
-    'settings', 'tool', 'cef', 'browser', 'unitycrash', 'easyanticheat', 'eac', 'vc_redist',
-    'dxsetup', 'touchup', 'gfn', 'geforce', 'uploader', 'workshop', 'bssndrpt', 'jabswitch',
-    'makeres', 'activationui', 'editor', 'roedlaa', 'register', 'helper', 'patch'
+    'unins',
+    'uninstall',
+    'setup',
+    'install',
+    'crash',
+    'reporter',
+    'report',
+    'config',
+    'settings',
+    'tool',
+    'cef',
+    'browser',
+    'unitycrash',
+    'easyanticheat',
+    'eac',
+    'vc_redist',
+    'dxsetup',
+    'touchup',
+    'gfn',
+    'geforce',
+    'uploader',
+    'workshop',
+    'bssndrpt',
+    'jabswitch',
+    'makeres',
+    'activationui',
+    'editor',
+    'roedlaa',
+    'register',
+    'helper',
+    'patch'
   ]
-  if (blacklistKeywords.some(k => fileName.includes(k))) {
+  if (blacklistKeywords.some((k) => fileName.includes(k))) {
     return false
   }
 
   // 4. Rules-based blacklist
-  if (loadedRules.blacklisted_exes && loadedRules.blacklisted_exes.some(k => fileName.includes(k.toLowerCase()))) {
+  if (
+    loadedRules.blacklisted_exes &&
+    loadedRules.blacklisted_exes.some((k) => fileName.includes(k.toLowerCase()))
+  ) {
     return false
   }
 
   // 5. Subfolder exclusion: check if file path contains common redist/tools/support/scripts/shims/jre/jdk/mono directories
   const pathParts = exePath.toLowerCase().split(/[\\/]/)
   const ignoredSubfolders = [
-    'redist', 'support', 'tools', 'scripts', 'shims', '_redist', '__installer',
-    'jre', 'jre64', 'jdk', 'mono', 'dotnet', 'activation'
+    'redist',
+    'support',
+    'tools',
+    'scripts',
+    'shims',
+    '_redist',
+    '__installer',
+    'jre',
+    'jre64',
+    'jdk',
+    'mono',
+    'dotnet',
+    'activation'
   ]
-  if (pathParts.some(part => ignoredSubfolders.includes(part))) {
+  if (pathParts.some((part) => ignoredSubfolders.includes(part))) {
     return false
   }
 
   // 6. If it's a known game and is the preferred exe, it's always valid
-  if (matchedRule && matchedRule.preferred_exe && fileName === matchedRule.preferred_exe.toLowerCase()) {
+  if (
+    matchedRule &&
+    matchedRule.preferred_exe &&
+    fileName === matchedRule.preferred_exe.toLowerCase()
+  ) {
     return true
   }
 
@@ -204,12 +307,18 @@ function isCandidateExeValid(exePath: string, folderTitle: string, matchedRule?:
   return true
 }
 
-function findBestExecutable(candidates: string[], title: string, gameFolder: string, matchedRule?: ScannerRule): string {
+function findBestExecutable(
+  candidates: string[],
+  title: string,
+  gameFolder: string,
+  matchedRule?: ScannerRule
+): string {
   if (candidates.length === 0) return ''
 
   if (matchedRule && matchedRule.preferred_exe) {
-    const preferred = candidates.find(path =>
-      basename(path).toLowerCase() === matchedRule.preferred_exe.toLowerCase()
+    const preferred = candidates.find(
+      (path) =>
+        basename(path).toLowerCase() === matchedRule.preferred_exe.toLowerCase()
     )
     if (preferred) return preferred
   }
@@ -269,7 +378,11 @@ function detectAntiCheat(dir: string, depth = 0): boolean {
     const items = readdirSync(dir)
     for (const item of items) {
       const nameLower = item.toLowerCase()
-      if (nameLower.includes('easyanticheat') || nameLower.includes('battleye') || nameLower === 'eac') {
+      if (
+        nameLower.includes('easyanticheat') ||
+        nameLower.includes('battleye') ||
+        nameLower === 'eac'
+      ) {
         return true
       }
       const fullPath = join(dir, item)
@@ -284,7 +397,11 @@ function detectAntiCheat(dir: string, depth = 0): boolean {
           return true
         }
       } else if (stat.isFile()) {
-        if (nameLower.includes('beservice') || nameLower.includes('easyanticheat') || nameLower.includes('protected_game')) {
+        if (
+          nameLower.includes('beservice') ||
+          nameLower.includes('easyanticheat') ||
+          nameLower.includes('protected_game')
+        ) {
           return true
         }
       }
@@ -297,7 +414,9 @@ async function discoverSteamGames(): Promise<GameCandidate[]> {
   const candidates: GameCandidate[] = []
   try {
     // 1. Get Steam path from Registry
-    const rawSteamPath = await runPowerShell('(Get-ItemProperty -Path HKCU:\\Software\\Valve\\Steam).SteamPath').catch(() => '')
+    const rawSteamPath = await runPowerShell(
+      '(Get-ItemProperty -Path HKCU:\\Software\\Valve\\Steam).SteamPath'
+    ).catch(() => '')
     const steamPath = rawSteamPath.trim().replace(/\//g, '\\')
     if (!steamPath || !existsSync(steamPath)) {
       return []
@@ -329,7 +448,11 @@ async function discoverSteamGames(): Promise<GameCandidate[]> {
       if (!existsSync(steamappsDir)) continue
 
       const files = readdirSync(steamappsDir)
-      const acfFiles = files.filter(f => f.toLowerCase().startsWith('appmanifest_') && f.toLowerCase().endsWith('.acf'))
+      const acfFiles = files.filter(
+        (f) =>
+          f.toLowerCase().startsWith('appmanifest_') &&
+          f.toLowerCase().endsWith('.acf')
+      )
 
       for (const acfFile of acfFiles) {
         if (isScanAborted) break
@@ -352,13 +475,22 @@ async function discoverSteamGames(): Promise<GameCandidate[]> {
               const exeCandidates = await findExecutables(gameFolder)
               if (exeCandidates.length === 0) continue
 
-              const matchedRule = loadedRules.known_games.find(rule => 
-                title.toLowerCase().includes(rule.displayNamePattern.toLowerCase())
+              const matchedRule = loadedRules.known_games.find((rule) =>
+                title
+                  .toLowerCase()
+                  .includes(rule.displayNamePattern.toLowerCase())
               )
-              const filtered = exeCandidates.filter(path => isCandidateExeValid(path, title, matchedRule, true))
+              const filtered = exeCandidates.filter((path) =>
+                isCandidateExeValid(path, title, matchedRule, true)
+              )
               if (filtered.length === 0) continue
 
-              const executablePath = findBestExecutable(filtered, title, gameFolder, matchedRule)
+              const executablePath = findBestExecutable(
+                filtered,
+                title,
+                gameFolder,
+                matchedRule
+              )
 
               if (executablePath) {
                 const steamExe = join(steamPath, 'steam.exe')
@@ -396,18 +528,21 @@ async function discoverSteamGames(): Promise<GameCandidate[]> {
   return candidates
 }
 
-
 function runPowerShell(query: string): Promise<string> {
   return new Promise((resolve, reject) => {
     // UTF8 encoding is set to handle accented characters/Unicode from the registry properly.
     const fullCommand = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ${query.replace(/"/g, '\\"')}"`
-    exec(fullCommand, { maxBuffer: 10 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (error) {
-        reject(error)
-      } else {
-        resolve(stdout)
+    exec(
+      fullCommand,
+      { maxBuffer: 10 * 1024 * 1024 },
+      (error, stdout, _stderr) => {
+        if (error) {
+          reject(error)
+        } else {
+          resolve(stdout)
+        }
       }
-    })
+    )
   })
 }
 
@@ -444,15 +579,20 @@ function isDuplicateGame(
   const exe1 = game.install?.executable
   if (exe1 && scannedExecutableOrFolder) {
     const dir1 = normalizePathForComparison(dirname(exe1))
-    
+
     // Se a entrada escaneada for uma pasta (como InstallLocation/folder)
-    if (existsSync(scannedExecutableOrFolder) && statSync(scannedExecutableOrFolder).isDirectory()) {
+    if (
+      existsSync(scannedExecutableOrFolder) &&
+      statSync(scannedExecutableOrFolder).isDirectory()
+    ) {
       if (dir1 === normalizePathForComparison(scannedExecutableOrFolder)) {
         return true
       }
     } else {
       // Se for um caminho de arquivo executável completo
-      const dirOfScannedExe = normalizePathForComparison(dirname(scannedExecutableOrFolder))
+      const dirOfScannedExe = normalizePathForComparison(
+        dirname(scannedExecutableOrFolder)
+      )
       if (dir1 === dirOfScannedExe) {
         return true
       }
@@ -480,7 +620,22 @@ async function findExecutables(dir: string, depth = 0): Promise<string[]> {
       if (stats.isDirectory()) {
         const nameLower = item.toLowerCase()
         // Skip common directories that don't contain game binaries
-        if (['engine', 'plugins', 'feature', 'support', 'directx', 'redist', 'uninstall', 'mono', 'dotnet', 'eac', 'easyanticheat', 'subsystem'].includes(nameLower)) {
+        if (
+          [
+            'engine',
+            'plugins',
+            'feature',
+            'support',
+            'directx',
+            'redist',
+            'uninstall',
+            'mono',
+            'dotnet',
+            'eac',
+            'easyanticheat',
+            'subsystem'
+          ].includes(nameLower)
+        ) {
           continue
         }
         const subResults = await findExecutables(fullPath, depth + 1)
@@ -493,22 +648,71 @@ async function findExecutables(dir: string, depth = 0): Promise<string[]> {
   return results
 }
 
-const NON_GAME_PUBLISHERS = [
-  'microsoft', 'google', 'adobe', 'mozilla', 'intel', 'nvidia', 'realtek',
-  'dropbox', 'github', 'zoom', 'obs studio', 'elgato', 'wireshark', 'winrar',
-  '7-zip', 'oracle', 'node.js', 'python', 'git', 'docker', 'valve', 'epic games',
-  'gog.com', 'ea', 'ubisoft', 'origin', 'riot games', 'blizzard'
+const _NON_GAME_PUBLISHERS = [
+  'microsoft',
+  'google',
+  'adobe',
+  'mozilla',
+  'intel',
+  'nvidia',
+  'realtek',
+  'dropbox',
+  'github',
+  'zoom',
+  'obs studio',
+  'elgato',
+  'wireshark',
+  'winrar',
+  '7-zip',
+  'oracle',
+  'node.js',
+  'python',
+  'git',
+  'docker',
+  'valve',
+  'epic games',
+  'gog.com',
+  'ea',
+  'ubisoft',
+  'origin',
+  'riot games',
+  'blizzard'
 ]
 
 const NON_GAME_KEYWORDS = [
-  'driver', 'update', 'redistributable', 'sdk', 'runtime', 'framework',
-  'control panel', 'support', 'service', 'visual c++', 'tool', 'library',
-  'language pack', 'browser', 'antivirus', 'assistant', 'helper', 'patch',
-  'client', 'launcher', 'compiler', 'interpreter', 'engine', 'database',
-  'server', 'vulkanRT', 'geforce experience'
+  'driver',
+  'update',
+  'redistributable',
+  'sdk',
+  'runtime',
+  'framework',
+  'control panel',
+  'support',
+  'service',
+  'visual c++',
+  'tool',
+  'library',
+  'language pack',
+  'browser',
+  'antivirus',
+  'assistant',
+  'helper',
+  'patch',
+  'client',
+  'launcher',
+  'compiler',
+  'interpreter',
+  'engine',
+  'database',
+  'server',
+  'vulkanRT',
+  'geforce experience'
 ]
 
-export async function scanInstalledGames(): Promise<{ count: number; games: string[] }> {
+export async function scanInstalledGames(): Promise<{
+  count: number
+  games: string[]
+}> {
   isScanAborted = false
   if (process.platform !== 'win32') {
     return { count: 0, games: [] }
@@ -556,29 +760,46 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
 
     // Heuristic and database filters to skip non-game software
     const titleLower = title.toLowerCase()
-    if (NON_GAME_KEYWORDS.some(k => titleLower.includes(k))) continue
-    if (loadedRules.blacklisted_titles.some(k => titleLower.includes(k.toLowerCase()))) continue
+    if (NON_GAME_KEYWORDS.some((k) => titleLower.includes(k))) continue
+    if (
+      loadedRules.blacklisted_titles.some((k) =>
+        titleLower.includes(k.toLowerCase())
+      )
+    )
+      continue
 
     // Check if already in the library
-    const existingGame = alreadySideloaded.find(g => isDuplicateGame(g, title, folder))
+    const existingGame = alreadySideloaded.find((g) =>
+      isDuplicateGame(g, title, folder)
+    )
     if (existingGame) {
-      if ((!existingGame.art_cover || existingGame.art_cover.includes('heroic-icon.svg') || existingGame.art_cover.includes('heroic_card.jpg')) && apiKey) {
+      if (
+        (!existingGame.art_cover ||
+          existingGame.art_cover.includes('heroic-icon.svg') ||
+          existingGame.art_cover.includes('heroic_card.jpg')) &&
+        apiKey
+      ) {
         try {
           const coverData = await fetchCoverFromSteamGridDB(apiKey, title)
           if (coverData) {
             existingGame.art_square = coverData.art_square
             existingGame.art_cover = coverData.art_cover
             scanCoversUpdated = true
-            logInfo(`Automatically updated missing cover for existing game: ${title}`)
+            logInfo(
+              `Automatically updated missing cover for existing game: ${title}`
+            )
           }
         } catch (err) {
-          logError([`Failed fetching missing SteamGridDB cover for existing game ${title}:`, err])
+          logError([
+            `Failed fetching missing SteamGridDB cover for existing game ${title}:`,
+            err
+          ])
         }
       }
       continue
     }
 
-    const matchedRule = loadedRules.known_games.find(rule => 
+    const matchedRule = loadedRules.known_games.find((rule) =>
       titleLower.includes(rule.displayNamePattern.toLowerCase())
     )
 
@@ -587,7 +808,9 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
 
     // Option 1: Parse DisplayIcon
     if (DisplayIcon) {
-      const cleanIcon = DisplayIcon.replace(/,\d+$/, '').replace(/"/g, '').trim()
+      const cleanIcon = DisplayIcon.replace(/,\d+$/, '')
+        .replace(/"/g, '')
+        .trim()
       if (cleanIcon.toLowerCase().endsWith('.exe') && existsSync(cleanIcon)) {
         if (isCandidateExeValid(cleanIcon, title, matchedRule, false)) {
           executablePath = cleanIcon
@@ -600,7 +823,9 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
       const candidates = await findExecutables(folder)
       if (candidates.length === 0) continue
 
-      const filtered = candidates.filter(path => isCandidateExeValid(path, title, matchedRule, true))
+      const filtered = candidates.filter((path) =>
+        isCandidateExeValid(path, title, matchedRule, true)
+      )
       if (filtered.length === 0) continue
 
       executablePath = findBestExecutable(filtered, title, folder, matchedRule)
@@ -652,7 +877,10 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
 
       // Save targetExe override if matched
       if (matchedRule && matchedRule.targetExe) {
-        gameConfig.setSetting('targetExe', join(dirname(executablePath), matchedRule.targetExe))
+        gameConfig.setSetting(
+          'targetExe',
+          join(dirname(executablePath), matchedRule.targetExe)
+        )
       }
 
       addedGames.push(title)
@@ -665,19 +893,31 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
   // Discover and automatically add Steam games
   const steamGames = await discoverSteamGames()
   for (const sGame of steamGames) {
-    const existingGame = alreadySideloaded.find(g => isDuplicateGame(g, sGame.title, sGame.executable))
+    const existingGame = alreadySideloaded.find((g) =>
+      isDuplicateGame(g, sGame.title, sGame.executable)
+    )
     if (existingGame) {
-      if ((!existingGame.art_cover || existingGame.art_cover.includes('heroic-icon.svg') || existingGame.art_cover.includes('heroic_card.jpg')) && apiKey) {
+      if (
+        (!existingGame.art_cover ||
+          existingGame.art_cover.includes('heroic-icon.svg') ||
+          existingGame.art_cover.includes('heroic_card.jpg')) &&
+        apiKey
+      ) {
         try {
           const coverData = await fetchCoverFromSteamGridDB(apiKey, sGame.title)
           if (coverData) {
             existingGame.art_square = coverData.art_square
             existingGame.art_cover = coverData.art_cover
             scanCoversUpdated = true
-            logInfo(`Automatically updated missing cover for existing Steam game: ${sGame.title}`)
+            logInfo(
+              `Automatically updated missing cover for existing Steam game: ${sGame.title}`
+            )
           }
         } catch (err) {
-          logError([`Failed fetching missing SteamGridDB cover for existing Steam game ${sGame.title}:`, err])
+          logError([
+            `Failed fetching missing SteamGridDB cover for existing Steam game ${sGame.title}:`,
+            err
+          ])
         }
       }
       continue
@@ -694,7 +934,10 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
           art_cover = coverData.art_cover
         }
       } catch (err) {
-        logError([`Failed fetching SteamGridDB cover for Steam game ${sGame.title}:`, err])
+        logError([
+          `Failed fetching SteamGridDB cover for Steam game ${sGame.title}:`,
+          err
+        ])
       }
     }
 
@@ -722,15 +965,22 @@ export async function scanInstalledGames(): Promise<{ count: number; games: stri
       const gameConfig = GameConfig.get(app_name)
       gameConfig.resetToDefaults()
 
-      const matchedRule = loadedRules.known_games.find(rule => 
-        sGame.title.toLowerCase().includes(rule.displayNamePattern.toLowerCase())
+      const matchedRule = loadedRules.known_games.find((rule) =>
+        sGame.title
+          .toLowerCase()
+          .includes(rule.displayNamePattern.toLowerCase())
       )
       if (matchedRule && matchedRule.targetExe) {
-        gameConfig.setSetting('targetExe', join(dirname(sGame.executable), matchedRule.targetExe))
+        gameConfig.setSetting(
+          'targetExe',
+          join(dirname(sGame.executable), matchedRule.targetExe)
+        )
       }
 
       addedGames.push(sGame.title)
-      logInfo(`Automatically added detected Steam game: ${sGame.title} (${sGame.executable})`)
+      logInfo(
+        `Automatically added detected Steam game: ${sGame.title} (${sGame.executable})`
+      )
     } catch (err) {
       logError([`Failed to add Steam game ${sGame.title}:`, err])
     }
@@ -753,7 +1003,9 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
     return []
   }
 
-  logInfo(`Starting registry scan for discovering installed games... Loaded ${loadedRules.blacklisted_titles.length} blacklisted titles and ${loadedRules.blacklisted_exes.length} blacklisted exes.`)
+  logInfo(
+    `Starting registry scan for discovering installed games... Loaded ${loadedRules.blacklisted_titles.length} blacklisted titles and ${loadedRules.blacklisted_exes.length} blacklisted exes.`
+  )
 
   const psQuery = `Get-ItemProperty HKLM:\\Software\\Wow6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*, HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Where-Object { $_.InstallLocation -ne $null -and $_.DisplayName -ne $null } | Select-Object DisplayName, InstallLocation, DisplayIcon, PSChildName | ConvertTo-Json`
 
@@ -779,7 +1031,8 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
   }
 
   const alreadySideloaded = libraryStore.get('games', [])
-  const blacklist: Array<{ title: string; executable: string }> = libraryStore.get('blacklist', [])
+  const blacklist: Array<{ title: string; executable: string }> =
+    libraryStore.get('blacklist', [])
   const apiKey = getApiKey()
   const candidates: GameCandidate[] = []
   let discoverCoversUpdated = false
@@ -796,13 +1049,19 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
 
     // Heuristic and database filters to skip non-game software
     const titleLower = title.toLowerCase()
-    if (NON_GAME_KEYWORDS.some(k => titleLower.includes(k))) continue
-    if (loadedRules.blacklisted_titles.some(k => titleLower.includes(k.toLowerCase()))) continue
+    if (NON_GAME_KEYWORDS.some((k) => titleLower.includes(k))) continue
+    if (
+      loadedRules.blacklisted_titles.some((k) =>
+        titleLower.includes(k.toLowerCase())
+      )
+    )
+      continue
 
     // Skip Steam games from registry loop since they are handled by discoverSteamGames()
-    if (PSChildName && PSChildName.toLowerCase().startsWith('steam app ')) continue
+    if (PSChildName && PSChildName.toLowerCase().startsWith('steam app '))
+      continue
 
-    const matchedRule = loadedRules.known_games.find(rule => 
+    const matchedRule = loadedRules.known_games.find((rule) =>
       titleLower.includes(rule.displayNamePattern.toLowerCase())
     )
 
@@ -811,7 +1070,9 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
 
     // Option 1: Parse DisplayIcon
     if (DisplayIcon) {
-      const cleanIcon = DisplayIcon.replace(/,\d+$/, '').replace(/"/g, '').trim()
+      const cleanIcon = DisplayIcon.replace(/,\d+$/, '')
+        .replace(/"/g, '')
+        .trim()
       if (cleanIcon.toLowerCase().endsWith('.exe') && existsSync(cleanIcon)) {
         if (isCandidateExeValid(cleanIcon, title, matchedRule, false)) {
           executablePath = cleanIcon
@@ -824,7 +1085,9 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
       const exeCandidates = await findExecutables(folder)
       if (exeCandidates.length === 0) continue
 
-      const filtered = exeCandidates.filter(path => isCandidateExeValid(path, title, matchedRule, true))
+      const filtered = exeCandidates.filter((path) =>
+        isCandidateExeValid(path, title, matchedRule, true)
+      )
       if (filtered.length === 0) continue
 
       executablePath = findBestExecutable(filtered, title, folder, matchedRule)
@@ -833,27 +1096,43 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
     if (!executablePath) continue
 
     // Check if already in the library
-    const existingGame = alreadySideloaded.find((g: any) => isDuplicateGame(g, title, executablePath))
+    const existingGame = alreadySideloaded.find((g: any) =>
+      isDuplicateGame(g, title, executablePath)
+    )
     if (existingGame) {
-      if ((!existingGame.art_cover || existingGame.art_cover.includes('heroic-icon.svg') || existingGame.art_cover.includes('heroic_card.jpg')) && apiKey) {
+      if (
+        (!existingGame.art_cover ||
+          existingGame.art_cover.includes('heroic-icon.svg') ||
+          existingGame.art_cover.includes('heroic_card.jpg')) &&
+        apiKey
+      ) {
         try {
           const coverData = await fetchCoverFromSteamGridDB(apiKey, title)
           if (coverData) {
             existingGame.art_square = coverData.art_square
             existingGame.art_cover = coverData.art_cover
             discoverCoversUpdated = true
-            logInfo(`Automatically updated missing cover for existing game: ${title}`)
+            logInfo(
+              `Automatically updated missing cover for existing game: ${title}`
+            )
           }
         } catch (err) {
-          logError([`Failed fetching missing SteamGridDB cover for existing game ${title}:`, err])
+          logError([
+            `Failed fetching missing SteamGridDB cover for existing game ${title}:`,
+            err
+          ])
         }
       }
       continue
     }
 
     // Check if in blacklist
-    const isBlacklisted = blacklist.some(
-      b => isDuplicateGame({ title: b.title, install: { executable: b.executable } }, title, executablePath)
+    const isBlacklisted = blacklist.some((b) =>
+      isDuplicateGame(
+        { title: b.title, install: { executable: b.executable } },
+        title,
+        executablePath
+      )
     )
     if (isBlacklisted) continue
 
@@ -884,29 +1163,47 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
   // Discover and merge Steam games
   const steamGames = await discoverSteamGames()
   for (const sGame of steamGames) {
-    const alreadyInCandidates = candidates.some(c => c.executable.toLowerCase() === sGame.executable.toLowerCase())
+    const alreadyInCandidates = candidates.some(
+      (c) => c.executable.toLowerCase() === sGame.executable.toLowerCase()
+    )
     if (alreadyInCandidates) continue
 
-    const existingGame = alreadySideloaded.find((g: any) => isDuplicateGame(g, sGame.title, sGame.executable))
+    const existingGame = alreadySideloaded.find((g: any) =>
+      isDuplicateGame(g, sGame.title, sGame.executable)
+    )
     if (existingGame) {
-      if ((!existingGame.art_cover || existingGame.art_cover.includes('heroic-icon.svg') || existingGame.art_cover.includes('heroic_card.jpg')) && apiKey) {
+      if (
+        (!existingGame.art_cover ||
+          existingGame.art_cover.includes('heroic-icon.svg') ||
+          existingGame.art_cover.includes('heroic_card.jpg')) &&
+        apiKey
+      ) {
         try {
           const coverData = await fetchCoverFromSteamGridDB(apiKey, sGame.title)
           if (coverData) {
             existingGame.art_square = coverData.art_square
             existingGame.art_cover = coverData.art_cover
             discoverCoversUpdated = true
-            logInfo(`Automatically updated missing cover for existing Steam game: ${sGame.title}`)
+            logInfo(
+              `Automatically updated missing cover for existing Steam game: ${sGame.title}`
+            )
           }
         } catch (err) {
-          logError([`Failed fetching missing SteamGridDB cover for existing Steam game ${sGame.title}:`, err])
+          logError([
+            `Failed fetching missing SteamGridDB cover for existing Steam game ${sGame.title}:`,
+            err
+          ])
         }
       }
       continue
     }
 
-    const isBlacklisted = blacklist.some(
-      b => isDuplicateGame({ title: b.title, install: { executable: b.executable } }, sGame.title, sGame.executable)
+    const isBlacklisted = blacklist.some((b) =>
+      isDuplicateGame(
+        { title: b.title, install: { executable: b.executable } },
+        sGame.title,
+        sGame.executable
+      )
     )
     if (isBlacklisted) continue
 
@@ -921,7 +1218,10 @@ export async function discoverInstalledGames(): Promise<GameCandidate[]> {
           art_cover = coverData.art_cover
         }
       } catch (err) {
-        logError([`Failed fetching SteamGridDB cover for Steam game ${sGame.title}:`, err])
+        logError([
+          `Failed fetching SteamGridDB cover for Steam game ${sGame.title}:`,
+          err
+        ])
       }
     }
 
@@ -968,10 +1268,14 @@ export function getDrives(): string[] {
   }
   try {
     // 1. Try modern PowerShell method (supported on Win 10 & 11, robust and handles ready status)
-    const output = execSync('powershell -Command "[System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady } | Select-Object -ExpandProperty Name"', { encoding: 'utf8', timeout: 3000 })
-    const drives = output.split(/[\r\n]+/)
-      .map(line => line.trim())
-      .filter(line => /^[A-Z]:\\$/.test(line))
+    const output = execSync(
+      'powershell -Command "[System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady } | Select-Object -ExpandProperty Name"',
+      { encoding: 'utf8', timeout: 3000 }
+    )
+    const drives = output
+      .split(/[\r\n]+/)
+      .map((line) => line.trim())
+      .filter((line) => /^[A-Z]:\\$/.test(line))
     if (drives.length > 0) {
       return drives
     }
@@ -979,11 +1283,15 @@ export function getDrives(): string[] {
 
   try {
     // 2. Fallback to wmic (if available)
-    const output = execSync('wmic logicaldisk get name', { encoding: 'utf8', timeout: 3000 })
-    const drives = output.split(/[\r\n]+/)
-      .map(line => line.trim())
-      .filter(line => /^[A-Z]:$/.test(line))
-      .map(drive => drive + '\\')
+    const output = execSync('wmic logicaldisk get name', {
+      encoding: 'utf8',
+      timeout: 3000
+    })
+    const drives = output
+      .split(/[\r\n]+/)
+      .map((line) => line.trim())
+      .filter((line) => /^[A-Z]:$/.test(line))
+      .map((drive) => drive + '\\')
     if (drives.length > 0) {
       return drives
     }
@@ -1023,7 +1331,7 @@ function getGameTitleFromPath(exePath: string): string {
   if (parts.length < 2) {
     return 'Unknown Game'
   }
-  
+
   const ROOT_CATEGORIES = new Set([
     'games',
     'jogos',
@@ -1071,7 +1379,7 @@ async function findExecutableInFolder(
   try {
     const items = await readdir(folderPath)
     const subdirs: string[] = []
-    
+
     // First, check if the executable is directly in the folder
     for (const item of items) {
       const fullPath = join(folderPath, item)
@@ -1090,7 +1398,12 @@ async function findExecutableInFolder(
 
     // If not found, check subdirectories
     for (const subdir of subdirs) {
-      const found = await findExecutableInFolder(subdir, exeName, currentDepth + 1, maxDepth)
+      const found = await findExecutableInFolder(
+        subdir,
+        exeName,
+        currentDepth + 1,
+        maxDepth
+      )
       if (found) return found
     }
   } catch {}
@@ -1112,28 +1425,42 @@ async function scanDirectoryForGamesAsync(
     const dirName = basename(dir)
     const dirNameLower = dirName.toLowerCase()
     const isDriveRoot = dir.endsWith(':\\') || dir.endsWith(':/') || dir === '/'
-    
-    if (!isDriveRoot && !IGNORED_DIR_NAMES.has(dirNameLower) && !dirNameLower.startsWith('.')) {
-      if (!loadedRules.blacklisted_titles.some(k => dirNameLower.includes(k.toLowerCase()))) {
-        const matchedRule = loadedRules.known_games.find(rule => 
+
+    if (
+      !isDriveRoot &&
+      !IGNORED_DIR_NAMES.has(dirNameLower) &&
+      !dirNameLower.startsWith('.')
+    ) {
+      if (
+        !loadedRules.blacklisted_titles.some((k) =>
+          dirNameLower.includes(k.toLowerCase())
+        )
+      ) {
+        const matchedRule = loadedRules.known_games.find((rule) =>
           dirNameLower.includes(rule.displayNamePattern.toLowerCase())
         )
 
         if (matchedRule && matchedRule.preferred_exe) {
-          const exePath = await findExecutableInFolder(dir, matchedRule.preferred_exe)
+          const exePath = await findExecutableInFolder(
+            dir,
+            matchedRule.preferred_exe
+          )
           if (exePath) {
             const title = getGameTitleFromPath(exePath)
             const titleLower = title.toLowerCase()
 
             let passesSearch = true
             if (searchTerms && searchTerms.length > 0) {
-              passesSearch = searchTerms.some(term => {
-                return titleLower.includes(term) || basename(exePath).toLowerCase().includes(term)
+              passesSearch = searchTerms.some((term) => {
+                return (
+                  titleLower.includes(term) ||
+                  basename(exePath).toLowerCase().includes(term)
+                )
               })
             }
 
             if (passesSearch) {
-              if (!results.some(r => r.executable === exePath)) {
+              if (!results.some((r) => r.executable === exePath)) {
                 results.push({
                   title,
                   executable: exePath,
@@ -1149,7 +1476,10 @@ async function scanDirectoryForGamesAsync(
       }
     }
   } catch (err) {
-    logError([`Error during directory-name matching optimization for ${dir}:`, err])
+    logError([
+      `Error during directory-name matching optimization for ${dir}:`,
+      err
+    ])
   }
 
   try {
@@ -1164,11 +1494,13 @@ async function scanDirectoryForGamesAsync(
         const stats = await stat(fullPath)
         if (stats.isDirectory()) {
           const lowerName = item.toLowerCase()
-          
+
           // Check if we are directly inside Program Files / Program Files (x86)
           const dirLower = dir.toLowerCase()
-          const isInsideProgramFiles = dirLower.endsWith('program files') || dirLower.endsWith('program files (x86)')
-          
+          const isInsideProgramFiles =
+            dirLower.endsWith('program files') ||
+            dirLower.endsWith('program files (x86)')
+
           if (isInsideProgramFiles) {
             // Whitelisted game launcher subdirectories to descend into
             const ALLOWED_PROGRAM_FILES_SUBDIRS = new Set([
@@ -1187,17 +1519,26 @@ async function scanDirectoryForGamesAsync(
               'riotgames',
               'xboxgames'
             ])
-            
+
             // If it is in the whitelist, or matches searchTerms, descend
-            const matchesSearch = searchTerms && searchTerms.length > 0 && searchTerms.some(term => lowerName.includes(term))
-            if (!ALLOWED_PROGRAM_FILES_SUBDIRS.has(lowerName) && !matchesSearch) {
+            const matchesSearch =
+              searchTerms &&
+              searchTerms.length > 0 &&
+              searchTerms.some((term) => lowerName.includes(term))
+            if (
+              !ALLOWED_PROGRAM_FILES_SUBDIRS.has(lowerName) &&
+              !matchesSearch
+            ) {
               continue
             }
           } else {
             // General ignore check for other directories
             if (IGNORED_DIR_NAMES.has(lowerName) || lowerName.startsWith('.')) {
               // If searchTerms are active and matches this ignored directory name, we can override and scan it
-              const matchesSearch = searchTerms && searchTerms.length > 0 && searchTerms.some(term => lowerName.includes(term))
+              const matchesSearch =
+                searchTerms &&
+                searchTerms.length > 0 &&
+                searchTerms.some((term) => lowerName.includes(term))
               if (!matchesSearch) {
                 continue
               }
@@ -1216,12 +1557,16 @@ async function scanDirectoryForGamesAsync(
       const titleLower = title.toLowerCase()
 
       // Rules-based blacklist check for directory scan folder names
-      if (loadedRules.blacklisted_titles.some(k => titleLower.includes(k.toLowerCase()))) {
+      if (
+        loadedRules.blacklisted_titles.some((k) =>
+          titleLower.includes(k.toLowerCase())
+        )
+      ) {
         continue
       }
 
       // Rules-based ignore_exes check for directory scan
-      const matchedRule = loadedRules.known_games.find(rule => 
+      const matchedRule = loadedRules.known_games.find((rule) =>
         titleLower.includes(rule.displayNamePattern.toLowerCase())
       )
 
@@ -1232,13 +1577,13 @@ async function scanDirectoryForGamesAsync(
       }
 
       if (searchTerms && searchTerms.length > 0) {
-        const matchesSearch = searchTerms.some(term => {
+        const matchesSearch = searchTerms.some((term) => {
           return titleLower.includes(term) || fileName.includes(term)
         })
         if (!matchesSearch) continue
       }
 
-      if (!results.some(r => r.executable === exePath)) {
+      if (!results.some((r) => r.executable === exePath)) {
         results.push({
           title,
           executable: exePath,
@@ -1250,7 +1595,13 @@ async function scanDirectoryForGamesAsync(
 
     for (const subdir of subdirs) {
       if (isScanAborted) return
-      await scanDirectoryForGamesAsync(subdir, searchTerms, depth + 1, maxDepth, results)
+      await scanDirectoryForGamesAsync(
+        subdir,
+        searchTerms,
+        depth + 1,
+        maxDepth,
+        results
+      )
     }
   } catch {}
 }
@@ -1261,7 +1612,10 @@ export function abortScan(): void {
   isScanAborted = true
 }
 
-export async function discoverAllGames(searchTitles?: string[], selectedDrives?: string[]): Promise<GameCandidate[]> {
+export async function discoverAllGames(
+  searchTitles?: string[],
+  selectedDrives?: string[]
+): Promise<GameCandidate[]> {
   isScanAborted = false
   if (process.platform !== 'win32') {
     return []
@@ -1284,27 +1638,36 @@ export async function discoverAllGames(searchTitles?: string[], selectedDrives?:
     }
   }
 
-  const drivesToScan = selectedDrives && selectedDrives.length > 0 ? selectedDrives : getDrives()
-  logInfo(`Starting PC scan for games on drives: ${drivesToScan.join(', ')}... Search terms: ${searchTerms.join(', ') || 'None'}`)
+  const drivesToScan =
+    selectedDrives && selectedDrives.length > 0 ? selectedDrives : getDrives()
+  logInfo(
+    `Starting PC scan for games on drives: ${drivesToScan.join(', ')}... Search terms: ${searchTerms.join(', ') || 'None'}`
+  )
 
   const results: GameCandidate[] = []
 
   // 1. Retrieve Steam and Windows Registry installed games
   try {
     const installed = await discoverInstalledGames()
-    
+
     // Filter them by search titles if searchTitles is provided
-    const filteredInstalled = installed.filter(game => {
+    const filteredInstalled = installed.filter((game) => {
       if (searchTerms.length === 0) return true
-      return searchTerms.some(term => {
+      return searchTerms.some((term) => {
         const fileName = basename(game.executable).toLowerCase()
-        return game.title.toLowerCase().includes(term) || fileName.includes(term)
+        return (
+          game.title.toLowerCase().includes(term) || fileName.includes(term)
+        )
       })
     })
 
     // Add them to results
     for (const game of filteredInstalled) {
-      if (!results.some(r => r.executable.toLowerCase() === game.executable.toLowerCase())) {
+      if (
+        !results.some(
+          (r) => r.executable.toLowerCase() === game.executable.toLowerCase()
+        )
+      ) {
         results.push(game)
       }
     }
@@ -1319,25 +1682,39 @@ export async function discoverAllGames(searchTitles?: string[], selectedDrives?:
   }
 
   const alreadySideloaded = libraryStore.get('games', [])
-  const blacklist: Array<{ title: string; executable: string }> = libraryStore.get('blacklist', [])
+  const blacklist: Array<{ title: string; executable: string }> =
+    libraryStore.get('blacklist', [])
 
-  const filteredResults = results.filter(candidate => {
-    const isAdded = alreadySideloaded.some((g: any) => isDuplicateGame(g, candidate.title, candidate.executable))
-    const isBlacklisted = blacklist.some(b => isDuplicateGame({ title: b.title, install: { executable: b.executable } }, candidate.title, candidate.executable))
+  const filteredResults = results.filter((candidate) => {
+    const isAdded = alreadySideloaded.some((g: any) =>
+      isDuplicateGame(g, candidate.title, candidate.executable)
+    )
+    const isBlacklisted = blacklist.some((b) =>
+      isDuplicateGame(
+        { title: b.title, install: { executable: b.executable } },
+        candidate.title,
+        candidate.executable
+      )
+    )
     return !isAdded && !isBlacklisted
   })
 
   const apiKey = getApiKey()
   if (apiKey) {
-    const fetchPromises = filteredResults.slice(0, 50).map(async (candidate) => {
-      try {
-        const coverData = await fetchCoverFromSteamGridDB(apiKey, candidate.title)
-        if (coverData) {
-          candidate.art_square = coverData.art_square
-          candidate.art_cover = coverData.art_cover
-        }
-      } catch {}
-    })
+    const fetchPromises = filteredResults
+      .slice(0, 50)
+      .map(async (candidate) => {
+        try {
+          const coverData = await fetchCoverFromSteamGridDB(
+            apiKey,
+            candidate.title
+          )
+          if (coverData) {
+            candidate.art_square = coverData.art_square
+            candidate.art_cover = coverData.art_cover
+          }
+        } catch {}
+      })
     await Promise.all(fetchPromises)
   }
 
@@ -1383,11 +1760,14 @@ export async function importSelectedGames({
         gameConfig.setSetting('targetExe', game.originalExecutable)
       } else {
         const titleLower = game.title.toLowerCase()
-        const matchedRule = loadedRules.known_games.find(rule => 
+        const matchedRule = loadedRules.known_games.find((rule) =>
           titleLower.includes(rule.displayNamePattern.toLowerCase())
         )
         if (matchedRule && matchedRule.targetExe) {
-          gameConfig.setSetting('targetExe', join(dirname(game.executable), matchedRule.targetExe))
+          gameConfig.setSetting(
+            'targetExe',
+            join(dirname(game.executable), matchedRule.targetExe)
+          )
         }
       }
 
@@ -1400,9 +1780,14 @@ export async function importSelectedGames({
 
   // Handle blacklist additions
   if (gamesToBlacklist.length > 0) {
-    const blacklist: Array<{ title: string; executable: string }> = libraryStore.get('blacklist', [])
+    const blacklist: Array<{ title: string; executable: string }> =
+      libraryStore.get('blacklist', [])
     for (const game of gamesToBlacklist) {
-      if (!blacklist.some(b => b.executable.toLowerCase() === game.executable.toLowerCase())) {
+      if (
+        !blacklist.some(
+          (b) => b.executable.toLowerCase() === game.executable.toLowerCase()
+        )
+      ) {
         blacklist.push({ title: game.title, executable: game.executable })
         logInfo(`Added game to blacklist: ${game.title} (${game.executable})`)
       }
@@ -1417,7 +1802,9 @@ export async function undoImport(appNames: string[]): Promise<void> {
   logInfo(`Undoing import for appNames: ${appNames.join(', ')}`)
   for (const appName of appNames) {
     try {
-      await libraryManagerMap['sideload'].getGame(appName).uninstall({ shouldRemovePrefix: false, deleteFiles: false })
+      await libraryManagerMap['sideload']
+        .getGame(appName)
+        .uninstall({ shouldRemovePrefix: false, deleteFiles: false })
     } catch (err) {
       logError([`Failed to undo import for appName ${appName}:`, err])
     }
@@ -1431,17 +1818,27 @@ export async function addGameToBlacklist({
   title: string
   executable: string
 }): Promise<void> {
-  const blacklist: Array<{ title: string; executable: string }> = libraryStore.get('blacklist', [])
-  if (!blacklist.some(b => b.executable.toLowerCase() === executable.toLowerCase())) {
+  const blacklist: Array<{ title: string; executable: string }> =
+    libraryStore.get('blacklist', [])
+  if (
+    !blacklist.some(
+      (b) => b.executable.toLowerCase() === executable.toLowerCase()
+    )
+  ) {
     blacklist.push({ title, executable })
     libraryStore.set('blacklist', blacklist)
     logInfo(`Directly added game to blacklist: ${title} (${executable})`)
   }
 }
 
-export async function removeGameFromBlacklist(executable: string): Promise<void> {
-  const blacklist: Array<{ title: string; executable: string }> = libraryStore.get('blacklist', [])
-  const filtered = blacklist.filter(b => b.executable.toLowerCase() !== executable.toLowerCase())
+export async function removeGameFromBlacklist(
+  executable: string
+): Promise<void> {
+  const blacklist: Array<{ title: string; executable: string }> =
+    libraryStore.get('blacklist', [])
+  const filtered = blacklist.filter(
+    (b) => b.executable.toLowerCase() !== executable.toLowerCase()
+  )
   libraryStore.set('blacklist', filtered)
   logInfo(`Removed game from blacklist: ${executable}`)
 }
@@ -1451,7 +1848,9 @@ export async function clearBlacklist(): Promise<void> {
   logInfo('Cleared game scanner blacklist')
 }
 
-export async function getBlacklist(): Promise<Array<{ title: string; executable: string }>> {
+export async function getBlacklist(): Promise<
+  Array<{ title: string; executable: string }>
+> {
   return libraryStore.get('blacklist', [])
 }
 
@@ -1484,7 +1883,9 @@ export function sanitizeExistingSideloadLibrary(): void {
     if (!game.title) continue
     const cleaned = cleanScannedGameTitle(game.title)
     if (cleaned !== game.title && cleaned.length > 0) {
-      logInfo(`[Sideload Library] Sanitizing cluttered game title: "${game.title}" -> "${cleaned}"`)
+      logInfo(
+        `[Sideload Library] Sanitizing cluttered game title: "${game.title}" -> "${cleaned}"`
+      )
       game.title = cleaned
       updated = true
     }

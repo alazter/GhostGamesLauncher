@@ -7,10 +7,7 @@ import ContextProvider from 'frontend/state/ContextProvider'
 const StartAtLogin = () => {
   const { t } = useTranslation()
   const { platform } = useContext(ContextProvider)
-  const [startAtLogin, setStartAtLogin] = useSetting(
-    'startAtLogin',
-    false
-  )
+  const [startAtLogin, setStartAtLogin] = useSetting('startAtLogin', false)
 
   const isWin = platform === 'win32'
   const isMac = platform === 'darwin'

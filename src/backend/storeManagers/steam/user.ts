@@ -77,7 +77,14 @@ export class SteamUser {
       const linuxPaths = [
         join(homedir(), '.steam', 'steam'),
         join(homedir(), '.local', 'share', 'Steam'),
-        join(homedir(), '.var', 'app', 'com.valvesoftware.Steam', 'data', 'Steam')
+        join(
+          homedir(),
+          '.var',
+          'app',
+          'com.valvesoftware.Steam',
+          'data',
+          'Steam'
+        )
       ]
       for (const p of linuxPaths) {
         if (existsSync(p)) {
@@ -101,9 +108,7 @@ export class SteamUser {
       const content = readFileSync(loginUsersPath, 'utf8')
       // Parse users block
       const userMatches = [
-        ...content.matchAll(
-          /"(\d{17})"\s*\{([^}]+(?:\{[^}]*\}[^}]*)*)\}/g
-        )
+        ...content.matchAll(/"(\d{17})"\s*\{([^}]+(?:\{[^}]*\}[^}]*)*)\}/g)
       ]
 
       let bestUser: {
@@ -201,9 +206,9 @@ export class SteamUser {
       return { username: '', steamId: '', steamId32: '', isLoggedIn: false }
     }
 
-    let username = configStore.get('username', '') as string
-    let steamId = configStore.get('steamId', '') as string
-    let steamId32 = configStore.get('steamId32', '') as string
+    let username = configStore.get('username', '')
+    let steamId = configStore.get('steamId', '')
+    let steamId32 = configStore.get('steamId32', '')
 
     if (!username || !steamId) {
       const account = await this.getDetectedAccount()

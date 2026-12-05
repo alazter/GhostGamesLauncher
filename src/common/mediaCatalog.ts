@@ -1,6 +1,6 @@
 import type { GhostMovie, GhostShow, GhostMediaCategory } from './types/plugins'
 
-export const normalizeMediaTitle = (title: string) =>
+const normalizeMediaTitle = (title: string) =>
   title
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -23,7 +23,7 @@ const CATEGORY_ROOT_NAMES = new Set([
   'ovas'
 ])
 
-export function mediaWorkKey(movie: GhostMovie): string {
+function mediaWorkKey(movie: GhostMovie): string {
   const normPath = (movie.filePath || '').replace(/\\/g, '/')
   const parts = normPath.split('/')
   const root = parts.findIndex((part) =>
@@ -125,7 +125,10 @@ export function groupMoviesIntoShows(movies: GhostMovie[]): GhostShow[] {
         )
       }))
 
-    const dirParts = (sample.showDirectory || '').replace(/\\/g, '/').split('/').filter(Boolean)
+    const dirParts = (sample.showDirectory || '')
+      .replace(/\\/g, '/')
+      .split('/')
+      .filter(Boolean)
     const folderName = dirParts.length > 0 ? dirParts[dirParts.length - 1] : ''
     const isDedicatedFolder =
       Boolean(folderName) &&
@@ -139,7 +142,9 @@ export function groupMoviesIntoShows(movies: GhostMovie[]): GhostShow[] {
       : episodes.length > 1
         ? sample.customShowTitle ||
           sample.showTitle ||
-          (isDedicatedFolder ? folderName : sample.customTitle || sample.cleanTitle || sample.title)
+          (isDedicatedFolder
+            ? folderName
+            : sample.customTitle || sample.cleanTitle || sample.title)
         : sample.customTitle || sample.title || sample.cleanTitle
 
     return {
@@ -161,7 +166,9 @@ export function groupMoviesIntoShows(movies: GhostMovie[]): GhostShow[] {
       year: sample.year,
       resolution: sample.resolution,
       isSeries: episodic,
-      seasonsCount: episodic ? sorted.filter((s) => s.seasonNumber > 0).length : 0,
+      seasonsCount: episodic
+        ? sorted.filter((s) => s.seasonNumber > 0).length
+        : 0,
       episodesCount: episodes.length,
       seasons: sorted,
       sampleMovie: sample

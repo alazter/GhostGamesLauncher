@@ -35,7 +35,11 @@ function recomputeActivity(): void {
 }
 
 function ensureWindowActivityListeners(): void {
-  if (initialized || typeof window === 'undefined' || typeof document === 'undefined') {
+  if (
+    initialized ||
+    typeof window === 'undefined' ||
+    typeof document === 'undefined'
+  ) {
     return
   }
   initialized = true
@@ -53,7 +57,9 @@ export function isGhostWindowActive(): boolean {
   return windowActive
 }
 
-export function subscribeWindowActivity(listener: ActivityListener): () => void {
+export function subscribeWindowActivity(
+  listener: ActivityListener
+): () => void {
   ensureWindowActivityListeners()
   listeners.add(listener)
   return () => {
@@ -107,7 +113,9 @@ function storeFrozenBlobUrl(src: string, blobUrl: string): string {
 function extractUnderlyingUrl(src: string): string {
   if (src.startsWith('imagecache://localhost/')) {
     try {
-      return decodeURIComponent(src.slice('imagecache://localhost/'.length).split('?')[0])
+      return decodeURIComponent(
+        src.slice('imagecache://localhost/'.length).split('?')[0]
+      )
     } catch {
       return src
     }
@@ -188,13 +196,21 @@ export async function captureStaticFrame(
   const cached = frozenFrameCache.get(src)
   if (cached) return cached
 
-  if (!imgEl || !imgEl.complete || imgEl.naturalWidth <= 0 || imgEl.naturalHeight <= 0) {
+  if (
+    !imgEl ||
+    !imgEl.complete ||
+    imgEl.naturalWidth <= 0 ||
+    imgEl.naturalHeight <= 0
+  ) {
     return null
   }
 
   try {
     const maxDim = 600
-    const scale = Math.min(1, maxDim / Math.max(imgEl.naturalWidth, imgEl.naturalHeight))
+    const scale = Math.min(
+      1,
+      maxDim / Math.max(imgEl.naturalWidth, imgEl.naturalHeight)
+    )
     const width = Math.max(1, Math.round(imgEl.naturalWidth * scale))
     const height = Math.max(1, Math.round(imgEl.naturalHeight * scale))
 

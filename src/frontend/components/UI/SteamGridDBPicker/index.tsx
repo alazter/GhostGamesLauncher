@@ -56,7 +56,7 @@ export default function SteamGridDBPicker({
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(true)
   const [fetchingMore, setFetchingMore] = useState(false)
- 
+
   const handleSelectGame = useCallback(
     async (gameId: number) => {
       setSelectedGameId(gameId)
@@ -98,7 +98,7 @@ export default function SteamGridDBPicker({
     },
     [t, mode, dimensions, styles]
   )
- 
+
   const handleLoadMore = useCallback(async () => {
     if (selectedGameId === null || fetchingMore || !hasMore) return
     setFetchingMore(true)
@@ -132,7 +132,7 @@ export default function SteamGridDBPicker({
     }
   }, [selectedGameId, page, fetchingMore, hasMore, mode, dimensions, styles])
 
-  const [hasApiKey, setHasApiKey] = useState(true)
+  const [_hasApiKey, setHasApiKey] = useState(true)
 
   const searchGames = useCallback(
     async (searchQuery: string) => {
@@ -199,10 +199,13 @@ export default function SteamGridDBPicker({
   return (
     <div className={`SteamGridDBPicker SteamGridDBPicker--${mode}`}>
       <div className="SteamGridDBPicker__header">
-        <div className="SteamGridDBPicker__title-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div
+          className="SteamGridDBPicker__title-group"
+          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+        >
           {(selectedGameId || hideCloseButton) && (
-            <button 
-              className="button is-ghost" 
+            <button
+              className="button is-ghost"
               onClick={selectedGameId ? goBack : onClose}
               style={{
                 backgroundColor: 'var(--accent, #3cf2e6)',
@@ -220,17 +223,23 @@ export default function SteamGridDBPicker({
               }}
               onMouseOver={(e) => {
                 e.currentTarget.style.transform = 'scale(1.08)'
-                e.currentTarget.style.backgroundColor = 'var(--accent-hover, #2ad1c5)'
+                e.currentTarget.style.backgroundColor =
+                  'var(--accent-hover, #2ad1c5)'
               }}
               onMouseOut={(e) => {
                 e.currentTarget.style.transform = 'scale(1)'
                 e.currentTarget.style.backgroundColor = 'var(--accent, #3cf2e6)'
               }}
             >
-              <FontAwesomeIcon icon={faArrowLeft} style={{ color: '#12161a', fontSize: '14px' }} />
+              <FontAwesomeIcon
+                icon={faArrowLeft}
+                style={{ color: '#12161a', fontSize: '14px' }}
+              />
             </button>
           )}
-          <h3 style={{ margin: 0 }}>{t('steamgriddb.picker.title', 'SteamGridDB Covers')}</h3>
+          <h3 style={{ margin: 0 }}>
+            {t('steamgriddb.picker.title', 'SteamGridDB Covers')}
+          </h3>
         </div>
         {!hideCloseButton && (
           <button
@@ -297,8 +306,9 @@ export default function SteamGridDBPicker({
         <div className="SteamGridDBPicker__scroll-container">
           <div className="SteamGridDBPicker__grids">
             {grids.map((grid) => {
-              const cleanThumb = grid.thumb.split('?')[0].toLowerCase();
-              const isVideo = cleanThumb.endsWith('.webm') || cleanThumb.endsWith('.mp4');
+              const cleanThumb = grid.thumb.split('?')[0].toLowerCase()
+              const isVideo =
+                cleanThumb.endsWith('.webm') || cleanThumb.endsWith('.mp4')
               return (
                 <div
                   key={grid.id}
@@ -312,18 +322,30 @@ export default function SteamGridDBPicker({
                       loop
                       muted
                       playsInline
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        borderRadius: '4px'
+                      }}
                     />
                   ) : (
                     <CachedImage src={grid.thumb} />
                   )}
                 </div>
-              );
+              )
             })}
           </div>
 
           {selectedGameId && hasMore && (
-            <div className="SteamGridDBPicker__load-more" style={{ display: 'flex', justifyContent: 'center', margin: '10px 0 20px 0' }}>
+            <div
+              className="SteamGridDBPicker__load-more"
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                margin: '10px 0 20px 0'
+              }}
+            >
               <button
                 type="button"
                 className="button outline"
@@ -342,19 +364,25 @@ export default function SteamGridDBPicker({
                 }}
                 onMouseOver={(e) => {
                   if (!fetchingMore) {
-                    e.currentTarget.style.background = 'var(--accent, #3cf2e6)';
-                    e.currentTarget.style.color = '#12161a';
+                    e.currentTarget.style.background = 'var(--accent, #3cf2e6)'
+                    e.currentTarget.style.color = '#12161a'
                   }
                 }}
                 onMouseOut={(e) => {
                   if (!fetchingMore) {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = 'var(--accent, #3cf2e6)';
+                    e.currentTarget.style.background = 'transparent'
+                    e.currentTarget.style.color = 'var(--accent, #3cf2e6)'
                   }
                 }}
               >
                 {fetchingMore ? (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                  >
                     <FontAwesomeIcon icon={faSpinner} spin />
                     {t('steamgriddb.picker.loading-more', 'Loading...')}
                   </span>
@@ -398,18 +426,20 @@ export default function SteamGridDBPicker({
       )}
 
       {/* Picker Footer Actions */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-        paddingTop: '12px',
-        marginTop: 'auto',
-        paddingLeft: '12px',
-        paddingRight: '12px',
-        paddingBottom: '4px',
-        gap: '12px'
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+          paddingTop: '12px',
+          marginTop: 'auto',
+          paddingLeft: '12px',
+          paddingRight: '12px',
+          paddingBottom: '4px',
+          gap: '12px'
+        }}
+      >
         {onCancel && (
           <button
             type="button"

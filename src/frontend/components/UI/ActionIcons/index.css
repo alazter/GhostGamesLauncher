@@ -31,19 +31,19 @@
   bottom: 0;
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  transition: .3s;
+  transition: 0.3s;
   border-radius: 24px;
 }
 
 .premium-slider:before {
   position: absolute;
-  content: "";
+  content: '';
   height: 16px;
   width: 16px;
   left: 3px;
   bottom: 3px;
   background-color: rgba(255, 255, 255, 0.8);
-  transition: .3s;
+  transition: 0.3s;
   border-radius: 50%;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
@@ -62,14 +62,23 @@
 
 /* Customização do Modo Padrão (Fundo e Borda Customizáveis) */
 .ActionIcons:not(.action-icons--neon) .FormControl {
-  background: var(--action-default-bg-color, rgba(255, 255, 255, 0.05)) !important;
+  background: var(
+    --action-default-bg-color,
+    rgba(255, 255, 255, 0.05)
+  ) !important;
   border: 1px solid var(--action-default-border-color, rgba(255, 255, 255, 0.1)) !important;
   transition: all 0.25s ease !important;
 }
 
 .ActionIcons:not(.action-icons--neon) .FormControl:hover:not(:has(:disabled)) {
-  background: var(--action-default-bg-hover, rgba(255, 255, 255, 0.08)) !important;
-  border-color: var(--action-default-border-hover, rgba(255, 255, 255, 0.2)) !important;
+  background: var(
+    --action-default-bg-hover,
+    rgba(255, 255, 255, 0.08)
+  ) !important;
+  border-color: var(
+    --action-default-border-hover,
+    rgba(255, 255, 255, 0.2)
+  ) !important;
 }
 
 /* Efeito Neon Suave nos Ícones de Ação (100% Transparente sem Molduras ou Quadrados) */
@@ -106,45 +115,102 @@
 .ActionIcons.action-icons--neon .FormControl__segmentedFaIcon {
   font-size: 16px !important;
   color: rgba(255, 255, 255, 0.6) !important;
-  transition: transform 0.2s ease, filter 0.2s ease, color 0.2s ease, opacity 0.2s ease !important;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease !important;
 }
 
-.ActionIcons.action-icons--neon:not(.action-icons--gradient) .FormControl__button:hover svg,
-.ActionIcons.action-icons--neon:not(.action-icons--gradient) .FormControl__button:hover .FormControl__segmentedFaIcon,
-.ActionIcons.action-icons--neon:not(.action-icons--gradient) .FormControl__button.is-checking svg,
-.ActionIcons.action-icons--neon:not(.action-icons--gradient) .FormControl__button.is-checking .FormControl__segmentedFaIcon {
+.ActionIcons.action-icons--neon:not(.action-icons--gradient)
+  .FormControl__button:hover
+  svg,
+.ActionIcons.action-icons--neon:not(.action-icons--gradient)
+  .FormControl__button:hover
+  .FormControl__segmentedFaIcon,
+.ActionIcons.action-icons--neon:not(.action-icons--gradient)
+  .FormControl__button.is-checking
+  svg,
+.ActionIcons.action-icons--neon:not(.action-icons--gradient)
+  .FormControl__button.is-checking
+  .FormControl__segmentedFaIcon {
   color: var(--action-color-1, #38d9e6) !important;
   fill: var(--action-color-1, #38d9e6) !important;
   opacity: var(--action-opacity, 1) !important;
-  filter: drop-shadow(0 0 2px var(--action-glow-color-1, var(--action-color-1, #00ffff))) 
-          drop-shadow(0 0 calc(var(--action-glow-strength, 8px) * 0.5) var(--action-glow-color-1, var(--action-color-1, #00ffff))) 
-          drop-shadow(0 0 var(--action-glow-strength, 8px) var(--action-glow-rgba-1, rgba(0, 229, 255, 0.85))) 
-          drop-shadow(0 0 calc(var(--action-glow-strength, 8px) * 1.5) var(--action-glow-rgba-1, rgba(0, 229, 255, 0.5))) !important;
+  filter: drop-shadow(
+      0 0 2px var(--action-glow-color-1, var(--action-color-1, #00ffff))
+    )
+    drop-shadow(
+      0 0 calc(var(--action-glow-strength, 8px) * 0.5)
+        var(--action-glow-color-1, var(--action-color-1, #00ffff))
+    )
+    drop-shadow(
+      0 0 var(--action-glow-strength, 8px)
+        var(--action-glow-rgba-1, rgba(0, 229, 255, 0.85))
+    )
+    drop-shadow(
+      0 0 calc(var(--action-glow-strength, 8px) * 1.5)
+        var(--action-glow-rgba-1, rgba(0, 229, 255, 0.5))
+    ) !important;
   transform: scale(1.15) !important;
 }
 
-.ActionIcons.action-icons--neon:not(.action-icons--gradient) .FormControl__button:hover svg path,
-.ActionIcons.action-icons--neon:not(.action-icons--gradient) .FormControl__button.is-checking svg path {
+.ActionIcons.action-icons--neon:not(.action-icons--gradient)
+  .FormControl__button:hover
+  svg
+  path,
+.ActionIcons.action-icons--neon:not(.action-icons--gradient)
+  .FormControl__button.is-checking
+  svg
+  path {
   fill: currentColor !important;
 }
 
 /* Hover com degradê - O glifo do ícone recebe o degradê e o glow direcional correspondente às cores do degradê */
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button:hover svg,
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button:hover .FormControl__segmentedFaIcon,
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button.is-checking svg,
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button.is-checking .FormControl__segmentedFaIcon {
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button:hover
+  svg,
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button:hover
+  .FormControl__segmentedFaIcon,
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button.is-checking
+  svg,
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button.is-checking
+  .FormControl__segmentedFaIcon {
   color: transparent !important;
   opacity: var(--action-opacity, 1) !important;
-  filter: drop-shadow(-2px -2px calc(var(--action-glow-strength, 8px) * 0.8) var(--action-glow-rgba-1, rgba(230, 55, 81, 0.85))) 
-          drop-shadow(2px 2px calc(var(--action-glow-strength, 8px) * 0.8) var(--action-glow-rgba-2, rgba(56, 217, 230, 0.85))) 
-          drop-shadow(0 0 2px var(--action-glow-color-1, var(--action-color-1, #e63751))) !important;
+  filter: drop-shadow(
+      -2px -2px calc(var(--action-glow-strength, 8px) * 0.8)
+        var(--action-glow-rgba-1, rgba(230, 55, 81, 0.85))
+    )
+    drop-shadow(
+      2px 2px calc(var(--action-glow-strength, 8px) * 0.8)
+        var(--action-glow-rgba-2, rgba(56, 217, 230, 0.85))
+    )
+    drop-shadow(
+      0 0 2px var(--action-glow-color-1, var(--action-color-1, #e63751))
+    ) !important;
   transform: scale(1.15) !important;
 }
 
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button:hover svg path,
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button:hover .FormControl__segmentedFaIcon path,
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button.is-checking svg path,
-.ActionIcons.action-icons--neon.action-icons--gradient .FormControl__button.is-checking .FormControl__segmentedFaIcon path {
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button:hover
+  svg
+  path,
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button:hover
+  .FormControl__segmentedFaIcon
+  path,
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button.is-checking
+  svg
+  path,
+.ActionIcons.action-icons--neon.action-icons--gradient
+  .FormControl__button.is-checking
+  .FormControl__segmentedFaIcon
+  path {
   fill: url(#actionIconGradient) !important;
 }
 
@@ -210,16 +276,22 @@
   fill: currentColor;
   opacity: inherit;
   filter: none !important;
-  transition: transform 0.25s ease, filter 0.25s ease, color 0.25s ease, opacity 0.25s ease !important;
+  transition:
+    transform 0.25s ease,
+    filter 0.25s ease,
+    color 0.25s ease,
+    opacity 0.25s ease !important;
 }
 
-.ActionIcons.action-icons--neon .FormControl__segmentedFaIcon.ActionIcons__piratasFaIcon {
+.ActionIcons.action-icons--neon
+  .FormControl__segmentedFaIcon.ActionIcons__piratasFaIcon {
   color: rgba(255, 255, 255, 0.6) !important;
   fill: currentColor !important;
   filter: none !important;
 }
 
-.ActionIcons.action-icons--neon .FormControl__segmentedFaIcon.ActionIcons__piratasFaIcon.ActionIcons__piratasFaIcon--globe {
+.ActionIcons.action-icons--neon
+  .FormControl__segmentedFaIcon.ActionIcons__piratasFaIcon.ActionIcons__piratasFaIcon--globe {
   color: rgba(255, 255, 255, 0.6) !important;
   fill: currentColor !important;
   filter: none !important;
@@ -231,19 +303,21 @@
   cursor: wait !important;
 }
 
-
 /* Modo não-neon: botão neutro em repouso */
 .ActionIcons:not(.action-icons--neon) .FormControl__button--piratas-update {
   background: transparent !important;
   border-radius: 4px;
 }
 
-.ActionIcons:not(.action-icons--neon) .FormControl__button--piratas-update.is-all-scope {
+.ActionIcons:not(.action-icons--neon)
+  .FormControl__button--piratas-update.is-all-scope {
   background: transparent !important;
 }
 
-.ActionIcons:not(.action-icons--neon) .FormControl__button--piratas-update:hover,
-.ActionIcons:not(.action-icons--neon) .FormControl__button--piratas-update.is-checking {
+.ActionIcons:not(.action-icons--neon)
+  .FormControl__button--piratas-update:hover,
+.ActionIcons:not(.action-icons--neon)
+  .FormControl__button--piratas-update.is-checking {
   background: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -331,7 +405,9 @@
   font-weight: 800;
   line-height: 14px;
   text-align: center;
-  box-shadow: 0 0 6px #ffb703, 0 0 10px rgba(255, 183, 3, 0.5);
+  box-shadow:
+    0 0 6px #ffb703,
+    0 0 10px rgba(255, 183, 3, 0.5);
   border: none !important;
   pointer-events: none;
   box-sizing: border-box;
@@ -351,7 +427,9 @@
   background: #131a20;
   border: 1.5px solid rgba(0, 255, 255, 0.4);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.95), 0 0 20px rgba(0, 255, 255, 0.25);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.95),
+    0 0 20px rgba(0, 255, 255, 0.25);
   z-index: 10000;
   padding: 14px;
   backdrop-filter: blur(14px);
@@ -425,7 +503,11 @@
 
 .ActionIcons__scopeDivider {
   height: 1px;
-  background: linear-gradient(90deg, rgba(0, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.05) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(0, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
   margin: 4px 0;
 }
 
@@ -544,7 +626,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, rgba(0, 255, 255, 0.15) 0%, rgba(255, 183, 3, 0.15) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(0, 255, 255, 0.15) 0%,
+    rgba(255, 183, 3, 0.15) 100%
+  );
   border: 1px solid #00ffff;
   border-radius: 8px;
   padding: 8px 12px;
@@ -557,9 +643,15 @@
 }
 
 .ActionIcons__scopeCheckNowBtn:hover {
-  background: linear-gradient(135deg, rgba(0, 255, 255, 0.3) 0%, rgba(255, 183, 3, 0.3) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(0, 255, 255, 0.3) 0%,
+    rgba(255, 183, 3, 0.3) 100%
+  );
   border-color: #00ffff;
-  box-shadow: 0 0 14px rgba(0, 255, 255, 0.5), 0 0 20px rgba(255, 183, 3, 0.3);
+  box-shadow:
+    0 0 14px rgba(0, 255, 255, 0.5),
+    0 0 20px rgba(255, 183, 3, 0.3);
   transform: translateY(-1px);
 }
 
@@ -582,7 +674,9 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 255, 255, 0.35);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.85),
+    0 0 10px rgba(0, 255, 255, 0.35);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -594,17 +688,23 @@
 
 .ActionIcons__toast--success {
   border-color: #ffb703;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 12px rgba(255, 183, 3, 0.45);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.85),
+    0 0 12px rgba(255, 183, 3, 0.45);
 }
 
 .ActionIcons__toast--info {
   border-color: #00ffff;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 229, 255, 0.45);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.85),
+    0 0 12px rgba(0, 229, 255, 0.45);
 }
 
 .ActionIcons__toast--error {
   border-color: #ef4444;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 12px rgba(239, 68, 68, 0.45);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.85),
+    0 0 12px rgba(239, 68, 68, 0.45);
 }
 
 @keyframes actionIconsToastIn {
@@ -617,7 +717,3 @@
     transform: translateY(0);
   }
 }
-
-
-
-

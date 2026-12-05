@@ -136,11 +136,16 @@ export default function SIDLogin({ backdropClick }: Props) {
           </ol>
           <div className="account-switch-box">
             <div className="account-switch-header">
-              <Info fontSize="small" style={{ color: '#00d4ff', marginRight: '6px' }} />
+              <Info
+                fontSize="small"
+                style={{ color: '#00d4ff', marginRight: '6px' }}
+              />
               <strong>Está em outra conta ou quer alternar?</strong>
             </div>
             <p className="account-switch-text">
-              Se o navegador abrir uma conta diferente da sua, clique abaixo para deslogar da Epic Games no navegador, ou abra o link em uma <strong>Guia Anônima</strong> para digitar o seu e-mail e senha.
+              Se o navegador abrir uma conta diferente da sua, clique abaixo
+              para deslogar da Epic Games no navegador, ou abra o link em uma{' '}
+              <strong>Guia Anônima</strong> para digitar o seu e-mail e senha.
             </p>
             <Button
               className="icon-button switch-account-btn"

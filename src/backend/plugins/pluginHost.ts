@@ -6,11 +6,10 @@ import {
   mkdirSync,
   readdirSync,
   statSync,
-  copyFileSync,
   renameSync,
   unlinkSync
 } from 'graceful-fs'
-import { join, dirname, basename, extname } from 'path'
+import { join } from 'path'
 import type {
   PluginManifest,
   GhostSearchResult,
@@ -29,14 +28,18 @@ import type {
   CinemaMediaPreferences,
   GhostTvPlaylist,
   GhostTvChannel,
-  GhostEpgSource
+  GhostEpgSource,
+  WebsiteSourceConfig
 } from 'common/types/plugins'
 import { NetworkGuard } from './networkGuard'
 import { websiteSource } from './websiteSource'
-import type { WebsiteSourceConfig } from 'common/types/plugins'
 import { logError, logInfo, logWarning, LogPrefix } from 'backend/logger'
 import { MediaStreamServer } from './mediaStreamServer'
-import { createArtworkFinder, saveMediaArtwork, deleteMediaArtwork } from './mediaArtwork'
+import {
+  createArtworkFinder,
+  saveMediaArtwork,
+  deleteMediaArtwork
+} from './mediaArtwork'
 
 export interface SourceProvider {
   id: string
@@ -65,7 +68,10 @@ export interface MediaProvider {
   name: string
   getState: () => Promise<CinemaLibraryState>
   getMovies: () => Promise<GhostMovie[]>
-  scanFolders: (folders?: string[], options?: { skipMetadata?: boolean; fullScan?: boolean }) => Promise<GhostMovie[]>
+  scanFolders: (
+    folders?: string[],
+    options?: { skipMetadata?: boolean; fullScan?: boolean }
+  ) => Promise<GhostMovie[]>
   revalidatePaths?: (folders?: string[]) => Promise<GhostMovie[]>
   fullScan?: (folders?: string[]) => Promise<GhostMovie[]>
   revalidateWithStremio?: (
@@ -130,7 +136,9 @@ export interface MediaProvider {
   tvGetEpgSources?: () => Promise<GhostEpgSource[]>
   tvSaveEpgSources?: (sources: GhostEpgSource[]) => Promise<boolean>
   tvGetEpgAssignments?: () => Promise<Record<string, string>>
-  tvSaveEpgAssignments?: (assignments: Record<string, string>) => Promise<boolean>
+  tvSaveEpgAssignments?: (
+    assignments: Record<string, string>
+  ) => Promise<boolean>
 }
 
 export class PluginHost {
@@ -166,7 +174,9 @@ export class PluginHost {
     if (this.storageCache !== null) return this.storageCache
     try {
       if (existsSync(this.storageFilePath)) {
-        const raw = readFileSync(this.storageFilePath, 'utf8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(this.storageFilePath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         try {
           const parsed = raw ? JSON.parse(raw) : {}
           this.storageCache = parsed
@@ -179,8 +189,6 @@ export class PluginHost {
           )
           return (this.storageCache = {})
         }
-
-
       }
     } catch (err) {
       logWarning(
@@ -362,7 +370,10 @@ export class PluginHost {
         setThemeVariable: (varName: string, value: string) => {
           const cleanVar = String(varName || '').trim()
           const cleanVal = String(value || '').trim()
-          if (!/^--[a-zA-Z0-9_-]+$/.test(cleanVar) || /[{};<>]/.test(cleanVal)) {
+          if (
+            !/^--[a-zA-Z0-9_-]+$/.test(cleanVar) ||
+            /[{};<>]/.test(cleanVal)
+          ) {
             return
           }
           const prefix = `:root { ${cleanVar}:`
