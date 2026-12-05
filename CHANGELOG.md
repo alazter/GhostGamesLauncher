@@ -4,6 +4,13 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.4.8-beta — 05/12/2026
+
+- 📐 Painel de detalhes em Buscar Jogos mais compacto e ergonômico, com barra de busca fixa (`sticky`) ao rolar.
+- 💾 Correção no debounce do backup de `localStorage` (`syncLocalStorageToBackend`), evitando travamentos no backup automático e destravando o CI dos motores (Scrapling 0.5.2).
+- 📚 Documentação oficial (`README`, `CHANGELOG`, `TODO`, padrões e instruções) totalmente atualizada para o Ghost Games Launcher.
+- 🧪 Ajuste no workflow E2E do GitHub Actions usando `github.workspace`.
+
 ## 0.4.7-beta — 04/12/2026
 
 - 🎮 5 novas fontes PC: GameBounty, ZeiGames, Kryoto, AstralGames e SteamUnderground.

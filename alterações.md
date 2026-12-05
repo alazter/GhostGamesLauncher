@@ -16,6 +16,25 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [05/12/2026 às 10:00] — Compactação do Painel de Detalhes em Buscar Jogos, Correção do Debounce do Backup de `localStorage`, Atualização da Documentação e Release `v0.4.8-beta` (`gameDetails.css`, `StoreSourceCards.tsx`, `localStorageBackup.ts`, `tracking.test.ts`, `.github/workflows/test.yml`, `README.md`, `CHANGELOG.md`, `TODO.md`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 05/12/2026 às 10:00
+- **🎯 Título / Funcionalidade**: Refinamento Compacto do Painel de Detalhes em Buscar Jogos + Correção de Promessas Debounced no Backup de `localStorage` + Consolidação da Versão `v0.4.8-beta`
+- **💡 Motivação**: Consolidar na `main` e publicar a versão `v0.4.8-beta` reunindo a correção crítica de travamento no `syncLocalStorageToBackend` (que também travava o workflow dos motores Scrapling 0.5.2), o ajuste do caminho do `chrome-sandbox` no E2E, a reescrita da documentação oficial do Ghost Games Launcher e a compactação visual do painel de detalhes de jogos externos.
+- **🛠️ O que foi feito**:
+  1. **Compactação Ergonômica do Painel de Detalhes (`gameDetails.css`, `StoreSourceCards.tsx`)**: Barra de busca mantida visível durante a rolagem (`position: sticky`), remoção de folgas verticais excessivas no cabeçalho/metadados/destino/rodapé e redução dos ícones de provedor nos cards de fonte (`24px` → `20px`) com padding otimizado (sem alterar em nada as capas da Biblioteca — Regra Canônica 62 preservada).
+  2. **Correção do Debounce no Sync de `localStorage` (`localStorageBackup.ts`, `tracking.test.ts`)**: Todas as chamadas agrupadas no mesmo lote agora resolvem ou rejeitam corretamente quando o snapshot termina de gravar, evitando `await` eterno no backup diário e destravando o CI de homologação de motores.
+  3. **Documentação, CI E2E e Bump de Versão (`README.md`, `CHANGELOG.md`, `TODO.md`, `.github/workflows/test.yml`, `package.json`, `scanner_rules.json`)**: Atualização da versão para `0.4.8-beta`, inclusão do executável `ghost-games-launcher-0.4.8-beta-portable-x64.exe` nas regras do scanner e sincronização da documentação oficial.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/screens/ExternalGames/gameDetails.css`, `src/frontend/screens/ExternalGames/StoreSourceCards.tsx`
+  - `src/frontend/utils/localStorageBackup.ts`, `src/backend/releases/__tests__/tracking.test.ts`
+  - `.github/workflows/test.yml`, `README.md`, `CHANGELOG.md`, `TODO.md`, `PROJECT_STANDARDS.md`, `.github/copilot-instructions.md`
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Melhora imediata no aproveitamento de tela ao inspecionar detalhes e fontes de jogos externos, backup diário mais confiável sem promessas presas e documentação/CI 100% alinhados ao Ghost Games Launcher.
+
+---
+
 ### [04/12/2026 às 04:21] — Expansão de 5 Novas Fontes PC Externas, TorBox Web Download de Espelhos, Download Segmentado Resiliente, Agrupamento/Ordenação de Builds e Encerramento Diário (`pcSources.ts`, `pcSourceApis.ts`, `pcTorboxLinks.ts`, `rangedDownload.ts`, `packageSniff.ts`, `gameTitleDisplay.ts`, `releaseOrder.ts`, `review.md`)
 
 - **📅 Data e Hora**: 04/12/2026 às 04:21

@@ -66,7 +66,7 @@ export default function StoreSourceCards({
                 <ExternalStoreLogo
                   name={source.providerName}
                   icon={source.providerIcon}
-                  size={24}
+                  size={20}
                 />
                 <strong>{source.providerName}</strong>
                 <span className="gdpSourceIndicator" aria-hidden="true">
