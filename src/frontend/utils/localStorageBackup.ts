@@ -49,34 +49,44 @@ export function collectLocalStorageBackup(): Record<string, string> {
 
 let pending: Promise<void> = Promise.resolve()
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
-let latestData: Record<string, string> | null = null
+type Waiter = { resolve: () => void; reject: (error: unknown) => void }
+let waiters: Waiter[] = []
 
-/** Resolve only after the main process confirms the snapshot was written (debounced to avoid I/O storms). */
-export function syncLocalStorageToBackend(immediate = false): Promise<void> {
-  latestData = collectLocalStorageBackup()
+const SYNC_DEBOUNCE_MS = 1500
 
+/** Writes the current snapshot and settles every caller that was waiting for it. */
+function flushToBackend(): Promise<void> {
   if (debounceTimer) {
     clearTimeout(debounceTimer)
     debounceTimer = null
   }
+  const settled = waiters
+  waiters = []
+  const dataToSend = collectLocalStorageBackup()
+  pending = pending
+    .catch(() => undefined)
+    .then(() => window.api.syncLocalStorageBackup(dataToSend))
+  pending.then(
+    () => settled.forEach((waiter) => waiter.resolve()),
+    (error) => settled.forEach((waiter) => waiter.reject(error))
+  )
+  return pending
+}
 
-  if (immediate) {
-    const dataToSend = latestData
-    pending = pending
-      .catch(() => undefined)
-      .then(() => window.api.syncLocalStorageBackup(dataToSend))
-    return pending
-  }
+/**
+ * Resolve only after the main process confirms the snapshot was written.
+ * Calls are debounced to avoid I/O storms; every caller of a coalesced batch
+ * is settled when that batch is written (or rejected if the write fails).
+ */
+export function syncLocalStorageToBackend(immediate = false): Promise<void> {
+  if (immediate) return flushToBackend()
 
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve, reject) => {
+    waiters.push({ resolve, reject })
+    if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => {
-      debounceTimer = null
-      const dataToSend = latestData || collectLocalStorageBackup()
-      pending = pending
-        .catch(() => undefined)
-        .then(() => window.api.syncLocalStorageBackup(dataToSend))
-        .then(() => resolve())
-    }, 1500)
+      void flushToBackend().catch(() => undefined)
+    }, SYNC_DEBOUNCE_MS)
   })
 }
 
