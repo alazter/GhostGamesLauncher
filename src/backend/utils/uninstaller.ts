@@ -21,7 +21,6 @@ import { removeRecentGame } from 'backend/recent_games/recent_games'
 import { sendFrontendMessage } from 'backend/ipc'
 import { ExternalGames } from 'backend/plugins/externalGames'
 
-
 export const removePrefix = async (appName: string, runner: Runner) => {
   const { winePrefix } = await libraryManagerMap[runner]
     .getGame(appName)
@@ -165,7 +164,9 @@ export const bulkUninstallCallback = async (
   if (sideloadApps.length > 0) {
     const appNamesToUninstall = new Set(sideloadApps.map((a) => a.appName))
     const old = libraryStore.get('games', [])
-    const current = old.filter((a: GameInfo) => !appNamesToUninstall.has(a.app_name))
+    const current = old.filter(
+      (a: GameInfo) => !appNamesToUninstall.has(a.app_name)
+    )
 
     for (const app of sideloadApps) {
       try {
@@ -175,7 +176,7 @@ export const bulkUninstallCallback = async (
           status: 'uninstalling'
         })
         const sideloadGame = libraryManagerMap['sideload'].getGame(app.appName)
-        const gameInfo = sideloadGame.getGameInfo()
+        const _gameInfo = sideloadGame.getGameInfo()
         if (shouldRemovePrefix) {
           await removePrefix(app.appName, 'sideload')
         }
@@ -245,7 +246,10 @@ export const bulkUninstallCallback = async (
   }
 
   notify({
-    title: i18next.t('notify.uninstalled.bulk.title', 'Bulk Uninstall Finished'),
+    title: i18next.t(
+      'notify.uninstalled.bulk.title',
+      'Bulk Uninstall Finished'
+    ),
     body: i18next.t('notify.uninstalled.bulk.body', {
       count: apps.length,
       defaultValue: '{{count}} game(s) uninstalled successfully.'

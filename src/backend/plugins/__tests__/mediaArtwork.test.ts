@@ -1,8 +1,19 @@
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'fs'
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  existsSync
+} from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { nativeImage } from 'electron'
-import { createArtworkFinder, saveMediaArtwork, deleteMediaArtwork } from '../mediaArtwork'
+import {
+  createArtworkFinder,
+  saveMediaArtwork,
+  deleteMediaArtwork
+} from '../mediaArtwork'
 import { NetworkGuard } from '../networkGuard'
 import type { PluginManifest } from 'common/types/plugins'
 
@@ -175,7 +186,6 @@ test('artwork downloads reject private network URLs and oversized responses', as
   ).rejects.toThrow('20 MB')
 })
 
-
 test('saveMediaArtwork automatically resolves IMDb mediaviewer links and downloads artwork', async () => {
   const folder = join(root, 'Filmes', 'Police Squad')
   const path = video(folder, 'Police Squad E01.mkv')
@@ -189,7 +199,9 @@ test('saveMediaArtwork automatically resolves IMDb mediaviewer links and downloa
     .spyOn(imdbResolver, 'resolveImdbCoverImage')
     .mockResolvedValue(resolvedImageUrl)
 
-  jest.spyOn(NetworkGuard, 'fetchResponse').mockResolvedValue(new Response(jpeg))
+  jest
+    .spyOn(NetworkGuard, 'fetchResponse')
+    .mockResolvedValue(new Response(jpeg))
 
   const saved = await saveMediaArtwork(manifest, path, imdbUrl, 'poster')
 
@@ -281,7 +293,9 @@ test('saveMediaArtwork extracts direct image from Google Images redirect URL', a
   const directUrl = 'https://example.com/bebop_poster.jpg'
   const googleUrl = `https://www.google.com/imgres?imgurl=${encodeURIComponent(directUrl)}&imgrefurl=https://example.com`
 
-  jest.spyOn(NetworkGuard, 'fetchResponse').mockResolvedValue(new Response(jpeg))
+  jest
+    .spyOn(NetworkGuard, 'fetchResponse')
+    .mockResolvedValue(new Response(jpeg))
 
   const saved = await saveMediaArtwork(manifest, videoPath, googleUrl, 'poster')
   expect(NetworkGuard.fetchResponse).toHaveBeenCalledWith(

@@ -1,6 +1,4 @@
-export function releaseImageUrl(
-  value: string | undefined
-): string | undefined {
+export function releaseImageUrl(value: string | undefined): string | undefined {
   if (!value) return undefined
   let clean = value
   if (clean.startsWith('imagecache://localhost/')) {

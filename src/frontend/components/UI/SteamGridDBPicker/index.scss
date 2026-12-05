@@ -150,7 +150,9 @@
     cursor: pointer;
     margin-left: 12px;
     font-size: 13px;
-    transition: transform 0.2s, background-color 0.2s;
+    transition:
+      transform 0.2s,
+      background-color 0.2s;
 
     &:hover {
       transform: scale(1.08);

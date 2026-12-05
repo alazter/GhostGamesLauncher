@@ -9,6 +9,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
 ## 🛠️ O que foi feito recentemente (Modificações Locais Ativas)
 
 ### 1. **Filtro de Alfabeto (A-Z) Personalizável**
+
 - **Arquivos:**
   - [index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/components/AlphabetFilter/index.tsx)
   - [index.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/components/AlphabetFilter/index.css)
@@ -20,6 +21,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
   - **Remoção de Estilos Conflitantes:** Removido o seletor fixo da classe `.numberOfgames` com `!important` do arquivo [App.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/App.tsx) para permitir a aplicação direta dos estilos dinâmicos de personalização.
 
 ### 2. **Configurações Rápidas do Jogo (Inline Game Settings)**
+
 - **Arquivos:**
   - [index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/components/InlineGameSettings/index.tsx)
 - **Melhorias:**
@@ -34,6 +36,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
     - **Estiramento do Grid:** Aplicado `width: '100%'` no contêiner `draggable` para garantir que todos os cartões ocupem a largura total disponível das colunas do grid igualmente.
 
 ### 3. **Tela de Personalização (Personalization Screen)**
+
 - **Arquivos:**
   - [index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Personalization/index.tsx)
 - **Melhorias:**
@@ -47,6 +50,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
     - Paleta de cores HSV/SVBox mapeada especificamente para as cores do alfabeto.
 
 ### 4. **Ajustes de Foco e Contorno (Outline/Focus Rings)**
+
 - **Arquivos:**
   - [index.scss](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/components/UI/SearchBar/index.scss)
   - [themes.scss](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/themes.scss)
@@ -58,6 +62,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
   - **Reset Global:** Implementado um reset no CSS de temas globais para impedir que contornos de foco padrão do navegador (outline) apareçam em botões, campos de texto, e dropdowns, preservando puramente a estética limpa azul e ciano do tema customizado.
 
 ### 5. **Botão de Rolar para o Fundo (Go to Bottom)**
+
 - **Arquivos:**
   - [index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/index.tsx)
   - [index.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/index.css)
@@ -68,6 +73,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
   - **Navegação com Controle (Gamepad):** Totalmente integrado ao sistema de navegação por controle direcional (gamepad), com mapeamento invertido e ajustado para a nova ordem física dos botões (o botão de topo está acima do botão de fundo, facilitando a navegação).
 
 ### 6. **Filtro e Design das Etapas do Zoom (Lupa)**
+
 - **Arquivos:**
   - [index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/index.tsx)
 - **Melhorias:**
@@ -84,6 +90,7 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
 ---
 
 ## 📋 Próximos Passos / O que falta fazer
+
 - [ ] Testar a interface de personalização do alfabeto no Heroic rodando o comando local `pnpm start`.
 - [ ] Validar a responsividade e comportamento do novo menu de ações personalizáveis.
 - [ ] Confirmar se o salvamento de todas as novas configurações de opacidade/degradê no `localStorage` está refletindo instantaneamente na tela da biblioteca.
@@ -92,7 +99,9 @@ Este arquivo serve como memória persistente para o Antigravity (ou qualquer des
 ---
 
 ## 🚀 Como rodar o projeto
+
 Para abrir a interface gráfica do Heroic Games Launcher com as alterações:
+
 1. Abra um terminal interativo local no VS Code ou PowerShell.
 2. Execute o comando:
    ```bash

@@ -77,7 +77,10 @@ it('uses an explicit interactive source when the website requires verification',
 
 describe('cleanGameTitle and matchesQuery', () => {
   it('accepts a repeated final letter without confusing unrelated games or sequel numbers', () => {
-    expect(generateSearchQueryVariants('Ball x Pitt')).toEqual(['Ball x Pitt', 'Ball x Pit'])
+    expect(generateSearchQueryVariants('Ball x Pitt')).toEqual([
+      'Ball x Pitt',
+      'Ball x Pit'
+    ])
     expect(matchesQuery('BALL x PIT (v1.2)', 'Ball x Pitt')).toBe(true)
     expect(matchesQuery('HELLCARD Free Download', 'hellcard')).toBe(true)
     expect(matchesQuery('HELL CARD', 'hellcard')).toBe(true)
@@ -86,22 +89,35 @@ describe('cleanGameTitle and matchesQuery', () => {
     expect(matchesQuery('Transport Fever 2', 'Transport Fever 3')).toBe(false)
   })
   it('requires the requested sequel instead of matching another game in the franchise', () => {
-    for (const title of ['Transport Fever', 'Transport Fever 2', 'Transport Fever 30', 'Transport Fever (v3.0)']) {
+    for (const title of [
+      'Transport Fever',
+      'Transport Fever 2',
+      'Transport Fever 30',
+      'Transport Fever (v3.0)'
+    ]) {
       expect(matchesQuery(title, 'Transport Fever 3')).toBe(false)
     }
-    expect(matchesQuery('Transport Fever 3 (Build 40408)', 'Transport Fever 3')).toBe(true)
+    expect(
+      matchesQuery('Transport Fever 3 (Build 40408)', 'Transport Fever 3')
+    ).toBe(true)
     expect(matchesQuery('Transport Fever 2', 'Transport Fever')).toBe(true)
   })
   it('cleans cyrillic boilerplate and free download tags', () => {
-    expect(cleanGameTitle('MARVEL Tokon Fighting Souls по сети')).toBe('MARVEL Tokon Fighting Souls')
+    expect(cleanGameTitle('MARVEL Tokon Fighting Souls по сети')).toBe(
+      'MARVEL Tokon Fighting Souls'
+    )
     expect(cleanGameTitle('PAYDAY 3 скачать торрент')).toBe('PAYDAY 3')
     expect(cleanGameTitle('Super Game Free Download')).toBe('Super Game')
-    expect(cleanGameTitle('Title with \uFFFD replacement chars')).toBe('Title with replacement chars')
+    expect(cleanGameTitle('Title with \uFFFD replacement chars')).toBe(
+      'Title with replacement chars'
+    )
   })
 
   it('matches accented characters and rejects completely unrelated games', () => {
     expect(matchesQuery('MARVEL Tōkon: Fighting Souls', 'tokon')).toBe(true)
-    expect(matchesQuery('MARVEL Tokon Fighting Souls по сети', 'tokon')).toBe(true)
+    expect(matchesQuery('MARVEL Tokon Fighting Souls по сети', 'tokon')).toBe(
+      true
+    )
     expect(matchesQuery('inZOI', 'inzoi')).toBe(true)
     expect(matchesQuery('PAYDAY 3', 'tokon')).toBe(false)
     expect(matchesQuery('Bodycam', 'tokon')).toBe(false)
@@ -111,9 +127,15 @@ describe('cleanGameTitle and matchesQuery', () => {
   })
 
   it('matches titles with dotted acronyms like S.T.A.L.K.E.R. when searching without dots', () => {
-    expect(matchesQuery('S.T.A.L.K.E.R. 2: Heart of Chornobyl', 'stalker 2')).toBe(true)
-    expect(matchesQuery('S.T.A.L.K.E.R 2 Heart of Chornobyl', 'stalker 2')).toBe(true)
-    expect(matchesQuery('S.T.A.L.K.E.R.: Shadow of Chernobyl', 'stalker')).toBe(true)
+    expect(
+      matchesQuery('S.T.A.L.K.E.R. 2: Heart of Chornobyl', 'stalker 2')
+    ).toBe(true)
+    expect(
+      matchesQuery('S.T.A.L.K.E.R 2 Heart of Chornobyl', 'stalker 2')
+    ).toBe(true)
+    expect(matchesQuery('S.T.A.L.K.E.R.: Shadow of Chernobyl', 'stalker')).toBe(
+      true
+    )
     expect(matchesQuery('stalker 2', 's.t.a.l.k.e.r. 2')).toBe(true)
     expect(matchesQuery('F.E.A.R. 3', 'fear 3')).toBe(true)
     expect(matchesQuery('H.A.W.X. 2', 'hawx 2')).toBe(true)
@@ -137,66 +159,127 @@ describe('cleanGameTitle and matchesQuery', () => {
 })
 
 describe('source search fallbacks', () => {
-  const anker = { ...manifest, homepage: 'https://ankergames.net', allowedDomains: ['ankergames.net'] }
+  const anker = {
+    ...manifest,
+    homepage: 'https://ankergames.net',
+    allowedDomains: ['ankergames.net']
+  }
   it.each(['HELLCARD', 'BALL x PIT'])(
-    'finds %s on a SteamRIP page mixing article cards and ordinary search links', async title => {
-      const steamrip = { ...manifest, homepage: 'https://steamrip.com', allowedDomains: ['steamrip.com'] }
-      const request = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async () => new Response(
-        '<article><h2><a href="/other-free-download/">Other Game</a></h2></article>' +
-        `<div class="search-result"><a href="/target-free-download/">${title} Free Download</a></div>`))
+    'finds %s on a SteamRIP page mixing article cards and ordinary search links',
+    async (title) => {
+      const steamrip = {
+        ...manifest,
+        homepage: 'https://steamrip.com',
+        allowedDomains: ['steamrip.com']
+      }
+      const request = jest
+        .spyOn(NetworkGuard, 'fetchResponse')
+        .mockImplementation(
+          async () =>
+            new Response(
+              '<article><h2><a href="/other-free-download/">Other Game</a></h2></article>' +
+                `<div class="search-result"><a href="/target-free-download/">${title} Free Download</a></div>`
+            )
+        )
       try {
-        const games = await websiteSource(steamrip, { catalogPath: '/', platform: 'windows' }).search(title.toLowerCase())
-        expect(games.map(game => game.title)).toEqual([title])
+        const games = await websiteSource(steamrip, {
+          catalogPath: '/',
+          platform: 'windows'
+        }).search(title.toLowerCase())
+        expect(games.map((game) => game.title)).toEqual([title])
         expect(games[0].id).toBe('https://steamrip.com/target-free-download/')
-      } finally { request.mockRestore() }
-    })
+      } finally {
+        request.mockRestore()
+      }
+    }
+  )
   it('preserves article metadata when also scanning ordinary links', () => {
-    const games = parseWebsiteGames('<article><h2>HELLCARD</h2><a href="/game/hellcard">Wrong link label</a></article>' +
-      '<a href="/game/ball-x-pit">BALL x PIT</a>', manifest.homepage!, config, manifest)
-    expect(games.map(game => game.title)).toEqual(['HELLCARD', 'BALL x PIT'])
+    const games = parseWebsiteGames(
+      '<article><h2>HELLCARD</h2><a href="/game/hellcard">Wrong link label</a></article>' +
+        '<a href="/game/ball-x-pit">BALL x PIT</a>',
+      manifest.homepage!,
+      config,
+      manifest
+    )
+    expect(games.map((game) => game.title)).toEqual(['HELLCARD', 'BALL x PIT'])
   })
   it('consults the next search route when the first page contains only unrelated games', async () => {
-    const request = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async url =>
-      new Response(String(url).includes('/games-list?')
-        ? '<a href="/game/hellcard">HELLCARD</a>'
-        : '<a href="/game/unrelated">Unrelated Game</a>'))
+    const request = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(
+        async (url) =>
+          new Response(
+            String(url).includes('/games-list?')
+              ? '<a href="/game/hellcard">HELLCARD</a>'
+              : '<a href="/game/unrelated">Unrelated Game</a>'
+          )
+      )
     try {
       const games = await websiteSource(anker, config).search('hellcard')
-      expect(games.map(game => game.title)).toEqual(['HELLCARD'])
-      expect(request.mock.calls.map(call => call[0])).toEqual([
-        'https://ankergames.net/search/hellcard', 'https://ankergames.net/games-list?q=hellcard'
+      expect(games.map((game) => game.title)).toEqual(['HELLCARD'])
+      expect(request.mock.calls.map((call) => call[0])).toEqual([
+        'https://ankergames.net/search/hellcard',
+        'https://ankergames.net/games-list?q=hellcard'
       ])
-    } finally { request.mockRestore() }
+    } finally {
+      request.mockRestore()
+    }
   })
   it('queries the spelling variant and returns only game URLs actually present on the page', async () => {
-    const request = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async url =>
-      new Response(decodeURIComponent(String(url)).includes('Ball x Pit') && !String(url).includes('Pitt')
-        ? '<a href="/game/ball-x-pit">BALL x PIT</a>' : '<p>No results</p>'))
+    const request = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(
+        async (url) =>
+          new Response(
+            decodeURIComponent(String(url)).includes('Ball x Pit') &&
+              !String(url).includes('Pitt')
+              ? '<a href="/game/ball-x-pit">BALL x PIT</a>'
+              : '<p>No results</p>'
+          )
+      )
     try {
       const games = await websiteSource(anker, config).search('Ball x Pitt')
-      expect(games.map(game => game.id)).toEqual(['https://ankergames.net/game/ball-x-pit'])
-    } finally { request.mockRestore() }
+      expect(games.map((game) => game.id)).toEqual([
+        'https://ankergames.net/game/ball-x-pit'
+      ])
+    } finally {
+      request.mockRestore()
+    }
   })
   it('returns an empty list for a readable search with no matches', async () => {
-    const request = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async () => new Response('<p>No results</p>'))
+    const request = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(async () => new Response('<p>No results</p>'))
     try {
-      await expect(websiteSource(anker, config).search('hellcard')).resolves.toEqual([])
-    } finally { request.mockRestore() }
+      await expect(
+        websiteSource(anker, config).search('hellcard')
+      ).resolves.toEqual([])
+    } finally {
+      request.mockRestore()
+    }
   })
   it('keeps matching results when the search deadline expires before another variant', async () => {
     const controller = new AbortController()
     const originalTimeout = AbortSignal.timeout.bind(AbortSignal)
-    const timeout = jest.spyOn(AbortSignal, 'timeout').mockImplementation(ms =>
-      ms === 22000 ? controller.signal : originalTimeout(ms))
-    const request = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async () => {
-      controller.abort(new Error('Search timed out'))
-      return new Response('<a href="/game/ball-x-pit">BALL x PIT</a>')
-    })
+    const timeout = jest
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation((ms) =>
+        ms === 22000 ? controller.signal : originalTimeout(ms)
+      )
+    const request = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(async () => {
+        controller.abort(new Error('Search timed out'))
+        return new Response('<a href="/game/ball-x-pit">BALL x PIT</a>')
+      })
     try {
       const games = await websiteSource(anker, config).search('Ball x Pitt')
-      expect(games.map(game => game.title)).toEqual(['BALL x PIT'])
+      expect(games.map((game) => game.title)).toEqual(['BALL x PIT'])
       expect(request).toHaveBeenCalledTimes(1)
-    } finally { request.mockRestore(); timeout.mockRestore() }
+    } finally {
+      request.mockRestore()
+      timeout.mockRestore()
+    }
   })
 })
 
@@ -204,61 +287,114 @@ describe('extractVersionFromText', () => {
   it.each([
     ['Graveyard Keeper 2', 'v1.009.1', 'v1.010'],
     ['Dimraeth', 'v0.107.7832', 'v0.107.7756']
-  ])('uses the visible current version of %s ahead of conflicting structured metadata', async (title, actual, structured) => {
-    const site = { ...manifest, id: 'com.ghost.ankergames-source', homepage: 'https://ankergames.net', allowedDomains: ['ankergames.net'] }
-    const html = `<head><title>${title} Free Download (${structured}) | AnkerGames</title>
+  ])(
+    'uses the visible current version of %s ahead of conflicting structured metadata',
+    async (title, actual, structured) => {
+      const site = {
+        ...manifest,
+        id: 'com.ghost.ankergames-source',
+        homepage: 'https://ankergames.net',
+        allowedDomains: ['ankergames.net']
+      }
+      const html = `<head><title>${title} Free Download (${structured}) | AnkerGames</title>
       <script type="application/ld+json">{"softwareVersion":"${structured}","dateModified":"2026-10-14"}</script></head>
       <h1>${title}</h1><section><h4>Version Status</h4><span>Current Version</span><span>${actual}</span></section>
       <h3>Recommended For You</h3><article><span class="animate-glow">V 1.407</span></article>`
-    const fetch = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async () => new Response(html))
-    try {
-      const details = await websiteSource(site, config).getDetails!('https://ankergames.net/game/test')
-      expect(details?.title).toBe(title)
-      expect(details?.version).toBe(actual)
-    } finally { fetch.mockRestore() }
-  })
+      const fetch = jest
+        .spyOn(NetworkGuard, 'fetchResponse')
+        .mockImplementation(async () => new Response(html))
+      try {
+        const details = await websiteSource(site, config).getDetails!(
+          'https://ankergames.net/game/test'
+        )
+        expect(details?.title).toBe(title)
+        expect(details?.version).toBe(actual)
+      } finally {
+        fetch.mockRestore()
+      }
+    }
+  )
 
   it('uses the game document title before conflicting JSON-LD when no visible version status is present', async () => {
-    const site = { ...manifest, id: 'com.ghost.ankergames-source', homepage: 'https://ankergames.net', allowedDomains: ['ankergames.net'] }
-    const fetch = jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async () => new Response(
-      '<title>Graveyard Keeper 2 Free Download (v1.009.1) | AnkerGames</title><h1>Graveyard Keeper 2</h1>' +
-      '<script type="application/ld+json">{"softwareVersion":"v1.010"}</script>'))
+    const site = {
+      ...manifest,
+      id: 'com.ghost.ankergames-source',
+      homepage: 'https://ankergames.net',
+      allowedDomains: ['ankergames.net']
+    }
+    const fetch = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(
+        async () =>
+          new Response(
+            '<title>Graveyard Keeper 2 Free Download (v1.009.1) | AnkerGames</title><h1>Graveyard Keeper 2</h1>' +
+              '<script type="application/ld+json">{"softwareVersion":"v1.010"}</script>'
+          )
+      )
     try {
-      expect((await websiteSource(site, config).getDetails!('https://ankergames.net/game/test'))?.version).toBe('v1.009.1')
-    } finally { fetch.mockRestore() }
+      expect(
+        (
+          await websiteSource(site, config).getDetails!(
+            'https://ankergames.net/game/test'
+          )
+        )?.version
+      ).toBe('v1.009.1')
+    } finally {
+      fetch.mockRestore()
+    }
   })
   it('extracts version from SteamRIP card and detail page', () => {
-    expect(extractVersionFromText('<span class="tagmetafield">Build 24832302</span>')).toBe('Build 24832302')
-    expect(extractVersionFromText('<li><strong>Version</strong>: v1.2.3 | Build 24832302</li>')).toBe('v1.2.3 (Build 24832302)')
+    expect(
+      extractVersionFromText('<span class="tagmetafield">Build 24832302</span>')
+    ).toBe('Build 24832302')
+    expect(
+      extractVersionFromText(
+        '<li><strong>Version</strong>: v1.2.3 | Build 24832302</li>'
+      )
+    ).toBe('v1.2.3 (Build 24832302)')
   })
 
   it('extracts version from Online-Fix card and detail page in cyrillic', () => {
-    expect(extractVersionFromText('<div class="edit">Игра обновлена до версии 1.3.0. Обновлён фикс.</div>')).toBe('v1.3.0')
+    expect(
+      extractVersionFromText(
+        '<div class="edit">Игра обновлена до версии 1.3.0. Обновлён фикс.</div>'
+      )
+    ).toBe('v1.3.0')
     expect(extractVersionFromText('<b>Версия игры: 1.3.0</b>')).toBe('v1.3.0')
   })
 
   it('extracts version from AnkerGames and Switch update patterns', () => {
-    expect(extractVersionFromText('<span title="V 1.3.0">V 1.3.0</span>')).toBe('v1.3.0')
-    expect(extractVersionFromText('Mario [01007E3006DDA800][v131072]')).toBe('v131072')
+    expect(extractVersionFromText('<span title="V 1.3.0">V 1.3.0</span>')).toBe(
+      'v1.3.0'
+    )
+    expect(extractVersionFromText('Mario [01007E3006DDA800][v131072]')).toBe(
+      'v131072'
+    )
     expect(extractVersionFromText('Game (v1.0.4)')).toBe('v1.0.4')
   })
 })
 
 describe('windows-1251 decoding in websiteSource', () => {
   it('decodes windows-1251 content correctly into cyrillic without replacement chars', async () => {
-    const cyrillicText = 'MARVEL Tokon Fighting Souls по сети'
+    const _cyrillicText = 'MARVEL Tokon Fighting Souls по сети'
     // Encode cyrillicText into windows-1251 buffer
     const buf = Buffer.from([
-      0x4d, 0x41, 0x52, 0x56, 0x45, 0x4c, 0x20, 0x54, 0x6f, 0x6b, 0x6f, 0x6e, 0x20,
-      0x46, 0x69, 0x67, 0x68, 0x74, 0x69, 0x6e, 0x67, 0x20, 0x53, 0x6f, 0x75, 0x6c, 0x73, 0x20,
-      0xef, 0xee, 0x20, 0xf1, 0xe5, 0xf2, 0xe8
+      0x4d, 0x41, 0x52, 0x56, 0x45, 0x4c, 0x20, 0x54, 0x6f, 0x6b, 0x6f, 0x6e,
+      0x20, 0x46, 0x69, 0x67, 0x68, 0x74, 0x69, 0x6e, 0x67, 0x20, 0x53, 0x6f,
+      0x75, 0x6c, 0x73, 0x20, 0xef, 0xee, 0x20, 0xf1, 0xe5, 0xf2, 0xe8
     ])
-    const htmlWithCyrillic = `<html><head><meta charset="windows-1251"></head><body><div class="article clr"><a href="https://online-fix.me/game/18201.html"><h2>${new TextDecoder('windows-1251').decode(buf)}</h2></a><div class="edit">Игра обновлена до версии 1.3.0</div></div></body></html>`
+    const _htmlWithCyrillic = `<html><head><meta charset="windows-1251"></head><body><div class="article clr"><a href="https://online-fix.me/game/18201.html"><h2>${new TextDecoder('windows-1251').decode(buf)}</h2></a><div class="edit">Игра обновлена до версии 1.3.0</div></div></body></html>`
     const encBuf = Buffer.concat([
-      Buffer.from('<html><head><meta charset="windows-1251"></head><body><div class="article clr"><a href="https://online-fix.me/game/18201.html"><h2>MARVEL Tokon Fighting Souls '),
+      Buffer.from(
+        '<html><head><meta charset="windows-1251"></head><body><div class="article clr"><a href="https://online-fix.me/game/18201.html"><h2>MARVEL Tokon Fighting Souls '
+      ),
       Buffer.from([0xef, 0xee, 0x20, 0xf1, 0xe5, 0xf2, 0xe8]),
       Buffer.from('</h2></a><div class="edit">'),
-      Buffer.from([0xc8, 0xe3, 0xf0, 0xe0, 0x20, 0xee, 0xe1, 0xed, 0xee, 0xe2, 0xeb, 0xe5, 0xed, 0xe0, 0x20, 0xe4, 0xee, 0x20, 0xe2, 0xe5, 0xf0, 0xf1, 0xe8, 0xe8, 0x20, 0x31, 0x2e, 0x33, 0x2e, 0x30]),
+      Buffer.from([
+        0xc8, 0xe3, 0xf0, 0xe0, 0x20, 0xee, 0xe1, 0xed, 0xee, 0xe2, 0xeb, 0xe5,
+        0xed, 0xe0, 0x20, 0xe4, 0xee, 0x20, 0xe2, 0xe5, 0xf0, 0xf1, 0xe8, 0xe8,
+        0x20, 0x31, 0x2e, 0x33, 0x2e, 0x30
+      ]),
       Buffer.from('</div></div></body></html>')
     ])
 
@@ -270,11 +406,13 @@ describe('windows-1251 decoding in websiteSource', () => {
       allowedDomains: ['online-fix.me']
     } as PluginManifest
 
-    const fetchSpy = jest.spyOn(NetworkGuard, 'fetchResponse').mockResolvedValue(
-      new Response(encBuf, {
-        headers: { 'content-type': 'text/html; charset=windows-1251' }
-      })
-    )
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockResolvedValue(
+        new Response(encBuf, {
+          headers: { 'content-type': 'text/html; charset=windows-1251' }
+        })
+      )
 
     try {
       const source = websiteSource(ofManifest, { ...config, catalogPath: '/' })
@@ -291,14 +429,22 @@ describe('windows-1251 decoding in websiteSource', () => {
 
 describe('extractGameMetadataFromHtml', () => {
   it('reads the explicit package LAST UPDATE before a generic page-modification date', () => {
-    const html = '<script type="application/ld+json">{"dateModified":"2026-10-17"}</script>' +
+    const html =
+      '<script type="application/ld+json">{"dateModified":"2026-10-17"}</script>' +
       '<div><span>LAST UPDATE</span><span>24/07/26</span></div>'
-    const metadata = extractGameMetadataFromHtml(html, 'com.ghost.ankergames-source')
+    const metadata = extractGameMetadataFromHtml(
+      html,
+      'com.ghost.ankergames-source'
+    )
     expect(metadata.sourceDate).toBe('2026-07-24')
   })
   it('does not interpret a specification number as a review score', () => {
-    expect(extractGameMetadataFromHtml('<p>1600/5</p>', 'source').rating).toBeUndefined()
-    expect(extractGameMetadataFromHtml('<p>4.8/5</p>', 'source').rating).toBe('4.8/5')
+    expect(
+      extractGameMetadataFromHtml('<p>1600/5</p>', 'source').rating
+    ).toBeUndefined()
+    expect(extractGameMetadataFromHtml('<p>4.8/5</p>', 'source').rating).toBe(
+      '4.8/5'
+    )
   })
   it('extracts metadata from SteamRIP game page', () => {
     const steamRipHtml = `
@@ -307,7 +453,10 @@ describe('extractGameMetadataFromHtml', () => {
       <li><strong>Game Size:</strong> 35.1 GB</li>
       <div class="entry-content"><p>Online multiplayer mode available with co-op.</p></div>
     `
-    const meta = extractGameMetadataFromHtml(steamRipHtml, 'com.ghost.steamrip-source')
+    const meta = extractGameMetadataFromHtml(
+      steamRipHtml,
+      'com.ghost.steamrip-source'
+    )
     expect(meta.uploadDate).toBe('March 29, 2025')
     expect(meta.sourceDate).toBe('2025-03-29')
     expect(meta.cracker).toBe('RUNE')
@@ -323,7 +472,10 @@ describe('extractGameMetadataFromHtml', () => {
       <span class="truncate">76.10 GB</span>
       <p>Singleplayer and multiplayer co-op</p>
     `
-    const meta = extractGameMetadataFromHtml(ankerHtml, 'com.ghost.ankergames-source')
+    const meta = extractGameMetadataFromHtml(
+      ankerHtml,
+      'com.ghost.ankergames-source'
+    )
     expect(meta.uploadDate).toBe('Sep 11, 2026')
     expect(meta.sourceDate).toBe('2026-09-11')
     expect(meta.uploader).toBe('Carzed')
@@ -393,20 +545,60 @@ describe('extractGameMetadataFromHtml', () => {
   })
 
   it('rejects non-game cards (Top Games, Recent Updates, All Games Games Collection, How to Run Games) and accepts real games', () => {
-    expect(isNonGameCard('Top Games', 'https://steamrip.com/category/top-games/')).toBe(true)
-    expect(isNonGameCard('Recent Updates', 'https://steamrip.com/recent-updates/')).toBe(true)
-    expect(isNonGameCard('All Games Games Collection', 'https://steamrip.com/all-games-collection/')).toBe(true)
-    expect(isNonGameCard('All Games Collection', 'https://steamrip.com/all-games-collection/')).toBe(true)
-    expect(isNonGameCard('How to Run Games', 'https://steamrip.com/how-to-run-games/')).toBe(true)
-    expect(isNonGameCard('Request Games', 'https://steamrip.com/request-games/')).toBe(true)
-    expect(isNonGameCard('How to Download', 'https://steamrip.com/how-to-download/')).toBe(true)
+    expect(
+      isNonGameCard('Top Games', 'https://steamrip.com/category/top-games/')
+    ).toBe(true)
+    expect(
+      isNonGameCard('Recent Updates', 'https://steamrip.com/recent-updates/')
+    ).toBe(true)
+    expect(
+      isNonGameCard(
+        'All Games Games Collection',
+        'https://steamrip.com/all-games-collection/'
+      )
+    ).toBe(true)
+    expect(
+      isNonGameCard(
+        'All Games Collection',
+        'https://steamrip.com/all-games-collection/'
+      )
+    ).toBe(true)
+    expect(
+      isNonGameCard(
+        'How to Run Games',
+        'https://steamrip.com/how-to-run-games/'
+      )
+    ).toBe(true)
+    expect(
+      isNonGameCard('Request Games', 'https://steamrip.com/request-games/')
+    ).toBe(true)
+    expect(
+      isNonGameCard('How to Download', 'https://steamrip.com/how-to-download/')
+    ).toBe(true)
     expect(isNonGameCard('FAQ', 'https://steamrip.com/faq/')).toBe(true)
 
     // Jogos legítimos NUNCA devem ser rejeitados
-    expect(isNonGameCard('Half-Life 3', 'https://steamrip.com/half-life-3-free-download/')).toBe(false)
-    expect(isNonGameCard('Dune: Awakening', 'https://steamrip.com/dune-awakening-free-download/')).toBe(false)
-    expect(isNonGameCard('How to Fish', 'https://ankergames.net/game/how-to-fish')).toBe(false)
-    expect(isNonGameCard('Top Gun: Maverick', 'https://steamrip.com/top-gun-free-download/')).toBe(false)
+    expect(
+      isNonGameCard(
+        'Half-Life 3',
+        'https://steamrip.com/half-life-3-free-download/'
+      )
+    ).toBe(false)
+    expect(
+      isNonGameCard(
+        'Dune: Awakening',
+        'https://steamrip.com/dune-awakening-free-download/'
+      )
+    ).toBe(false)
+    expect(
+      isNonGameCard('How to Fish', 'https://ankergames.net/game/how-to-fish')
+    ).toBe(false)
+    expect(
+      isNonGameCard(
+        'Top Gun: Maverick',
+        'https://steamrip.com/top-gun-free-download/'
+      )
+    ).toBe(false)
   })
 
   it('purges non-game cards from SteamRIP HTML and extracts games from Recently Added section', () => {
@@ -459,10 +651,18 @@ describe('extractGameMetadataFromHtml', () => {
     )
 
     // Os 4 cards de navegação/guias foram completamente expurgados:
-    expect(games.some((g) => g.title.toLowerCase().includes('top games'))).toBe(false)
-    expect(games.some((g) => g.title.toLowerCase().includes('recent updates'))).toBe(false)
-    expect(games.some((g) => g.title.toLowerCase().includes('games collection'))).toBe(false)
-    expect(games.some((g) => g.title.toLowerCase().includes('how to run games'))).toBe(false)
+    expect(games.some((g) => g.title.toLowerCase().includes('top games'))).toBe(
+      false
+    )
+    expect(
+      games.some((g) => g.title.toLowerCase().includes('recent updates'))
+    ).toBe(false)
+    expect(
+      games.some((g) => g.title.toLowerCase().includes('games collection'))
+    ).toBe(false)
+    expect(
+      games.some((g) => g.title.toLowerCase().includes('how to run games'))
+    ).toBe(false)
 
     // Apenas os jogos reais da seção Recently Added foram preservados:
     expect(games.length).toBe(3)
@@ -471,5 +671,3 @@ describe('extractGameMetadataFromHtml', () => {
     expect(games[2].title).toBe('Island Market Simulator')
   })
 })
-
-

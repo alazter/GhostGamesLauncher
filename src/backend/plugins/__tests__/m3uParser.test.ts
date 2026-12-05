@@ -4,21 +4,31 @@ describe('Safe M3U & M3U8 Playlist Parser & Security Engine', () => {
   describe('isSafeStreamUrl', () => {
     it('aceita URLs legítimas http e https de streaming e hls', () => {
       expect(isSafeStreamUrl('http://live.example.com/stream.m3u8')).toBe(true)
-      expect(isSafeStreamUrl('https://edge.iptv.com/live/globo/index.m3u8')).toBe(true)
-      expect(isSafeStreamUrl('http://127.0.0.1:8080/live/channel.ts')).toBe(true)
+      expect(
+        isSafeStreamUrl('https://edge.iptv.com/live/globo/index.m3u8')
+      ).toBe(true)
+      expect(isSafeStreamUrl('http://127.0.0.1:8080/live/channel.ts')).toBe(
+        true
+      )
     })
 
     it('rejeita esquemas perigosos e de execução local', () => {
       expect(isSafeStreamUrl('file:///C:/Windows/System32/cmd.exe')).toBe(false)
       expect(isSafeStreamUrl('javascript:alert(document.cookie)')).toBe(false)
-      expect(isSafeStreamUrl('data:text/html,<script>alert(1)</script>')).toBe(false)
+      expect(isSafeStreamUrl('data:text/html,<script>alert(1)</script>')).toBe(
+        false
+      )
       expect(isSafeStreamUrl('vbscript:msgbox(1)')).toBe(false)
-      expect(isSafeStreamUrl('\\\\malicious-server\\share\\exploit.exe')).toBe(false)
+      expect(isSafeStreamUrl('\\\\malicious-server\\share\\exploit.exe')).toBe(
+        false
+      )
       expect(isSafeStreamUrl('cmd.exe /c calc.exe')).toBe(false)
     })
 
     it('bloqueia executáveis disfarçados em URLs HTTP/HTTPS', () => {
-      expect(isSafeStreamUrl('http://malicious-site.com/payload.exe')).toBe(false)
+      expect(isSafeStreamUrl('http://malicious-site.com/payload.exe')).toBe(
+        false
+      )
       expect(isSafeStreamUrl('https://evil.org/malware.bat')).toBe(false)
       expect(isSafeStreamUrl('http://shady.net/virus.ps1')).toBe(false)
       expect(isSafeStreamUrl('https://hack.xyz/trojan.scr')).toBe(false)

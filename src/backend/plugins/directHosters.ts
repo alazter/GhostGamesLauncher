@@ -1,12 +1,26 @@
-export type DirectHoster = 'FileDitch' | 'FileKeeper' | 'Pixeldrain' | 'Gofile' | 'VikingFile' | 'DataNodes' | 'FilesYard' | 'Buzzheavier'
+export type DirectHoster =
+  | 'FileDitch'
+  | 'FileKeeper'
+  | 'Pixeldrain'
+  | 'Gofile'
+  | 'VikingFile'
+  | 'DataNodes'
+  | 'FilesYard'
+  | 'Buzzheavier'
 
 export const DIRECT_HOSTERS: Record<DirectHoster, string[]> = {
   DataNodes: ['datanodes.to'],
   // Real "⬇ Baixar" href observed in the user's UNO landing page on 14/10/2026.
   // The signed relay has an opaque pathname, not the archive's basename.
-  FileDitch: ['fileditch.com', 'fileditchfiles.st', 'fileditchfiles.me', 'blehpooffileditch.org', 'blehpooffileditchstuff.org',
+  FileDitch: [
+    'fileditch.com',
+    'fileditchfiles.st',
+    'fileditchfiles.me',
+    'blehpooffileditch.org',
+    'blehpooffileditchstuff.org',
     // Final redirect observed from the signed relay during the real fix capture.
-    'alpha.struggleditchfr810.st'],
+    'alpha.struggleditchfr810.st'
+  ],
   // Observed final signed download relay from FileKeeper on 14/10/2026.
   FileKeeper: ['filekeeper.net', 'tunnel1.dlproxy.uk'],
   Pixeldrain: ['pixeldrain.com'],
@@ -22,27 +36,43 @@ export const DIRECT_HOSTERS: Record<DirectHoster, string[]> = {
 export function directHoster(value: string): DirectHoster | undefined {
   try {
     const url = new URL(value)
-    if (url.protocol !== 'https:' || url.port || url.username || url.password) return
-    return (Object.keys(DIRECT_HOSTERS) as DirectHoster[]).find(name =>
-      DIRECT_HOSTERS[name].some(host => url.hostname === host || url.hostname.endsWith(`.${host}`)))
-  } catch { return undefined }
+    if (url.protocol !== 'https:' || url.port || url.username || url.password)
+      return
+    return (Object.keys(DIRECT_HOSTERS) as DirectHoster[]).find((name) =>
+      DIRECT_HOSTERS[name].some(
+        (host) => url.hostname === host || url.hostname.endsWith(`.${host}`)
+      )
+    )
+  } catch {
+    return undefined
+  }
 }
 
 /** A report URL can end with the exact archive name; it is still not a download. */
 export function directNonDownloadUrl(value: string): boolean {
   try {
     const url = new URL(value)
-    const nonDownload = /^(?:report(?:[-_ ]?(?:abuse|file))?|abuse|delete|remove)(?:\.(?:php|html?))?$/i
+    const nonDownload =
+      /^(?:report(?:[-_ ]?(?:abuse|file))?|abuse|delete|remove)(?:\.(?:php|html?))?$/i
     let path = url.pathname
     for (let i = 0; i < 2; i++) path = decodeURIComponent(path)
-    return url.hostname.split('.').some(part => nonDownload.test(part)) ||
-      path.split('/').some(part => nonDownload.test(part)) ||
-      ['action', 'op', 'do', 'mode', 'page', 'tab'].some(key => nonDownload.test(url.searchParams.get(key) || ''))
-  } catch { return true }
+    return (
+      url.hostname.split('.').some((part) => nonDownload.test(part)) ||
+      path.split('/').some((part) => nonDownload.test(part)) ||
+      ['action', 'op', 'do', 'mode', 'page', 'tab'].some((key) =>
+        nonDownload.test(url.searchParams.get(key) || '')
+      )
+    )
+  } catch {
+    return true
+  }
 }
 
 /** Only run inside a validated hoster document; no advertising click handlers. */
-export function directHosterScript(name?: string, domains = Object.values(DIRECT_HOSTERS).flat()): string {
+export function directHosterScript(
+  name?: string,
+  domains = Object.values(DIRECT_HOSTERS).flat()
+): string {
   return `(() => {
     const explicit = ${JSON.stringify(name || '')};
     const filenameNodes = explicit ? [] : [...document.querySelectorAll('#dl-filename, [data-filename], input[name="fname"], .dfilename, .filename, meta[property="og:title"], h1, h2, h3, h4, [download], span, p')];

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 
 import SidebarLinks from './components/SidebarLinks'
 import './index.scss'
@@ -29,7 +29,10 @@ export default React.memo(function Sidebar() {
     }
 
     sidebarEl.current.style.setProperty('--sidebar-width', `${sidebarSize}px`)
-    document.documentElement.style.setProperty('--sidebar-width', `${sidebarSize}px`)
+    document.documentElement.style.setProperty(
+      '--sidebar-width',
+      `${sidebarSize}px`
+    )
   }, [sidebarEl])
 
   useEffect(() => {
@@ -41,7 +44,9 @@ export default React.memo(function Sidebar() {
 
   const handleDragStart = (e: React.MouseEvent<HTMLDivElement>) => {
     const isRTL = document.getElementById('app')?.classList.contains('isRTL')
-    const isRight = document.getElementById('app')?.classList.contains('sidebar-right')
+    const isRight = document
+      .getElementById('app')
+      ?.classList.contains('sidebar-right')
     const viewportWidth = window.innerWidth
 
     let mouseDragX = e.clientX
@@ -103,7 +108,10 @@ export default React.memo(function Sidebar() {
         }
 
         sidebarEl.current.style.setProperty('--sidebar-width', `${newWidth}px`)
-        document.documentElement.style.setProperty('--sidebar-width', `${newWidth}px`)
+        document.documentElement.style.setProperty(
+          '--sidebar-width',
+          `${newWidth}px`
+        )
       }
 
       if (dragging) {

@@ -1,4 +1,11 @@
-import { useContext, useMemo, useState, useEffect, useRef, ReactNode } from 'react'
+import {
+  useContext,
+  useMemo,
+  useState,
+  useEffect,
+  useRef,
+  ReactNode
+} from 'react'
 import { useNavigate } from 'react-router-dom'
 import ContextProvider from 'frontend/state/ContextProvider'
 import { GameInfo, Runner } from 'common/types'
@@ -37,7 +44,6 @@ const DISPLAY_MODE: string = 'icon-text'
 //   ea: '#f56c2d',
 // }
 
-
 interface CustomStore {
   id: string
   name: string
@@ -45,7 +51,13 @@ interface CustomStore {
   isVisible?: boolean
 }
 
-export default function LibrarySearchBar({ children, isUnclassifiedActive }: { children?: ReactNode; isUnclassifiedActive?: boolean }) {
+export default function LibrarySearchBar({
+  children,
+  isUnclassifiedActive
+}: {
+  children?: ReactNode
+  isUnclassifiedActive?: boolean
+}) {
   const { epic, gog, sideloadedLibrary, amazon, zoom } =
     useContext(ContextProvider)
   const { handleSearch, filterText } = useContext(LibraryContext)
@@ -66,10 +78,12 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
     return localStorage.getItem('heroic_active_store_filter')
   })
 
-  const [hideSearchSuggestions, setHideSearchSuggestions] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_hide_search_suggestions')
-    return saved !== null ? (JSON.parse(saved) as boolean) : false
-  })
+  const [hideSearchSuggestions, setHideSearchSuggestions] = useState<boolean>(
+    () => {
+      const saved = localStorage.getItem('heroic_hide_search_suggestions')
+      return saved !== null ? (JSON.parse(saved) as boolean) : false
+    }
+  )
 
   const [storeBtnBgColor, setStoreBtnBgColor] = useState<string>(() => {
     return localStorage.getItem('heroic_store_btn_bg_color') || '#ffffff'
@@ -80,57 +94,93 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
     return saved !== null ? Number(saved) : 0.03
   })
 
-  const [storeBtnHoverOpacity, setStoreBtnHoverOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_hover_opacity')
-    return saved !== null ? Number(saved) : 0.06
-  })
+  const [storeBtnHoverOpacity, setStoreBtnHoverOpacity] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_hover_opacity')
+      return saved !== null ? Number(saved) : 0.06
+    }
+  )
 
-  const [storeBtnActiveOpacity, setStoreBtnActiveOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_active_opacity')
-    return saved !== null ? Number(saved) : 0.25
-  })
+  const [storeBtnActiveOpacity, setStoreBtnActiveOpacity] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_active_opacity')
+      return saved !== null ? Number(saved) : 0.25
+    }
+  )
 
-  const [storeBtnBorderRadius, setStoreBtnBorderRadius] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_border_radius')
-    return saved !== null ? Number(saved) : 12
-  })
+  const [storeBtnBorderRadius, setStoreBtnBorderRadius] = useState<number>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_border_radius')
+      return saved !== null ? Number(saved) : 12
+    }
+  )
 
-  const [storeBtnGradientEnabled, setStoreBtnGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_default_bg_gradient') ?? localStorage.getItem('heroic_store_btn_gradient_enabled')
-    return saved !== null ? saved === 'true' : false
-  })
+  const [storeBtnGradientEnabled, setStoreBtnGradientEnabled] =
+    useState<boolean>(() => {
+      const saved =
+        localStorage.getItem('heroic_store_btn_default_bg_gradient') ??
+        localStorage.getItem('heroic_store_btn_gradient_enabled')
+      return saved !== null ? saved === 'true' : false
+    })
 
   const [storeBtnBgColor2, setStoreBtnBgColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_store_btn_bg_color_2') || '#e08a1e'
   })
 
-  const [storeBtnBorderEnabled, setStoreBtnBorderEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_store_btn_border_enabled')
-    return saved !== null ? (JSON.parse(saved) as boolean) : true
-  })
+  const [storeBtnBorderEnabled, setStoreBtnBorderEnabled] = useState<boolean>(
+    () => {
+      const saved = localStorage.getItem('heroic_store_btn_border_enabled')
+      return saved !== null ? (JSON.parse(saved) as boolean) : true
+    }
+  )
 
   const [storeFilterGlowMode, setStoreFilterGlowMode] = useState<string>(() => {
     return localStorage.getItem('heroic_store_filter_glow_mode') || 'disabled'
   })
 
-  const [storeFilterGlowTarget, setStoreFilterGlowTarget] = useState<string>(() => {
-    return localStorage.getItem('heroic_store_filter_glow_target') || 'both'
+  const [storeFilterGlowTarget, setStoreFilterGlowTarget] = useState<string>(
+    () => {
+      return localStorage.getItem('heroic_store_filter_glow_target') || 'both'
+    }
+  )
+
+  const [storeBarLayout, setStoreBarLayout] = useState<
+    'default' | 'single-vertical' | 'single-horizontal'
+  >(() => {
+    return (
+      (localStorage.getItem('heroic_store_bar_layout') as
+        | 'default'
+        | 'single-vertical'
+        | 'single-horizontal') || 'default'
+    )
   })
 
-  const [storeBarLayout, setStoreBarLayout] = useState<'default' | 'single-vertical' | 'single-horizontal'>(() => {
-    return (localStorage.getItem('heroic_store_bar_layout') as 'default' | 'single-vertical' | 'single-horizontal') || 'default'
-  })
-
-  const [storeIconSizes, setStoreIconSizes] = useState<Record<'default' | 'single-vertical' | 'single-horizontal', number>>(() => ({
-    default: Number(localStorage.getItem('heroic_store_icon_size_default') || '40'),
-    'single-vertical': Number(localStorage.getItem('heroic_store_icon_size_single_vertical') || '32'),
-    'single-horizontal': Number(localStorage.getItem('heroic_store_icon_size_single_horizontal') || '26')
+  const [storeIconSizes, setStoreIconSizes] = useState<
+    Record<'default' | 'single-vertical' | 'single-horizontal', number>
+  >(() => ({
+    default: Number(
+      localStorage.getItem('heroic_store_icon_size_default') || '40'
+    ),
+    'single-vertical': Number(
+      localStorage.getItem('heroic_store_icon_size_single_vertical') || '32'
+    ),
+    'single-horizontal': Number(
+      localStorage.getItem('heroic_store_icon_size_single_horizontal') || '26'
+    )
   }))
 
-  const [storeTextSizes, setStoreTextSizes] = useState<Record<'default' | 'single-vertical' | 'single-horizontal', number>>(() => ({
-    default: Number(localStorage.getItem('heroic_store_text_size_default') || '18'),
-    'single-vertical': Number(localStorage.getItem('heroic_store_text_size_single_vertical') || '12'),
-    'single-horizontal': Number(localStorage.getItem('heroic_store_text_size_single_horizontal') || '13')
+  const [storeTextSizes, setStoreTextSizes] = useState<
+    Record<'default' | 'single-vertical' | 'single-horizontal', number>
+  >(() => ({
+    default: Number(
+      localStorage.getItem('heroic_store_text_size_default') || '18'
+    ),
+    'single-vertical': Number(
+      localStorage.getItem('heroic_store_text_size_single_vertical') || '12'
+    ),
+    'single-horizontal': Number(
+      localStorage.getItem('heroic_store_text_size_single_horizontal') || '13'
+    )
   }))
 
   const [storeInnerGap, setStoreInnerGap] = useState<number>(() => {
@@ -216,49 +266,106 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
   useEffect(() => {
     const handleSettingsChange = () => {
       const saved = localStorage.getItem('heroic_hide_search_suggestions')
-      setHideSearchSuggestions(saved !== null ? (JSON.parse(saved) as boolean) : false)
+      setHideSearchSuggestions(
+        saved !== null ? (JSON.parse(saved) as boolean) : false
+      )
 
-      setStoreBtnBgColor(localStorage.getItem('heroic_store_btn_bg_color') || '#ffffff')
-      
+      setStoreBtnBgColor(
+        localStorage.getItem('heroic_store_btn_bg_color') || '#ffffff'
+      )
+
       const bgOpacitySaved = localStorage.getItem('heroic_store_btn_bg_opacity')
-      setStoreBtnBgOpacity(bgOpacitySaved !== null ? Number(bgOpacitySaved) : 0.03)
+      setStoreBtnBgOpacity(
+        bgOpacitySaved !== null ? Number(bgOpacitySaved) : 0.03
+      )
 
-      const hoverOpacitySaved = localStorage.getItem('heroic_store_btn_hover_opacity')
-      setStoreBtnHoverOpacity(hoverOpacitySaved !== null ? Number(hoverOpacitySaved) : 0.06)
+      const hoverOpacitySaved = localStorage.getItem(
+        'heroic_store_btn_hover_opacity'
+      )
+      setStoreBtnHoverOpacity(
+        hoverOpacitySaved !== null ? Number(hoverOpacitySaved) : 0.06
+      )
 
-      const borderRadiusSaved = localStorage.getItem('heroic_store_btn_border_radius')
-      setStoreBtnBorderRadius(borderRadiusSaved !== null ? Number(borderRadiusSaved) : 12)
+      const borderRadiusSaved = localStorage.getItem(
+        'heroic_store_btn_border_radius'
+      )
+      setStoreBtnBorderRadius(
+        borderRadiusSaved !== null ? Number(borderRadiusSaved) : 12
+      )
 
-      const gradientEnabledSaved = localStorage.getItem('heroic_store_btn_default_bg_gradient') ?? localStorage.getItem('heroic_store_btn_gradient_enabled')
-      setStoreBtnGradientEnabled(gradientEnabledSaved !== null ? gradientEnabledSaved === 'true' : false)
+      const gradientEnabledSaved =
+        localStorage.getItem('heroic_store_btn_default_bg_gradient') ??
+        localStorage.getItem('heroic_store_btn_gradient_enabled')
+      setStoreBtnGradientEnabled(
+        gradientEnabledSaved !== null ? gradientEnabledSaved === 'true' : false
+      )
 
-      setStoreBtnBgColor2(localStorage.getItem('heroic_store_btn_bg_color_2') || '#e08a1e')
+      setStoreBtnBgColor2(
+        localStorage.getItem('heroic_store_btn_bg_color_2') || '#e08a1e'
+      )
 
-      const borderEnabledSaved = localStorage.getItem('heroic_store_btn_border_enabled')
-      setStoreBtnBorderEnabled(borderEnabledSaved !== null ? (JSON.parse(borderEnabledSaved) as boolean) : true)
+      const borderEnabledSaved = localStorage.getItem(
+        'heroic_store_btn_border_enabled'
+      )
+      setStoreBtnBorderEnabled(
+        borderEnabledSaved !== null
+          ? (JSON.parse(borderEnabledSaved) as boolean)
+          : true
+      )
 
-      const activeOpacitySaved = localStorage.getItem('heroic_store_btn_active_opacity')
-      setStoreBtnActiveOpacity(activeOpacitySaved !== null ? Number(activeOpacitySaved) : 0.25)
+      const activeOpacitySaved = localStorage.getItem(
+        'heroic_store_btn_active_opacity'
+      )
+      setStoreBtnActiveOpacity(
+        activeOpacitySaved !== null ? Number(activeOpacitySaved) : 0.25
+      )
 
-      setStoreFilterGlowMode(localStorage.getItem('heroic_store_filter_glow_mode') || 'disabled')
-      setStoreFilterGlowTarget(localStorage.getItem('heroic_store_filter_glow_target') || 'both')
-      setStoreBarLayout((localStorage.getItem('heroic_store_bar_layout') as 'default' | 'single-vertical' | 'single-horizontal') || 'default')
+      setStoreFilterGlowMode(
+        localStorage.getItem('heroic_store_filter_glow_mode') || 'disabled'
+      )
+      setStoreFilterGlowTarget(
+        localStorage.getItem('heroic_store_filter_glow_target') || 'both'
+      )
+      setStoreBarLayout(
+        (localStorage.getItem('heroic_store_bar_layout') as
+          | 'default'
+          | 'single-vertical'
+          | 'single-horizontal') || 'default'
+      )
       setStoreIconSizes({
-        default: Number(localStorage.getItem('heroic_store_icon_size_default') || '40'),
-        'single-vertical': Number(localStorage.getItem('heroic_store_icon_size_single_vertical') || '32'),
-        'single-horizontal': Number(localStorage.getItem('heroic_store_icon_size_single_horizontal') || '26')
+        default: Number(
+          localStorage.getItem('heroic_store_icon_size_default') || '40'
+        ),
+        'single-vertical': Number(
+          localStorage.getItem('heroic_store_icon_size_single_vertical') || '32'
+        ),
+        'single-horizontal': Number(
+          localStorage.getItem('heroic_store_icon_size_single_horizontal') ||
+            '26'
+        )
       })
       setStoreTextSizes({
-        default: Number(localStorage.getItem('heroic_store_text_size_default') || '18'),
-        'single-vertical': Number(localStorage.getItem('heroic_store_text_size_single_vertical') || '12'),
-        'single-horizontal': Number(localStorage.getItem('heroic_store_text_size_single_horizontal') || '13')
+        default: Number(
+          localStorage.getItem('heroic_store_text_size_default') || '18'
+        ),
+        'single-vertical': Number(
+          localStorage.getItem('heroic_store_text_size_single_vertical') || '12'
+        ),
+        'single-horizontal': Number(
+          localStorage.getItem('heroic_store_text_size_single_horizontal') ||
+            '13'
+        )
       })
       const savedInnerGap = localStorage.getItem('heroic_store_inner_gap')
       setStoreInnerGap(savedInnerGap !== null ? Number(savedInnerGap) : 3)
       const savedSearchGap = localStorage.getItem('heroic_search_to_store_gap')
       setSearchToStoreGap(savedSearchGap !== null ? Number(savedSearchGap) : 10)
-      const savedToAlphabetGap = localStorage.getItem('heroic_store_to_alphabet_gap')
-      setStoreToAlphabetGap(savedToAlphabetGap !== null ? Number(savedToAlphabetGap) : 0)
+      const savedToAlphabetGap = localStorage.getItem(
+        'heroic_store_to_alphabet_gap'
+      )
+      setStoreToAlphabetGap(
+        savedToAlphabetGap !== null ? Number(savedToAlphabetGap) : 0
+      )
     }
     window.addEventListener('heroicSettingsChanged', handleSettingsChange)
     return () =>
@@ -267,7 +374,10 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
 
   const hexToRgb = (hex: string) => {
     const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
-    const fullHex = hex.replace(shorthandRegex, (_, r: string, g: string, b: string) => r + r + g + g + b + b)
+    const fullHex = hex.replace(
+      shorthandRegex,
+      (_, r: string, g: string, b: string) => r + r + g + g + b + b
+    )
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex)
     return result
       ? {
@@ -376,7 +486,14 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
           width: '100%'
         }}
       >
-        <div data-tour="library-search" style={isUnclassifiedActive ? { pointerEvents: 'none', opacity: 0.4 } : undefined}>
+        <div
+          data-tour="library-search"
+          style={
+            isUnclassifiedActive
+              ? { pointerEvents: 'none', opacity: 0.4 }
+              : undefined
+          }
+        >
           <SearchBar
             suggestionsListItems={hideSearchSuggestions ? [] : suggestions}
             onInputChanged={(text) => handleSearch(text)}
@@ -392,7 +509,9 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
             alignItems: 'center',
             gap: '10px',
             flexShrink: 0,
-            ...(isUnclassifiedActive ? { pointerEvents: 'none', opacity: 0.4 } : {})
+            ...(isUnclassifiedActive
+              ? { pointerEvents: 'none', opacity: 0.4 }
+              : {})
           }}
         >
           <AddGameButton data-tour="library-add-game" />
@@ -405,66 +524,81 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
 
       {/* BARRA DE PLATAFORMAS INTERATIVA */}
       {(() => {
-        const isZeroBg = storeBtnBgOpacity <= 0.001 || (localStorage.getItem('heroic_store_btn_default_bg_opacity') ?? localStorage.getItem('heroic_store_btn_bg_opacity')) === '0'
+        const isZeroBg =
+          storeBtnBgOpacity <= 0.001 ||
+          (localStorage.getItem('heroic_store_btn_default_bg_opacity') ??
+            localStorage.getItem('heroic_store_btn_bg_opacity')) === '0'
         return (
           <div
             ref={platformsBarRef}
             onMouseDown={handleStoresMouseDown}
             onWheel={handleStoresWheel}
             className={`platforms-bar platforms-bar--layout-${storeBarLayout} ${isDraggingStores ? 'platforms-bar--dragging' : ''} glow-mode-${storeFilterGlowMode} glow-target-${storeFilterGlowTarget} ${isZeroBg ? 'platforms-bar--zero-bg' : ''}`}
-            style={{
-              display: 'flex',
-              flexWrap: storeBarLayout === 'default' ? 'wrap' : 'nowrap',
-              justifyContent: storeBarLayout === 'default' ? 'flex-start' : 'flex-start',
-              gap: storeBarLayout === 'default' ? '12px' : '10px',
-              width: '100%',
-              maxWidth: '100%',
-              boxSizing: 'border-box',
-              userSelect: 'none',
-              ...(isDraggingStores ? { cursor: 'grabbing' } : {}),
-              ...(isUnclassifiedActive ? { pointerEvents: 'none', opacity: 0.4 } : {}),
-              '--store-btn-border-radius': `${storeBtnBorderRadius}px`,
-              '--store-btn-border-width': storeBtnBorderEnabled && !isZeroBg ? '1px' : '0px',
-              '--store-icon-size': `${storeIconSizes[storeBarLayout]}px`,
-              '--store-text-size': `${storeTextSizes[storeBarLayout]}px`,
-              '--store-inner-gap': `${storeInnerGap}px`,
-              marginBottom: `${storeToAlphabetGap}px`,
-              '--store-btn-bg': isZeroBg
-                ? 'transparent'
-                : storeBtnGradientEnabled
-                  ? `linear-gradient(135deg, rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnBgOpacity}) 0%, rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${storeBtnBgOpacity}) 100%)`
-                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnBgOpacity})`,
-              '--store-btn-hover-bg': isZeroBg
-                ? 'transparent'
-                : storeBtnGradientEnabled
-                  ? `linear-gradient(135deg, rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnHoverOpacity}) 0%, rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${storeBtnHoverOpacity}) 100%)`
-                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnHoverOpacity})`,
-              '--store-btn-border-color': storeBtnBorderEnabled && !isZeroBg
-                ? `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(1, storeBtnBgOpacity * 2.5)})`
-                : 'transparent',
-              '--store-btn-hover-border-color': storeBtnBorderEnabled && !isZeroBg
-                ? `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(1, storeBtnHoverOpacity * 2.5)})`
-                : 'transparent',
-              '--store-btn-active-bg-start': isZeroBg
-                ? 'transparent'
-                : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnActiveOpacity})`,
-              '--store-btn-active-bg-end': isZeroBg
-                ? 'transparent'
-                : (storeBtnGradientEnabled
-                  ? `rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${storeBtnActiveOpacity})`
-                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnActiveOpacity})`),
-              '--store-btn-active-border-start': isZeroBg
-                ? 'transparent'
-                : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(0.85, storeBtnActiveOpacity * 2)})`,
-              '--store-btn-active-border-end': isZeroBg
-                ? 'transparent'
-                : (storeBtnGradientEnabled
-                  ? `rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${Math.min(0.85, storeBtnActiveOpacity * 2)})`
-                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(0.85, storeBtnActiveOpacity * 2)})`),
-              '--store-btn-shadow-color': isZeroBg ? 'transparent' : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, 0.2)`,
-              '--store-btn-backdrop-filter': isZeroBg ? 'none' : 'blur(12px)',
-              '--store-btn-hover-backdrop-filter': isZeroBg ? 'none' : 'blur(12px)'
-            } as React.CSSProperties}
+            style={
+              {
+                display: 'flex',
+                flexWrap: storeBarLayout === 'default' ? 'wrap' : 'nowrap',
+                justifyContent:
+                  storeBarLayout === 'default' ? 'flex-start' : 'flex-start',
+                gap: storeBarLayout === 'default' ? '12px' : '10px',
+                width: '100%',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+                userSelect: 'none',
+                ...(isDraggingStores ? { cursor: 'grabbing' } : {}),
+                ...(isUnclassifiedActive
+                  ? { pointerEvents: 'none', opacity: 0.4 }
+                  : {}),
+                '--store-btn-border-radius': `${storeBtnBorderRadius}px`,
+                '--store-btn-border-width':
+                  storeBtnBorderEnabled && !isZeroBg ? '1px' : '0px',
+                '--store-icon-size': `${storeIconSizes[storeBarLayout]}px`,
+                '--store-text-size': `${storeTextSizes[storeBarLayout]}px`,
+                '--store-inner-gap': `${storeInnerGap}px`,
+                marginBottom: `${storeToAlphabetGap}px`,
+                '--store-btn-bg': isZeroBg
+                  ? 'transparent'
+                  : storeBtnGradientEnabled
+                    ? `linear-gradient(135deg, rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnBgOpacity}) 0%, rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${storeBtnBgOpacity}) 100%)`
+                    : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnBgOpacity})`,
+                '--store-btn-hover-bg': isZeroBg
+                  ? 'transparent'
+                  : storeBtnGradientEnabled
+                    ? `linear-gradient(135deg, rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnHoverOpacity}) 0%, rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${storeBtnHoverOpacity}) 100%)`
+                    : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnHoverOpacity})`,
+                '--store-btn-border-color':
+                  storeBtnBorderEnabled && !isZeroBg
+                    ? `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(1, storeBtnBgOpacity * 2.5)})`
+                    : 'transparent',
+                '--store-btn-hover-border-color':
+                  storeBtnBorderEnabled && !isZeroBg
+                    ? `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(1, storeBtnHoverOpacity * 2.5)})`
+                    : 'transparent',
+                '--store-btn-active-bg-start': isZeroBg
+                  ? 'transparent'
+                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnActiveOpacity})`,
+                '--store-btn-active-bg-end': isZeroBg
+                  ? 'transparent'
+                  : storeBtnGradientEnabled
+                    ? `rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${storeBtnActiveOpacity})`
+                    : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${storeBtnActiveOpacity})`,
+                '--store-btn-active-border-start': isZeroBg
+                  ? 'transparent'
+                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(0.85, storeBtnActiveOpacity * 2)})`,
+                '--store-btn-active-border-end': isZeroBg
+                  ? 'transparent'
+                  : storeBtnGradientEnabled
+                    ? `rgba(${storeRgb2.r}, ${storeRgb2.g}, ${storeRgb2.b}, ${Math.min(0.85, storeBtnActiveOpacity * 2)})`
+                    : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, ${Math.min(0.85, storeBtnActiveOpacity * 2)})`,
+                '--store-btn-shadow-color': isZeroBg
+                  ? 'transparent'
+                  : `rgba(${storeRgb.r}, ${storeRgb.g}, ${storeRgb.b}, 0.2)`,
+                '--store-btn-backdrop-filter': isZeroBg ? 'none' : 'blur(12px)',
+                '--store-btn-hover-backdrop-filter': isZeroBg
+                  ? 'none'
+                  : 'blur(12px)'
+              } as React.CSSProperties
+            }
           >
             {customStores
               .filter((store) => store.isVisible !== false)
@@ -484,19 +618,23 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
                     className={`platform-filter-btn ${
                       isActive ? 'platform-filter-btn--active' : ''
                     } ${isZeroBg ? 'platform-filter-btn--zero-bg' : ''}`}
-                    style={isZeroBg ? {
-                      background: 'none',
-                      backgroundColor: 'transparent',
-                      backgroundImage: 'none',
-                      border: 'none',
-                      borderWidth: '0px',
-                      borderColor: 'transparent',
-                      boxShadow: 'none',
-                      outline: 'none',
-                      backdropFilter: 'none',
-                      WebkitBackdropFilter: 'none',
-                      overflow: 'visible'
-                    } : undefined}
+                    style={
+                      isZeroBg
+                        ? {
+                            background: 'none',
+                            backgroundColor: 'transparent',
+                            backgroundImage: 'none',
+                            border: 'none',
+                            borderWidth: '0px',
+                            borderColor: 'transparent',
+                            boxShadow: 'none',
+                            outline: 'none',
+                            backdropFilter: 'none',
+                            WebkitBackdropFilter: 'none',
+                            overflow: 'visible'
+                          }
+                        : undefined
+                    }
                   >
                     {(DISPLAY_MODE === 'icon-text' ||
                       DISPLAY_MODE === 'icon-only') && (
@@ -512,7 +650,9 @@ export default function LibrarySearchBar({ children, isUnclassifiedActive }: { c
                       />
                     )}
                     {(DISPLAY_MODE === 'icon-text' ||
-                      DISPLAY_MODE === 'text-only') && <span>{store.name}</span>}
+                      DISPLAY_MODE === 'text-only') && (
+                      <span>{store.name}</span>
+                    )}
                   </button>
                 )
               })}

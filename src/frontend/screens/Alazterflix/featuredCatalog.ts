@@ -1,6 +1,6 @@
 export const FEATURED_INTERVAL_MS = 7000
 
-export interface FeaturedSelection {
+interface FeaturedSelection {
   ids: string[]
   remaining: string[]
   knownIds: string[]

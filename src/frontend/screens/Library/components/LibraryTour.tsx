@@ -4,7 +4,7 @@ import Tour, { TourStep } from '../../../components/Tour/Tour'
 import { useTour } from '../../../state/TourContext'
 import ContextProvider from 'frontend/state/ContextProvider'
 
-export const LIBRARY_TOUR_ID = 'library-tour'
+const LIBRARY_TOUR_ID = 'library-tour'
 
 const LibraryTour: React.FC = () => {
   const { t } = useTranslation()

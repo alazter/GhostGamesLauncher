@@ -1,18 +1,5 @@
 import { backendEvents } from 'backend/backend_events'
-import {
-  isFlatpak,
-  isAppImage,
-  isSteamDeckGameMode,
-  isSteamDeck
-} from 'backend/constants/environment'
-import { logInfo, logWarning, LogPrefix } from 'backend/logger'
-import { GOGUser } from 'backend/storeManagers/gog/user'
-import { LegendaryUser } from 'backend/storeManagers/legendary/user'
-import { NileUser } from 'backend/storeManagers/nile/user'
-import { libraryStore } from 'backend/storeManagers/sideload/electronStores'
-import { ZoomUser } from 'backend/storeManagers/zoom/user'
-import { getOsInfo } from 'backend/utils/systeminfo/osInfo'
-import { app } from 'electron'
+import { logInfo, LogPrefix } from 'backend/logger'
 import https from 'https'
 
 const PLAUSIBLE_DOMAIN = 'heroic-games-client.com'
@@ -68,7 +55,7 @@ function sendPlausible(payload: object): Promise<void> {
   })
 }
 
-function Plausible() {
+function _Plausible() {
   return {
     enableAutoPageviews() {
       // For desktop apps, send a single "pageview" event on app load

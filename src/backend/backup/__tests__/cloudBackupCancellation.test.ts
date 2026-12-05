@@ -96,5 +96,8 @@ it('does not mark a late upload response as a successful shutdown backup', async
     return new Response(null, { status: 200 })
   })
   expect((await uploadBackupToCloud({}, controller.signal)).success).toBe(false)
-  expect(configStore.set).not.toHaveBeenCalledWith('backup.lastSuccess', expect.any(Number))
+  expect(configStore.set).not.toHaveBeenCalledWith(
+    'backup.lastSuccess',
+    expect.any(Number)
+  )
 })

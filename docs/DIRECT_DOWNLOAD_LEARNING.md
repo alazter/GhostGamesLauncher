@@ -98,19 +98,19 @@ nova implementação e ainda aguardam seu teste no uso real.
 Verificação final: **182 testes em 11 suítes**, TypeScript e build isolado
 aprovados; oito módulos do fluxo passaram no lint com zero erros/avisos.
 
-
 ## Revisão de 21/10/2026 — perfis limpos e reaprendizado
 
 `directDownloadDefaults.ts` contém apenas as ações validadas Download → Direct
-na rota /game/* e Download Now em /download/*/*. São controles de interface,
+na rota /game/_ e Download Now em /download/_/\*. São controles de interface,
 sem sessões, cookies, IDs de jogos ou links de arquivos. Entram antes do fallback
 na primeira execução de uma instalação limpa. A receita local sempre tem
 prioridade. Após duas falhas, um registro desativa o padrão sem recriá-lo a cada
 reinício; o próximo sucesso manual o substitui. O formato 2 lê os dados do formato
+
 1. Regras desativadas dos padrões são conservadas mesmo quando o limite de regras
-locais é atingido. Ações automáticas já concluídas são preservadas ao aprender
-uma correção manual; retornar à página original após um erro descarta o percurso
-falho antes de aprender novamente.
+   locais é atingido. Ações automáticas já concluídas são preservadas ao aprender
+   uma correção manual; retornar à página original após um erro descarta o percurso
+   falho antes de aprender novamente.
 
 O teste Electron em perfil isolado usou o preload real minificado e cliques
 nativos: padrão sem janela → controle desconhecido com uma confirmação →

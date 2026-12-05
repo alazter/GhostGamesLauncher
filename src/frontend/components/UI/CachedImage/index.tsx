@@ -10,9 +10,12 @@ import {
   subscribeWindowActivity
 } from 'frontend/helpers/animatedCoverFreeze'
 
-const PLACEHOLDER_SRC = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="173" height="275"></svg>'
+const PLACEHOLDER_SRC =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="173" height="275"></svg>'
 
 interface CachedImageProps {
+  loading?: React.ImgHTMLAttributes<HTMLImageElement>['loading']
+  decoding?: React.ImgHTMLAttributes<HTMLImageElement>['decoding']
   src: string
   fallback?: string | string[]
   hideOnError?: boolean
@@ -33,21 +36,32 @@ const shouldCache = (src?: string) => {
   if (src.startsWith('http://') || src.startsWith('https://')) return true
   if (/^[a-zA-Z]:[\\/]/.test(src)) return true
   if (src.startsWith('file://')) return true
-  if (src.startsWith('/') && !src.startsWith('/src/') && !src.startsWith('/assets/')) return true
+  if (
+    src.startsWith('/') &&
+    !src.startsWith('/src/') &&
+    !src.startsWith('/assets/')
+  )
+    return true
   return false
 }
 
 const getTargetSrc = (sourceUrl: string | undefined) => {
   if (!sourceUrl) return ''
   const cacheEnabled = shouldCache(sourceUrl)
-  return cacheEnabled ? `imagecache://localhost/${encodeURIComponent(sourceUrl)}` : sourceUrl
+  return cacheEnabled
+    ? `imagecache://localhost/${encodeURIComponent(sourceUrl)}`
+    : sourceUrl
 }
 
 const CachedImage = (props: Props) => {
   const fallbackList = useMemo(() => {
     if (!props.fallback) return []
-    const list = Array.isArray(props.fallback) ? props.fallback : [props.fallback]
-    return list.filter((url): url is string => Boolean(url) && typeof url === 'string')
+    const list = Array.isArray(props.fallback)
+      ? props.fallback
+      : [props.fallback]
+    return list.filter(
+      (url): url is string => Boolean(url) && typeof url === 'string'
+    )
   }, [props.fallback])
 
   const targetSrc = getTargetSrc(props.src)
@@ -154,7 +168,10 @@ const CachedImage = (props: Props) => {
 
     window.addEventListener('heroicReconnectPendingCovers', handleReconnect)
     return () =>
-      window.removeEventListener('heroicReconnectPendingCovers', handleReconnect)
+      window.removeEventListener(
+        'heroicReconnectPendingCovers',
+        handleReconnect
+      )
   }, [loaded, isAlreadyLoaded])
 
   if (errorHidden || (!displaySrc && props.hideOnError)) {
@@ -182,7 +199,9 @@ const CachedImage = (props: Props) => {
   const isShowingFrozen = Boolean(!isWindowActive && isInView && frozenSrc)
   const finalSrc = isShowingFrozen ? frozenSrc! : activeSrc
   const needsAnonymousCors =
-    !isShowingFrozen && typeof finalSrc === 'string' && finalSrc.startsWith('imagecache://')
+    !isShowingFrozen &&
+    typeof finalSrc === 'string' &&
+    finalSrc.startsWith('imagecache://')
 
   return (
     <img

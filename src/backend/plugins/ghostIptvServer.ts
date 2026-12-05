@@ -61,8 +61,14 @@ function getLiveEpgCachePath(): string | null {
 function extractEpgTimestamp(buf: Buffer | null | undefined): number {
   if (!buf || buf.length < 10) return 0
   try {
-    const obj = JSON.parse(buf.toString('utf-8').replace(/^\uFEFF/, '').trim())
-    if (!obj || typeof obj !== 'object' || typeof obj.full_epg !== 'object') return 0
+    const obj = JSON.parse(
+      buf
+        .toString('utf-8')
+        .replace(/^\uFEFF/, '')
+        .trim()
+    )
+    if (!obj || typeof obj !== 'object' || typeof obj.full_epg !== 'object')
+      return 0
     return Number(obj.generated_ts || obj.timestamp || 0) || 0
   } catch {
     return 0
@@ -72,11 +78,19 @@ function extractEpgTimestamp(buf: Buffer | null | undefined): number {
 function readBestLocalEpg(webDir: string): { buf: Buffer; ts: number } {
   const candidates: Array<string | null> = [
     getLiveEpgCachePath(),
-    findDataFile(webDir, ['epg_cache.json', path.join('assets', 'epg_cache.json')])
+    findDataFile(webDir, [
+      'epg_cache.json',
+      path.join('assets', 'epg_cache.json')
+    ])
   ]
 
   // Incluir também possíveis raízes diretas se findDataFile parou em uma mais antiga
-  for (const root of [webDir, path.join(webDir, '..'), LOCAL_DEV_ROOT, LOCAL_DEV_FALLBACK_ROOT]) {
+  for (const root of [
+    webDir,
+    path.join(webDir, '..'),
+    LOCAL_DEV_ROOT,
+    LOCAL_DEV_FALLBACK_ROOT
+  ]) {
     candidates.push(path.join(root, 'epg_cache.json'))
     candidates.push(path.join(root, 'web', 'epg_cache.json'))
   }
@@ -92,7 +106,10 @@ function readBestLocalEpg(webDir: string): { buf: Buffer; ts: number } {
       if (fs.existsSync(c) && fs.statSync(c).isFile()) {
         const buf = fs.readFileSync(c)
         const ts = extractEpgTimestamp(buf)
-        if (ts > bestTs || (bestTs === 0 && buf.length > 20 && bestBuf.length <= 2)) {
+        if (
+          ts > bestTs ||
+          (bestTs === 0 && buf.length > 20 && bestBuf.length <= 2)
+        ) {
           bestBuf = buf
           bestTs = ts
         }
@@ -132,7 +149,11 @@ async function syncEpgFromPrivateRepo(
       const remoteBuf = await fetchGitHubRawFile('epg_cache.json')
       const remoteTs = extractEpgTimestamp(remoteBuf)
       const curBest = readBestLocalEpg(webDir)
-      if (remoteBuf && remoteTs > 0 && (curBest.ts <= 0 || remoteTs > curBest.ts)) {
+      if (
+        remoteBuf &&
+        remoteTs > 0 &&
+        (curBest.ts <= 0 || remoteTs > curBest.ts)
+      ) {
         cachedLiveEpgBuf = remoteBuf
         cachedLiveEpgTs = remoteTs
 
@@ -161,7 +182,10 @@ async function syncEpgFromPrivateRepo(
       }
     } catch (err) {
       logError(
-        ['[GhostIptvServer] Falha ao sincronizar EPG do repositório privado:', err],
+        [
+          '[GhostIptvServer] Falha ao sincronizar EPG do repositório privado:',
+          err
+        ],
         LogPrefix.Backend
       )
     } finally {
@@ -230,10 +254,15 @@ function inspectWebDirectoryCandidate(dir: string): CandidateWebDirInfo | null {
       if (fs.existsSync(vPath)) {
         try {
           const parsed = JSON.parse(
-            fs.readFileSync(vPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+            fs
+              .readFileSync(vPath, 'utf-8')
+              .replace(/^\uFEFF/, '')
+              .trim()
           )
-          if (parsed?.version) version = String(parsed.version).replace(/^v/i, '').trim()
-          if (parsed?.build_number) buildNumber = Number(parsed.build_number) || 0
+          if (parsed?.version)
+            version = String(parsed.version).replace(/^v/i, '').trim()
+          if (parsed?.build_number)
+            buildNumber = Number(parsed.build_number) || 0
           break
         } catch {}
       }
@@ -344,7 +373,12 @@ export function resolveWebDirectory(customCandidates?: string[]): string {
 }
 
 function findDataFile(webDir: string, relCandidates: string[]): string | null {
-  const roots = [webDir, path.join(webDir, '..'), LOCAL_DEV_ROOT, LOCAL_DEV_FALLBACK_ROOT]
+  const roots = [
+    webDir,
+    path.join(webDir, '..'),
+    LOCAL_DEV_ROOT,
+    LOCAL_DEV_FALLBACK_ROOT
+  ]
   for (const root of roots) {
     for (const rel of relCandidates) {
       const p = path.join(root, rel)
@@ -393,7 +427,10 @@ function readCurrentAddons(webDir: string): any[] {
     try {
       if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
         const parsed = JSON.parse(
-          fs.readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, '').trim() || '[]'
+          fs
+            .readFileSync(filePath, 'utf-8')
+            .replace(/^\uFEFF/, '')
+            .trim() || '[]'
         )
         if (Array.isArray(parsed)) return parsed
       }
@@ -437,7 +474,7 @@ function readRequestJsonBody(
         const raw = Buffer.concat(chunks).toString('utf-8').trim()
         resolveBody(raw ? JSON.parse(raw) : {})
       } catch (err) {
-        rejectBody(err)
+        rejectBody(err as Error)
       }
     })
     req.on('error', rejectBody)
@@ -470,9 +507,17 @@ function resolveChannelStreamFromCache(
   if (!chFile) return null
 
   try {
-    const list = JSON.parse(fs.readFileSync(chFile, 'utf-8').replace(/^\uFEFF/, '').trim())
+    const list = JSON.parse(
+      fs
+        .readFileSync(chFile, 'utf-8')
+        .replace(/^\uFEFF/, '')
+        .trim()
+    )
     if (!Array.isArray(list)) return null
-    const cleanTarget = rawId.toLowerCase().replace(/^meufutebol:/, '').trim()
+    const cleanTarget = rawId
+      .toLowerCase()
+      .replace(/^meufutebol:/, '')
+      .trim()
 
     for (const item of list) {
       const id = String(item?.id || '')
@@ -506,7 +551,8 @@ function serveClubCrest(
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
-  const slug = normStr.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'clube'
+  const slug =
+    normStr.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'clube'
 
   const idxFile = findDataFile(webDir, [
     path.join('assets', 'logos', 'crests', 'crest_index.json')
@@ -628,7 +674,8 @@ function proxyM3u8(
     }
     const parsed = new URL(targetUrl.replace(/ /g, '%20'))
     const isEmbedCdn =
-      targetUrl.includes('cdn8embed.xyz') || targetUrl.includes('cdn10embed.xyz')
+      targetUrl.includes('cdn8embed.xyz') ||
+      targetUrl.includes('cdn10embed.xyz')
     const hdrs: Record<string, string> = {
       'User-Agent':
         customHeaders?.ua ||
@@ -689,7 +736,7 @@ function proxyM3u8(
 
       upstreamRes.on('end', () => {
         const lastSlash = targetUrl.lastIndexOf('/')
-        const baseCdn = targetUrl.substring(0, lastSlash + 1)
+        const _baseCdn = targetUrl.substring(0, lastSlash + 1)
 
         const lines = m3u8Text.split(/\r?\n/)
         const rewritten: string[] = []
@@ -786,7 +833,8 @@ function proxyTsSegment(
     }
     const parsed = new URL(targetUrl.replace(/ /g, '%20'))
     const isEmbedCdn =
-      targetUrl.includes('cdn8embed.xyz') || targetUrl.includes('cdn10embed.xyz')
+      targetUrl.includes('cdn8embed.xyz') ||
+      targetUrl.includes('cdn10embed.xyz')
     const hdrs: Record<string, string> = {
       'User-Agent':
         customHeaders?.ua ||
@@ -846,7 +894,9 @@ function proxyTsSegment(
       }
 
       const headers: Record<string, string | number> = {
-        'Content-Type': String(upstreamRes.headers['content-type'] || 'video/mp2t'),
+        'Content-Type': String(
+          upstreamRes.headers['content-type'] || 'video/mp2t'
+        ),
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
         'Access-Control-Allow-Headers': '*'
@@ -1018,7 +1068,9 @@ export function startGhostIptvServer(): Promise<{ port: number; url: string }> {
               path.join('assets', 'channels_cache.json'),
               'channels_cache.json'
             ])
-            const data = chFile ? fs.readFileSync(chFile) : Buffer.from('[]', 'utf-8')
+            const data = chFile
+              ? fs.readFileSync(chFile)
+              : Buffer.from('[]', 'utf-8')
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Content-Length': data.length,
@@ -1044,7 +1096,10 @@ export function startGhostIptvServer(): Promise<{ port: number; url: string }> {
             const xmlFile = findDataFile(webDir, ['epg.xml', 'epg_br.xml'])
             const data = xmlFile
               ? fs.readFileSync(xmlFile)
-              : Buffer.from('<?xml version="1.0" encoding="UTF-8"?><tv></tv>', 'utf-8')
+              : Buffer.from(
+                  '<?xml version="1.0" encoding="UTF-8"?><tv></tv>',
+                  'utf-8'
+                )
             res.writeHead(200, {
               'Content-Type': 'application/xml; charset=utf-8',
               'Content-Length': data.length,
@@ -1086,10 +1141,14 @@ export function startGhostIptvServer(): Promise<{ port: number; url: string }> {
             if (verFile) {
               try {
                 const vObj = JSON.parse(
-                  fs.readFileSync(verFile, 'utf-8').replace(/^\uFEFF/, '').trim()
+                  fs
+                    .readFileSync(verFile, 'utf-8')
+                    .replace(/^\uFEFF/, '')
+                    .trim()
                 )
                 if (vObj.version) localVer = String(vObj.version)
-                if (vObj.build_number) localBuild = Number(vObj.build_number) || 248
+                if (vObj.build_number)
+                  localBuild = Number(vObj.build_number) || 248
                 if (Array.isArray(vObj.changelog)) changelog = vObj.changelog
               } catch {}
             }
@@ -1552,10 +1611,8 @@ export function startGhostIptvServer(): Promise<{ port: number; url: string }> {
           if (!fs.existsSync(filePath) && pathname.startsWith('/assets/')) {
             const assetSub = pathname.substring(8)
             const candidateAsset =
-              findDataFile(webDir, [
-                path.join('assets', assetSub),
-                assetSub
-              ]) || path.join(webDir, 'assets', assetSub)
+              findDataFile(webDir, [path.join('assets', assetSub), assetSub]) ||
+              path.join(webDir, 'assets', assetSub)
             filePath = candidateAsset
           }
 
@@ -1623,7 +1680,7 @@ export function startGhostIptvServer(): Promise<{ port: number; url: string }> {
               LogPrefix.Backend
             )
             serverStartingPromise = undefined
-            reject(err)
+            reject(err as Error)
           }
         })
 

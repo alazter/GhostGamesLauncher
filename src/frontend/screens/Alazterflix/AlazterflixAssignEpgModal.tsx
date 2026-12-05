@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faListCheck,
@@ -114,7 +114,9 @@ export default function AlazterflixAssignEpgModal({
               {currentlyAssignedChannel ? (
                 <div className="assigned-badge-active">
                   <span>
-                    Vinculado a: <strong>{currentlyAssignedChannel.displayName}</strong> ({currentlyAssignedChannel.id})
+                    Vinculado a:{' '}
+                    <strong>{currentlyAssignedChannel.displayName}</strong> (
+                    {currentlyAssignedChannel.id})
                   </span>
                   <button
                     type="button"
@@ -158,7 +160,8 @@ export default function AlazterflixAssignEpgModal({
           <span className="search-stats-text">
             {epgChannels.length === 0 ? (
               <span className="text-warning">
-                ⚠️ Nenhuma fonte XMLTV carregada. Adicione uma fonte EPG nas configurações.
+                ⚠️ Nenhuma fonte XMLTV carregada. Adicione uma fonte EPG nas
+                configurações.
               </span>
             ) : (
               `Mostrando ${filteredEpgChannels.length} de ${epgChannels.length} canais XMLTV disponíveis`
@@ -173,7 +176,8 @@ export default function AlazterflixAssignEpgModal({
               <FontAwesomeIcon icon={faTowerBroadcast} />
               <p>Nenhuma fonte EPG disponível.</p>
               <span>
-                Adicione uma URL ou arquivo XMLTV na aba de configurações para mapear os canais.
+                Adicione uma URL ou arquivo XMLTV na aba de configurações para
+                mapear os canais.
               </span>
             </div>
           ) : filteredEpgChannels.length === 0 ? (

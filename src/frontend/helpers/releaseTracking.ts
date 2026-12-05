@@ -6,7 +6,7 @@ import { releaseUpdateProblem } from 'common/releaseValidation'
 export const RELEASE_TRACKING_KEY = 'ghost_release_tracking_v1'
 export const RELEASE_TRACKING_RECOVERY_KEY =
   'ghost_release_tracking_recovery_v1'
-export const RELEASE_TRACKING_CHANGED = 'ghostReleaseTrackingChanged'
+const RELEASE_TRACKING_CHANGED = 'ghostReleaseTrackingChanged'
 export const LEGACY_RELEASE_TRACKING_KEYS = [
   'ghost_tracked_releases',
   'ghost_releases_tracked'
@@ -26,7 +26,7 @@ export interface TrackedRelease {
   updateWarning?: string
 }
 
-export interface ReleaseTrackingState {
+interface ReleaseTrackingState {
   version: 1
   entries: TrackedRelease[]
   /** Deletions survive merging a backup from another installation. */
@@ -48,7 +48,7 @@ const timestamp = (value: unknown) => {
 }
 
 /** Calendar dates are local days, not UTC instants or estimated months/quarters. */
-export function isExactReleaseDate(value: unknown): value is string {
+function isExactReleaseDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
     return false
   const date = new Date(`${value}T12:00:00Z`)
@@ -144,9 +144,7 @@ function normalizeProduct(
   }
 }
 
-export function parseReleaseTrackingState(
-  raw: string | null
-): ReleaseTrackingState {
+function parseReleaseTrackingState(raw: string | null): ReleaseTrackingState {
   if (!raw) return emptyState()
   try {
     const data: unknown = JSON.parse(raw.replace(/^\uFEFF/, ''))
@@ -345,15 +343,6 @@ export function initializeReleaseTracking(): void {
 
 export function getTrackedReleases(): TrackedRelease[] {
   return readState().entries
-}
-
-export function isReleaseTracked(
-  productId: string,
-  platform: string | null = null,
-  region: ReleaseRegion = 'us'
-): boolean {
-  const id = releaseTrackingId(productId, platform, region)
-  return getTrackedReleases().some((entry) => entry.id === id)
 }
 
 export function toggleReleaseTracking(

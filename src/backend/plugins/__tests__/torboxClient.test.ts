@@ -9,8 +9,15 @@ jest.mock('backend/constants/paths', () => ({ userDataPath: '' }))
 const originalFetch = global.fetch
 
 it('only accepts SteamRIP HTTPS game pages for the browser source', () => {
-  expect(steamripGameUrl('https://steamrip.com/example-game/?tracking=1')).toBe('https://steamrip.com/example-game/')
-  for (const page of ['http://steamrip.com/game/', 'https://steamrip.com.evil.test/game/', 'https://user:pass@steamrip.com/game/', 'https://steamrip.com/']) {
+  expect(steamripGameUrl('https://steamrip.com/example-game/?tracking=1')).toBe(
+    'https://steamrip.com/example-game/'
+  )
+  for (const page of [
+    'http://steamrip.com/game/',
+    'https://steamrip.com.evil.test/game/',
+    'https://user:pass@steamrip.com/game/',
+    'https://steamrip.com/'
+  ]) {
     expect(() => steamripGameUrl(page)).toThrow()
   }
 })

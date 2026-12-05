@@ -49,12 +49,15 @@ export async function getFolderSize(folderPath: string): Promise<number> {
   return totalBytes
 }
 
-let cachedVolumeLabels: Record<string, string> = {}
+const cachedVolumeLabels: Record<string, string> = {}
 let lastLabelsFetch = 0
 
 async function getVolumeLabels(): Promise<Record<string, string>> {
   const now = Date.now()
-  if (Object.keys(cachedVolumeLabels).length > 0 && now - lastLabelsFetch < 300000) {
+  if (
+    Object.keys(cachedVolumeLabels).length > 0 &&
+    now - lastLabelsFetch < 300000
+  ) {
     return cachedVolumeLabels
   }
 
@@ -95,7 +98,8 @@ export async function getAvailableStorageDrives(
   if (isWindows) {
     const labels = await getVolumeLabels()
     const seenLetters = new Set<string>()
-    const userConfiguredPaths = configStore.get_nodefault('moveGameDrivePaths') || {}
+    const userConfiguredPaths =
+      configStore.get_nodefault('moveGameDrivePaths') || {}
 
     // 1. Para jogos da Steam, incluir bibliotecas do libraryfolders.vdf primeiro
     if (runner === 'steam') {
@@ -114,7 +118,8 @@ export async function getAvailableStorageDrives(
 
           const label = labels[letter] || 'Disco Local'
           const userCustomPath = userConfiguredPaths[letter]?.trim()
-          const targetPath = userCustomPath || join(libPath, 'steamapps', 'common')
+          const targetPath =
+            userCustomPath || join(libPath, 'steamapps', 'common')
 
           drives.push({
             letter,
@@ -132,7 +137,32 @@ export async function getAvailableStorageDrives(
     }
 
     // 2. Detectar todos os drives montados no sistema (C:..Z:)
-    const letters = ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z']
+    const letters = [
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+      'K',
+      'L',
+      'M',
+      'N',
+      'O',
+      'P',
+      'Q',
+      'R',
+      'S',
+      'T',
+      'U',
+      'V',
+      'W',
+      'X',
+      'Y',
+      'Z'
+    ]
     for (const char of letters) {
       const letter = `${char}:`
       if (seenLetters.has(letter)) continue

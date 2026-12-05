@@ -1,4 +1,7 @@
-import { resolvePortugueseDescription, resolveYouTubeTrailerId } from '../gameMediaResolver'
+import {
+  resolvePortugueseDescription,
+  resolveYouTubeTrailerId
+} from '../gameMediaResolver'
 
 describe('gameMediaResolver', () => {
   it('should return already-portuguese text immediately', async () => {
@@ -8,7 +11,9 @@ describe('gameMediaResolver', () => {
   })
 
   it('should return fallback description when no text is provided', async () => {
-    const result = await resolvePortugueseDescription('Jogo Desconhecido XYZ 123456789')
+    const result = await resolvePortugueseDescription(
+      'Jogo Desconhecido XYZ 123456789'
+    )
     expect(result).toContain('Explore e jogue Jogo Desconhecido XYZ 123456789')
     expect(result).toContain('GhostShield')
   })

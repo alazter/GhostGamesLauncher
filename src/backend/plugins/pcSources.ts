@@ -1,4 +1,8 @@
-import { isSourceUrl, sourceDomains, canonicalSourceUrl } from './sourceSettings'
+import {
+  isSourceUrl,
+  sourceDomains,
+  canonicalSourceUrl
+} from './sourceSettings'
 import type { PluginManifest } from 'common/types/plugins'
 import { DIRECT_HOSTERS } from './directHosters'
 import { TRUSTED_GAME_MIRROR_DOMAINS } from './networkGuard'
@@ -50,7 +54,7 @@ export const PC_SOURCES = [
   }
 ] as const
 
-export type PcSource = (typeof PC_SOURCES)[number]
+type PcSource = (typeof PC_SOURCES)[number]
 export const PC_DIRECT_ID = 'pc-browser-direct'
 /** Download pelo TorBox (Web Download/debrid) a partir dos espelhos da página. */
 export const PC_TORBOX_ID = 'pc-torbox-web'
@@ -83,7 +87,9 @@ export function pcGameUrl(id: string, value: string): string {
     !isSourceUrl(id, value) ||
     url.pathname === '/'
   )
-    throw new Error(`Página de jogo ${source?.name || ''} inválida.`.replace('  ', ' '))
+    throw new Error(
+      `Página de jogo ${source?.name || ''} inválida.`.replace('  ', ' ')
+    )
   url.hash = ''
   // Nenhuma dessas fontes usa query string na página do jogo; no ZeiGames ela
   // identifica um comentário (?do=findComment) e duplicava o mesmo jogo.

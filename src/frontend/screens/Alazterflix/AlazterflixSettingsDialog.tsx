@@ -74,7 +74,13 @@ export default function AlazterflixSettingsDialog({
   const [isStremioRevalidating, setIsStremioRevalidating] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [activeSubTab, setActiveSubTab] = useState<
-    'folders' | 'addons' | 'playback' | 'artwork' | 'subtitles' | 'appearance' | 'iptv'
+    | 'folders'
+    | 'addons'
+    | 'playback'
+    | 'artwork'
+    | 'subtitles'
+    | 'appearance'
+    | 'iptv'
   >(initialSubTab)
 
   const [preferredPlayer, setPreferredPlayerState] =
@@ -93,26 +99,42 @@ export default function AlazterflixSettingsDialog({
 
   useEffect(() => {
     if (window.api?.pluginsNuvioAddonState) {
-      window.api.pluginsNuvioAddonState().then(setNuvioUpdate).catch(() => {})
+      window.api
+        .pluginsNuvioAddonState()
+        .then(setNuvioUpdate)
+        .catch(() => {})
     }
     if (window.api?.cinemaGetDownloadDirectories) {
-      window.api.cinemaGetDownloadDirectories().then(setDownloadDirs).catch(() => {})
+      window.api
+        .cinemaGetDownloadDirectories()
+        .then(setDownloadDirs)
+        .catch(() => {})
     }
   }, [])
 
-  const handlePickDownloadDir = async (type: 'movies' | 'series' | 'animes') => {
+  const handlePickDownloadDir = async (
+    type: 'movies' | 'series' | 'animes'
+  ) => {
     if (!window.api?.cinemaPickFolder) return
     try {
       const picked = await window.api.cinemaPickFolder()
       if (picked) {
-        const patch = { [type === 'movies' ? 'moviesDir' : type === 'series' ? 'seriesDir' : 'animesDir']: picked }
+        const patch = {
+          [type === 'movies'
+            ? 'moviesDir'
+            : type === 'series'
+              ? 'seriesDir'
+              : 'animesDir']: picked
+        }
         const updated = await window.api.cinemaSetDownloadDirectories(patch)
         setDownloadDirs(updated)
         if (window.api?.cinemaAddFolder) {
           const newState = await window.api.cinemaAddFolder(picked)
           setState(newState)
         }
-        setFeedback(`Pasta de ${type} salva e adicionada à biblioteca monitorada!`)
+        setFeedback(
+          `Pasta de ${type} salva e adicionada à biblioteca monitorada!`
+        )
         setTimeout(() => setFeedback(null), 3000)
       }
     } catch {
@@ -186,9 +208,11 @@ export default function AlazterflixSettingsDialog({
     'dropdown' | 'pills' | 'accordion' | 'stepper'
   >(() => {
     return (
-      (localStorage.getItem(
-        'ghost_alazterflix_season_drawer_layout'
-      ) as 'dropdown' | 'pills' | 'accordion' | 'stepper') || 'stepper'
+      (localStorage.getItem('ghost_alazterflix_season_drawer_layout') as
+        | 'dropdown'
+        | 'pills'
+        | 'accordion'
+        | 'stepper') || 'stepper'
     )
   })
 
@@ -278,7 +302,9 @@ export default function AlazterflixSettingsDialog({
     try {
       setLoading(true)
       setIsFullScanning(true)
-      setFeedback('Iniciando Scan Completo: revalidando pastas e buscando capas...')
+      setFeedback(
+        'Iniciando Scan Completo: revalidando pastas e buscando capas...'
+      )
       const movies = await window.api.cinemaAutoCatalog()
       setState((prev) => ({ ...prev, movies }))
       setFeedback(
@@ -297,7 +323,9 @@ export default function AlazterflixSettingsDialog({
     try {
       setLoading(true)
       setIsStremioRevalidating(true)
-      setFeedback('Iniciando revalidação Stremio: buscando títulos oficiais e capas via Cinemeta...')
+      setFeedback(
+        'Iniciando revalidação Stremio: buscando títulos oficiais e capas via Cinemeta...'
+      )
       const res = await window.api.cinemaRevalidateWithStremio()
       if (res && Array.isArray(res.movies)) {
         setState((prev) => ({ ...prev, movies: res.movies }))
@@ -416,7 +444,14 @@ export default function AlazterflixSettingsDialog({
               flexWrap: 'wrap'
             }}
           >
-            <button type="button" className={`ghostCinemaScreen__tabBtn ${activeSubTab === 'appearance' ? 'active' : ''}`} onClick={() => setActiveSubTab('appearance')} style={{ padding: '6px 14px', fontSize: '12px' }}>Aparência dos cards</button>
+            <button
+              type="button"
+              className={`ghostCinemaScreen__tabBtn ${activeSubTab === 'appearance' ? 'active' : ''}`}
+              onClick={() => setActiveSubTab('appearance')}
+              style={{ padding: '6px 14px', fontSize: '12px' }}
+            >
+              Aparência dos cards
+            </button>
             <button
               className={`ghostCinemaScreen__tabBtn ${activeSubTab === 'artwork' ? 'active' : ''}`}
               onClick={() => setActiveSubTab('artwork')}
@@ -488,7 +523,15 @@ export default function AlazterflixSettingsDialog({
           style={{ padding: '24px 28px', maxHeight: '60vh', overflowY: 'auto' }}
         >
           {activeSubTab === 'iptv' && <IptvPlaylistsSettings />}
-          {activeSubTab === 'appearance' && <CatalogCardSettings movie={state.movies.find((movie) => movie.coverUrl || movie.localCoverPath) || state.movies[0]} />}
+          {activeSubTab === 'appearance' && (
+            <CatalogCardSettings
+              movie={
+                state.movies.find(
+                  (movie) => movie.coverUrl || movie.localCoverPath
+                ) || state.movies[0]
+              }
+            />
+          )}
           {activeSubTab === 'artwork' && (
             <MetadataSettings
               settings={state.metadataSettings}
@@ -520,7 +563,11 @@ export default function AlazterflixSettingsDialog({
                     Pastas de Filmes Monitoradas
                   </h4>
                   <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>
-                    O Alazterflix escaneia arquivos de mídia e organiza sua biblioteca ao estilo Jellyfin. Use "Re-escanear" para revalidar caminhos de arquivos movidos ou novas pastas (rápido, sem baixar capas), ou "Scan Completo" para buscar capas e metadados na internet.
+                    O Alazterflix escaneia arquivos de mídia e organiza sua
+                    biblioteca ao estilo Jellyfin. Use &quot;Re-escanear&quot;
+                    para revalidar caminhos de arquivos movidos ou novas pastas
+                    (rápido, sem baixar capas), ou &quot;Scan Completo&quot;
+                    para buscar capas e metadados na internet.
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -538,7 +585,10 @@ export default function AlazterflixSettingsDialog({
                     disabled={loading}
                     title="Revalidação rápida de caminhos e arquivos movidos no disco (rápido, sem download de capas)"
                   >
-                    <FontAwesomeIcon icon={faRotate} spin={loading && !isFullScanning} />
+                    <FontAwesomeIcon
+                      icon={faRotate}
+                      spin={loading && !isFullScanning}
+                    />
                     <span>Re-escanear</span>
                   </button>
                   <button
@@ -547,7 +597,10 @@ export default function AlazterflixSettingsDialog({
                     disabled={loading}
                     title="Scan Completo: Revalida arquivos locais, novas pastas e busca capas/metadados na internet"
                   >
-                    <FontAwesomeIcon icon={faLayerGroup} spin={loading && isFullScanning} />
+                    <FontAwesomeIcon
+                      icon={faLayerGroup}
+                      spin={loading && isFullScanning}
+                    />
                     <span>Scan Completo</span>
                   </button>
                   <button
@@ -561,7 +614,10 @@ export default function AlazterflixSettingsDialog({
                       color: '#e9d5ff'
                     }}
                   >
-                    <FontAwesomeIcon icon={faWandMagicSparkles} spin={loading && isStremioRevalidating} />
+                    <FontAwesomeIcon
+                      icon={faWandMagicSparkles}
+                      spin={loading && isStremioRevalidating}
+                    />
                     <span>Revalidar com Stremio</span>
                   </button>
                 </div>
@@ -648,31 +704,85 @@ export default function AlazterflixSettingsDialog({
               )}
 
               {/* SEÇÃO: DESTINO DE SALVAMENTO NO HD (DOWNLOADS DO STREMIO) */}
-              <div style={{ marginTop: '24px', paddingTop: '18px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div
+                style={{
+                  marginTop: '24px',
+                  paddingTop: '18px',
+                  borderTop: '1px solid rgba(255,255,255,0.08)'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '14px'
+                  }}
+                >
                   <div>
-                    <h4 style={{ margin: '0 0 4px 0', color: '#fff', fontSize: '15px' }}>
-                      📁 Destino de Salvamento no HD (Download de Mídias Stremio)
+                    <h4
+                      style={{
+                        margin: '0 0 4px 0',
+                        color: '#fff',
+                        fontSize: '15px'
+                      }}
+                    >
+                      📁 Destino de Salvamento no HD (Download de Mídias
+                      Stremio)
                     </h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>
-                      Configure as pastas do HD onde suas mídias do Stremio serão salvas. O Ghost organiza em pastas por título e temporada e adiciona tudo à sua Biblioteca local automaticamente.
+                    <p
+                      style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}
+                    >
+                      Configure as pastas do HD onde suas mídias do Stremio
+                      serão salvas. O Ghost organiza em pastas por título e
+                      temporada e adiciona tudo à sua Biblioteca local
+                      automaticamente.
                     </p>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px'
+                  }}
+                >
                   {/* Destino Filmes */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '12px', color: 'var(--alazter-cyan, #00ffff)', fontWeight: 600 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px'
+                    }}
+                  >
+                    <label
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--alazter-cyan, #00ffff)',
+                        fontWeight: 600
+                      }}
+                    >
                       Pasta Padrão para Filmes (HD):
                     </label>
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="text"
                         readOnly
-                        value={downloadDirs.moviesDir || (state.folders[0] ? `${state.folders[0]}` : '')}
+                        value={
+                          downloadDirs.moviesDir ||
+                          (state.folders[0] ? `${state.folders[0]}` : '')
+                        }
                         placeholder="Nenhuma pasta configurada para Filmes..."
-                        style={{ flex: 1, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '8px 12px', borderRadius: '6px', fontSize: '13px' }}
+                        style={{
+                          flex: 1,
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          color: '#fff',
+                          padding: '8px 12px',
+                          borderRadius: '6px',
+                          fontSize: '13px'
+                        }}
                       />
                       <button
                         className="button is-small is-primary"
@@ -686,17 +796,41 @@ export default function AlazterflixSettingsDialog({
                   </div>
 
                   {/* Destino Séries */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '12px', color: 'var(--alazter-cyan, #00ffff)', fontWeight: 600 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px'
+                    }}
+                  >
+                    <label
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--alazter-cyan, #00ffff)',
+                        fontWeight: 600
+                      }}
+                    >
                       Pasta Padrão para Séries (HD):
                     </label>
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="text"
                         readOnly
-                        value={downloadDirs.seriesDir || downloadDirs.moviesDir || (state.folders[0] ? `${state.folders[0]}` : '')}
+                        value={
+                          downloadDirs.seriesDir ||
+                          downloadDirs.moviesDir ||
+                          (state.folders[0] ? `${state.folders[0]}` : '')
+                        }
                         placeholder="Nenhuma pasta configurada para Séries..."
-                        style={{ flex: 1, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '8px 12px', borderRadius: '6px', fontSize: '13px' }}
+                        style={{
+                          flex: 1,
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          color: '#fff',
+                          padding: '8px 12px',
+                          borderRadius: '6px',
+                          fontSize: '13px'
+                        }}
                       />
                       <button
                         className="button is-small is-primary"
@@ -710,17 +844,42 @@ export default function AlazterflixSettingsDialog({
                   </div>
 
                   {/* Destino Animes */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '12px', color: 'var(--alazter-cyan, #00ffff)', fontWeight: 600 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px'
+                    }}
+                  >
+                    <label
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--alazter-cyan, #00ffff)',
+                        fontWeight: 600
+                      }}
+                    >
                       Pasta Padrão para Animes (HD):
                     </label>
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="text"
                         readOnly
-                        value={downloadDirs.animesDir || downloadDirs.seriesDir || downloadDirs.moviesDir || (state.folders[0] ? `${state.folders[0]}` : '')}
+                        value={
+                          downloadDirs.animesDir ||
+                          downloadDirs.seriesDir ||
+                          downloadDirs.moviesDir ||
+                          (state.folders[0] ? `${state.folders[0]}` : '')
+                        }
                         placeholder="Nenhuma pasta configurada para Animes..."
-                        style={{ flex: 1, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '8px 12px', borderRadius: '6px', fontSize: '13px' }}
+                        style={{
+                          flex: 1,
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          color: '#fff',
+                          padding: '8px 12px',
+                          borderRadius: '6px',
+                          fontSize: '13px'
+                        }}
                       />
                       <button
                         className="button is-small is-primary"
@@ -742,7 +901,9 @@ export default function AlazterflixSettingsDialog({
             <div
               style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div
+                style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
+              >
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <input
                     type="text"
@@ -911,10 +1072,7 @@ export default function AlazterflixSettingsDialog({
                     gap: '8px'
                   }}
                 >
-                  <FontAwesomeIcon
-                    icon={faFilm}
-                    style={{ color: '#f5c518' }}
-                  />
+                  <FontAwesomeIcon icon={faFilm} style={{ color: '#f5c518' }} />
                   <span>
                     Escolher Player de Vídeo do Alazterflix (Mídias Locais &
                     Sessão Stremio)
@@ -1013,7 +1171,8 @@ export default function AlazterflixSettingsDialog({
                       paddingTop: '12px',
                       borderTop: '1px solid rgba(255,255,255,0.08)',
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gridTemplateColumns:
+                        'repeat(auto-fit, minmax(220px, 1fr))',
                       gap: '10px'
                     }}
                   >
@@ -1130,9 +1289,21 @@ export default function AlazterflixSettingsDialog({
                         color: '#fff'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <FontAwesomeIcon icon={faRotate} style={{ color: '#f5c518' }} />
-                        <span>Sincronização com o GitHub Oficial NuvioMedia/NuvioDesktop</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px'
+                        }}
+                      >
+                        <FontAwesomeIcon
+                          icon={faRotate}
+                          style={{ color: '#f5c518' }}
+                        />
+                        <span>
+                          Sincronização com o GitHub Oficial
+                          NuvioMedia/NuvioDesktop
+                        </span>
                       </div>
                       <span
                         style={{
@@ -1148,22 +1319,34 @@ export default function AlazterflixSettingsDialog({
                       </span>
                     </div>
 
-                    <div style={{ color: '#94a3b8', fontSize: '12px', lineHeight: 1.5 }}>
+                    <div
+                      style={{
+                        color: '#94a3b8',
+                        fontSize: '12px',
+                        lineHeight: 1.5
+                      }}
+                    >
                       O Nuvio Addon está atrelado ao repositório oficial{' '}
                       <a
                         href="https://github.com/NuvioMedia/NuvioDesktop"
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ color: '#f5c518', textDecoration: 'underline' }}
+                        style={{
+                          color: '#f5c518',
+                          textDecoration: 'underline'
+                        }}
                       >
                         NuvioMedia/NuvioDesktop
                       </a>
-                      . O sistema de atualização funciona de forma similar aos motores de navegação, consultando releases e permitindo atualização ou restauração em 1 clique.
+                      . O sistema de atualização funciona de forma similar aos
+                      motores de navegação, consultando releases e permitindo
+                      atualização ou restauração em 1 clique.
                     </div>
 
                     {nuvioUpdate?.upstream && (
                       <div style={{ fontSize: '12px', color: '#e2e8f0' }}>
-                        Versão mais recente no GitHub: <b>v{nuvioUpdate.upstream}</b>
+                        Versão mais recente no GitHub:{' '}
+                        <b>v{nuvioUpdate.upstream}</b>
                         {nuvioUpdate.updateAvailable && (
                           <span
                             style={{
@@ -1181,7 +1364,14 @@ export default function AlazterflixSettingsDialog({
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        marginTop: '4px'
+                      }}
+                    >
                       <button
                         type="button"
                         className="btn-action"
@@ -1189,7 +1379,11 @@ export default function AlazterflixSettingsDialog({
                         disabled={checkingNuvio}
                       >
                         <FontAwesomeIcon icon={faRotate} spin={checkingNuvio} />
-                        <span>{checkingNuvio ? 'Consultando GitHub…' : 'Verificar Atualizações no GitHub'}</span>
+                        <span>
+                          {checkingNuvio
+                            ? 'Consultando GitHub…'
+                            : 'Verificar Atualizações no GitHub'}
+                        </span>
                       </button>
 
                       {nuvioUpdate?.updateAvailable && (
@@ -1206,7 +1400,9 @@ export default function AlazterflixSettingsDialog({
                           }}
                         >
                           <FontAwesomeIcon icon={faDownload} />
-                          <span>Instalar Atualização v{nuvioUpdate.upstream}</span>
+                          <span>
+                            Instalar Atualização v{nuvioUpdate.upstream}
+                          </span>
                         </button>
                       )}
 
@@ -1223,11 +1419,19 @@ export default function AlazterflixSettingsDialog({
                       )}
 
                       <a
-                        href={nuvioUpdate?.upstreamUrl || 'https://github.com/NuvioMedia/NuvioDesktop/releases'}
+                        href={
+                          nuvioUpdate?.upstreamUrl ||
+                          'https://github.com/NuvioMedia/NuvioDesktop/releases'
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-action"
-                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                        style={{
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px'
+                        }}
                       >
                         <span>Abrir Releases no GitHub</span>
                       </a>
@@ -1341,7 +1545,8 @@ export default function AlazterflixSettingsDialog({
                     marginBottom: '10px'
                   }}
                 >
-                  Escolha o estilo de exibição dos botões de temporada na gaveta lateral de episódios do player:
+                  Escolha o estilo de exibição dos botões de temporada na gaveta
+                  lateral de episódios do player:
                 </div>
                 <div className="season-layout-options-grid">
                   <div
@@ -1350,13 +1555,24 @@ export default function AlazterflixSettingsDialog({
                     }`}
                     onClick={() => handleUpdateSeasonDrawerLayout('stepper')}
                   >
-                    <div className="layout-card-badge" style={{ background: 'rgba(0, 229, 255, 0.25)', borderColor: '#00e5ff', color: '#00e5ff' }}>Padrão</div>
+                    <div
+                      className="layout-card-badge"
+                      style={{
+                        background: 'rgba(0, 229, 255, 0.25)',
+                        borderColor: '#00e5ff',
+                        color: '#00e5ff'
+                      }}
+                    >
+                      Padrão
+                    </div>
                     <div className="layout-card-title">
                       <FontAwesomeIcon icon={faArrowsLeftRight} />
                       <span>Stepper (&lt; 3ª TEMPORADA &gt;)</span>
                     </div>
                     <div className="layout-card-desc">
-                      Navegação linear por setas (&lt; e &gt;) com temporada no centro. O botão apaga e fica não-clicável no início ou fim.
+                      Navegação linear por setas (&lt; e &gt;) com temporada no
+                      centro. O botão apaga e fica não-clicável no início ou
+                      fim.
                     </div>
                   </div>
 
@@ -1371,7 +1587,8 @@ export default function AlazterflixSettingsDialog({
                       <span>Dropdown Stremio</span>
                     </div>
                     <div className="layout-card-desc">
-                      Menu suspenso elegante no topo (Apple TV style). Ocupa mínimo espaço e desafoga a lista de episódios.
+                      Menu suspenso elegante no topo (Apple TV style). Ocupa
+                      mínimo espaço e desafoga a lista de episódios.
                     </div>
                   </div>
 
@@ -1386,7 +1603,8 @@ export default function AlazterflixSettingsDialog({
                       <span>Pílulas Netflix</span>
                     </div>
                     <div className="layout-card-desc">
-                      Chips horizontais flexíveis lado a lado. Salto direto para qualquer temporada em 1 clique.
+                      Chips horizontais flexíveis lado a lado. Salto direto para
+                      qualquer temporada em 1 clique.
                     </div>
                   </div>
 
@@ -1401,7 +1619,8 @@ export default function AlazterflixSettingsDialog({
                       <span>Sanfona Jellyfin</span>
                     </div>
                     <div className="layout-card-desc">
-                      Seções colapsáveis na própria lista de episódios. Ideal para visualização contínua de episódios.
+                      Seções colapsáveis na própria lista de episódios. Ideal
+                      para visualização contínua de episódios.
                     </div>
                   </div>
                 </div>
@@ -1416,7 +1635,9 @@ export default function AlazterflixSettingsDialog({
 
           {/* TAB: LEGENDAS */}
           {activeSubTab === 'subtitles' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+            >
               <SubtitleStyleSettings />
             </div>
           )}

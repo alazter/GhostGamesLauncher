@@ -2,10 +2,10 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/alazter/GhostGamesLauncher?include_prereleases&style=for-the-badge)](https://github.com/alazter/GhostGamesLauncher/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads-pre/alazter/GhostGamesLauncher/total?style=for-the-badge&color=00B000)](https://github.com/alazter/GhostGamesLauncher/releases/)
-[![GPLv3 license](https://img.shields.io/github/license/alazter/GhostGamesLauncher?style=for-the-badge&color=blue)](https://github.com/alazter/GhostGamesLauncher/blob/main/COPYING)  
+[![GPLv3 license](https://img.shields.io/github/license/alazter/GhostGamesLauncher?style=for-the-badge&color=blue)](https://github.com/alazter/GhostGamesLauncher/blob/main/COPYING)
 
-Ghost Games Launcher is an Open Source Game Launcher for Windows based on [Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher).  
-  
+Ghost Games Launcher is an Open Source Game Launcher for Windows based on [Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher).
+
 ## Features available right now
 
 - Login with an existing Epic Games, GOG or Amazon account

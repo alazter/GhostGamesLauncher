@@ -1,7 +1,11 @@
 import { AppSettings, WindowProps } from 'common/types'
-import { BrowserWindow, nativeImage, screen } from 'electron'
+import { BrowserWindow, screen } from 'electron'
 import { configStore } from './constants/key_value_stores'
-import { mainPreloadPath, windowIcon, ensurePermanentAppIcon, getAppNativeIcon } from './constants/paths'
+import {
+  mainPreloadPath,
+  ensurePermanentAppIcon,
+  getAppNativeIcon
+} from './constants/paths'
 
 let mainWindow: BrowserWindow | null = null
 

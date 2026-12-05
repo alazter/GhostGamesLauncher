@@ -1,7 +1,7 @@
 import { builtinGameSources } from 'common/builtinGameSources'
 import type { WebsiteSourceConfig } from 'common/types/plugins'
 
-export interface SourceRule {
+interface SourceRule {
   id: string
   version: number
   catalogPath: string

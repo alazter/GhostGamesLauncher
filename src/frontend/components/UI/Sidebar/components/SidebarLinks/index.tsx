@@ -17,11 +17,7 @@ import {
 import { useLocation } from 'react-router-dom'
 import { useContext, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  faGithub,
-  faSteam,
-  faAmazon
-} from '@fortawesome/free-brands-svg-icons'
+import { faGithub, faSteam, faAmazon } from '@fortawesome/free-brands-svg-icons'
 
 import EpicLogo from 'frontend/assets/epic-logo.svg?react'
 import GOGLogo from 'frontend/assets/gog-logo.svg?react'
@@ -58,7 +54,9 @@ export default function SidebarLinks() {
     let removePluginsListener: (() => void) | undefined
     if (window.api?.onPluginsUpdated) {
       removePluginsListener = window.api.onPluginsUpdated((_e, plugins) => {
-        const cinema = plugins?.find((p) => p.id === 'com.ghost.alazterflix' || p.id === 'com.ghost.cinema')
+        const cinema = plugins?.find(
+          (p) => p.id === 'com.ghost.alazterflix' || p.id === 'com.ghost.cinema'
+        )
         if (isMounted) setIsCinemaActive(Boolean(cinema && cinema.isEnabled))
       })
     }
@@ -105,7 +103,9 @@ export default function SidebarLinks() {
       : undefined
   const [isStoreHovered, setIsStoreHovered] = useState(false)
   const [storeAnchorRect, setStoreAnchorRect] = useState<DOMRect | null>(null)
-  const hoverTimeoutRef = useState<{ timer: NodeJS.Timeout | null }>({ timer: null })[0]
+  const hoverTimeoutRef = useState<{ timer: NodeJS.Timeout | null }>({
+    timer: null
+  })[0]
 
   const handleStoreMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     if (hoverTimeoutRef.timer) clearTimeout(hoverTimeoutRef.timer)
@@ -121,7 +121,7 @@ export default function SidebarLinks() {
     }, 200)
   }
   const location = useLocation() as { pathname: string }
-  const [, , type] = location.pathname.split('/') as PathSplit
+  const [, , _type] = location.pathname.split('/') as PathSplit
 
   const {
     amazon,
@@ -159,14 +159,14 @@ export default function SidebarLinks() {
       try {
         const parsed = JSON.parse(saved) as string[]
         const orderedList: string[] = []
-        parsed.forEach(id => {
+        parsed.forEach((id) => {
           const normId = id === 'cinema' ? 'alazterflix' : id
           if (isWin && normId === 'wine-manager') return
           if (defaultOrder.includes(normId) && !orderedList.includes(normId)) {
             orderedList.push(normId)
           }
         })
-        defaultOrder.forEach(id => {
+        defaultOrder.forEach((id) => {
           if (!orderedList.includes(id)) {
             if (id === 'plugins') {
               const pIdx = orderedList.indexOf('personalization')
@@ -202,8 +202,15 @@ export default function SidebarLinks() {
             orderedList.push(id)
           }
         })
-        if (orderedList.length !== parsed.length || !parsed.includes('alazterflix') || (isWin && parsed.includes('wine-manager'))) {
-          localStorage.setItem('heroic_sidebar_order', JSON.stringify(orderedList))
+        if (
+          orderedList.length !== parsed.length ||
+          !parsed.includes('alazterflix') ||
+          (isWin && parsed.includes('wine-manager'))
+        ) {
+          localStorage.setItem(
+            'heroic_sidebar_order',
+            JSON.stringify(orderedList)
+          )
         }
         return orderedList
       } catch (err) {
@@ -215,7 +222,10 @@ export default function SidebarLinks() {
 
   const [releasesBadgeCount, setReleasesBadgeCount] = useState<number>(() => {
     localStorage.removeItem('ghost_releases_last_cleared_date')
-    return parseInt(localStorage.getItem('ghost_releases_badge_count') || '0', 10) || 0
+    return (
+      parseInt(localStorage.getItem('ghost_releases_badge_count') || '0', 10) ||
+      0
+    )
   })
 
   useEffect(() => {
@@ -223,7 +233,9 @@ export default function SidebarLinks() {
     const timer = setTimeout(() => {
       checkTodayReleases()
     }, 3000)
-    const refreshReleases = () => { void checkTodayReleases() }
+    const refreshReleases = () => {
+      void checkTodayReleases()
+    }
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refreshReleases()
     }
@@ -232,7 +244,11 @@ export default function SidebarLinks() {
     window.addEventListener('ghostReleaseTrackingChanged', refreshReleases)
 
     const handleBadgeChange = () => {
-      const count = parseInt(localStorage.getItem('ghost_releases_badge_count') || '0', 10) || 0
+      const count =
+        parseInt(
+          localStorage.getItem('ghost_releases_badge_count') || '0',
+          10
+        ) || 0
       setReleasesBadgeCount(count)
     }
     window.addEventListener('ghostReleasesBadgeChanged', handleBadgeChange)
@@ -262,7 +278,7 @@ export default function SidebarLinks() {
           if (JSON.stringify(parsed) !== JSON.stringify(sidebarOrder)) {
             setSidebarOrder(getSidebarOrder())
           }
-        } catch (e) {
+        } catch {
           setSidebarOrder(getSidebarOrder())
         }
       } else {
@@ -270,13 +286,14 @@ export default function SidebarLinks() {
       }
     }
     window.addEventListener('heroicSettingsChanged', handleSettingsChange)
-    return () => window.removeEventListener('heroicSettingsChanged', handleSettingsChange)
+    return () =>
+      window.removeEventListener('heroicSettingsChanged', handleSettingsChange)
   }, [sidebarOrder])
 
   const inWebviewScreen =
     location.pathname.includes('store') ||
     location.pathname.includes('last-url')
-  const isSettings = location.pathname.includes('settings')
+  const _isSettings = location.pathname.includes('settings')
   const isWin = platform === 'win32'
 
   const loggedIn =
@@ -296,7 +313,7 @@ export default function SidebarLinks() {
     return
   }
 
-  function handleExternalLink(linkCallback: () => void) {
+  function _handleExternalLink(linkCallback: () => void) {
     const showDialogSetting = localStorage.getItem(
       SHOW_EXTERNAL_LINK_DIALOG_STORAGE_KEY
     )
@@ -336,7 +353,7 @@ export default function SidebarLinks() {
     defaultStore = lastStore
   }
 
-  const renderItem = (id: string, index: number) => {
+  const renderItem = (id: string, _index: number) => {
     const dragProps = {
       draggable: false
     }
@@ -395,7 +412,10 @@ export default function SidebarLinks() {
           <SidebarItem
             key="alazterflix"
             url="/alazterflix"
-            isActiveFallback={location.pathname.includes('alazterflix') || location.pathname.includes('cinema')}
+            isActiveFallback={
+              location.pathname.includes('alazterflix') ||
+              location.pathname.includes('cinema')
+            }
             icon={faFilm}
             label="Alazterflix"
             dataTour="sidebar-alazterflix"
@@ -419,7 +439,9 @@ export default function SidebarLinks() {
         )
       case 'stores': {
         const lastSelectedStore =
-          localStorage.getItem('ghost_last_selected_store') || defaultStore || 'epic'
+          localStorage.getItem('ghost_last_selected_store') ||
+          defaultStore ||
+          'epic'
         return (
           <div
             key="stores"

@@ -1,14 +1,17 @@
 import React from 'react'
 import ContextProvider from 'frontend/state/ContextProvider'
 import { GameInfo, GameStatus, InstallProgress, Status } from 'common/types'
-import { hasProgress } from './hasProgress'
 import { useTranslation } from 'react-i18next'
 import { getStatusLabel, handleNonAvailableGames } from './constants'
 
-export function hasStatus(gameInfo: GameInfo, gameSize?: string, customProgress?: InstallProgress) {
+export function hasStatus(
+  gameInfo: GameInfo,
+  gameSize?: string,
+  customProgress?: InstallProgress
+) {
   const appName = gameInfo.app_name
   const { libraryStatus } = React.useContext(ContextProvider)
-  const [availabilityTrigger, setAvailabilityTrigger] = React.useState(0)
+  const [availabilityTrigger, _setAvailabilityTrigger] = React.useState(0)
   const { t } = useTranslation('gamepage')
 
   const [gameStatus, setGameStatus] = React.useState<{
@@ -55,11 +58,12 @@ export function hasStatus(gameInfo: GameInfo, gameSize?: string, customProgress?
           t,
           runner
         })
-        if (isMounted) setGameStatus({
-          status: 'notSupportedGame',
-          label,
-          statusContext
-        })
+        if (isMounted)
+          setGameStatus({
+            status: 'notSupportedGame',
+            label,
+            statusContext
+          })
         return
       }
 
@@ -88,7 +92,8 @@ export function hasStatus(gameInfo: GameInfo, gameSize?: string, customProgress?
         t,
         runner
       })
-      if (isMounted) setGameStatus({ status: 'notInstalled', label, statusContext })
+      if (isMounted)
+        setGameStatus({ status: 'notInstalled', label, statusContext })
     }
     checkGameStatus()
     return () => {

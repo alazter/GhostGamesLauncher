@@ -20,14 +20,20 @@ interface SteamAcfState {
 }
 
 export class SteamDownloader {
-  private static cachedLibraryFolders: { paths: string[]; time: number } | null = null
+  private static cachedLibraryFolders: {
+    paths: string[]
+    time: number
+  } | null = null
 
   /**
    * Retrieves all configured Steam library folder paths.
    */
   public static async getSteamLibraryFolders(): Promise<string[]> {
     const now = Date.now()
-    if (this.cachedLibraryFolders && now - this.cachedLibraryFolders.time < 10000) {
+    if (
+      this.cachedLibraryFolders &&
+      now - this.cachedLibraryFolders.time < 10000
+    ) {
       return this.cachedLibraryFolders.paths
     }
 
@@ -50,7 +56,10 @@ export class SteamDownloader {
           }
         }
       } catch (err) {
-        logError(['Error reading libraryfolders.vdf in downloader', err], LogPrefix.Steam)
+        logError(
+          ['Error reading libraryfolders.vdf in downloader', err],
+          LogPrefix.Steam
+        )
       }
     }
 
@@ -61,7 +70,9 @@ export class SteamDownloader {
   /**
    * Locates the appmanifest_<appId>.acf file across all known Steam libraries.
    */
-  public static async findAcfState(appId: string): Promise<SteamAcfState | null> {
+  public static async findAcfState(
+    appId: string
+  ): Promise<SteamAcfState | null> {
     const libraryFolders = await this.getSteamLibraryFolders()
 
     for (const libPath of libraryFolders) {
@@ -75,16 +86,24 @@ export class SteamDownloader {
           const dirMatch = content.match(/"installdir"\s+"([^"]+)"/i)
           const sizeMatch = content.match(/"SizeOnDisk"\s+"([^"]+)"/i)
           const stateMatch = content.match(/"StateFlags"\s+"([^"]+)"/i)
-          const downloadedMatch = content.match(/"BytesDownloaded"\s+"([^"]+)"/i)
-          const toDownloadMatch = content.match(/"BytesToDownload"\s+"([^"]+)"/i)
+          const downloadedMatch = content.match(
+            /"BytesDownloaded"\s+"([^"]+)"/i
+          )
+          const toDownloadMatch = content.match(
+            /"BytesToDownload"\s+"([^"]+)"/i
+          )
           const buildMatch = content.match(/"buildid"\s+"([^"]+)"/i)
 
           const name = nameMatch ? nameMatch[1].trim() : `Steam App ${appId}`
           const installDir = dirMatch ? dirMatch[1].trim() : appId
           const fullInstallPath = join(steamappsDir, 'common', installDir)
           const stateFlags = stateMatch ? parseInt(stateMatch[1], 10) : 0
-          const bytesDownloaded = downloadedMatch ? parseInt(downloadedMatch[1], 10) : 0
-          const bytesToDownload = toDownloadMatch ? parseInt(toDownloadMatch[1], 10) : 0
+          const bytesDownloaded = downloadedMatch
+            ? parseInt(downloadedMatch[1], 10)
+            : 0
+          const bytesToDownload = toDownloadMatch
+            ? parseInt(toDownloadMatch[1], 10)
+            : 0
           const sizeOnDisk = sizeMatch ? parseInt(sizeMatch[1], 10) : 0
           const buildId = buildMatch ? buildMatch[1].trim() : ''
 
@@ -113,7 +132,10 @@ export class SteamDownloader {
    * Starts downloading a Steam game and streams live progress to Ghost Download Manager.
    */
   public static async installGame(appId: string): Promise<InstallResult> {
-    logInfo(`Starting Steam native download orchestrator for AppID ${appId}`, LogPrefix.Steam)
+    logInfo(
+      `Starting Steam native download orchestrator for AppID ${appId}`,
+      LogPrefix.Steam
+    )
 
     SteamQueueWatcher.trackPendingInstall(appId)
     const url = STEAM_PROTOCOL.installGame(appId)

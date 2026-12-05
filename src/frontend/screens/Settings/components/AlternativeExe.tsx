@@ -16,9 +16,9 @@ const AlternativeExe = () => {
 
   const label =
     runner === 'sideload'
-      ? (i18n.language?.startsWith('pt')
+      ? i18n.language?.startsWith('pt')
         ? 'Selecione o executável do jogo para monitorar (caso ele inicie através de outro launcher/Steam)'
-        : 'Select the game executable to monitor (if it starts via another launcher/Steam)')
+        : 'Select the game executable to monitor (if it starts via another launcher/Steam)'
       : t('setting.change-target-exe', 'Select an alternative EXE to run')
 
   const defaultPath =
@@ -43,4 +43,3 @@ const AlternativeExe = () => {
 }
 
 export default AlternativeExe
-

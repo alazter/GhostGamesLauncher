@@ -1,6 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faHardDrive, faCog, faCheck, faFolderOpen, faStar } from '@fortawesome/free-solid-svg-icons'
+import {
+  faHardDrive,
+  faCog,
+  faFolderOpen,
+  faStar
+} from '@fortawesome/free-solid-svg-icons'
 import { useTranslation } from 'react-i18next'
 import { StorageDrive } from 'common/types/ipc'
 import { GameInfo } from 'common/types'
@@ -107,13 +112,19 @@ export default function DriveSelector({
             src={effectiveCover}
             alt={gameInfo.title}
             fallback={fallbackImage}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              borderRadius: '4px'
+            }}
           />
         </div>
         <div className="steamDriveSelector__gameInfo">
           <div className="steamDriveSelector__gameTitle">{gameInfo.title}</div>
           <div className="steamDriveSelector__gameSize">
-            {installSizeStr || (diskSizeNumber ? size(diskSizeNumber) : 'Calculando...')}
+            {installSizeStr ||
+              (diskSizeNumber ? size(diskSizeNumber) : 'Calculando...')}
           </div>
         </div>
       </div>
@@ -127,7 +138,12 @@ export default function DriveSelector({
             onChange={(e) => onDesktopShortcutChange(e.target.checked)}
             className="steamDriveSelector__checkbox"
           />
-          <span>{t('install.createDesktopShortcut', 'Criar atalho na área de trabalho')}</span>
+          <span>
+            {t(
+              'install.createDesktopShortcut',
+              'Criar atalho na área de trabalho'
+            )}
+          </span>
         </label>
 
         <label className="steamDriveSelector__checkboxLabel">
@@ -137,7 +153,12 @@ export default function DriveSelector({
             onChange={(e) => onStartMenuShortcutChange(e.target.checked)}
             className="steamDriveSelector__checkbox"
           />
-          <span>{t('install.createStartMenuShortcut', 'Criar atalho no menu Iniciar')}</span>
+          <span>
+            {t(
+              'install.createStartMenuShortcut',
+              'Criar atalho no menu Iniciar'
+            )}
+          </span>
         </label>
       </div>
 
@@ -148,7 +169,10 @@ export default function DriveSelector({
           type="button"
           onClick={handleBrowseCustomFolder}
           className="steamDriveSelector__gearButton"
-          title={t('install.chooseCustomFolder', 'Escolher pasta personalizada')}
+          title={t(
+            'install.chooseCustomFolder',
+            'Escolher pasta personalizada'
+          )}
         >
           <FontAwesomeIcon icon={faCog} />
         </button>
@@ -157,7 +181,9 @@ export default function DriveSelector({
       {/* 4. Lista de Unidades de Disco */}
       <div className="steamDriveSelector__drivesList">
         {loadingDrives ? (
-          <div className="steamDriveSelector__loading">Carregando unidades disponíveis...</div>
+          <div className="steamDriveSelector__loading">
+            Carregando unidades disponíveis...
+          </div>
         ) : (
           drives.map((drive) => {
             const isSelected =
@@ -173,12 +199,20 @@ export default function DriveSelector({
                 }`}
               >
                 <div className="steamDriveSelector__driveLeft">
-                  <FontAwesomeIcon icon={faHardDrive} className="steamDriveSelector__driveIcon" />
-                  <span className="steamDriveSelector__driveName">{drive.name}</span>
+                  <FontAwesomeIcon
+                    icon={faHardDrive}
+                    className="steamDriveSelector__driveIcon"
+                  />
+                  <span className="steamDriveSelector__driveName">
+                    {drive.name}
+                  </span>
                 </div>
                 <div className="steamDriveSelector__driveRight">
                   {isSelected && (
-                    <FontAwesomeIcon icon={faStar} className="steamDriveSelector__starIcon" />
+                    <FontAwesomeIcon
+                      icon={faStar}
+                      className="steamDriveSelector__starIcon"
+                    />
                   )}
                   <span className="steamDriveSelector__freeSpace">
                     {formatFreeSpace(drive.freeSpace)}
@@ -192,13 +226,21 @@ export default function DriveSelector({
         {customPathActive && (
           <div className="steamDriveSelector__driveCard steamDriveSelector__driveCard--selected">
             <div className="steamDriveSelector__driveLeft">
-              <FontAwesomeIcon icon={faFolderOpen} className="steamDriveSelector__driveIcon" />
-              <span className="steamDriveSelector__driveName" style={{ fontSize: '12px' }}>
+              <FontAwesomeIcon
+                icon={faFolderOpen}
+                className="steamDriveSelector__driveIcon"
+              />
+              <span
+                className="steamDriveSelector__driveName"
+                style={{ fontSize: '12px' }}
+              >
                 {selectedPath}
               </span>
             </div>
             <div className="steamDriveSelector__driveRight">
-              <span className="steamDriveSelector__freeSpace">Personalizado</span>
+              <span className="steamDriveSelector__freeSpace">
+                Personalizado
+              </span>
             </div>
           </div>
         )}

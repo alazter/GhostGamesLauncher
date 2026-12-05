@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useContext } from 'react'
+import { useState, useEffect, useContext } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
-  faTimes,
   faImages,
   faKey,
   faCheck,
@@ -10,12 +9,7 @@ import {
   faRocket
 } from '@fortawesome/free-solid-svg-icons'
 import ContextProvider from 'frontend/state/ContextProvider'
-import {
-  Dialog,
-  DialogHeader,
-  DialogContent,
-  DialogFooter
-} from '../Dialog'
+import { Dialog, DialogHeader, DialogContent, DialogFooter } from '../Dialog'
 import CachedImage from '../CachedImage'
 import './index.css'
 
@@ -28,14 +22,16 @@ interface Props {
 export default function SteamGridBatchModal({
   isOpen,
   onClose,
-  activeStoreFilter
+  activeStoreFilter: _activeStoreFilter
 }: Props) {
   const { refreshLibrary } = useContext(ContextProvider)
   const [hasApiKey, setHasApiKey] = useState<boolean>(false)
   const [apiKeyInput, setApiKeyInput] = useState<string>('')
   const [checkingKey, setCheckingKey] = useState<boolean>(true)
   const [savingKey, setSavingKey] = useState<boolean>(false)
-  const [scope, setScope] = useState<'steam_only' | 'all' | 'missing_only'>('steam_only')
+  const [scope, setScope] = useState<'steam_only' | 'all' | 'missing_only'>(
+    'steam_only'
+  )
   const [isProcessing, setIsProcessing] = useState<boolean>(false)
   const [progress, setProgress] = useState<{
     current: number
@@ -159,8 +155,9 @@ export default function SteamGridBatchModal({
               <div>
                 <h4>Chave de API do SteamGridDB Necessária</h4>
                 <p>
-                  Para baixar capas personalizadas da comunidade em alta definição,
-                  é necessário informar sua chave gratuita do SteamGridDB.
+                  Para baixar capas personalizadas da comunidade em alta
+                  definição, é necessário informar sua chave gratuita do
+                  SteamGridDB.
                 </p>
               </div>
             </div>
@@ -178,11 +175,13 @@ export default function SteamGridBatchModal({
                   }}
                   className="steamgrid-batch-link"
                 >
-                  steamgriddb.com/profile/preferences/api <FontAwesomeIcon icon={faExternalLinkAlt} />
+                  steamgriddb.com/profile/preferences/api{' '}
+                  <FontAwesomeIcon icon={faExternalLinkAlt} />
                 </a>
               </p>
               <p>
-                <strong>2.</strong> Clique em <em>"Create API Key"</em> e cole sua chave abaixo:
+                <strong>2.</strong> Clique em{' '}
+                <em>&quot;Create API Key&quot;</em> e cole sua chave abaixo:
               </p>
             </div>
 
@@ -212,7 +211,12 @@ export default function SteamGridBatchModal({
         ) : isProcessing ? (
           <div className="steamgrid-batch-processing">
             <div className="steamgrid-batch-spinner-container">
-              <FontAwesomeIcon icon={faSpinner} spin size="3x" className="steamgrid-batch-spin" />
+              <FontAwesomeIcon
+                icon={faSpinner}
+                spin
+                size="3x"
+                className="steamgrid-batch-spin"
+              />
             </div>
 
             <h3>Buscando e Atualizando Capas em Alta Resolução...</h3>
@@ -231,7 +235,10 @@ export default function SteamGridBatchModal({
                   <span>{progress.title || 'Processando...'}</span>
                   <span>
                     {progress.current} / {progress.total} (
-                    {Math.round((progress.current / Math.max(progress.total, 1)) * 100)}%)
+                    {Math.round(
+                      (progress.current / Math.max(progress.total, 1)) * 100
+                    )}
+                    %)
                   </span>
                 </div>
                 {progress.coverUrl && (
@@ -246,7 +253,8 @@ export default function SteamGridBatchModal({
               </>
             )}
             <p className="steamgrid-batch-hint">
-              As capas são baixadas e aplicadas instantaneamente na sua biblioteca.
+              As capas são baixadas e aplicadas instantaneamente na sua
+              biblioteca.
             </p>
           </div>
         ) : finishedResult ? (
@@ -266,14 +274,15 @@ export default function SteamGridBatchModal({
               </div>
             </div>
             <p>
-              As novas artes do SteamGridDB já foram aplicadas e salvas no seu Ghost!
+              As novas artes do SteamGridDB já foram aplicadas e salvas no seu
+              Ghost!
             </p>
           </div>
         ) : (
           <div className="steamgrid-batch-options">
             <p className="steamgrid-batch-desc">
-              Substitua as capas padrão da Valve por artes de alta resolução (600x900)
-              criadas e avaliadas pela comunidade do SteamGridDB.
+              Substitua as capas padrão da Valve por artes de alta resolução
+              (600x900) criadas e avaliadas pela comunidade do SteamGridDB.
             </p>
 
             <div className="steamgrid-batch-radio-group">
@@ -290,7 +299,8 @@ export default function SteamGridBatchModal({
                 <div>
                   <strong>Jogos da Conta Steam (Recomendado)</strong>
                   <span>
-                    Busca e substitui as capas oficiais de todos os seus jogos Steam pelas melhores do SteamGridDB.
+                    Busca e substitui as capas oficiais de todos os seus jogos
+                    Steam pelas melhores do SteamGridDB.
                   </span>
                 </div>
               </label>
@@ -308,7 +318,8 @@ export default function SteamGridBatchModal({
                 <div>
                   <strong>Toda a Biblioteca de Jogos</strong>
                   <span>
-                    Atualiza capas de todas as lojas conectadas (Steam, Epic, GOG, Amazon, Jogos Locais/Piratas).
+                    Atualiza capas de todas as lojas conectadas (Steam, Epic,
+                    GOG, Amazon, Jogos Locais/Piratas).
                   </span>
                 </div>
               </label>
@@ -333,7 +344,11 @@ export default function SteamGridBatchModal({
             </button>
           </>
         ) : (
-          <button onClick={onClose} disabled={isProcessing} className="button outline">
+          <button
+            onClick={onClose}
+            disabled={isProcessing}
+            className="button outline"
+          >
             Fechar
           </button>
         )}

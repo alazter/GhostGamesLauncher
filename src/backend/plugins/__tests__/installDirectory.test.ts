@@ -107,4 +107,3 @@ it('unwraps root folder even if cosmetic files like readme.txt are present', asy
   expect(result.directory).toBe(join(root, 'GameFolder'))
   expect(result.candidates).toEqual([join(stage, 'game.exe')])
 })
-

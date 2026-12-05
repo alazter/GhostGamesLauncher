@@ -153,9 +153,7 @@ export const storeSet = (storeName: string, key: string, value?: unknown) => {
   if (!s) return
   if (
     typeof key === 'string' &&
-    (typeof value === 'string' ||
-      typeof value === 'number' ||
-      typeof value === 'boolean') &&
+    (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') &&
     s.get(key) === value
   ) {
     return

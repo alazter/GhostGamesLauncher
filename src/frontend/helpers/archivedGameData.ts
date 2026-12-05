@@ -1,7 +1,7 @@
 import { GameInfo } from 'common/types'
 import { gameOverridesStore } from './electronStores'
 
-export interface ArchivedGameData {
+interface ArchivedGameData {
   appName: string
   title: string
   cleanTitle: string
@@ -29,7 +29,7 @@ function normalizeTitle(title: string): string {
 /**
  * Retorna todos os jogos arquivados salvos no localStorage
  */
-export function getAllArchivedGames(): Record<string, ArchivedGameData> {
+function getAllArchivedGames(): Record<string, ArchivedGameData> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return {}
@@ -54,7 +54,11 @@ export function archiveGameData(
     const title = game.title || overrides?.title || appName
     const norm = normalizeTitle(title)
 
-    const curOverrides = overrides || gameOverridesStore.get('overrides', {})[appName] || game.overrides || {}
+    const curOverrides =
+      overrides ||
+      gameOverridesStore.get('overrides', {})[appName] ||
+      game.overrides ||
+      {}
 
     const record: ArchivedGameData = {
       appName,
@@ -104,7 +108,13 @@ export function getArchivedGameData(query: {
       for (const key of Object.keys(archives)) {
         if (key.startsWith('title:')) continue
         const item = archives[key]
-        if (item && item.cleanTitle && (item.cleanTitle === norm || item.cleanTitle.includes(norm) || norm.includes(item.cleanTitle))) {
+        if (
+          item &&
+          item.cleanTitle &&
+          (item.cleanTitle === norm ||
+            item.cleanTitle.includes(norm) ||
+            norm.includes(item.cleanTitle))
+        ) {
           return item
         }
       }
@@ -163,8 +173,12 @@ export function tryRestoreArchivedDataForGame(game: Partial<GameInfo>): {
         ...overrides[game.app_name],
         ...archived.overrides,
         title: archived.overrides.title || archived.title || game.title,
-        art_cover: archived.overrides.art_cover || archived.art_cover || game.art_cover,
-        art_square: archived.overrides.art_square || archived.art_square || game.art_square
+        art_cover:
+          archived.overrides.art_cover || archived.art_cover || game.art_cover,
+        art_square:
+          archived.overrides.art_square ||
+          archived.art_square ||
+          game.art_square
       }
       gameOverridesStore.set('overrides', overrides)
     }

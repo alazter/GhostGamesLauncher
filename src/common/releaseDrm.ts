@@ -8,6 +8,7 @@ export type ReleaseDrmStatus =
   | 'early-access'
   | 'conflicting'
 export type ManualDrmStatus = Exclude<ReleaseDrmStatus, 'conflicting'>
+// ts-prune-ignore-next
 export type InteractiveDrmSource = 'HizSearch' | 'SkidrowReloaded'
 export const manualDrmStatuses: ManualDrmStatus[] = [
   'cracked',

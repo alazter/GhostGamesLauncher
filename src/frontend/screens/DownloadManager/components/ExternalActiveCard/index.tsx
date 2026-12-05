@@ -7,7 +7,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faFolderOpen,
   faCheckCircle,
-  faPlay,
   faDownload,
   faBolt,
   faExchangeAlt,
@@ -59,14 +58,21 @@ export default function ExternalActiveCard({
     if (job.old?.executable && job.candidates.length > 0) {
       const oldBase = job.old.executable.split(/[/\\]/).pop()?.toLowerCase()
       if (oldBase) {
-        const match = job.candidates.find((c) => c.split(/[/\\]/).pop()?.toLowerCase() === oldBase)
+        const match = job.candidates.find(
+          (c) => c.split(/[/\\]/).pop()?.toLowerCase() === oldBase
+        )
         if (match) return match
       }
     }
     if (job.game?.title && job.candidates.length > 0) {
       const titleClean = job.game.title.toLowerCase().replace(/[^a-z0-9]/g, '')
       const match = job.candidates.find((c) => {
-        const base = c.split(/[/\\]/).pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || ''
+        const base =
+          c
+            .split(/[/\\]/)
+            .pop()
+            ?.toLowerCase()
+            .replace(/[^a-z0-9]/g, '') || ''
         return base.includes(titleClean) || titleClean.includes(base)
       })
       if (match) return match
@@ -81,10 +87,18 @@ export default function ExternalActiveCard({
       const smart = findSmartExecutable()
       if (smart) setExecutable(smart)
     }
-  }, [job.status, job.candidates, job.old?.executable, job.game?.title, executable])
+  }, [
+    job.status,
+    job.candidates,
+    job.old?.executable,
+    job.game?.title,
+    executable
+  ])
   const [errorMessage, setErrorMessage] = useState('')
   const [showTransportModal, setShowTransportModal] = useState(false)
-  const [availableSources, setAvailableSources] = useState<GhostDownloadSource[]>([])
+  const [availableSources, setAvailableSources] = useState<
+    GhostDownloadSource[]
+  >([])
   const [loadingSources, setLoadingSources] = useState(false)
 
   useEffect(() => {
@@ -159,7 +173,10 @@ export default function ExternalActiveCard({
     setBusy(true)
     setErrorMessage('')
     try {
-      const result = await window.api.externalGamesAction({ type: 'resume', jobId: job.id })
+      const result = await window.api.externalGamesAction({
+        type: 'resume',
+        jobId: job.id
+      })
       if (result.error) {
         setErrorMessage(externalErrorMessage(result.error))
         void promptTransportChoice()
@@ -216,15 +233,19 @@ export default function ExternalActiveCard({
     job.old?.appName
   )
 
-  const isRemoteTorbox = isTorboxTransport(job.transport) && job.transferPhase === 'remote'
-  const isLocalTorbox = isTorboxTransport(job.transport) && job.transferPhase === 'local'
+  const isRemoteTorbox =
+    isTorboxTransport(job.transport) && job.transferPhase === 'remote'
+  const isLocalTorbox =
+    isTorboxTransport(job.transport) && job.transferPhase === 'local'
   const transferMessage = torboxTransferMessage(job)
 
   const progress = isRemoteTorbox
-    ? (job.remoteProgress !== undefined ? Math.min(100, Math.round(job.remoteProgress * 100)) : 0)
+    ? job.remoteProgress !== undefined
+      ? Math.min(100, Math.round(job.remoteProgress * 100))
+      : 0
     : job.total
-    ? Math.min(100, Math.round((job.bytes / job.total) * 100))
-    : undefined
+      ? Math.min(100, Math.round((job.bytes / job.total) * 100))
+      : undefined
 
   const getTorboxStatusLabel = (status?: string) => {
     if (!status) return 'Processando na Nuvem'
@@ -242,7 +263,9 @@ export default function ExternalActiveCard({
       ? Math.ceil((job.total - job.bytes) / job.speed / 60)
       : null
 
-  const handleAction = async (command: ExternalGameAction & { jobId: string }) => {
+  const handleAction = async (
+    command: ExternalGameAction & { jobId: string }
+  ) => {
     setBusy(true)
     setErrorMessage('')
     try {
@@ -260,32 +283,36 @@ export default function ExternalActiveCard({
     job.operation === 'switch-source'
       ? faExchangeAlt
       : job.operation === 'update'
-      ? faBolt
-      : faDownload
+        ? faBolt
+        : faDownload
 
   const operationLabel =
     job.operation === 'switch-source'
       ? 'Troca de Loja'
       : job.operation === 'update'
-      ? 'Atualização'
-      : 'Instalação Inicial'
+        ? 'Atualização'
+        : 'Instalação Inicial'
 
   const operationClass =
     job.operation === 'switch-source'
       ? 'switch'
       : job.operation === 'update'
-      ? 'update'
-      : 'install'
+        ? 'update'
+        : 'install'
 
   const isAttentionState =
     !job.spacePlan &&
     (job.status === 'awaiting-file' ||
       job.status === 'error' ||
       (Boolean(job.error) &&
-        !['downloading', 'extracting', 'installing', 'ready'].includes(job.status)))
+        !['downloading', 'extracting', 'installing', 'ready'].includes(
+          job.status
+        )))
 
   return (
-    <div className={`dmActiveCard dmExternalActiveCard${job.error || job.spacePlan || job.oldRemoved ? ' dmExternalExpanded' : ''}`}>
+    <div
+      className={`dmActiveCard dmExternalActiveCard${job.error || job.spacePlan || job.oldRemoved ? ' dmExternalExpanded' : ''}`}
+    >
       {/* Background blur artwork */}
       <div className="dmGlassBgContainer">
         <CachedImage
@@ -325,7 +352,11 @@ export default function ExternalActiveCard({
               }}
               className="dmExternalStoreLogoClickable"
               title={`Ver opções de "${job.game.title}" em Buscar Jogos`}
-              style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+              style={{
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center'
+              }}
             >
               <ExternalStoreLogo
                 icon={job.game.providerIcon}
@@ -348,7 +379,10 @@ export default function ExternalActiveCard({
                   : `Ver ${job.game.title} em Buscar Jogos`
               }
             >
-              <FontAwesomeIcon icon={operationIcon} style={{ marginRight: '6px', fontSize: '10px' }} />
+              <FontAwesomeIcon
+                icon={operationIcon}
+                style={{ marginRight: '6px', fontSize: '10px' }}
+              />
               {operationLabel}
             </button>
           </div>
@@ -377,7 +411,14 @@ export default function ExternalActiveCard({
                   ·{' '}
                   {isRemoteTorbox ? (
                     <>
-                      <FontAwesomeIcon icon={faCloud} style={{ color: '#00ffff', marginRight: '4px', fontSize: '11px' }} />
+                      <FontAwesomeIcon
+                        icon={faCloud}
+                        style={{
+                          color: '#00ffff',
+                          marginRight: '4px',
+                          fontSize: '11px'
+                        }}
+                      />
                       <span>Nuvem TorBox · </span>
                       <span className="dmActiveStatusHighlight">
                         {getTorboxStatusLabel(job.remoteStatus)}
@@ -386,7 +427,9 @@ export default function ExternalActiveCard({
                   ) : isLocalTorbox ? (
                     <>
                       <span>via TorBox · </span>
-                      <span className="dmActiveStatusHighlight">Transferindo para o PC</span>
+                      <span className="dmActiveStatusHighlight">
+                        Transferindo para o PC
+                      </span>
                     </>
                   ) : (
                     <>
@@ -405,8 +448,16 @@ export default function ExternalActiveCard({
                   className="dmExternalNoticeBanner"
                   title="A instalação antiga foi removida. O jogo ficará indisponível até concluir a reinstalação. O backup dos saves está preservado com o GhostShield."
                 >
-                  <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#00ffff', marginRight: '6px' }} />
-                  Instalação antiga removida. O jogo ficará indisponível até reinstalar. <span className="dmHighlightText">Backup dos saves preservado</span>.
+                  <FontAwesomeIcon
+                    icon={faShieldAlt}
+                    style={{ color: '#00ffff', marginRight: '6px' }}
+                  />
+                  Instalação antiga removida. O jogo ficará indisponível até
+                  reinstalar.{' '}
+                  <span className="dmHighlightText">
+                    Backup dos saves preservado
+                  </span>
+                  .
                 </p>
               )}
 
@@ -427,10 +478,18 @@ export default function ExternalActiveCard({
                     type="button"
                     className="dmActiveMigrateLinkBtn"
                     onClick={() => void promptTransportChoice()}
-                    style={{ textDecoration: 'underline', color: '#00ffff', fontWeight: 600, fontSize: '11.5px' }}
+                    style={{
+                      textDecoration: 'underline',
+                      color: '#00ffff',
+                      fontWeight: 600,
+                      fontSize: '11.5px'
+                    }}
                     title="Escolha entre Download Direto ou TorBox"
                   >
-                    <FontAwesomeIcon icon={faExchangeAlt} style={{ marginRight: '5px' }} />
+                    <FontAwesomeIcon
+                      icon={faExchangeAlt}
+                      style={{ marginRight: '5px' }}
+                    />
                     Escolher como baixar (Download Direto / TorBox)
                   </button>
                 </div>
@@ -440,7 +499,11 @@ export default function ExternalActiveCard({
                 <details style={{ fontSize: '11px', color: '#94a3b8' }}>
                   <summary>Detalhes da interrupção</summary>
                   <p>
-                    Hospedagem: {job.directDiagnostic.host || 'não identificada'} · Recebido: {bytes(job.directDiagnostic.bytes)} de {bytes(job.directDiagnostic.total)} · Tentativas: {job.directDiagnostic.attempts}.
+                    Hospedagem:{' '}
+                    {job.directDiagnostic.host || 'não identificada'} ·
+                    Recebido: {bytes(job.directDiagnostic.bytes)} de{' '}
+                    {bytes(job.directDiagnostic.total)} · Tentativas:{' '}
+                    {job.directDiagnostic.attempts}.
                   </p>
                 </details>
               )}
@@ -467,47 +530,91 @@ export default function ExternalActiveCard({
                       })
                     }
                   >
-                    <FontAwesomeIcon icon={faFolderOpen} style={{ marginRight: '6px' }} />
+                    <FontAwesomeIcon
+                      icon={faFolderOpen}
+                      style={{ marginRight: '6px' }}
+                    />
                     Selecionar Arquivo Baixado (ZIP, RAR, 7Z)
                   </button>
                 )}
               </div>
 
               <div className="dmActiveControls">
-                {!job.spacePlan && (job.canResume || ['error', 'cancelled', 'paused'].includes(job.status)) && (
-                  <button
-                    type="button"
-                    className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
-                    title="Retomar Download"
-                    aria-label={`Retomar ${job.game.title}`}
-                    disabled={busy}
-                    onClick={() => void handleResume()}
-                  >
-                    <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-                      <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-                      <polygon points="15,12 27,19 15,26" fill="currentColor" />
-                    </svg>
-                    <span>Retomar</span>
-                  </button>
-                )}
+                {!job.spacePlan &&
+                  (job.canResume ||
+                    ['error', 'cancelled', 'paused'].includes(job.status)) && (
+                    <button
+                      type="button"
+                      className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
+                      title="Retomar Download"
+                      aria-label={`Retomar ${job.game.title}`}
+                      disabled={busy}
+                      onClick={() => void handleResume()}
+                    >
+                      <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
+                        <circle
+                          cx="19"
+                          cy="19"
+                          r="16.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                        />
+                        <polygon
+                          points="15,12 27,19 15,26"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      <span>Retomar</span>
+                    </button>
+                  )}
 
                 <button
                   type="button"
                   className="dmNeonCircleBtn dmNeonCancelBtn"
-                  title={['cancelled', 'error'].includes(job.status) ? 'Remover Tarefa' : 'Cancelar Tarefa'}
+                  title={
+                    ['cancelled', 'error'].includes(job.status)
+                      ? 'Remover Tarefa'
+                      : 'Cancelar Tarefa'
+                  }
                   aria-label={`${['cancelled', 'error'].includes(job.status) ? 'Remover' : 'Cancelar'} ${job.game.title}`}
                   disabled={busy}
                   onClick={() =>
                     void handleAction({
-                      type: ['cancelled', 'error'].includes(job.status) ? 'dismiss' : 'cancel',
+                      type: ['cancelled', 'error'].includes(job.status)
+                        ? 'dismiss'
+                        : 'cancel',
                       jobId: job.id
                     })
                   }
                 >
                   <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-                    <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-                    <line x1="13.5" y1="13.5" x2="24.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                    <line x1="24.5" y1="13.5" x2="13.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r="16.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    />
+                    <line
+                      x1="13.5"
+                      y1="13.5"
+                      x2="24.5"
+                      y2="24.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="24.5"
+                      y1="13.5"
+                      x2="13.5"
+                      y2="24.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
                   </svg>
                 </button>
               </div>
@@ -536,7 +643,14 @@ export default function ExternalActiveCard({
                   ·{' '}
                   {isRemoteTorbox ? (
                     <>
-                      <FontAwesomeIcon icon={faCloud} style={{ color: '#00ffff', marginRight: '4px', fontSize: '11px' }} />
+                      <FontAwesomeIcon
+                        icon={faCloud}
+                        style={{
+                          color: '#00ffff',
+                          marginRight: '4px',
+                          fontSize: '11px'
+                        }}
+                      />
                       <span>Nuvem TorBox · </span>
                       <span className="dmActiveStatusHighlight">
                         {getTorboxStatusLabel(job.remoteStatus)}
@@ -545,7 +659,9 @@ export default function ExternalActiveCard({
                   ) : isLocalTorbox ? (
                     <>
                       <span>via TorBox · </span>
-                      <span className="dmActiveStatusHighlight">Transferindo para o PC</span>
+                      <span className="dmActiveStatusHighlight">
+                        Transferindo para o PC
+                      </span>
                     </>
                   ) : (
                     <>
@@ -567,17 +683,30 @@ export default function ExternalActiveCard({
                   className="dmExternalNoticeBanner"
                   title="A instalação antiga foi removida. O jogo ficará indisponível até concluir a reinstalação. O backup dos saves está preservado com o GhostShield."
                 >
-                  <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#00ffff', marginRight: '6px' }} />
-                  Instalação antiga removida. O jogo ficará indisponível até reinstalar. <span className="dmHighlightText">Backup dos saves preservado</span>.
+                  <FontAwesomeIcon
+                    icon={faShieldAlt}
+                    style={{ color: '#00ffff', marginRight: '6px' }}
+                  />
+                  Instalação antiga removida. O jogo ficará indisponível até
+                  reinstalar.{' '}
+                  <span className="dmHighlightText">
+                    Backup dos saves preservado
+                  </span>
+                  .
                   {isRemoteTorbox && (
                     <>
-                      {' · '}{transferMessage}
+                      {' · '}
+                      {transferMessage}
                       {' · '}
                       <button
                         type="button"
                         className="dmActiveMigrateLinkBtn"
                         onClick={handleGoToSearch}
-                        style={{ textDecoration: 'underline', color: '#ffb703', fontWeight: 600 }}
+                        style={{
+                          textDecoration: 'underline',
+                          color: '#ffb703',
+                          fontWeight: 600
+                        }}
                         title={`Trocar fonte: Ver opções de "${job.game.title}" em Buscar Jogos`}
                       >
                         Trocar para Download Direto
@@ -586,83 +715,188 @@ export default function ExternalActiveCard({
                   )}
                 </p>
               )}
-              {job.status === 'downloading' && isRemoteTorbox && !job.oldRemoved && (
-                <p
-                  role="status"
-                  className="dmExternalNoticeBanner"
-                  title="O TorBox está baixando o torrent na nuvem. Você pode trocar para download direto a qualquer momento se houver fonte direta disponível."
+              {job.status === 'downloading' &&
+                isRemoteTorbox &&
+                !job.oldRemoved && (
+                  <p
+                    role="status"
+                    className="dmExternalNoticeBanner"
+                    title="O TorBox está baixando o torrent na nuvem. Você pode trocar para download direto a qualquer momento se houver fonte direta disponível."
+                  >
+                    <FontAwesomeIcon
+                      icon={faCloud}
+                      style={{ color: '#00ffff', marginRight: '6px' }}
+                    />
+                    {transferMessage}{' '}
+                    <button
+                      type="button"
+                      className="dmActiveMigrateLinkBtn"
+                      onClick={handleGoToSearch}
+                      style={{
+                        textDecoration: 'underline',
+                        color: '#00ffff',
+                        fontWeight: 600
+                      }}
+                    >
+                      Trocar para Download Direto
+                    </button>
+                  </p>
+                )}
+              {job.spacePlan && (
+                <section
+                  className="dmExternalSpacePlan"
+                  aria-label="Espaço para reinstalação"
                 >
-                  <FontAwesomeIcon icon={faCloud} style={{ color: '#00ffff', marginRight: '6px' }} />
-                  {transferMessage}{' '}
+                  <h3>Espaço necessário para reinstalar</h3>
+                  <p>
+                    Destino: <strong>{job.spacePlan.destination}</strong>
+                  </p>
+                  <p>
+                    {job.spacePlan.packageReady
+                      ? 'Pacote já baixado'
+                      : `Pacote: ${bytes(job.spacePlan.packageBytes)}`}{' '}
+                    · Jogo instalado: {bytes(job.spacePlan.installedBytes)}
+                    {job.spacePlan.estimated
+                      ? ' (estimativa; o tamanho real pode ser maior)'
+                      : ''}
+                    .
+                  </p>
+                  <p>
+                    Para baixar e extrair no disco original, mantenha{' '}
+                    {bytes(job.spacePlan.requiredOriginal)} livres, incluindo
+                    margem de segurança. Faltam{' '}
+                    {bytes(job.spacePlan.missingOriginal)}.
+                  </p>
+                  {job.spacePlan.missingDestination > 0 ? (
+                    <p>
+                      Libere pelo menos{' '}
+                      {bytes(job.spacePlan.missingDestination)} no destino para
+                      comportar o jogo instalado. Outro disco para o pacote não
+                      resolve essa falta de espaço.
+                    </p>
+                  ) : job.spacePlan.temporaryDirectory ? (
+                    <p>
+                      O pacote será baixado temporariamente em{' '}
+                      <strong>{job.spacePlan.temporaryDirectory}</strong> porque
+                      o disco original não comporta o pacote e o jogo juntos. Se
+                      houver uma transferência parcial, ela será reiniciada no
+                      novo local. Após instalar e restaurar os saves, essa pasta
+                      será removida.
+                    </p>
+                  ) : (
+                    <p>
+                      Nenhum outro disco com espaço suficiente foi encontrado.
+                      Libere espaço e verifique novamente.
+                    </p>
+                  )}
                   <button
                     type="button"
-                    className="dmActiveMigrateLinkBtn"
-                    onClick={handleGoToSearch}
-                    style={{ textDecoration: 'underline', color: '#00ffff', fontWeight: 600 }}
+                    disabled={
+                      busy ||
+                      !job.spacePlan.temporaryDirectory ||
+                      job.spacePlan.missingDestination > 0
+                    }
+                    onClick={() =>
+                      void handleAction({
+                        type: 'space-proceed',
+                        jobId: job.id
+                      })
+                    }
                   >
-                    Trocar para Download Direto
+                    Prosseguir
                   </button>
-                </p>
-              )}
-              {job.spacePlan && (
-                <section className="dmExternalSpacePlan" aria-label="Espaço para reinstalação">
-                  <h3>Espaço necessário para reinstalar</h3>
-                  <p>Destino: <strong>{job.spacePlan.destination}</strong></p>
-                  <p>{job.spacePlan.packageReady ? 'Pacote já baixado' : `Pacote: ${bytes(job.spacePlan.packageBytes)}`} · Jogo instalado: {bytes(job.spacePlan.installedBytes)}{job.spacePlan.estimated ? ' (estimativa; o tamanho real pode ser maior)' : ''}.</p>
-                  <p>Para baixar e extrair no disco original, mantenha {bytes(job.spacePlan.requiredOriginal)} livres, incluindo margem de segurança. Faltam {bytes(job.spacePlan.missingOriginal)}.</p>
-                  {job.spacePlan.missingDestination > 0 ? (
-                    <p>Libere pelo menos {bytes(job.spacePlan.missingDestination)} no destino para comportar o jogo instalado. Outro disco para o pacote não resolve essa falta de espaço.</p>
-                  ) : job.spacePlan.temporaryDirectory ? (
-                    <p>O pacote será baixado temporariamente em <strong>{job.spacePlan.temporaryDirectory}</strong> porque o disco original não comporta o pacote e o jogo juntos. Se houver uma transferência parcial, ela será reiniciada no novo local. Após instalar e restaurar os saves, essa pasta será removida.</p>
-                  ) : <p>Nenhum outro disco com espaço suficiente foi encontrado. Libere espaço e verifique novamente.</p>}
-                  <button type="button" disabled={busy || !job.spacePlan.temporaryDirectory || job.spacePlan.missingDestination > 0} onClick={() => void handleAction({ type: 'space-proceed', jobId: job.id })}>Prosseguir</button>
-                  <button type="button" disabled={busy} onClick={() => void handleAction({ type: 'space-recheck', jobId: job.id })}>Verificar novamente após liberar espaço</button>
-                  <button type="button" disabled={busy} onClick={() => void handleAction({ type: 'cancel', jobId: job.id })}>Cancelar</button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleAction({
+                        type: 'space-recheck',
+                        jobId: job.id
+                      })
+                    }
+                  >
+                    Verificar novamente após liberar espaço
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleAction({ type: 'cancel', jobId: job.id })
+                    }
+                  >
+                    Cancelar
+                  </button>
                 </section>
               )}
 
               {/* Downloading State */}
-              {job.status === 'downloading' && job.directDiagnostic && ['interrupted', 'retry-scheduled', 'resuming'].includes(job.directDiagnostic.event) && (
-                <p
-                  role="status"
-                  className="dmExternalNoticeBanner"
-                  title={`Conexão interrompida. Tentando continuar o download automaticamente (${job.directDiagnostic.attempts}/5)…`}
-                >
-                  Conexão interrompida. Tentando continuar automaticamente ({job.directDiagnostic.attempts}/5)…
-                </p>
-              )}
+              {job.status === 'downloading' &&
+                job.directDiagnostic &&
+                ['interrupted', 'retry-scheduled', 'resuming'].includes(
+                  job.directDiagnostic.event
+                ) && (
+                  <p
+                    role="status"
+                    className="dmExternalNoticeBanner"
+                    title={`Conexão interrompida. Tentando continuar o download automaticamente (${job.directDiagnostic.attempts}/5)…`}
+                  >
+                    Conexão interrompida. Tentando continuar automaticamente (
+                    {job.directDiagnostic.attempts}/5)…
+                  </p>
+                )}
               {job.status === 'error' && job.directDiagnostic && (
                 <details className="dmExternalNoticeBanner">
                   <summary>Detalhes da interrupção</summary>
-                  <p>Hospedagem: {job.directDiagnostic.host || 'não identificada'} · Recebido: {bytes(job.directDiagnostic.bytes)} de {bytes(job.directDiagnostic.total)} · Tentativas: {job.directDiagnostic.attempts}. O navegador não informou a causa da interrupção.</p>
+                  <p>
+                    Hospedagem:{' '}
+                    {job.directDiagnostic.host || 'não identificada'} ·
+                    Recebido: {bytes(job.directDiagnostic.bytes)} de{' '}
+                    {bytes(job.directDiagnostic.total)} · Tentativas:{' '}
+                    {job.directDiagnostic.attempts}. O navegador não informou a
+                    causa da interrupção.
+                  </p>
                 </details>
               )}
-              {job.status === 'downloading' && job.transferPhase === 'torrent' && (
-                <p
-                  role="status"
-                  className="dmExternalNoticeBanner"
-                  title={`Obtendo torrent de ${job.game.providerName}. Na janela do site, entre na conta se necessário e escolha Torrent.`}
-                >
-                  Obtendo automaticamente o torrent de {job.game.providerName}. Entre na conta na janela do site se necessário.
-                </p>
-              )}
+              {job.status === 'downloading' &&
+                job.transferPhase === 'torrent' && (
+                  <p
+                    role="status"
+                    className="dmExternalNoticeBanner"
+                    title={`Obtendo torrent de ${job.game.providerName}. Na janela do site, entre na conta se necessário e escolha Torrent.`}
+                  >
+                    Obtendo automaticamente o torrent de {job.game.providerName}
+                    . Entre na conta na janela do site se necessário.
+                  </p>
+                )}
               <DirectDownloadWait job={job} />
-              {job.status === 'downloading' && !job.directWait && ['anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct'].includes(job.transport || '') && !job.transferPhase && (
-                <p
-                  role="status"
-                  className="dmExternalNoticeBanner"
-                  title={`Obtendo o download de ${job.game.providerName} automaticamente. A janela será aberta somente se precisar de intervenção.`}
-                >
-                  Obtendo o download de {job.game.providerName} automaticamente. Se precisar de intervenção, o Ghost abrirá a janela com orientações.
-                </p>
-              )}
-              {job.status === 'downloading' && !job.directWait && job.transport === 'online-fix-direct' && (
-                <p role="status" className="dmExternalNoticeBanner">
-                  {job.transferPhase === 'local'
-                    ? 'Baixando os arquivos do jogo e do fix. A instalação começará quando todos estiverem concluídos.'
-                    : 'Obtendo os arquivos nos hosters do Online-Fix. Se a hospedagem pedir uma verificação, conclua na janela do site.'}
-                </p>
-              )}
+              {job.status === 'downloading' &&
+                !job.directWait &&
+                [
+                  'anker-direct',
+                  'steamrip-direct',
+                  'pc-direct',
+                  'rom-direct'
+                ].includes(job.transport || '') &&
+                !job.transferPhase && (
+                  <p
+                    role="status"
+                    className="dmExternalNoticeBanner"
+                    title={`Obtendo o download de ${job.game.providerName} automaticamente. A janela será aberta somente se precisar de intervenção.`}
+                  >
+                    Obtendo o download de {job.game.providerName}{' '}
+                    automaticamente. Se precisar de intervenção, o Ghost abrirá
+                    a janela com orientações.
+                  </p>
+                )}
+              {job.status === 'downloading' &&
+                !job.directWait &&
+                job.transport === 'online-fix-direct' && (
+                  <p role="status" className="dmExternalNoticeBanner">
+                    {job.transferPhase === 'local'
+                      ? 'Baixando os arquivos do jogo e do fix. A instalação começará quando todos estiverem concluídos.'
+                      : 'Obtendo os arquivos nos hosters do Online-Fix. Se a hospedagem pedir uma verificação, conclua na janela do site.'}
+                  </p>
+                )}
               {job.status === 'downloading' && (
                 <>
                   <div className="dmProgressBarTrack">
@@ -674,8 +908,13 @@ export default function ExternalActiveCard({
                   <div className="dmActiveEtaRow">
                     {isRemoteTorbox ? (
                       <span>
-                        <FontAwesomeIcon icon={faCloud} style={{ color: '#00ffff', marginRight: '6px' }} />
-                        Nuvem TorBox: {progress !== undefined ? `${progress}%` : '0%'} baixado no servidor · Aguardando nuvem para transferir ao PC
+                        <FontAwesomeIcon
+                          icon={faCloud}
+                          style={{ color: '#00ffff', marginRight: '6px' }}
+                        />
+                        Nuvem TorBox:{' '}
+                        {progress !== undefined ? `${progress}%` : '0%'} baixado
+                        no servidor · Aguardando nuvem para transferir ao PC
                       </span>
                     ) : (
                       <span>
@@ -693,13 +932,18 @@ export default function ExternalActiveCard({
               {(job.status === 'extracting' || job.status === 'installing') && (
                 <>
                   <div className="dmProgressBarTrack">
-                    <div className="dmProgressBarFill dmMarqueeFill" style={{ width: '100%' }} />
+                    <div
+                      className="dmProgressBarFill dmMarqueeFill"
+                      style={{ width: '100%' }}
+                    />
                   </div>
                   <div className="dmActiveEtaRow">
                     <span>
                       {job.status === 'extracting'
                         ? 'Descompactando arquivos na pasta do jogo…'
-                        : job.game.platform === 'switch' ? 'Adicionando a ROM à biblioteca…' : 'Configurando executável e protegendo saves GhostShield…'}
+                        : job.game.platform === 'switch'
+                          ? 'Adicionando a ROM à biblioteca…'
+                          : 'Configurando executável e protegendo saves GhostShield…'}
                     </span>
                   </div>
                 </>
@@ -720,8 +964,14 @@ export default function ExternalActiveCard({
                       }
                     }}
                   >
-                    <option value="">{job.game.platform === 'switch' ? 'Selecione a ROM do jogo base (não update/DLC)...' : 'Selecione o executável principal...'}</option>
-                    <option value="__browse__">📁 Procurar no computador...</option>
+                    <option value="">
+                      {job.game.platform === 'switch'
+                        ? 'Selecione a ROM do jogo base (não update/DLC)...'
+                        : 'Selecione o executável principal...'}
+                    </option>
+                    <option value="__browse__">
+                      📁 Procurar no computador...
+                    </option>
                     {job.candidates.map((cand) => (
                       <option key={cand} value={cand}>
                         {cand}
@@ -740,7 +990,10 @@ export default function ExternalActiveCard({
                       })
                     }
                   >
-                    <FontAwesomeIcon icon={faCheckCircle} style={{ marginRight: '6px' }} />
+                    <FontAwesomeIcon
+                      icon={faCheckCircle}
+                      style={{ marginRight: '6px' }}
+                    />
                     Concluir Instalação
                   </button>
                 </div>
@@ -749,7 +1002,9 @@ export default function ExternalActiveCard({
               {/* Paused State */}
               {job.status === 'paused' && (
                 <div className="dmActiveEtaRow">
-                  <span style={{ color: '#ffb703' }}>Download pausado pelo usuário</span>
+                  <span style={{ color: '#ffb703' }}>
+                    Download pausado pelo usuário
+                  </span>
                 </div>
               )}
 
@@ -774,49 +1029,113 @@ export default function ExternalActiveCard({
                   }
                 >
                   <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-                    <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-                    <line x1="14" y1="13" x2="14" y2="25" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                    <line x1="24" y1="13" x2="24" y2="25" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r="16.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    />
+                    <line
+                      x1="14"
+                      y1="13"
+                      x2="14"
+                      y2="25"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="24"
+                      y1="13"
+                      x2="24"
+                      y2="25"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
                   </svg>
                 </button>
               )}
 
-              {!job.spacePlan && (job.status === 'paused' || (['error', 'cancelled'].includes(job.status) && job.canResume)) && (
-                <button
-                  type="button"
-                  className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
-                  title="Retomar Download"
-                  aria-label={`Retomar ${job.game.title}`}
-                  disabled={busy}
-                  onClick={() => void handleResume()}
-                >
-                  <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-                    <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-                    <polygon points="15,12 27,19 15,26" fill="currentColor" />
-                  </svg>
-                  <span>Retomar</span>
-                </button>
-              )}
+              {!job.spacePlan &&
+                (job.status === 'paused' ||
+                  (['error', 'cancelled'].includes(job.status) &&
+                    job.canResume)) && (
+                  <button
+                    type="button"
+                    className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
+                    title="Retomar Download"
+                    aria-label={`Retomar ${job.game.title}`}
+                    disabled={busy}
+                    onClick={() => void handleResume()}
+                  >
+                    <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
+                      <circle
+                        cx="19"
+                        cy="19"
+                        r="16.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                      />
+                      <polygon points="15,12 27,19 15,26" fill="currentColor" />
+                    </svg>
+                    <span>Retomar</span>
+                  </button>
+                )}
 
               {/* Cancel / Dismiss Button */}
-              {!['extracting', 'installing', 'completed'].includes(job.status) && (
+              {!['extracting', 'installing', 'completed'].includes(
+                job.status
+              ) && (
                 <button
                   type="button"
                   className="dmNeonCircleBtn dmNeonCancelBtn"
-                  title={['cancelled', 'error'].includes(job.status) ? 'Remover Tarefa' : 'Cancelar Tarefa'}
+                  title={
+                    ['cancelled', 'error'].includes(job.status)
+                      ? 'Remover Tarefa'
+                      : 'Cancelar Tarefa'
+                  }
                   aria-label={`${['cancelled', 'error'].includes(job.status) ? 'Remover' : 'Cancelar'} ${job.game.title}`}
                   disabled={busy}
                   onClick={() =>
                     void handleAction({
-                      type: ['cancelled', 'error'].includes(job.status) ? 'dismiss' : 'cancel',
+                      type: ['cancelled', 'error'].includes(job.status)
+                        ? 'dismiss'
+                        : 'cancel',
                       jobId: job.id
                     })
                   }
                 >
                   <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-                    <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-                    <line x1="13.5" y1="13.5" x2="24.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                    <line x1="24.5" y1="13.5" x2="13.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r="16.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    />
+                    <line
+                      x1="13.5"
+                      y1="13.5"
+                      x2="24.5"
+                      y2="24.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="24.5"
+                      y1="13.5"
+                      x2="13.5"
+                      y2="24.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
                   </svg>
                 </button>
               )}
@@ -840,7 +1159,10 @@ export default function ExternalActiveCard({
           >
             <div className="dmTransportModalHeader">
               <div className="dmTransportModalTitle">
-                <FontAwesomeIcon icon={faExchangeAlt} style={{ color: '#00ffff' }} />
+                <FontAwesomeIcon
+                  icon={faExchangeAlt}
+                  style={{ color: '#00ffff' }}
+                />
                 <span id="dmTransportTitle">Escolha como baixar</span>
               </div>
               <button
@@ -860,7 +1182,11 @@ export default function ExternalActiveCard({
 
               {loadingSources ? (
                 <div className="dmTransportLoadingRow">
-                  <FontAwesomeIcon icon={faSpinner} spin style={{ color: '#00ffff', marginRight: '8px' }} />
+                  <FontAwesomeIcon
+                    icon={faSpinner}
+                    spin
+                    style={{ color: '#00ffff', marginRight: '8px' }}
+                  />
                   <span>Buscando opções de download disponíveis...</span>
                 </div>
               ) : (
@@ -871,16 +1197,23 @@ export default function ExternalActiveCard({
                     const label = isTorbox
                       ? 'TorBox — Torrent'
                       : source.id === 'online-fix-hosters-direct'
-                      ? 'Download direto — Jogo e fix'
-                      : ['anker-browser-direct', 'steamrip-browser-direct', 'pc-browser-direct', 'rom-browser-direct'].includes(source.id)
-                      ? 'Download direto — Automático'
-                      : isExternal
-                      ? 'Download direto — Confirmar no site'
-                      : source.type === 'direct'
-                      ? 'Download Direto'
-                      : source.name
+                        ? 'Download direto — Jogo e fix'
+                        : [
+                              'anker-browser-direct',
+                              'steamrip-browser-direct',
+                              'pc-browser-direct',
+                              'rom-browser-direct'
+                            ].includes(source.id)
+                          ? 'Download direto — Automático'
+                          : isExternal
+                            ? 'Download direto — Confirmar no site'
+                            : source.type === 'direct'
+                              ? 'Download Direto'
+                              : source.name
 
-                    const isCurrent = (isTorbox && isTorboxTransport(job.transport)) || (!isTorbox && !isTorboxTransport(job.transport))
+                    const isCurrent =
+                      (isTorbox && isTorboxTransport(job.transport)) ||
+                      (!isTorbox && !isTorboxTransport(job.transport))
 
                     return (
                       <button
@@ -898,7 +1231,9 @@ export default function ExternalActiveCard({
                           <div className="dmTransportBtnTexts">
                             <span className="dmTransportBtnLabel">{label}</span>
                             {source.size && (
-                              <span className="dmTransportBtnSize">Tamanho: {source.size}</span>
+                              <span className="dmTransportBtnSize">
+                                Tamanho: {source.size}
+                              </span>
                             )}
                           </div>
                         </div>

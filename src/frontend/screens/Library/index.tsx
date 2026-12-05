@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useLayoutEffect,
   useCallback,
   memo
 } from 'react'
@@ -18,13 +17,15 @@ import { useTranslation } from 'react-i18next'
 import Fuse from 'fuse.js'
 
 import ContextProvider from 'frontend/state/ContextProvider'
-import { syncAutoStoreAssignments, assignGameToPiratasStore, syncPiratasStoreAssignments } from 'frontend/helpers/autoStoreAssignments'
+import {
+  syncAutoStoreAssignments,
+  assignGameToPiratasStore,
+  syncPiratasStoreAssignments
+} from 'frontend/helpers/autoStoreAssignments'
 import {
   syncNewGamesTracker,
-  isGameNew,
   isGameRecentlyAdded,
   getNewGamesMap,
-  sortGamesByNewest,
   sortGamesByPlaytime,
   getNewestGamesPrioritized,
   NewGamesMap
@@ -121,10 +122,15 @@ export default memo(function Library(): JSX.Element {
     const steps = [160, 180, 210, 240, 280, 340, 360]
     const stored = parseInt(storage.getItem('heroic_card_zoom') || '210')
     if (steps.includes(stored)) return stored
-    return steps.reduce((prev, curr) => Math.abs(curr - stored) < Math.abs(prev - stored) ? curr : prev, 210)
+    return steps.reduce(
+      (prev, curr) =>
+        Math.abs(curr - stored) < Math.abs(prev - stored) ? curr : prev,
+      210
+    )
   })
 
-  const [backupState, setBackupState] = useState<CloudBackupVisualState>('inactive')
+  const [backupState, setBackupState] =
+    useState<CloudBackupVisualState>('inactive')
   const [daysSinceBackup, setDaysSinceBackup] = useState<number>(0)
   const [isUploading, setIsUploading] = useState(false)
   const [lastSuccessTime, setLastSuccessTime] = useState<number>(0)
@@ -136,9 +142,15 @@ export default memo(function Library(): JSX.Element {
 
   const cloudNick = useMemo(() => {
     if (!cloudAccountName) return ''
-    const nick = cloudAccountName.includes('@') ? cloudAccountName.split('@')[0] : cloudAccountName
+    const nick = cloudAccountName.includes('@')
+      ? cloudAccountName.split('@')[0]
+      : cloudAccountName
     // Supressão estrita de placeholders genéricos como "Conta Conectada", "Conta Google", etc.
-    if (!nick || nick.toLowerCase().includes('conta') || nick.toLowerCase().includes('connected')) {
+    if (
+      !nick ||
+      nick.toLowerCase().includes('conta') ||
+      nick.toLowerCase().includes('connected')
+    ) {
       return ''
     }
     return nick
@@ -196,24 +208,30 @@ export default memo(function Library(): JSX.Element {
   }, [lastSuccessTime])
 
   const loadBackupStatus = useCallback(() => {
-    const settings = (configStore as any).get('settings', {}) as any
+    const settings = (configStore as any).get('settings', {})
     const provider = settings.cloudBackupProvider || 'none'
     setCloudBackupProvider(provider)
 
-    const lastSuccess = (configStore as any).get('backup.lastSuccess', 0) as number
+    const lastSuccess = (configStore as any).get(
+      'backup.lastSuccess',
+      0
+    ) as number
     const lastError = (configStore as any).get('backup.lastError', '') as string
 
     setLastSuccessTime(lastSuccess)
     setLastErrorMsg(lastError)
 
     if (window.api?.getCloudProviderStatus) {
-      window.api.getCloudProviderStatus().then((status) => {
-        if (status?.connected && status.accountName) {
-          setCloudAccountName(status.accountName)
-        } else {
-          setCloudAccountName('')
-        }
-      }).catch(() => {})
+      window.api
+        .getCloudProviderStatus()
+        .then((status) => {
+          if (status?.connected && status.accountName) {
+            setCloudAccountName(status.accountName)
+          } else {
+            setCloudAccountName('')
+          }
+        })
+        .catch(() => {})
     }
 
     const visualStatus = computeCloudBackupVisualStatus({
@@ -230,7 +248,10 @@ export default memo(function Library(): JSX.Element {
 
     const handleStateChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ uploading?: boolean }>
-      if (customEvent.detail && typeof customEvent.detail.uploading === 'boolean') {
+      if (
+        customEvent.detail &&
+        typeof customEvent.detail.uploading === 'boolean'
+      ) {
         setIsUploading(customEvent.detail.uploading)
       }
       loadBackupStatus()
@@ -278,9 +299,15 @@ export default memo(function Library(): JSX.Element {
 
   const getCloudIconProps = () => {
     let color = 'rgba(255, 255, 255, 0.4)'
-    let title = t('backup.status.inactive', 'Backup em nuvem inativo. Clique para configurar.')
-    let label = t('backup.label.inactive', 'Backup inativo (clique para configurar)')
-    
+    let title = t(
+      'backup.status.inactive',
+      'Backup em nuvem inativo. Clique para configurar.'
+    )
+    let label = t(
+      'backup.label.inactive',
+      'Backup inativo (clique para configurar)'
+    )
+
     if (isUploading) {
       title = t('backup.status.uploading', 'Enviando backup para a nuvem...')
       label = t('backup.label.uploading', 'Enviando backup para a nuvem...')
@@ -327,7 +354,11 @@ export default memo(function Library(): JSX.Element {
     return { color, title, label }
   }
 
-  const { color: cloudColor, title: cloudTitle, label: cloudLabel } = getCloudIconProps()
+  const {
+    color: cloudColor,
+    title: cloudTitle,
+    label: cloudLabel
+  } = getCloudIconProps()
 
   useEffect(() => {
     const timer = setTimeout(
@@ -455,7 +486,8 @@ export default memo(function Library(): JSX.Element {
           if (overlay.style.top !== topStr) overlay.style.top = topStr
           if (overlay.style.left !== leftStr) overlay.style.left = leftStr
           if (overlay.style.width !== widthStr) overlay.style.width = widthStr
-          if (overlay.style.height !== heightStr) overlay.style.height = heightStr
+          if (overlay.style.height !== heightStr)
+            overlay.style.height = heightStr
           if (overlay.style.display !== 'block') overlay.style.display = 'block'
         }
       })
@@ -485,7 +517,11 @@ export default memo(function Library(): JSX.Element {
 
     const handleMouseMove = (e: MouseEvent) => {
       // Fast bypass when no menu is open
-      if (!document.querySelector('.contexify--show, .react-contexify.contexify--show, [role="menu"][aria-hidden="false"]')) {
+      if (
+        !document.querySelector(
+          '.contexify--show, .react-contexify.contexify--show, [role="menu"][aria-hidden="false"]'
+        )
+      ) {
         return
       }
       startPhantomTracking()
@@ -515,12 +551,19 @@ export default memo(function Library(): JSX.Element {
     }
 
     window.addEventListener('keydown', handleMenuNav, { capture: true })
-    window.addEventListener('mousemove', handleMouseMove, { capture: true, passive: true })
+    window.addEventListener('mousemove', handleMouseMove, {
+      capture: true,
+      passive: true
+    })
     window.addEventListener('contextmenu', onContextMenuOpen, { passive: true })
     window.addEventListener('pointerdown', onPointerActivity, { passive: true })
 
     // Se já houver menu aberto ao montar
-    if (document.querySelector('.contexify--show, .react-contexify.contexify--show, [role="menu"][aria-hidden="false"]')) {
+    if (
+      document.querySelector(
+        '.contexify--show, .react-contexify.contexify--show, [role="menu"][aria-hidden="false"]'
+      )
+    ) {
       startPhantomTracking()
     }
 
@@ -598,9 +641,13 @@ export default memo(function Library(): JSX.Element {
       const zoomMinus = document.getElementById('zoom-minus-btn')
       const zoomPlus = document.getElementById('zoom-plus-btn')
 
-      const isBackToTopVisible = backToTop && window.getComputedStyle(backToTop).visibility === 'visible'
-      const isGoToBottomVisible = goToBottom && window.getComputedStyle(goToBottom).visibility === 'visible'
-      const isZoomVisible = zoomMinus && window.getComputedStyle(zoomMinus).display !== 'none'
+      const isBackToTopVisible =
+        backToTop && window.getComputedStyle(backToTop).visibility === 'visible'
+      const isGoToBottomVisible =
+        goToBottom &&
+        window.getComputedStyle(goToBottom).visibility === 'visible'
+      const isZoomVisible =
+        zoomMinus && window.getComputedStyle(zoomMinus).display !== 'none'
 
       const isFloatingBtn =
         active.id === 'zoom-minus-btn' ||
@@ -954,7 +1001,7 @@ export default memo(function Library(): JSX.Element {
   // MÓDULO DOS BOTÕES B, X e Y (O MOTOR DEFINITIVO)
   // ====================================================================
   useEffect(() => {
-    let reqId: number
+    let _reqId: number
     let lastX = false
     let lastB = false
     let lastY = false
@@ -966,7 +1013,9 @@ export default memo(function Library(): JSX.Element {
       // 2. Fechar o expanded game card (HeroPanel) e desmarcar a capa selecionada
       setSelectedInlineGame(null)
       window.dispatchEvent(
-        new CustomEvent('heroicSelectGameInline', { detail: { gameInfo: null } })
+        new CustomEvent('heroicSelectGameInline', {
+          detail: { gameInfo: null }
+        })
       )
       window.dispatchEvent(
         new CustomEvent('heroicSelectedGameChanged', {
@@ -1055,7 +1104,9 @@ export default memo(function Library(): JSX.Element {
       if (!e.isTrusted) return
 
       if (e.key === 'Escape') {
-        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName || '')) {
+        if (
+          ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName || '')
+        ) {
           ;(document.activeElement as HTMLElement)?.blur()
           return
         }
@@ -1070,10 +1121,7 @@ export default memo(function Library(): JSX.Element {
       if (e.key.toLowerCase() === 'x') {
         e.preventDefault()
         actionFocusStoreX()
-      } else if (
-        e.key === 'Backspace' ||
-        e.key.toLowerCase() === 'b'
-      ) {
+      } else if (e.key === 'Backspace' || e.key.toLowerCase() === 'b') {
         e.preventDefault()
         actionClearSelectionB()
       } else if (e.key.toLowerCase() === 'y') {
@@ -1219,13 +1267,17 @@ export default memo(function Library(): JSX.Element {
   )
 
   const setPlatformsFilters = (newFilters: PlatformsFilters) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { platformsFilters: newFilters })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      platformsFilters: newFilters
+    })
     setPlatformsFilters_(newFilters)
   }
 
   const [filterText, setFilterText] = useState('')
 
-  const [showHidden, setShowHidden] = useState<boolean>(initialStoreSettings.showHidden)
+  const [showHidden, setShowHidden] = useState<boolean>(
+    initialStoreSettings.showHidden
+  )
   const handleShowHidden = (value: boolean) => {
     saveStoreFilterSettings(activeStoreFilterRef.current, { showHidden: value })
     setShowHidden(value)
@@ -1235,7 +1287,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.showFavourites
   )
   const handleShowFavourites = (value: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showFavourites: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showFavourites: value
+    })
     setShowFavourites(value)
   }
 
@@ -1243,7 +1297,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.showInstalledOnly
   )
   const handleShowInstalledOnly = (value: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showInstalledOnly: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showInstalledOnly: value
+    })
     setShowInstalledOnly(value)
   }
 
@@ -1251,7 +1307,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.showNonAvailable
   )
   const handleShowNonAvailable = (value: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showNonAvailable: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showNonAvailable: value
+    })
     setShowNonAvailable(value)
   }
 
@@ -1259,14 +1317,18 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.showSupportOfflineOnly
   )
   const handleShowSupportOfflineOnly = (value: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showSupportOfflineOnly: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showSupportOfflineOnly: value
+    })
     setSupportOfflineOnly(value)
   }
 
   const [showThirdPartyManagedOnly, setShowThirdPartyManagedOnly] =
     useState<boolean>(initialStoreSettings.showThirdPartyManagedOnly)
   const handleShowThirdPartyOnly = (value: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showThirdPartyManagedOnly: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showThirdPartyManagedOnly: value
+    })
     setShowThirdPartyManagedOnly(value)
   }
 
@@ -1274,7 +1336,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.showUpdatesOnly
   )
   const handleShowUpdatesOnly = (value: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showUpdatesOnly: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showUpdatesOnly: value
+    })
     setShowUpdatesOnly(value)
   }
 
@@ -1380,7 +1444,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.showPlaytestsAndDemos
   )
   const handleSetShowPlaytestsAndDemos = (val: boolean) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showPlaytestsAndDemos: val })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showPlaytestsAndDemos: val
+    })
     setShowPlaytestsAndDemos(val)
     window.dispatchEvent(new Event('heroicPlaytestsFilterChanged'))
   }
@@ -1395,7 +1461,9 @@ export default memo(function Library(): JSX.Element {
   }, [])
   // ====================================================================
 
-  const [selectedInlineGame, setSelectedInlineGame] = useState<GameInfo | null>(null)
+  const [selectedInlineGame, setSelectedInlineGame] = useState<GameInfo | null>(
+    null
+  )
   const [showInlineSettings, setShowInlineSettings] = useState(false)
 
   useEffect(() => {
@@ -1410,7 +1478,10 @@ export default memo(function Library(): JSX.Element {
     }
     window.addEventListener('heroicSelectInlineGame', handleSelectInlineGame)
     return () =>
-      window.removeEventListener('heroicSelectInlineGame', handleSelectInlineGame)
+      window.removeEventListener(
+        'heroicSelectInlineGame',
+        handleSelectInlineGame
+      )
   }, [])
 
   const [showAlphabetFilter, setShowAlphabetFilter] = useState<boolean>(
@@ -1418,14 +1489,18 @@ export default memo(function Library(): JSX.Element {
   )
   const handleToggleAlphabetFilter = () => {
     const newValue = !showAlphabetFilter
-    saveStoreFilterSettings(activeStoreFilterRef.current, { showAlphabetFilter: newValue })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      showAlphabetFilter: newValue
+    })
     setShowAlphabetFilter(newValue)
   }
-  const [alphabetFilterLetter, setAlphabetFilterLetter] = useState<string | null>(
-    initialStoreSettings.alphabetFilterLetter
-  )
+  const [alphabetFilterLetter, setAlphabetFilterLetter] = useState<
+    string | null
+  >(initialStoreSettings.alphabetFilterLetter)
   const handleSetAlphabetFilterLetter = (letter: string | null) => {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { alphabetFilterLetter: letter })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      alphabetFilterLetter: letter
+    })
     setAlphabetFilterLetter(letter)
   }
 
@@ -1433,7 +1508,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.sortDescending
   )
   function handleSortDescending(value: boolean) {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { sortDescending: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      sortDescending: value
+    })
     setSortDescending(value)
   }
 
@@ -1441,7 +1518,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.sortInstalled
   )
   function handleSortInstalled(value: boolean) {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { sortInstalled: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      sortInstalled: value
+    })
     setSortInstalled(value)
   }
 
@@ -1449,7 +1528,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.sortByRecent
   )
   function handleSortByRecent(value: boolean) {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { sortByRecent: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      sortByRecent: value
+    })
     setSortByRecent(value)
   }
 
@@ -1457,7 +1538,9 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.sortByMostPlayed
   )
   function handleSortByMostPlayed(value: boolean) {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { sortByMostPlayed: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      sortByMostPlayed: value
+    })
     setSortByMostPlayed(value)
   }
 
@@ -1465,19 +1548,30 @@ export default memo(function Library(): JSX.Element {
     initialStoreSettings.sortByNewlyAdded
   )
   function handleSortByNewlyAdded(value: boolean) {
-    saveStoreFilterSettings(activeStoreFilterRef.current, { sortByNewlyAdded: value })
+    saveStoreFilterSettings(activeStoreFilterRef.current, {
+      sortByNewlyAdded: value
+    })
     setSortByNewlyAdded(value)
   }
 
   const [showNewlyAddedOnly, setShowNewlyAddedOnly] = useState<boolean>(false)
-  const [newGamesMap, setNewGamesMap] = useState<NewGamesMap>(() => getNewGamesMap())
+  const [newGamesMap, setNewGamesMap] = useState<NewGamesMap>(() =>
+    getNewGamesMap()
+  )
 
   useEffect(() => {
     const handleNewGames = (e: CustomEvent<NewGamesMap>) => {
       if (e.detail) setNewGamesMap(e.detail)
     }
-    window.addEventListener('heroicNewGamesChanged', handleNewGames as EventListener)
-    return () => window.removeEventListener('heroicNewGamesChanged', handleNewGames as EventListener)
+    window.addEventListener(
+      'heroicNewGamesChanged',
+      handleNewGames as EventListener
+    )
+    return () =>
+      window.removeEventListener(
+        'heroicNewGamesChanged',
+        handleNewGames as EventListener
+      )
   }, [])
 
   const backToTopElement = useRef<HTMLButtonElement | null>(null)
@@ -1567,7 +1661,9 @@ export default memo(function Library(): JSX.Element {
     }
 
     if (scrollArea) {
-      scrollArea.addEventListener('scroll', storeScrollPosition, { passive: true })
+      scrollArea.addEventListener('scroll', storeScrollPosition, {
+        passive: true
+      })
       requestAnimationFrame(() => {
         if (scrollPosition > 0 && scrollArea) {
           scrollArea.scrollTo(0, scrollPosition)
@@ -1588,7 +1684,11 @@ export default memo(function Library(): JSX.Element {
     const scrollArea = document.getElementById('games-scroll-area')
 
     let rafId: number | null = null
-    const updateButtons = (top: number, scrollHeight: number, clientHeight: number) => {
+    const updateButtons = (
+      top: number,
+      scrollHeight: number,
+      clientHeight: number
+    ) => {
       const isScrolledPast = top > 450
       if (btn) {
         btn.style.visibility = isScrolledPast ? 'visible' : 'hidden'
@@ -1596,7 +1696,8 @@ export default memo(function Library(): JSX.Element {
       if (bottomBtn) {
         const isScrollable = scrollHeight > clientHeight
         const isNearBottom = top + clientHeight > scrollHeight - 450
-        bottomBtn.style.visibility = (isScrolledPast && isScrollable && !isNearBottom) ? 'visible' : 'hidden'
+        bottomBtn.style.visibility =
+          isScrolledPast && isScrollable && !isNearBottom ? 'visible' : 'hidden'
       }
     }
 
@@ -1605,7 +1706,11 @@ export default memo(function Library(): JSX.Element {
       if (!target) return
       if (rafId) cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
-        updateButtons(target.scrollTop, target.scrollHeight, target.clientHeight)
+        updateButtons(
+          target.scrollTop,
+          target.scrollHeight,
+          target.clientHeight
+        )
       })
     }
 
@@ -1613,7 +1718,11 @@ export default memo(function Library(): JSX.Element {
       scrollArea.addEventListener('scroll', scrollCallback, { passive: true })
       requestAnimationFrame(() => {
         if (scrollArea) {
-          updateButtons(scrollArea.scrollTop, scrollArea.scrollHeight, scrollArea.clientHeight)
+          updateButtons(
+            scrollArea.scrollTop,
+            scrollArea.scrollHeight,
+            scrollArea.clientHeight
+          )
         }
       })
     } else {
@@ -1633,11 +1742,17 @@ export default memo(function Library(): JSX.Element {
   const prevShowInlineSettingsRef = useRef(showInlineSettings)
 
   useEffect(() => {
-    if (prevShowInlineSettingsRef.current && !showInlineSettings && selectedInlineGame) {
+    if (
+      prevShowInlineSettingsRef.current &&
+      !showInlineSettings &&
+      selectedInlineGame
+    ) {
       setTimeout(() => {
         const scrollArea = document.getElementById('games-scroll-area')
         if (scrollArea) {
-          const card = scrollArea.querySelector(`[data-app-name="${selectedInlineGame.app_name}"]`) as HTMLElement
+          const card = scrollArea.querySelector(
+            `[data-app-name="${selectedInlineGame.app_name}"]`
+          ) as HTMLElement
           if (card) {
             card.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
           }
@@ -1650,7 +1765,12 @@ export default memo(function Library(): JSX.Element {
   const backToTop = () => {
     const scrollArea = document.getElementById('games-scroll-area')
     if (scrollArea) {
-      if (!scrollArea.dispatchEvent(new Event(LIBRARY_GO_TO_START_EVENT, { cancelable: true }))) return
+      if (
+        !scrollArea.dispatchEvent(
+          new Event(LIBRARY_GO_TO_START_EVENT, { cancelable: true })
+        )
+      )
+        return
       scrollArea.scrollTo({ top: 0, behavior: 'smooth' })
       setTimeout(() => {
         const firstCard = scrollArea.querySelector(
@@ -1667,7 +1787,12 @@ export default memo(function Library(): JSX.Element {
     const scrollArea = document.getElementById('games-scroll-area')
     if (scrollArea) {
       // The virtual list jumps directly and mounts only the destination rows.
-      if (!scrollArea.dispatchEvent(new Event(LIBRARY_GO_TO_END_EVENT, { cancelable: true }))) return
+      if (
+        !scrollArea.dispatchEvent(
+          new Event(LIBRARY_GO_TO_END_EVENT, { cancelable: true })
+        )
+      )
+        return
       scrollArea.scrollTo({ top: scrollArea.scrollHeight, behavior: 'smooth' })
       setTimeout(() => {
         const cards = scrollArea.querySelectorAll(
@@ -1690,7 +1815,11 @@ export default memo(function Library(): JSX.Element {
       }
     }
     window.addEventListener('heroicUseInlinePanelChanged', handleModeChange)
-    return () => window.removeEventListener('heroicUseInlinePanelChanged', handleModeChange)
+    return () =>
+      window.removeEventListener(
+        'heroicUseInlinePanelChanged',
+        handleModeChange
+      )
   }, [])
 
   // Listen to select game inline events
@@ -1704,18 +1833,25 @@ export default memo(function Library(): JSX.Element {
         return
       }
       setSelectedInlineGame((current) => {
-        if (current?.app_name === game.app_name && current?.runner === game.runner) {
+        if (
+          current?.app_name === game.app_name &&
+          current?.runner === game.runner
+        ) {
           return null
         }
         return game
       })
     }
     window.addEventListener('heroicSelectGameInline', handleSelectGame)
-    return () => window.removeEventListener('heroicSelectGameInline', handleSelectGame)
+    return () =>
+      window.removeEventListener('heroicSelectGameInline', handleSelectGame)
   }, [])
 
   // Notify cards when active selection changes
-  const prevSelectedRef = useRef<{ appName: string | null; runner: Runner | null }>({
+  const prevSelectedRef = useRef<{
+    appName: string | null
+    runner: Runner | null
+  }>({
     appName: null,
     runner: null
   })
@@ -1724,12 +1860,14 @@ export default memo(function Library(): JSX.Element {
     const currentAppName = selectedInlineGame?.app_name || null
     const currentRunner = selectedInlineGame?.runner || null
 
-    window.dispatchEvent(new CustomEvent('heroicSelectedGameChanged', {
-      detail: {
-        appName: currentAppName,
-        runner: currentRunner
-      }
-    }))
+    window.dispatchEvent(
+      new CustomEvent('heroicSelectedGameChanged', {
+        detail: {
+          appName: currentAppName,
+          runner: currentRunner
+        }
+      })
+    )
 
     // Only close settings if the selected game has actually changed to a DIFFERENT game (or null)
     if (
@@ -1737,7 +1875,7 @@ export default memo(function Library(): JSX.Element {
       currentRunner !== prevSelectedRef.current.runner
     ) {
       if ((window as any).heroicKeepInlineSettingsOpen) {
-        (window as any).heroicKeepInlineSettingsOpen = false
+        ;(window as any).heroicKeepInlineSettingsOpen = false
       } else {
         setShowInlineSettings(false)
       }
@@ -1746,22 +1884,19 @@ export default memo(function Library(): JSX.Element {
     prevSelectedRef.current = { appName: currentAppName, runner: currentRunner }
   }, [selectedInlineGame])
 
-
-
-  const handleModal = useCallback((
-    appName: string,
-    runner: Runner,
-    gameInfo?: GameInfo
-  ) => {
-    if (gameInfo) {
-      setSelectedInlineGame((current) => {
-        if (current?.app_name === appName && current?.runner === runner) {
-          return null
-        }
-        return gameInfo
-      })
-    }
-  }, [])
+  const handleModal = useCallback(
+    (appName: string, runner: Runner, gameInfo?: GameInfo) => {
+      if (gameInfo) {
+        setSelectedInlineGame((current) => {
+          if (current?.app_name === appName && current?.runner === runner) {
+            return null
+          }
+          return gameInfo
+        })
+      }
+    },
+    []
+  )
 
   const installing: string[] = useMemo(
     () =>
@@ -1894,7 +2029,14 @@ export default memo(function Library(): JSX.Element {
       seen.add(key)
       return true
     })
-  }, [epic.library, gog.library, amazon.library, zoom.library, steam.library, sideloadedLibrary])
+  }, [
+    epic.library,
+    gog.library,
+    amazon.library,
+    zoom.library,
+    steam.library,
+    sideloadedLibrary
+  ])
 
   // Keep selectedInlineGame synchronized with the latest library data
   useEffect(() => {
@@ -1902,13 +2044,16 @@ export default memo(function Library(): JSX.Element {
 
     const allGames = makeLibrary()
     const latestGame = allGames.find(
-      (g) => g.app_name === selectedInlineGame.app_name && g.runner === selectedInlineGame.runner
+      (g) =>
+        g.app_name === selectedInlineGame.app_name &&
+        g.runner === selectedInlineGame.runner
     )
 
     const isHidden =
       !showHidden &&
       hiddenGames.list.some(
-        (h: HiddenGame) => String(h?.appName) === String(selectedInlineGame.app_name)
+        (h: HiddenGame) =>
+          String(h?.appName) === String(selectedInlineGame.app_name)
       )
 
     if (latestGame && !isHidden) {
@@ -1916,11 +2061,14 @@ export default memo(function Library(): JSX.Element {
         latestGame.title !== selectedInlineGame.title ||
         latestGame.overrides?.title !== selectedInlineGame.overrides?.title ||
         latestGame.art_cover !== selectedInlineGame.art_cover ||
-        latestGame.overrides?.art_cover !== selectedInlineGame.overrides?.art_cover ||
+        latestGame.overrides?.art_cover !==
+          selectedInlineGame.overrides?.art_cover ||
         latestGame.art_square !== selectedInlineGame.art_square ||
-        latestGame.overrides?.art_square !== selectedInlineGame.overrides?.art_square ||
+        latestGame.overrides?.art_square !==
+          selectedInlineGame.overrides?.art_square ||
         latestGame.is_installed !== selectedInlineGame.is_installed ||
-        JSON.stringify(latestGame.install) !== JSON.stringify(selectedInlineGame.install)
+        JSON.stringify(latestGame.install) !==
+          JSON.stringify(selectedInlineGame.install)
       ) {
         setSelectedInlineGame(latestGame)
       }
@@ -1928,7 +2076,18 @@ export default memo(function Library(): JSX.Element {
       setSelectedInlineGame(null)
       setShowInlineSettings(false)
     }
-  }, [epic, gog, sideloadedLibrary, amazon, zoom, steam, selectedInlineGame, makeLibrary, showHidden, hiddenGames])
+  }, [
+    epic,
+    gog,
+    sideloadedLibrary,
+    amazon,
+    zoom,
+    steam,
+    selectedInlineGame,
+    makeLibrary,
+    showHidden,
+    hiddenGames
+  ])
 
   useEffect(() => {
     const all = makeLibrary()
@@ -1955,7 +2114,12 @@ export default memo(function Library(): JSX.Element {
     }
 
     if (customCategories && customCategories.removeCategory) {
-      const autoInjected = ['Epic Games', 'GOG', 'Amazon Games', 'Zoom Platform']
+      const autoInjected = [
+        'Epic Games',
+        'GOG',
+        'Amazon Games',
+        'Zoom Platform'
+      ]
       autoInjected.forEach((cat) => {
         if (customCategories.listCategories().includes(cat)) {
           customCategories.removeCategory(cat)
@@ -2001,20 +2165,19 @@ export default memo(function Library(): JSX.Element {
       const candidateGames = allMasterGames.filter((game) => {
         if (!game) return false
         if (game.install?.is_dlc) return false
-        if (!showHidden && hiddenGamesAppNames.has(String(game.app_name))) return false
+        if (!showHidden && hiddenGamesAppNames.has(String(game.app_name)))
+          return false
         return true
       })
 
-      const searchableLibrary: SearchableGame[] = candidateGames.map(
-        (game) => {
-          const title = game.overrides?.title || game.title
-          return {
-            original: game,
-            title,
-            normalizedTitle: normalizeTitle(title)
-          }
+      const searchableLibrary: SearchableGame[] = candidateGames.map((game) => {
+        const title = game.overrides?.title || game.title
+        return {
+          original: game,
+          title,
+          normalizedTitle: normalizeTitle(title)
         }
-      )
+      })
 
       const options = {
         minMatchCharLength: 1,
@@ -2025,9 +2188,7 @@ export default memo(function Library(): JSX.Element {
       const fuse = new Fuse(searchableLibrary, options)
       const fuzzySearch: GameInfo[] = fuse
         .search(filterText)
-        .map(
-          (result: { item: { original: GameInfo } }) => result.item.original
-        )
+        .map((result: { item: { original: GameInfo } }) => result.item.original)
 
       return {
         gamesForAlphabetFilter: fuzzySearch,
@@ -2155,17 +2316,23 @@ export default memo(function Library(): JSX.Element {
     if (!isSearchingNow) {
       const matchesStoreScope = (game: GameInfo) => {
         if (!activeStoreFilter) return true
-        const explicitlyAssignedStore = (assignments[game.app_name] || '').toLowerCase()
+        const explicitlyAssignedStore = (
+          assignments[game.app_name] || ''
+        ).toLowerCase()
         const activeFilterLower = activeStoreFilter.toLowerCase()
         const runnerLower = (game.runner || '').toLowerCase()
 
         if (game.accountProvider) {
-          return explicitlyAssignedStore === activeFilterLower || game.accountProvider === activeFilterLower
+          return (
+            explicitlyAssignedStore === activeFilterLower ||
+            game.accountProvider === activeFilterLower
+          )
         }
         if (explicitlyAssignedStore) {
           if (explicitlyAssignedStore === activeFilterLower) return true
           if (
-            (activeFilterLower === 'epic' || activeFilterLower === 'legendary') &&
+            (activeFilterLower === 'epic' ||
+              activeFilterLower === 'legendary') &&
             (explicitlyAssignedStore === 'epic' ||
               explicitlyAssignedStore === 'legendary' ||
               explicitlyAssignedStore === 'epic games')
@@ -2178,12 +2345,23 @@ export default memo(function Library(): JSX.Element {
               explicitlyAssignedStore === 'amazon games')
           )
             return true
-          if (activeFilterLower === 'gog' && explicitlyAssignedStore === 'gog') return true
-          if (activeFilterLower === 'steam' && explicitlyAssignedStore === 'steam') return true
-          if (activeFilterLower === 'zoom' && explicitlyAssignedStore === 'zoom') return true
+          if (activeFilterLower === 'gog' && explicitlyAssignedStore === 'gog')
+            return true
           if (
-            (activeFilterLower === 'sideloaded' || activeFilterLower === 'sideload') &&
-            (explicitlyAssignedStore === 'sideload' || explicitlyAssignedStore === 'sideloaded')
+            activeFilterLower === 'steam' &&
+            explicitlyAssignedStore === 'steam'
+          )
+            return true
+          if (
+            activeFilterLower === 'zoom' &&
+            explicitlyAssignedStore === 'zoom'
+          )
+            return true
+          if (
+            (activeFilterLower === 'sideloaded' ||
+              activeFilterLower === 'sideload') &&
+            (explicitlyAssignedStore === 'sideload' ||
+              explicitlyAssignedStore === 'sideloaded')
           )
             return true
         }
@@ -2198,10 +2376,12 @@ export default memo(function Library(): JSX.Element {
           (runnerLower === 'nile' || runnerLower === 'amazon')
         )
           return true
-        if (activeFilterLower === 'steam' && runnerLower === 'steam') return true
+        if (activeFilterLower === 'steam' && runnerLower === 'steam')
+          return true
         if (activeFilterLower === 'zoom' && runnerLower === 'zoom') return true
         if (
-          (activeFilterLower === 'sideloaded' || activeFilterLower === 'sideload') &&
+          (activeFilterLower === 'sideloaded' ||
+            activeFilterLower === 'sideload') &&
           (runnerLower === 'sideload' || runnerLower === 'sideloaded')
         )
           return true
@@ -2215,7 +2395,9 @@ export default memo(function Library(): JSX.Element {
           gameUpdates.includes(game.app_name)
         const hasUpdatableInScope =
           gameUpdates.length > 0 &&
-          library.some((game) => isUpdatableGame(game) && matchesStoreScope(game))
+          library.some(
+            (game) => isUpdatableGame(game) && matchesStoreScope(game)
+          )
         if (hasUpdatableInScope) {
           library = library.filter((game) => isUpdatableGame(game))
         }
@@ -2302,12 +2484,17 @@ export default memo(function Library(): JSX.Element {
 
     const matchesStoreScope = (game: GameInfo) => {
       if (!activeStoreFilter) return true
-      const explicitlyAssignedStore = (assignments[game.app_name] || '').toLowerCase()
+      const explicitlyAssignedStore = (
+        assignments[game.app_name] || ''
+      ).toLowerCase()
       const activeFilterLower = activeStoreFilter.toLowerCase()
       const runnerLower = (game.runner || '').toLowerCase()
 
       if (game.accountProvider) {
-        return explicitlyAssignedStore === activeFilterLower || game.accountProvider === activeFilterLower
+        return (
+          explicitlyAssignedStore === activeFilterLower ||
+          game.accountProvider === activeFilterLower
+        )
       }
       if (explicitlyAssignedStore) {
         if (explicitlyAssignedStore === activeFilterLower) return true
@@ -2325,12 +2512,20 @@ export default memo(function Library(): JSX.Element {
             explicitlyAssignedStore === 'amazon games')
         )
           return true
-        if (activeFilterLower === 'gog' && explicitlyAssignedStore === 'gog') return true
-        if (activeFilterLower === 'steam' && explicitlyAssignedStore === 'steam') return true
-        if (activeFilterLower === 'zoom' && explicitlyAssignedStore === 'zoom') return true
+        if (activeFilterLower === 'gog' && explicitlyAssignedStore === 'gog')
+          return true
         if (
-          (activeFilterLower === 'sideloaded' || activeFilterLower === 'sideload') &&
-          (explicitlyAssignedStore === 'sideload' || explicitlyAssignedStore === 'sideloaded')
+          activeFilterLower === 'steam' &&
+          explicitlyAssignedStore === 'steam'
+        )
+          return true
+        if (activeFilterLower === 'zoom' && explicitlyAssignedStore === 'zoom')
+          return true
+        if (
+          (activeFilterLower === 'sideloaded' ||
+            activeFilterLower === 'sideload') &&
+          (explicitlyAssignedStore === 'sideload' ||
+            explicitlyAssignedStore === 'sideloaded')
         )
           return true
       }
@@ -2348,7 +2543,8 @@ export default memo(function Library(): JSX.Element {
       if (activeFilterLower === 'steam' && runnerLower === 'steam') return true
       if (activeFilterLower === 'zoom' && runnerLower === 'zoom') return true
       if (
-        (activeFilterLower === 'sideloaded' || activeFilterLower === 'sideload') &&
+        (activeFilterLower === 'sideloaded' ||
+          activeFilterLower === 'sideload') &&
         (runnerLower === 'sideload' || runnerLower === 'sideloaded')
       )
         return true
@@ -2366,7 +2562,9 @@ export default memo(function Library(): JSX.Element {
             matchesStoreScope(game)
         )
       if (!hasUpdatableInScope) {
-        saveStoreFilterSettings(activeStoreFilterRef.current, { showUpdatesOnly: false })
+        saveStoreFilterSettings(activeStoreFilterRef.current, {
+          showUpdatesOnly: false
+        })
         clearUpdatesOnlyFromAllStoreFilters()
         setShowUpdatesOnly(false)
       }
@@ -2429,7 +2627,8 @@ export default memo(function Library(): JSX.Element {
       const duplicateIds = getDuplicateGameIds(allGames)
       const duplicateGames = allGames.filter((game) => {
         if (!game || game.install?.is_dlc) return false
-        if (!showHidden && hiddenAppNamesSet.has(String(game.app_name))) return false
+        if (!showHidden && hiddenAppNamesSet.has(String(game.app_name)))
+          return false
         const runner = game.runner || 'sideload'
         const gameId = `${game.app_name}_${runner}`
         return duplicateIds.has(gameId) || duplicateIds.has(game.app_name)
@@ -2464,18 +2663,24 @@ export default memo(function Library(): JSX.Element {
       })
     } else if (activeStoreFilter) {
       library = library.filter((game) => {
-        const explicitlyAssignedStore = (assignments[game.app_name] || '').toLowerCase()
+        const explicitlyAssignedStore = (
+          assignments[game.app_name] || ''
+        ).toLowerCase()
         const activeFilterLower = activeStoreFilter.toLowerCase()
         const runnerLower = (game.runner || '').toLowerCase()
 
         if (game.accountProvider) {
-          return explicitlyAssignedStore === activeFilterLower || game.accountProvider === activeFilterLower
+          return (
+            explicitlyAssignedStore === activeFilterLower ||
+            game.accountProvider === activeFilterLower
+          )
         }
 
         if (explicitlyAssignedStore) {
           if (explicitlyAssignedStore === activeFilterLower) return true
           if (
-            (activeFilterLower === 'epic' || activeFilterLower === 'legendary') &&
+            (activeFilterLower === 'epic' ||
+              activeFilterLower === 'legendary') &&
             (explicitlyAssignedStore === 'epic' ||
               explicitlyAssignedStore === 'legendary' ||
               explicitlyAssignedStore === 'epic games')
@@ -2488,12 +2693,23 @@ export default memo(function Library(): JSX.Element {
               explicitlyAssignedStore === 'amazon games')
           )
             return true
-          if (activeFilterLower === 'gog' && explicitlyAssignedStore === 'gog') return true
-          if (activeFilterLower === 'steam' && explicitlyAssignedStore === 'steam') return true
-          if (activeFilterLower === 'zoom' && explicitlyAssignedStore === 'zoom') return true
+          if (activeFilterLower === 'gog' && explicitlyAssignedStore === 'gog')
+            return true
           if (
-            (activeFilterLower === 'sideloaded' || activeFilterLower === 'sideload') &&
-            (explicitlyAssignedStore === 'sideload' || explicitlyAssignedStore === 'sideloaded')
+            activeFilterLower === 'steam' &&
+            explicitlyAssignedStore === 'steam'
+          )
+            return true
+          if (
+            activeFilterLower === 'zoom' &&
+            explicitlyAssignedStore === 'zoom'
+          )
+            return true
+          if (
+            (activeFilterLower === 'sideloaded' ||
+              activeFilterLower === 'sideload') &&
+            (explicitlyAssignedStore === 'sideload' ||
+              explicitlyAssignedStore === 'sideloaded')
           )
             return true
         }
@@ -2509,10 +2725,12 @@ export default memo(function Library(): JSX.Element {
           (runnerLower === 'nile' || runnerLower === 'amazon')
         )
           return true
-        if (activeFilterLower === 'steam' && runnerLower === 'steam') return true
+        if (activeFilterLower === 'steam' && runnerLower === 'steam')
+          return true
         if (activeFilterLower === 'zoom' && runnerLower === 'zoom') return true
         if (
-          (activeFilterLower === 'sideloaded' || activeFilterLower === 'sideload') &&
+          (activeFilterLower === 'sideloaded' ||
+            activeFilterLower === 'sideload') &&
           (runnerLower === 'sideload' || runnerLower === 'sideloaded')
         )
           return true
@@ -2534,7 +2752,10 @@ export default memo(function Library(): JSX.Element {
     // Se classificar por adicionados recentemente estiver ativo, separar os novos jogos no topo
     let newGamesPart: GameInfo[] = []
     if (sortByNewlyAdded) {
-      const { newGames, otherGames } = getNewestGamesPrioritized(workingLibrary, newGamesMap)
+      const { newGames, otherGames } = getNewestGamesPrioritized(
+        workingLibrary,
+        newGamesMap
+      )
       newGamesPart = newGames
       workingLibrary = otherGames
     }
@@ -2727,7 +2948,11 @@ export default memo(function Library(): JSX.Element {
         showNewlyAddedOnly,
         setShowNewlyAddedOnly,
         handleAddGameButtonClick: () =>
-          openInstallGameModal({ appName: '', runner: 'sideload', gameInfo: null }),
+          openInstallGameModal({
+            appName: '',
+            runner: 'sideload',
+            gameInfo: null
+          }),
         setShowCategories,
         showAlphabetFilter: showAlphabetFilter,
         onToggleAlphabetFilter: handleToggleAlphabetFilter,
@@ -2767,24 +2992,33 @@ export default memo(function Library(): JSX.Element {
           }}
         >
           {selectedInlineGame && (
-            <HeroPanel 
-              game={selectedInlineGame} 
-              onClose={() => setSelectedInlineGame(null)} 
+            <HeroPanel
+              game={selectedInlineGame}
+              onClose={() => setSelectedInlineGame(null)}
               onSettingsClick={() => setShowInlineSettings(true)}
             />
           )}
 
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: 0,
+              minWidth: 0
+            }}
+          >
             {showInlineSettings && selectedInlineGame && (
-              <InlineGameSettings 
-                game={selectedInlineGame} 
-                onClose={() => setShowInlineSettings(false)} 
+              <InlineGameSettings
+                game={selectedInlineGame}
+                onClose={() => setShowInlineSettings(false)}
               />
             )}
 
             <div
               style={{
-                display: showInlineSettings && selectedInlineGame ? 'none' : 'flex',
+                display:
+                  showInlineSettings && selectedInlineGame ? 'none' : 'flex',
                 flexDirection: 'column',
                 flex: 1,
                 minHeight: 0
@@ -2834,7 +3068,9 @@ export default memo(function Library(): JSX.Element {
                 }}
               >
                 <span id="top" />
-                {refreshing && !refreshingInTheBackground && <UpdateComponent />}
+                {refreshing && !refreshingInTheBackground && (
+                  <UpdateComponent />
+                )}
                 {libraryToShow.length === 0 && <EmptyLibraryMessage />}
                 {libraryToShow.length > 0 &&
                   (!refreshing || refreshingInTheBackground) && (
@@ -2844,7 +3080,6 @@ export default memo(function Library(): JSX.Element {
                       handleGameCardClick={handleModal}
                     />
                   )}
-
               </div>
             </div>
           </div>
@@ -2896,8 +3131,11 @@ export default memo(function Library(): JSX.Element {
               const steps = [160, 180, 210, 240, 280, 340, 360]
               let idx = steps.indexOf(cardZoom)
               if (idx === -1) {
-                const smallerSteps = steps.filter(s => s < cardZoom)
-                idx = smallerSteps.length > 0 ? steps.indexOf(smallerSteps[smallerSteps.length - 1]) : 0
+                const smallerSteps = steps.filter((s) => s < cardZoom)
+                idx =
+                  smallerSteps.length > 0
+                    ? steps.indexOf(smallerSteps[smallerSteps.length - 1])
+                    : 0
               } else {
                 idx = Math.max(0, idx - 1)
               }
@@ -2934,7 +3172,17 @@ export default memo(function Library(): JSX.Element {
               e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'
             }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
           </button>
@@ -2958,8 +3206,11 @@ export default memo(function Library(): JSX.Element {
               const steps = [160, 180, 210, 240, 280, 340, 360]
               let idx = steps.indexOf(cardZoom)
               if (idx === -1) {
-                const largerSteps = steps.filter(s => s > cardZoom)
-                idx = largerSteps.length > 0 ? steps.indexOf(largerSteps[0]) : steps.length - 1
+                const largerSteps = steps.filter((s) => s > cardZoom)
+                idx =
+                  largerSteps.length > 0
+                    ? steps.indexOf(largerSteps[0])
+                    : steps.length - 1
               } else {
                 idx = Math.min(steps.length - 1, idx + 1)
               }
@@ -2996,7 +3247,17 @@ export default memo(function Library(): JSX.Element {
               e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'
             }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
@@ -3010,8 +3271,21 @@ export default memo(function Library(): JSX.Element {
             }}
           />
 
-          <div style={{ display: 'flex', alignItems: 'center', color: '#00ffff' }} title="Tamanho das Capas">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <div
+            style={{ display: 'flex', alignItems: 'center', color: '#00ffff' }}
+            title="Tamanho das Capas"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
@@ -3087,7 +3361,7 @@ export default memo(function Library(): JSX.Element {
             }}
           />
         </div>
-        
+
         <div
           style={{
             display: 'flex',
@@ -3100,7 +3374,8 @@ export default memo(function Library(): JSX.Element {
             whiteSpace: 'nowrap',
             userSelect: 'none',
             pointerEvents: isTextVisible ? 'auto' : 'none',
-            transition: 'max-width 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease, margin-left 0.45s ease, transform 0.45s ease',
+            transition:
+              'max-width 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease, margin-left 0.45s ease, transform 0.45s ease',
             transform: isTextVisible ? 'translateX(0)' : 'translateX(-6px)',
             fontSize: '12px'
           }}
@@ -3117,7 +3392,14 @@ export default memo(function Library(): JSX.Element {
                 {cloudNick}
               </span>
               {backupDateTimeStr && (
-                <span style={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: '11px' }}>·</span>
+                <span
+                  style={{
+                    color: 'rgba(255, 255, 255, 0.4)',
+                    fontSize: '11px'
+                  }}
+                >
+                  ·
+                </span>
               )}
             </>
           ) : null}

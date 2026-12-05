@@ -37,7 +37,7 @@ interface RecordEntry {
   key: string
   revisions: Revision[]
 }
-export interface ReleaseArchiveData {
+interface ReleaseArchiveData {
   version: 1
   records: RecordEntry[]
 }
@@ -118,7 +118,9 @@ export class ReleaseArchive {
         const raw = await readFile(filePath, 'utf8')
         if (isNullFilled(raw)) {
           nullFilledPaths.push(filePath)
-          failure = new Error('Arquivo de histórico zerado por falha de sistema.')
+          failure = new Error(
+            'Arquivo de histórico zerado por falha de sistema.'
+          )
           continue
         }
         const parsed = validateReleaseArchive(JSON.parse(raw), raw.length)
@@ -154,7 +156,10 @@ export class ReleaseArchive {
     }
     return { version: 1, records: [] }
   }
-  private async write(data: ReleaseArchiveData, previousSnapshot?: ReleaseArchiveData) {
+  private async write(
+    data: ReleaseArchiveData,
+    previousSnapshot?: ReleaseArchiveData
+  ) {
     data.records.sort((a, b) => b.revisions[0].at - a.revisions[0].at)
     data.records = data.records.slice(0, 120)
     let serialized = JSON.stringify(data)

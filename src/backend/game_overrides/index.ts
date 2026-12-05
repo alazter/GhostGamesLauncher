@@ -10,7 +10,10 @@ const logPrefix: LogPrefix = 'GameOverrides'
 const overridesImagesDir = join(userDataPath, 'game_overrides_images')
 const customCoversDir = join(appFolder, 'custom-covers')
 
-const removeImagesMatching = (dir: string, predicate: (file: string) => boolean) => {
+const removeImagesMatching = (
+  dir: string,
+  predicate: (file: string) => boolean
+) => {
   if (!existsSync(dir)) return
   for (const file of readdirSync(dir)) {
     if (!predicate(file)) continue
@@ -26,8 +29,12 @@ const removeImagesMatching = (dir: string, predicate: (file: string) => boolean)
 }
 
 const removeImagesForApp = (appName: string) => {
-  removeImagesMatching(overridesImagesDir, (file) => file.startsWith(`${appName}-`))
-  removeImagesMatching(customCoversDir, (file) => file.startsWith(`${appName}_`))
+  removeImagesMatching(overridesImagesDir, (file) =>
+    file.startsWith(`${appName}-`)
+  )
+  removeImagesMatching(customCoversDir, (file) =>
+    file.startsWith(`${appName}_`)
+  )
 }
 
 let overridesMemoryCache: Record<string, GameMetadataOverride> | null = null
@@ -76,12 +83,22 @@ export function setGameOverrides(
       ...getAllGameOverrides()
     }
 
-    if (!override.art_cover && !override.art_square && !override.art_background) {
+    if (
+      !override.art_cover &&
+      !override.art_square &&
+      !override.art_background
+    ) {
       removeImagesForApp(appName)
     }
 
     // If override is empty, remove it and drop any stored image files.
-    if (!override.title && !override.art_cover && !override.art_square && !override.art_background && !override.version) {
+    if (
+      !override.title &&
+      !override.art_cover &&
+      !override.art_square &&
+      !override.art_background &&
+      !override.version
+    ) {
       delete currentOverrides[appName]
     } else {
       currentOverrides[appName] = {
@@ -116,7 +133,9 @@ export function attachOverrides(gameInfo: GameInfo): GameInfo {
 /**
  * Save all game overrides at once (bulk update)
  */
-export function setAllGameOverrides(overrides: Record<string, GameMetadataOverride>): boolean {
+export function setAllGameOverrides(
+  overrides: Record<string, GameMetadataOverride>
+): boolean {
   try {
     const previousOverrides = getAllGameOverrides()
 

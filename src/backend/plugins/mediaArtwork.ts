@@ -263,12 +263,23 @@ export const imageDecoder = {
   decodeWithChromium: decodeImageWithChromium
 }
 
-function extractImageFromHtml(html: string, baseUrl: string): string | undefined {
+function extractImageFromHtml(
+  html: string,
+  baseUrl: string
+): string | undefined {
   const ogMatch =
-    html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i) ||
-    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i) ||
-    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i) ||
-    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i) ||
+    html.match(
+      /<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i
+    ) ||
+    html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i
+    ) ||
+    html.match(
+      /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i
+    ) ||
+    html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i
+    ) ||
     html.match(/<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i)
   if (ogMatch && ogMatch[1]) {
     try {
@@ -292,10 +303,7 @@ function localImagePath(source: string): string | undefined {
     const decoded = decodeURIComponent(raw)
     return existsSync(decoded) ? decoded : undefined
   }
-  if (
-    cleaned.startsWith('http://127.0.0.1:') &&
-    cleaned.includes('/stream')
-  ) {
+  if (cleaned.startsWith('http://127.0.0.1:') && cleaned.includes('/stream')) {
     try {
       const url = new URL(cleaned)
       const fileParam = url.searchParams.get('file')
@@ -371,7 +379,8 @@ export async function saveMediaArtwork(
   try {
     const parsed = new URL(effectiveSource)
     if (
-      (parsed.hostname.includes('google.') || parsed.hostname === 'google.com') &&
+      (parsed.hostname.includes('google.') ||
+        parsed.hostname === 'google.com') &&
       parsed.pathname.includes('/imgres') &&
       parsed.searchParams.has('imgurl')
     ) {
@@ -484,8 +493,15 @@ export async function saveMediaArtwork(
     throw new Error('A imagem deve ter até 20 MB.')
 
   // Se o buffer for HTML disfarçado (sem header content-type adequado), tenta extrair imagem de metadados
-  const headerCheck = buffer.subarray(0, 100).toString('utf8').trim().toLowerCase()
-  if (headerCheck.startsWith('<!doctype html') || headerCheck.startsWith('<html')) {
+  const headerCheck = buffer
+    .subarray(0, 100)
+    .toString('utf8')
+    .trim()
+    .toLowerCase()
+  if (
+    headerCheck.startsWith('<!doctype html') ||
+    headerCheck.startsWith('<html')
+  ) {
     const htmlText = buffer.toString('utf8')
     const extractedUrl =
       depth < 2 ? extractImageFromHtml(htmlText, effectiveSource) : undefined
@@ -516,7 +532,9 @@ export async function saveMediaArtwork(
     }
   }
   if (image.isEmpty())
-    throw new Error('O arquivo escolhido não é uma imagem válida ou compatível.')
+    throw new Error(
+      'O arquivo escolhido não é uma imagem válida ou compatível.'
+    )
   if (type === 'backdrop' && !local && /^https?:\/\//i.test(effectiveSource)) {
     const { width, height } = image.getSize()
     if (width <= height)

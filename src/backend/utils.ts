@@ -831,9 +831,16 @@ const getLatestReleases = async (): Promise<Release[]> => {
   try {
     const { data: releases } = await axiosClient.get<Release[]>(GITHUB_API)
     const latestStable = releases
-      .filter((rel) => rel.prerelease === false && !rel.tag_name.startsWith('engines-'))
+      .filter(
+        (rel) =>
+          rel.prerelease === false && !rel.tag_name.startsWith('engines-')
+      )
       .at(0)
-    const latestBeta = releases.filter((rel) => rel.prerelease === true && !rel.tag_name.startsWith('engines-')).at(0)
+    const latestBeta = releases
+      .filter(
+        (rel) => rel.prerelease === true && !rel.tag_name.startsWith('engines-')
+      )
+      .at(0)
 
     const current = app.getVersion()
 
@@ -929,7 +936,10 @@ const getShellPath = async (rawPath: string): Promise<string> => {
   const expanded = String(rawPath || '')
     .replace(/^~(?=$|[\\/])/, process.env.USERPROFILE || process.env.HOME || '')
     .replace(/%([^%]+)%/g, (_, name) => process.env[name] ?? `%${name}%`)
-    .replace(/\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g, (_, name) => process.env[name] ?? '')
+    .replace(
+      /\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g,
+      (_, name) => process.env[name] ?? ''
+    )
   return normalize(expanded.trim())
 }
 
@@ -1149,7 +1159,10 @@ export async function moveOnWindows(
   const { title } = gameInfo
 
   if (!sourcePath || !existsSync(sourcePath)) {
-    return { status: 'error', error: 'Pasta de instalação original não encontrada no disco.' }
+    return {
+      status: 'error',
+      error: 'Pasta de instalação original não encontrada no disco.'
+    }
   }
 
   const targetDirName = basename(normalize(sourcePath))
@@ -1159,8 +1172,14 @@ export async function moveOnWindows(
       ? normalizedDestParent
       : join(normalizedDestParent, targetDirName)
 
-  if (normalize(sourcePath).toLowerCase() === normalize(destinationPath).toLowerCase()) {
-    return { status: 'error', error: 'O jogo já está instalado nesta mesma pasta.' }
+  if (
+    normalize(sourcePath).toLowerCase() ===
+    normalize(destinationPath).toLowerCase()
+  ) {
+    return {
+      status: 'error',
+      error: 'O jogo já está instalado nesta mesma pasta.'
+    }
   }
 
   try {
@@ -1184,7 +1203,17 @@ export async function moveOnWindows(
   // move using robocopy and show progress of the current file being copied
   const { code, stderr } = await spawnAsync(
     'robocopy',
-    [sourcePath, destinationPath, '/MOVE', '/E', '/R:2', '/W:1', '/NJH', '/NJS', '/NDL'],
+    [
+      sourcePath,
+      destinationPath,
+      '/MOVE',
+      '/E',
+      '/R:2',
+      '/W:1',
+      '/NJH',
+      '/NJS',
+      '/NDL'
+    ],
     { stdio: 'pipe' },
     (data) => {
       let percent = 0
@@ -1210,7 +1239,10 @@ export async function moveOnWindows(
 
   // Robocopy exit codes 0-7 indicate success; >= 8 indicates an error
   if (code !== null && code >= 8) {
-    logError(`Error moving ${title} (robocopy exit code ${code}): ${stderr}`, LogPrefix.Backend)
+    logError(
+      `Error moving ${title} (robocopy exit code ${code}): ${stderr}`,
+      LogPrefix.Backend
+    )
     return {
       status: 'error',
       error:

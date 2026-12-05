@@ -24,27 +24,43 @@ describe('resolveBestDownloadSource - Seleção Automática Inteligente de Fonte
   ]
 
   it('retorna a fonte exata quando requestedSourceId corresponde a uma das opções', () => {
-    const selected = resolveBestDownloadSource(mockOptions, 'anker-official-direct', false)
+    const selected = resolveBestDownloadSource(
+      mockOptions,
+      'anker-official-direct',
+      false
+    )
     expect(selected).toBeDefined()
     expect(selected?.id).toBe('anker-official-direct')
   })
 
   it('seleciona automaticamente a fonte direta quando TorBox não está configurado e requestedSourceId é providerId', () => {
-    const selected = resolveBestDownloadSource(mockOptions, 'com.ghost.ankergames-source', false)
+    const selected = resolveBestDownloadSource(
+      mockOptions,
+      'com.ghost.ankergames-source',
+      false
+    )
     expect(selected).toBeDefined()
     expect(selected?.id).toBe('anker-official-direct')
     expect(selected?.type).toBe('direct')
   })
 
   it('seleciona automaticamente a fonte TorBox quando TorBox está configurado e requestedSourceId é providerId', () => {
-    const selected = resolveBestDownloadSource(mockOptions, 'com.ghost.ankergames-source', true)
+    const selected = resolveBestDownloadSource(
+      mockOptions,
+      'com.ghost.ankergames-source',
+      true
+    )
     expect(selected).toBeDefined()
     expect(selected?.id).toBe('anker-official-torrent')
     expect(selected?.type).toBe('torbox')
   })
 
   it('retorna undefined de forma segura quando a lista de opções está vazia', () => {
-    const selected = resolveBestDownloadSource([], 'com.ghost.ankergames-source', false)
+    const selected = resolveBestDownloadSource(
+      [],
+      'com.ghost.ankergames-source',
+      false
+    )
     expect(selected).toBeUndefined()
   })
 
@@ -57,20 +73,34 @@ describe('resolveBestDownloadSource - Seleção Automática Inteligente de Fonte
         url: 'https://torbox.app/torrent/456'
       }
     ]
-    const selected = resolveBestDownloadSource(torrentOnlyOptions, 'provider-xyz', false)
+    const selected = resolveBestDownloadSource(
+      torrentOnlyOptions,
+      'provider-xyz',
+      false
+    )
     expect(selected).toBeDefined()
     expect(selected?.id).toBe('torrent-only')
   })
 
   it('respeita preferredTransport quando o jogo anterior usava direct download mesmo com TorBox configurado', () => {
-    const selected = resolveBestDownloadSource(mockOptions, 'com.ghost.ankergames-source', true, 'anker-direct')
+    const selected = resolveBestDownloadSource(
+      mockOptions,
+      'com.ghost.ankergames-source',
+      true,
+      'anker-direct'
+    )
     expect(selected).toBeDefined()
     expect(selected?.id).toBe('anker-official-direct')
     expect(selected?.type).toBe('direct')
   })
 
   it('respeita preferredTransport quando o jogo anterior usava torbox', () => {
-    const selected = resolveBestDownloadSource(mockOptions, 'com.ghost.ankergames-source', true, 'torbox')
+    const selected = resolveBestDownloadSource(
+      mockOptions,
+      'com.ghost.ankergames-source',
+      true,
+      'torbox'
+    )
     expect(selected).toBeDefined()
     expect(selected?.id).toBe('anker-official-torrent')
     expect(selected?.type).toBe('torbox')
@@ -82,12 +112,20 @@ it('exposes one complete Online-Fix direct flow alongside TorBox, including the 
   jest.spyOn(manager, 'getPlugins').mockReturnValue([])
   Object.assign(manager, { pluginStates: {} })
   for (const provider of [ONLINE_FIX_SOURCE_ID, 'onlinefix']) {
-    const options = await manager.getDownloadSources(provider, 'https://online-fix.me/games/test.html')
-    expect(options.map(item => [item.id, item.type])).toEqual([
-      [ONLINE_FIX_TORRENT_ID, 'torbox'], [ONLINE_FIX_DIRECT_ID, 'external']
+    const options = await manager.getDownloadSources(
+      provider,
+      'https://online-fix.me/games/test.html'
+    )
+    expect(options.map((item) => [item.id, item.type])).toEqual([
+      [ONLINE_FIX_TORRENT_ID, 'torbox'],
+      [ONLINE_FIX_DIRECT_ID, 'external']
     ])
-    expect(resolveBestDownloadSource(options, ONLINE_FIX_DIRECT_ID, true)?.id).toBe(ONLINE_FIX_DIRECT_ID)
-    expect(resolveBestDownloadSource(options, undefined, true, 'online-fix-direct')?.id).toBe(ONLINE_FIX_DIRECT_ID)
+    expect(
+      resolveBestDownloadSource(options, ONLINE_FIX_DIRECT_ID, true)?.id
+    ).toBe(ONLINE_FIX_DIRECT_ID)
+    expect(
+      resolveBestDownloadSource(options, undefined, true, 'online-fix-direct')
+        ?.id
+    ).toBe(ONLINE_FIX_DIRECT_ID)
   }
 })
-

@@ -54,5 +54,3 @@ export const uploadBackupToCloud = makeHandlerInvoker('uploadBackupToCloud')
 export const downloadBackupFromCloud = makeHandlerInvoker('downloadBackupFromCloud')
 export const preCacheImages = makeHandlerInvoker('preCacheImages')
 export const clearImageCacheNegative = makeHandlerInvoker('clearImageCacheNegative')
-
-

@@ -5,6 +5,7 @@ Copie e cole estes prompts diretamente nas suas ferramentas de IA (Antigravity, 
 ---
 
 ## 📌 Prompt 1: Engenharia Reversa do "Módulo Modelo" (Padrão Ouro)
+
 > **Quando usar**: No primeiro dia de setup, para transformar um código bom que você já tem no modelo que a IA deve seguir.
 
 ```text
@@ -22,6 +23,7 @@ Copie e cole estes prompts diretamente nas suas ferramentas de IA (Antigravity, 
 ---
 
 ## 📌 Prompt 2: Criando uma Nova Feature em Projeto Existente
+
 > **Quando usar**: Sempre que for iniciar uma funcionalidade nova em um sistema que já existe.
 
 ```text
@@ -42,6 +44,7 @@ Copie e cole estes prompts diretamente nas suas ferramentas de IA (Antigravity, 
 ---
 
 ## 📌 Prompt 3: Refatoração com Documentação Prévia
+
 > **Quando usar**: Quando for mexer em um código antigo ou confuso e quiser evitar quebrar coisas que funcionavam.
 
 ```text
@@ -57,6 +60,7 @@ Copie e cole estes prompts diretamente nas suas ferramentas de IA (Antigravity, 
 ---
 
 ## 📌 Prompt 4: Adicionando Regra pós-Erro da IA (Feedback Loop)
+
 > **Quando usar**: Quando a IA sugerir algo que não encaixa na sua arquitetura ou violar uma regra do projeto.
 
 ```text

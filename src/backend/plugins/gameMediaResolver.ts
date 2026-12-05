@@ -1,7 +1,8 @@
 import https from 'node:https'
 
 const log = (msg: string) => console.log(`[GameMediaResolver]: ${msg}`)
-const warn = (msg: string, err?: unknown) => console.warn(`[GameMediaResolver]: ${msg}`, err || '')
+const warn = (msg: string, err?: unknown) =>
+  console.warn(`[GameMediaResolver]: ${msg}`, err || '')
 
 const descriptionCache = new Map<string, string>()
 const trailerCache = new Map<string, string>()
@@ -153,18 +154,16 @@ export async function resolvePortugueseDescription(
     const searchUrl = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
       cleanSearch
     )}&l=brazilian&cc=BR`
-    const searchRes = await fetchJson<{ items?: Array<{ id: number; name: string }> }>(
-      searchUrl,
-      2500
-    )
+    const searchRes = await fetchJson<{
+      items?: Array<{ id: number; name: string }>
+    }>(searchUrl, 2500)
 
     if (searchRes?.items && searchRes.items.length > 0) {
       const topApp = searchRes.items[0]
       const detailsUrl = `https://store.steampowered.com/api/appdetails?appids=${topApp.id}&l=brazilian&cc=BR`
-      const detailsRes = await fetchJson<Record<string, { data?: { short_description?: string } }>>(
-        detailsUrl,
-        2500
-      )
+      const detailsRes = await fetchJson<
+        Record<string, { data?: { short_description?: string } }>
+      >(detailsUrl, 2500)
       const desc = detailsRes?.[topApp.id]?.data?.short_description
       if (desc && desc.length > 20) {
         const clean = decodeHtmlEntities(desc)
@@ -184,9 +183,15 @@ export async function resolvePortugueseDescription(
       const trUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
         snippet
       )}&langpair=en|pt-BR`
-      const trRes = await fetchJson<{ responseData?: { translatedText?: string } }>(trUrl, 3000)
+      const trRes = await fetchJson<{
+        responseData?: { translatedText?: string }
+      }>(trUrl, 3000)
       const translated = trRes?.responseData?.translatedText
-      if (translated && translated.length > 20 && !translated.toLowerCase().includes('quota exceeded')) {
+      if (
+        translated &&
+        translated.length > 20 &&
+        !translated.toLowerCase().includes('quota exceeded')
+      ) {
         const clean = decodeHtmlEntities(translated)
         setBoundedCache(descriptionCache, cacheKey, clean)
         log(`Descrição traduzida via MyMemory para "${canonicalTitle}"`)
@@ -208,7 +213,9 @@ export async function resolvePortugueseDescription(
  * Permite renderização imediata do iframe com https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1
  * sem erro de "Vídeo indisponível".
  */
-export async function resolveYouTubeTrailerId(canonicalTitle: string): Promise<string | null> {
+export async function resolveYouTubeTrailerId(
+  canonicalTitle: string
+): Promise<string | null> {
   const cacheKey = canonicalTitle.trim().toLowerCase()
   const cached = trailerCache.get(cacheKey)
   if (cached) return cached
@@ -223,13 +230,17 @@ export async function resolveYouTubeTrailerId(canonicalTitle: string): Promise<s
     )}`
     const html = await fetchText(searchUrl, 3500)
 
-    const matches = Array.from(html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g))
+    const matches = Array.from(
+      html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)
+    )
     const ids = matches.map((m) => m[1]).filter((id) => id && id.length === 11)
 
     if (ids.length > 0) {
       const selectedId = ids[0]
       setBoundedCache(trailerCache, cacheKey, selectedId)
-      log(`YouTube Trailer ID encontrado para "${canonicalTitle}": ${selectedId}`)
+      log(
+        `YouTube Trailer ID encontrado para "${canonicalTitle}": ${selectedId}`
+      )
       return selectedId
     }
   } catch (err) {

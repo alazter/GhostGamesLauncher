@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'graceful-fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync
+} from 'graceful-fs'
 
 import {
   AppSettings,
@@ -116,7 +122,9 @@ abstract class GlobalConfig {
     else {
       // Check version field in the config.
       try {
-        const raw = readFileSync(configPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(configPath, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         version = raw ? JSON.parse(raw)['version'] : 'v0'
       } catch (error) {
         logError(
@@ -264,7 +272,10 @@ abstract class GlobalConfig {
       try {
         writeFileSync(configPath, content, 'utf-8')
       } catch (err) {
-        logError(['Failed to write global config file:', err], LogPrefix.GlobalConfig)
+        logError(
+          ['Failed to write global config file:', err],
+          LogPrefix.GlobalConfig
+        )
       }
     }
   }
@@ -328,11 +339,16 @@ class GlobalConfigV0 extends GlobalConfig {
 
     let rawSettings: Record<string, unknown> = {}
     try {
-      const raw = readFileSync(configPath, 'utf-8').replace(/^\uFEFF/, '').trim()
+      const raw = readFileSync(configPath, 'utf-8')
+        .replace(/^\uFEFF/, '')
+        .trim()
       rawSettings = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
     } catch (error) {
       logError(
-        [`Config file is corrupted or invalid in ${configPath}, falling back to defaults:`, error],
+        [
+          `Config file is corrupted or invalid in ${configPath}, falling back to defaults:`,
+          error
+        ],
         LogPrefix.Backend
       )
       rawSettings = {}

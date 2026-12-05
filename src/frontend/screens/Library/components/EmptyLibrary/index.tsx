@@ -15,9 +15,9 @@ function EmptyLibraryMessage() {
       Your library is empty.
       <br />
       <br />
-      Click <NavLink to="/login">here</NavLink> to log in with your Steam, Epic Games,
-      GOG, or Amazon accounts. Then, your games will show up here in
-      the Library.
+      Click <NavLink to="/login">here</NavLink> to log in with your Steam, Epic
+      Games, GOG, or Amazon accounts. Then, your games will show up here in the
+      Library.
       <br />
       <br />
       To use games or apps from other sources, click <AddGameButton /> to add

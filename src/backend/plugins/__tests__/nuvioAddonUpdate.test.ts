@@ -40,14 +40,18 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
     // Create a mock plugin.json
     fs.writeFileSync(
       path.join(mockPluginDir, 'plugin.json'),
-      JSON.stringify({
-        id: 'com.nuvio.player.addon',
-        name: 'Nuvio Media Player Addon',
-        version: '0.1.32-alpha',
-        homepage: 'https://github.com/NuvioMedia/NuvioDesktop',
-        repository: 'NuvioMedia/NuvioDesktop',
-        entrypoint: 'index.js'
-      }, null, 2)
+      JSON.stringify(
+        {
+          id: 'com.nuvio.player.addon',
+          name: 'Nuvio Media Player Addon',
+          version: '0.1.32-alpha',
+          homepage: 'https://github.com/NuvioMedia/NuvioDesktop',
+          repository: 'NuvioMedia/NuvioDesktop',
+          entrypoint: 'index.js'
+        },
+        null,
+        2
+      )
     )
 
     fs.writeFileSync(path.join(mockPluginDir, 'index.js'), '// Nuvio Addon')
@@ -71,7 +75,7 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
   })
 
   test('reports installed version and initial update state', async () => {
-    const state = await nuvioAddonState()
+    const state = nuvioAddonState()
     expect(state.installed).toBe('0.1.32-alpha')
     expect(state.githubRepo).toBe('NuvioMedia/NuvioDesktop')
     expect(state.githubUrl).toBe('https://github.com/NuvioMedia/NuvioDesktop')
@@ -86,7 +90,8 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
       {
         tag_name: 'v0.1.33-alpha',
         name: 'Nuvio Desktop v0.1.33-alpha',
-        html_url: 'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
+        html_url:
+          'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
         published_at: '2026-10-25T12:00:00Z',
         body: 'Improvements to player controls and subtitles.'
       }
@@ -113,7 +118,8 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
       {
         tag_name: 'v0.1.33-alpha',
         name: 'Nuvio Desktop v0.1.33-alpha',
-        html_url: 'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
+        html_url:
+          'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
         published_at: '2026-10-25T12:00:00Z',
         body: 'New release'
       }
@@ -131,7 +137,11 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
     expect(installedState.updateAvailable).toBe(false)
 
     // Verify backup was created
-    const backupDir = path.join(tempDir, 'plugin_installation_backups', 'com.nuvio.player.addon-backup')
+    const backupDir = path.join(
+      tempDir,
+      'plugin_installation_backups',
+      'com.nuvio.player.addon-backup'
+    )
     expect(fs.existsSync(backupDir)).toBe(true)
     expect(fs.existsSync(path.join(backupDir, 'plugin.json'))).toBe(true)
 
@@ -148,7 +158,8 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
       {
         tag_name: 'v0.1.33-alpha',
         name: 'Nuvio Desktop v0.1.33-alpha',
-        html_url: 'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
+        html_url:
+          'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
         published_at: '2026-10-25T12:00:00Z',
         body: 'Automatic update release'
       }
@@ -173,30 +184,53 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
       author: 'Custom Tailored Author',
       entrypoint: 'index.js',
       style: 'theme.css',
-      permissions: ['ui:inject-css', 'ui:widgets', 'network', 'storage', 'media'],
+      permissions: [
+        'ui:inject-css',
+        'ui:widgets',
+        'network',
+        'storage',
+        'media'
+      ],
       allowedDomains: ['custom.example.org', '*.strem.io'],
       tier: 1,
       minGhostVersion: '0.1.0'
     }
-    fs.writeFileSync(path.join(mockPluginDir, 'plugin.json'), JSON.stringify(customManifest, null, 2))
-    fs.writeFileSync(path.join(mockPluginDir, 'index.js'), '// Tailored Ghost Nuvio Logic')
-    fs.writeFileSync(path.join(mockPluginDir, 'theme.css'), '/* Cyber-Neon Theme */')
+    fs.writeFileSync(
+      path.join(mockPluginDir, 'plugin.json'),
+      JSON.stringify(customManifest, null, 2)
+    )
+    fs.writeFileSync(
+      path.join(mockPluginDir, 'index.js'),
+      '// Tailored Ghost Nuvio Logic'
+    )
+    fs.writeFileSync(
+      path.join(mockPluginDir, 'theme.css'),
+      '/* Cyber-Neon Theme */'
+    )
 
     // Simulate update found and installed
     await installNuvioUpdate()
 
     // Read back manifest and files
-    const updatedManifest = JSON.parse(fs.readFileSync(path.join(mockPluginDir, 'plugin.json'), 'utf8'))
+    const updatedManifest = JSON.parse(
+      fs.readFileSync(path.join(mockPluginDir, 'plugin.json'), 'utf8')
+    )
     expect(updatedManifest.version).toBe('0.1.33-alpha')
-    expect(updatedManifest.description).toBe('Custom tailored description for Ghost Launcher')
+    expect(updatedManifest.description).toBe(
+      'Custom tailored description for Ghost Launcher'
+    )
     expect(updatedManifest.author).toBe('Custom Tailored Author')
     expect(updatedManifest.allowedDomains).toContain('custom.example.org')
     expect(updatedManifest.allowedDomains).toContain('*.strem.io')
     expect(updatedManifest.allowedDomains).toContain('api.themoviedb.org')
 
     // Custom code and styles are intact
-    expect(fs.readFileSync(path.join(mockPluginDir, 'index.js'), 'utf8')).toBe('// Tailored Ghost Nuvio Logic')
-    expect(fs.readFileSync(path.join(mockPluginDir, 'theme.css'), 'utf8')).toBe('/* Cyber-Neon Theme */')
+    expect(fs.readFileSync(path.join(mockPluginDir, 'index.js'), 'utf8')).toBe(
+      '// Tailored Ghost Nuvio Logic'
+    )
+    expect(fs.readFileSync(path.join(mockPluginDir, 'theme.css'), 'utf8')).toBe(
+      '/* Cyber-Neon Theme */'
+    )
   })
 
   test('enabling automatic updates immediately triggers check and auto-install', async () => {
@@ -206,7 +240,8 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
       {
         tag_name: 'v0.1.33-alpha',
         name: 'Nuvio Desktop v0.1.33-alpha',
-        html_url: 'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
+        html_url:
+          'https://github.com/NuvioMedia/NuvioDesktop/releases/tag/v0.1.33-alpha',
         published_at: '2026-10-25T12:00:00Z',
         body: 'New release via toggle'
       }
@@ -228,11 +263,16 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
 
     // Remove index.js to simulate missing file
     fs.rmSync(path.join(mockPluginDir, 'index.js'))
-    expect(() => verifyNuvioAddon()).toThrow('Arquivos essenciais do Nuvio Addon estão ausentes.')
+    expect(() => verifyNuvioAddon()).toThrow(
+      'Arquivos essenciais do Nuvio Addon estão ausentes.'
+    )
   })
 
   test('handles nuvioAddonAction requests seamlessly (check, automatic, restore, verify)', async () => {
-    const autoResult = await nuvioAddonAction({ type: 'automatic', enabled: false })
+    const autoResult = await nuvioAddonAction({
+      type: 'automatic',
+      enabled: false
+    })
     expect(autoResult.automatic).toBe(false)
 
     const verifyResult = await nuvioAddonAction({ type: 'verify' })

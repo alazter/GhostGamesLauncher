@@ -208,7 +208,9 @@ const MainButton = ({ gameInfo, handlePlay, handleInstall }: Props) => {
             onClick={async () => {
               if (!is_installed && !is.queued) {
                 if (gameInfo.runner === 'steam') {
-                  void window.api.openExternalUrl(`steam://install/${gameInfo.app_name}`)
+                  void window.api.openExternalUrl(
+                    `steam://install/${gameInfo.app_name}`
+                  )
                   return
                 }
                 openInstallGameModal({

@@ -117,10 +117,13 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
 
   if (gameInfo.accountProvider) {
     try {
-      const { openAccountGame } = await import('./storeManagers/connectedAccounts/service')
+      const { openAccountGame } =
+        await import('./storeManagers/connectedAccounts/service')
       await openAccountGame(appName)
       return { status: 'done' }
-    } catch { return { status: 'error' } }
+    } catch {
+      return { status: 'error' }
+    }
   }
 
   if (
@@ -270,9 +273,7 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
 
   const launchResult = await command.catch(async (exception) => {
     logError(exception, LogPrefix.Backend)
-    await logWriter.logError([
-      `An exception occurred when launching the game:`
-    ])
+    await logWriter.logError([`An exception occurred when launching the game:`])
     await logWriter.logError(exception)
 
     return false
@@ -328,15 +329,16 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
     (finishedPlayingDate.getTime() - startPlayingDate.getTime()) / 1000 / 60
   const totalPlaytime =
     sessionPlaytime + tsStore.get(`${appName}.totalPlayed`, 0)
-  const currentTsEntry = (tsStore.get_nodefault(appName as any) || {}) as Record<
-    string,
-    unknown
-  >
-  tsStore.set(appName as any, {
-    ...currentTsEntry,
-    lastPlayed: finishedPlayingDate.toISOString(),
-    totalPlayed: Math.floor(totalPlaytime)
-  } as any)
+  const currentTsEntry = (tsStore.get_nodefault(appName as any) ||
+    {}) as Record<string, unknown>
+  tsStore.set(
+    appName as any,
+    {
+      ...currentTsEntry,
+      lastPlayed: finishedPlayingDate.toISOString(),
+      totalPlayed: Math.floor(totalPlaytime)
+    } as any
+  )
 
   const { disablePlaytimeSync } = GlobalConfig.get().getSettings()
   if (runner === 'gog') {
@@ -1975,7 +1977,11 @@ async function callRunner(
           })
           return
         } catch (fallbackErr) {
-          rej(fallbackErr)
+          rej(
+            fallbackErr instanceof Error
+              ? fallbackErr
+              : new Error(String(fallbackErr))
+          )
           return
         }
       }
@@ -2599,7 +2605,11 @@ async function runScriptForGame(
       elevatedChild.stdout?.setEncoding('utf-8')
       elevatedChild.stdout?.on('data', (data: string) => {
         const parsedPid = Number.parseInt(data.trim(), 10)
-        if (scriptStage === 'before' && !Number.isNaN(parsedPid) && parsedPid > 0) {
+        if (
+          scriptStage === 'before' &&
+          !Number.isNaN(parsedPid) &&
+          parsedPid > 0
+        ) {
           runningBeforeScriptsByApp.set(gameInfo.app_name, {
             pid: parsedPid,
             scriptPath: cleanScriptPath
@@ -2609,10 +2619,7 @@ async function runScriptForGame(
 
       elevatedChild.on('error', (fallbackErr) => {
         logError(
-          [
-            `Error in elevated script/software (${scriptStage}):`,
-            fallbackErr
-          ],
+          [`Error in elevated script/software (${scriptStage}):`, fallbackErr],
           LogPrefix.Backend
         )
         logWriter.logError(fallbackErr)
@@ -2761,9 +2768,6 @@ export {
   getWinePath,
   launchEventCallback,
   getKnownFixesEnvVariables,
-  runBeforeLaunchScript,
-  runAfterLaunchScript,
   stopBeforeLaunchScript,
-  runScriptForGame,
   findAlternativeExecutableCandidate
 }

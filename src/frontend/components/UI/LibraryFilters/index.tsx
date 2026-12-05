@@ -11,7 +11,7 @@ import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStore
 
 export default function LibraryFilters() {
   const { t } = useTranslation()
-  const { platform } = useContext(ContextProvider)
+  const { platform: _platform } = useContext(ContextProvider)
   const {
     setShowFavourites,
     setShowHidden,
@@ -64,12 +64,15 @@ export default function LibraryFilters() {
       }
     }
     window.addEventListener('customStoresChanged', handleStoresChange)
-    return () => window.removeEventListener('customStoresChanged', handleStoresChange)
+    return () =>
+      window.removeEventListener('customStoresChanged', handleStoresChange)
   }, [])
 
-  const [showHiddenDuplicates, setShowHiddenDuplicates] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_show_hidden_duplicates') === 'true'
-  })
+  const [showHiddenDuplicates, setShowHiddenDuplicates] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_show_hidden_duplicates') === 'true'
+    }
+  )
 
   const toggleShowHiddenDuplicates = () => {
     const nextVal = !showHiddenDuplicates
@@ -114,18 +117,31 @@ export default function LibraryFilters() {
 
   const toggleStoreFilter = (storeId: string) => {
     const currentValue = storesFilters[storeId] !== false
-    const newFilters: StoresFilters = { ...storesFilters, [storeId]: !currentValue }
+    const newFilters: StoresFilters = {
+      ...storesFilters,
+      [storeId]: !currentValue
+    }
 
     const storeObj = customStores.find((s) => s.id === storeId)
     const nameLower = (storeObj?.name || storeId).toLowerCase()
     const idLower = storeId.toLowerCase()
 
-    if (nameLower.includes('epic') || idLower === 'epic') newFilters['legendary'] = !currentValue
-    if (nameLower.includes('gog') || idLower === 'gog') newFilters['gog'] = !currentValue
-    if (nameLower.includes('amazon') || idLower === 'amazon') newFilters['nile'] = !currentValue
-    if (nameLower.includes('zoom') || idLower === 'zoom') newFilters['zoom'] = !currentValue
-    if (nameLower.includes('steam') || idLower === 'steam') newFilters['steam'] = !currentValue
-    if (nameLower.includes('sideload') || idLower === 'sideload' || nameLower.includes('pirata') || nameLower.includes('indie')) {
+    if (nameLower.includes('epic') || idLower === 'epic')
+      newFilters['legendary'] = !currentValue
+    if (nameLower.includes('gog') || idLower === 'gog')
+      newFilters['gog'] = !currentValue
+    if (nameLower.includes('amazon') || idLower === 'amazon')
+      newFilters['nile'] = !currentValue
+    if (nameLower.includes('zoom') || idLower === 'zoom')
+      newFilters['zoom'] = !currentValue
+    if (nameLower.includes('steam') || idLower === 'steam')
+      newFilters['steam'] = !currentValue
+    if (
+      nameLower.includes('sideload') ||
+      idLower === 'sideload' ||
+      nameLower.includes('pirata') ||
+      nameLower.includes('indie')
+    ) {
       newFilters['sideload'] = !currentValue
     }
 
@@ -162,7 +178,11 @@ export default function LibraryFilters() {
     setSelectedDrives([driveLetter.toUpperCase()])
   }
 
-  const driveToggle = (drive: { letter: string; label: string; count: number }) => {
+  const driveToggle = (drive: {
+    letter: string
+    label: string
+    count: number
+  }) => {
     const cleanLetter = drive.letter.replace(/:$/, '').toUpperCase()
     const isChecked = selectedDrives.some(
       (d) => d.toUpperCase() === drive.letter.toUpperCase()
@@ -208,7 +228,11 @@ export default function LibraryFilters() {
     setStoresFilters(newFilters)
   }
 
-  const toggleWithOnly = (key: string, toggle: JSX.Element, onOnlyClicked: () => void) => {
+  const toggleWithOnly = (
+    key: string,
+    toggle: JSX.Element,
+    onOnlyClicked: () => void
+  ) => {
     return (
       <div key={key} className="toggleWithOnly">
         {toggle}
@@ -296,9 +320,15 @@ export default function LibraryFilters() {
     <Dropdown
       buttonClass="Header__dropdownBtn"
       title={
-        <span className="Header__dropdownTrigger" title={t('header.filters', 'Filtros')}>
+        <span
+          className="Header__dropdownTrigger"
+          title={t('header.filters', 'Filtros')}
+        >
           <FontAwesomeIcon icon={faFilter} className="Header__actionIcon" />
-          <FontAwesomeIcon icon={faChevronDown} className="Header__dropdownChevron" />
+          <FontAwesomeIcon
+            icon={faChevronDown}
+            className="Header__dropdownChevron"
+          />
         </span>
       }
       className="Header__dropdownWrapper libraryFilters"

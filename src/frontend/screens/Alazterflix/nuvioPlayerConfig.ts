@@ -30,9 +30,9 @@ export interface NuvioSkipSegment {
   endSec: number
 }
 
-export const NUVIO_PLAYER_STORAGE_KEY = 'ghost_alazterflix_video_player'
-export const NUVIO_PREFS_STORAGE_KEY = 'ghost_nuvio_player_preferences'
-export const NUVIO_SEGMENTS_STORAGE_KEY = 'ghost_nuvio_skip_segments'
+const NUVIO_PLAYER_STORAGE_KEY = 'ghost_alazterflix_video_player'
+const NUVIO_PREFS_STORAGE_KEY = 'ghost_nuvio_player_preferences'
+const NUVIO_SEGMENTS_STORAGE_KEY = 'ghost_nuvio_skip_segments'
 
 export const DEFAULT_NUVIO_PREFERENCES: NuvioPlayerPreferences = {
   preferredPlayer: 'nuvio',

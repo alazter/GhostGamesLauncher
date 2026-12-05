@@ -72,7 +72,8 @@ export function isAllowedScraperUrl(rawUrl: string): boolean {
 function isAllowedFetchUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
+      return false
     const host = parsed.hostname.replace(/^\[|\]$/g, '')
     if (!host || PRIVATE_HOST_PATTERNS.some((re) => re.test(host))) return false
     return true
@@ -123,7 +124,8 @@ export function normalizeNuvioStream(
 
   const customHeaders: Record<string, string> = {
     ...(raw.headers && typeof raw.headers === 'object' ? raw.headers : {}),
-    ...(raw.behaviorHints?.headers && typeof raw.behaviorHints.headers === 'object'
+    ...(raw.behaviorHints?.headers &&
+    typeof raw.behaviorHints.headers === 'object'
       ? raw.behaviorHints.headers
       : {}),
     ...(raw.behaviorHints?.proxyHeaders?.request &&
@@ -172,7 +174,10 @@ export function normalizeNuvioStream(
 export class NuvioScraperService {
   private readonly deps: NuvioScraperServiceDeps
   private readonly metaCache = new Map<string, ResolvedMediaTarget | null>()
-  private readonly scriptMemCache = new Map<string, { code: string; fetchedAt: number }>()
+  private readonly scriptMemCache = new Map<
+    string,
+    { code: string; fetchedAt: number }
+  >()
   private cachedTmdbToken: { mtimeMs: number; token: string } | null = null
 
   constructor(deps: NuvioScraperServiceDeps = {}) {
@@ -181,7 +186,8 @@ export class NuvioScraperService {
 
   private getCacheDir(): string {
     return (
-      this.deps.cacheDir || path.join(app.getPath('userData'), 'nuvio_scrapers_cache')
+      this.deps.cacheDir ||
+      path.join(app.getPath('userData'), 'nuvio_scrapers_cache')
     )
   }
 
@@ -204,7 +210,10 @@ export class NuvioScraperService {
       const dataPath = this.getAlazterflixDataPath()
       if (!existsSync(dataPath)) return ''
       const stats = statSync(dataPath)
-      if (this.cachedTmdbToken && this.cachedTmdbToken.mtimeMs === stats.mtimeMs) {
+      if (
+        this.cachedTmdbToken &&
+        this.cachedTmdbToken.mtimeMs === stats.mtimeMs
+      ) {
         return this.cachedTmdbToken.token
       }
       const parsed = JSON.parse(readFileSync(dataPath, 'utf-8'))
@@ -247,7 +256,7 @@ export class NuvioScraperService {
     const mediaType: 'movie' | 'tv' =
       type === 'series' || type === 'anime' || type === 'tv' ? 'tv' : 'movie'
     const parts = String(id || '').split(':')
-    let baseId = parts[0] || ''
+    const baseId = parts[0] || ''
     let season: number | undefined
     let episode: number | undefined
 
@@ -493,7 +502,12 @@ export class NuvioScraperService {
 
       const executionPromise = Promise.resolve(
         target.mediaType === 'tv'
-          ? getStreamsFn(target.tmdbId, 'tv', target.season || 1, target.episode || 1)
+          ? getStreamsFn(
+              target.tmdbId,
+              'tv',
+              target.season || 1,
+              target.episode || 1
+            )
           : getStreamsFn(target.tmdbId, 'movie')
       )
 
@@ -546,10 +560,13 @@ export class NuvioScraperService {
     for (const addon of nuvioAddons) {
       for (const s of addon.scrapers || []) {
         if (s.enabled === false || !s.filename) continue
-        const types = Array.isArray(s.supportedTypes) ? s.supportedTypes : ['movie', 'tv']
+        const types = Array.isArray(s.supportedTypes)
+          ? s.supportedTypes
+          : ['movie', 'tv']
         const supportsTarget =
           types.includes(target.mediaType) ||
-          (target.mediaType === 'tv' && (types.includes('series') || types.includes('anime')))
+          (target.mediaType === 'tv' &&
+            (types.includes('series') || types.includes('anime')))
         if (supportsTarget) scrapers.push(s)
       }
     }
@@ -572,7 +589,8 @@ export class NuvioScraperService {
         const scraper = scrapers[cursor++]
         const found = await this.runSingleScraper(scraper, target, tmdbToken)
         for (const stream of found) {
-          const dedupeKey = stream.infoHash || stream.url || stream.magnetUrl || ''
+          const dedupeKey =
+            stream.infoHash || stream.url || stream.magnetUrl || ''
           if (dedupeKey && seen.has(dedupeKey)) continue
           if (dedupeKey) seen.add(dedupeKey)
           results.push(stream)

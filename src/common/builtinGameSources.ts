@@ -56,7 +56,11 @@ export const builtinGameSources: Array<{
     id: 'com.ghost.zeigames-source',
     name: 'ZeiGames',
     domain: 'zeigames.com',
-    config: { catalogPath: '/all-games/', gamePathPrefix: '/topic/', platform: 'windows' }
+    config: {
+      catalogPath: '/all-games/',
+      gamePathPrefix: '/topic/',
+      platform: 'windows'
+    }
   },
   {
     id: 'com.ghost.kryo-source',
@@ -68,7 +72,11 @@ export const builtinGameSources: Array<{
     id: 'com.ghost.astralgames-source',
     name: 'AstralGames',
     domain: 'astralgames.net',
-    config: { catalogPath: '/all-games', gamePathPrefix: '/game/', platform: 'windows' }
+    config: {
+      catalogPath: '/all-games',
+      gamePathPrefix: '/game/',
+      platform: 'windows'
+    }
   },
   {
     id: 'com.ghost.steamunderground-source',

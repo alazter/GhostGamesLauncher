@@ -57,10 +57,4 @@ export function replacementOperation(
   return 'switch-source' as const
 }
 
-export {
-  isNewerRelease,
-  parseDateToIso,
-  isNewerGameRelease,
-  type GameReleaseCandidate,
-  type ReleaseComparisonResult
-} from 'common/utils'
+export { isNewerRelease, isNewerGameRelease } from 'common/utils'

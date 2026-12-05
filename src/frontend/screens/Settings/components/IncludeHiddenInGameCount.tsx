@@ -13,7 +13,9 @@ const IncludeHiddenInGameCount = () => {
     <ToggleSwitch
       htmlId="includeHiddenInGameCount"
       value={includeHiddenInGameCount}
-      handleChange={() => setIncludeHiddenInGameCount(!includeHiddenInGameCount)}
+      handleChange={() =>
+        setIncludeHiddenInGameCount(!includeHiddenInGameCount)
+      }
       title={t(
         'setting.include_hidden_in_game_count',
         'Incluir jogos ocultos na contagem total da biblioteca'

@@ -4,7 +4,6 @@ import cx from 'classnames'
 import GameCard from '../GameCard'
 import ContextProvider from 'frontend/state/ContextProvider'
 import { useTranslation } from 'react-i18next'
-import { sideloadLibrary, gameOverridesStore } from 'frontend/helpers/electronStores'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import { CustomStore } from 'frontend/types'
 import LibraryContext from 'frontend/screens/Library/LibraryContext'
@@ -17,7 +16,6 @@ import CachedImage from 'frontend/components/UI/CachedImage'
 import fallBackImage from 'frontend/assets/heroic_card.jpg'
 import { getStoreName } from 'frontend/helpers'
 import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStores'
-import { useRemovingGamesStore } from 'frontend/state/removingGamesStore'
 import BulkUninstallModal from 'frontend/components/UI/BulkUninstallModal'
 import useVirtualLibrary from './useVirtualLibrary'
 
@@ -44,16 +42,25 @@ const GamesList = ({
   isRecent = false,
   isFavourite = false
 }: Props): JSX.Element => {
-  const { gameUpdates, allTilesInColor, titlesAlwaysVisible, refreshLibrary, hiddenGames, customCategories } =
-    useContext(ContextProvider)
+  const {
+    gameUpdates,
+    allTilesInColor,
+    titlesAlwaysVisible,
+    refreshLibrary: _refreshLibrary,
+    hiddenGames,
+    customCategories
+  } = useContext(ContextProvider)
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
-  const { storesFilters, showPlaytestsAndDemos, filterText } = useContext(LibraryContext)
+  const { storesFilters, showPlaytestsAndDemos, filterText } =
+    useContext(LibraryContext)
   const { t } = useTranslation()
   const { activeController } = useContext(ContextProvider)
 
   const [isMassEditMode, setIsMassEditMode] = useState(false)
   const [isDuplicatesMode, setIsDuplicatesMode] = useState(false)
-  const [massEditTab, setMassEditTab] = useState<'library' | 'hidden'>('library')
+  const [massEditTab, setMassEditTab] = useState<'library' | 'hidden'>(
+    'library'
+  )
   const [selectedGames, setSelectedGames] = useState<GameInfo[]>([])
   const [showBulkUninstallModal, setShowBulkUninstallModal] = useState(false)
   const [selectedHiddenGames, setSelectedHiddenGames] = useState<string[]>([])
@@ -64,7 +71,9 @@ const GamesList = ({
 
   const [customStores] = useState<CustomStore[]>(() => {
     const saved = localStorage.getItem('heroic_custom_stores')
-    return saved ? (JSON.parse(saved) as CustomStore[]) : DEFAULT_GHOST_CUSTOM_STORES
+    return saved
+      ? (JSON.parse(saved) as CustomStore[])
+      : DEFAULT_GHOST_CUSTOM_STORES
   })
 
   const [assignments, setAssignments] = useState<Record<string, string>>(() => {
@@ -78,13 +87,22 @@ const GamesList = ({
 
   useEffect(() => {
     const handleSelectedChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ appName: string | null; runner: Runner | null }>
-      const { appName: selAppName, runner: selRunner } = customEvent.detail || {}
-      setSelectedInlineId(selAppName && selRunner ? `${selAppName}_${selRunner}` : null)
+      const customEvent = e as CustomEvent<{
+        appName: string | null
+        runner: Runner | null
+      }>
+      const { appName: selAppName, runner: selRunner } =
+        customEvent.detail || {}
+      setSelectedInlineId(
+        selAppName && selRunner ? `${selAppName}_${selRunner}` : null
+      )
     }
     window.addEventListener('heroicSelectedGameChanged', handleSelectedChange)
     return () =>
-      window.removeEventListener('heroicSelectedGameChanged', handleSelectedChange)
+      window.removeEventListener(
+        'heroicSelectedGameChanged',
+        handleSelectedChange
+      )
   }, [])
 
   // 1 único listener centralizado de configurações para todos os cards
@@ -101,8 +119,10 @@ const GamesList = ({
     const handleStorageChange = () => {
       const savedGamepad = localStorage.getItem('heroic_hide_icons_gamepad')
       const savedMouse = localStorage.getItem('heroic_hide_icons_mouse')
-      if (savedGamepad !== null) setHideIconsGamepad(JSON.parse(savedGamepad) as boolean)
-      if (savedMouse !== null) setHideIconsMouse(JSON.parse(savedMouse) as boolean)
+      if (savedGamepad !== null)
+        setHideIconsGamepad(JSON.parse(savedGamepad) as boolean)
+      if (savedMouse !== null)
+        setHideIconsMouse(JSON.parse(savedMouse) as boolean)
     }
 
     window.addEventListener('heroicSettingsChanged', handleStorageChange)
@@ -117,7 +137,9 @@ const GamesList = ({
     const map = new Map<string, string>()
     if (!customCategories || !customCategories.list) return map
 
-    for (const [categoryName, gamesArray] of Object.entries(customCategories.list)) {
+    for (const [categoryName, gamesArray] of Object.entries(
+      customCategories.list
+    )) {
       if (Array.isArray(gamesArray)) {
         for (const gameKey of gamesArray) {
           if (typeof gameKey === 'string') {
@@ -169,7 +191,10 @@ const GamesList = ({
         'gameAssignmentsChanged',
         handleAssignmentsChange
       )
-      window.removeEventListener('heroicToggleDuplicatesFilter', handleDupFilter)
+      window.removeEventListener(
+        'heroicToggleDuplicatesFilter',
+        handleDupFilter
+      )
     }
   }, [])
 
@@ -189,11 +214,11 @@ const GamesList = ({
           const activeArtCover =
             override?.art_cover !== undefined
               ? override.art_cover
-              : game.overrides?.art_cover ?? game.art_cover
+              : (game.overrides?.art_cover ?? game.art_cover)
           const activeArtSquare =
             override?.art_square !== undefined
               ? override.art_square
-              : game.overrides?.art_square ?? game.art_square
+              : (game.overrides?.art_square ?? game.art_square)
 
           return {
             appName: game.app_name,
@@ -301,36 +326,71 @@ const GamesList = ({
     return list.filter((game) =>
       isGameVisibleInAllGames(game, customStores, assignments, storesFilters)
     )
-  }, [library, isSearching, activeStoreFilter, assignments, customStores, storesFilters, showPlaytestsAndDemos])
+  }, [
+    library,
+    isSearching,
+    activeStoreFilter,
+    assignments,
+    customStores,
+    storesFilters,
+    showPlaytestsAndDemos
+  ])
 
   const renderableLibrary = useMemo(
-    () => filteredLibrary.filter((game) =>
-      (game.runner === 'sideload' || !game.install.is_dlc) &&
-      (!onlyInstalled || game.is_installed)
-    ),
+    () =>
+      filteredLibrary.filter(
+        (game) =>
+          (game.runner === 'sideload' || !game.install.is_dlc) &&
+          (!onlyInstalled || game.is_installed)
+      ),
     [filteredLibrary, onlyInstalled]
   )
   const collectionKey = useMemo(
-    () => JSON.stringify(renderableLibrary.map((game) => [game.runner, game.app_name])),
+    () =>
+      JSON.stringify(
+        renderableLibrary.map((game) => [game.runner, game.app_name])
+      ),
     [renderableLibrary]
   )
-  const virtual = !isFirstLane && !isRecent && !isFavourite &&
+  const virtual =
+    !isFirstLane &&
+    !isRecent &&
+    !isFavourite &&
     !(isMassEditMode && massEditTab === 'hidden')
-  const { listRef, start, end, topSpace, bottomSpace, pinnedIndex, pinnedStyle } =
-    useVirtualLibrary(renderableLibrary.length, `${layout}:${collectionKey}`, virtual, layout)
-  const visibleLibrary = useMemo(
-    () => {
-      const visible = renderableLibrary.slice(start, end).map((gameInfo, offset) => ({ gameInfo, index: start + offset, pinned: false }))
-      if (pinnedIndex !== null && renderableLibrary[pinnedIndex]) {
-        visible.push({ gameInfo: renderableLibrary[pinnedIndex], index: pinnedIndex, pinned: true })
-      }
-      return visible
-    },
-    [renderableLibrary, start, end, pinnedIndex]
+  const {
+    listRef,
+    start,
+    end,
+    topSpace,
+    bottomSpace,
+    pinnedIndex,
+    pinnedStyle
+  } = useVirtualLibrary(
+    renderableLibrary.length,
+    `${layout}:${collectionKey}`,
+    virtual,
+    layout
   )
+  const visibleLibrary = useMemo(() => {
+    const visible = renderableLibrary
+      .slice(start, end)
+      .map((gameInfo, offset) => ({
+        gameInfo,
+        index: start + offset,
+        pinned: false
+      }))
+    if (pinnedIndex !== null && renderableLibrary[pinnedIndex]) {
+      visible.push({
+        gameInfo: renderableLibrary[pinnedIndex],
+        index: pinnedIndex,
+        pinned: true
+      })
+    }
+    return visible
+  }, [renderableLibrary, start, end, pinnedIndex])
 
   useEffect(() => {
-    (window as any).heroicActiveLibrary = filteredLibrary
+    ;(window as any).heroicActiveLibrary = filteredLibrary
   }, [filteredLibrary])
 
   const allSelected =
@@ -519,16 +579,13 @@ const GamesList = ({
                   ? 'rgba(244, 67, 54, 0.3)'
                   : '#f44336',
               color:
-                selectedGames.length === 0
-                  ? 'rgba(255,255,255,0.4)'
-                  : '#fff',
+                selectedGames.length === 0 ? 'rgba(255,255,255,0.4)' : '#fff',
               border: 'none',
               padding: '6px 14px',
               borderRadius: '6px',
               fontWeight: '600',
               fontSize: '12px',
-              cursor:
-                selectedGames.length === 0 ? 'not-allowed' : 'pointer',
+              cursor: selectedGames.length === 0 ? 'not-allowed' : 'pointer',
               transition: 'background 0.2s ease'
             }}
             onMouseOver={(e) => {
@@ -558,16 +615,13 @@ const GamesList = ({
             style={{
               background: '#13171c',
               color:
-                selectedGames.length === 0
-                  ? 'rgba(255,255,255,0.4)'
-                  : '#fff',
+                selectedGames.length === 0 ? 'rgba(255,255,255,0.4)' : '#fff',
               border: '1px solid rgba(255,255,255,0.2)',
               padding: '6px 12px',
               borderRadius: '6px',
               outline: 'none',
               fontSize: '12px',
-              cursor:
-                selectedGames.length === 0 ? 'not-allowed' : 'pointer',
+              cursor: selectedGames.length === 0 ? 'not-allowed' : 'pointer',
               minWidth: '160px',
               width: 'auto'
             }}
@@ -664,8 +718,7 @@ const GamesList = ({
               borderRadius: '6px',
               fontWeight: '600',
               fontSize: '12px',
-              cursor:
-                hiddenGames.list.length === 0 ? 'not-allowed' : 'pointer',
+              cursor: hiddenGames.list.length === 0 ? 'not-allowed' : 'pointer',
               transition: 'background 0.2s ease'
             }}
             onMouseOver={(e) => {
@@ -706,9 +759,7 @@ const GamesList = ({
               fontWeight: '600',
               fontSize: '12px',
               cursor:
-                selectedHiddenGames.length === 0
-                  ? 'not-allowed'
-                  : 'pointer',
+                selectedHiddenGames.length === 0 ? 'not-allowed' : 'pointer',
               transition: 'background 0.2s ease',
               display: 'flex',
               alignItems: 'center',
@@ -744,8 +795,7 @@ const GamesList = ({
               borderRadius: '6px',
               fontWeight: '600',
               fontSize: '12px',
-              cursor:
-                hiddenGames.list.length === 0 ? 'not-allowed' : 'pointer',
+              cursor: hiddenGames.list.length === 0 ? 'not-allowed' : 'pointer',
               transition: 'background 0.2s ease'
             }}
             onMouseOver={(e) => {
@@ -788,8 +838,8 @@ const GamesList = ({
               Nenhum jogo ocultado
             </span>
             <span style={{ fontSize: '14px' }}>
-              Para ocultar jogos, selecione-os na aba "Seleção de Jogos" e
-              escolha "Ocultar" na lista de lojas.
+              Para ocultar jogos, selecione-os na aba &quot;Seleção de
+              Jogos&quot; e escolha &quot;Ocultar&quot; na lista de lojas.
             </span>
           </div>
         ) : (
@@ -938,7 +988,9 @@ const GamesList = ({
                         e.stopPropagation()
                         hiddenGames.remove(item.appName)
                         setSelectedHiddenGames(
-                          selectedHiddenGames.filter((id) => id !== item.appName)
+                          selectedHiddenGames.filter(
+                            (id) => id !== item.appName
+                          )
                         )
                       }}
                       style={{
@@ -979,7 +1031,9 @@ const GamesList = ({
           style={{
             position: 'relative',
             overflowAnchor: virtual ? 'none' : undefined,
-            ...(!filteredLibrary.length ? { backgroundColor: 'transparent' } : {})
+            ...(!filteredLibrary.length
+              ? { backgroundColor: 'transparent' }
+              : {})
           }}
           data-library-window={virtual ? '' : undefined}
           className={cx({
@@ -999,7 +1053,13 @@ const GamesList = ({
               <span>{t('wine.actions', 'Action')}</span>
             </div>
           )}
-          {topSpace > 0 && <div className="libraryVirtualSpacer" aria-hidden="true" style={{ height: topSpace }} />}
+          {topSpace > 0 && (
+            <div
+              className="libraryVirtualSpacer"
+              aria-hidden="true"
+              style={{ height: topSpace }}
+            />
+          )}
           {!!visibleLibrary.length &&
             visibleLibrary.map(({ gameInfo, index, pinned }) => {
               const { app_name, is_installed, runner } = gameInfo
@@ -1015,7 +1075,10 @@ const GamesList = ({
               )
 
               const mainKey = `${app_name}_${runner}`
-              const assignedCategory = categoryByGameMap.get(mainKey) || categoryByGameMap.get(app_name) || null
+              const assignedCategory =
+                categoryByGameMap.get(mainKey) ||
+                categoryByGameMap.get(app_name) ||
+                null
               const isSelectedInline = selectedInlineId === mainKey
 
               return (
@@ -1096,13 +1159,21 @@ const GamesList = ({
                       isSelectedInline={isSelectedInline}
                       assignedCategory={assignedCategory}
                       shouldShowIcons={shouldShowIcons}
-                      priority={isFirstLane || isRecent || isFavourite || index < 20}
+                      priority={
+                        isFirstLane || isRecent || isFavourite || index < 20
+                      }
                     />
                   </div>
                 </div>
               )
             })}
-          {bottomSpace > 0 && <div className="libraryVirtualSpacer" aria-hidden="true" style={{ height: bottomSpace }} />}
+          {bottomSpace > 0 && (
+            <div
+              className="libraryVirtualSpacer"
+              aria-hidden="true"
+              style={{ height: bottomSpace }}
+            />
+          )}
         </div>
       )}
     </>

@@ -8,7 +8,6 @@ import {
 import { libraryStore } from './electronStores'
 import { GameConfig } from '../../game_config'
 import { Game, InstallResult } from 'common/types/game_manager'
-import { shell } from 'electron'
 import { STEAM_PROTOCOL } from './constants'
 import { moveOnUnix, moveOnWindows, sendGameStatusUpdate } from '../../utils'
 import { sendFrontendMessage } from '../../ipc'
@@ -24,7 +23,6 @@ import { dirname, basename, join } from 'path'
 import { existsSync, renameSync, copyFileSync, unlinkSync } from 'fs'
 import { SteamDownloader } from './downloader'
 import { SteamQueueWatcher } from './queueWatcher'
-import { SteamUser } from './user'
 
 export default class SteamGame implements Game {
   private readonly id: string
@@ -75,7 +73,7 @@ export default class SteamGame implements Game {
   async launch(
     logWriter?: LogWriter,
     launchArguments?: LaunchOption,
-    args: string[] = []
+    _args: string[] = []
   ): Promise<boolean> {
     this.isStopping = false
     this.trackedPids = []
@@ -180,11 +178,13 @@ export default class SteamGame implements Game {
   async moveInstall(newInstallPath: string): Promise<InstallResult> {
     try {
       const gameInfo = this.getGameInfo()
-      const sourceDir = gameInfo.install?.install_path || gameInfo.folder_name || ''
+      const sourceDir =
+        gameInfo.install?.install_path || gameInfo.folder_name || ''
       if (!sourceDir || !existsSync(sourceDir)) {
         return {
           status: 'error',
-          error: 'Pasta de instalação original do jogo Steam não encontrada no disco.'
+          error:
+            'Pasta de instalação original do jogo Steam não encontrada no disco.'
         }
       }
 
@@ -198,7 +198,16 @@ export default class SteamGame implements Game {
       })
 
       if (moveResult.status === 'error') {
-        logError(['[SteamGame] Error moving', gameInfo.title, 'to', newInstallPath, moveResult.error], LogPrefix.Steam)
+        logError(
+          [
+            '[SteamGame] Error moving',
+            gameInfo.title,
+            'to',
+            newInstallPath,
+            moveResult.error
+          ],
+          LogPrefix.Steam
+        )
         return { status: 'error', error: moveResult.error }
       }
 

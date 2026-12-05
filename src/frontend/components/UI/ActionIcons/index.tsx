@@ -18,7 +18,14 @@ import {
 import { faHardDrive as hardDriveLight } from '@fortawesome/free-regular-svg-icons'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import React, { useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import React, {
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import ContextProvider from 'frontend/state/ContextProvider'
 import FormControl from '../FormControl'
@@ -27,9 +34,7 @@ import {
   findPiratasStoreInfo,
   findPiratasStoreId,
   syncPiratasStoreAssignments,
-  getDefaultDownloadStoreId,
   setDefaultDownloadStoreId,
-  getUpdateCheckScope,
   setUpdateCheckScope,
   getUpdateCheckScopeInfo,
   getAvailableCustomStores,
@@ -47,14 +52,22 @@ export default React.memo(function ActionIcons({
   'data-tour': dataTour
 }: ActionIconsProps = {}) {
   const { t } = useTranslation()
-  const { refreshLibrary, refreshing, sideloadedLibrary } = useContext(ContextProvider)
+  const { refreshLibrary, refreshing, sideloadedLibrary } =
+    useContext(ContextProvider)
   const [showSteamGridModal, setShowSteamGridModal] = useState(false)
   const [isReconnecting, setIsReconnecting] = useState(false)
   const [isCheckingPiratas, setIsCheckingPiratas] = useState(false)
   const [piratasUpdatesCount, setPiratasUpdatesCount] = useState(0)
-  const [piratasStoreName, setPiratasStoreName] = useState(() => findPiratasStoreInfo().name)
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null)
-  const [scopeInfo, setScopeInfo] = useState<UpdateCheckScopeInfo>(() => getUpdateCheckScopeInfo())
+  const [_piratasStoreName, setPiratasStoreName] = useState(
+    () => findPiratasStoreInfo().name
+  )
+  const [toast, setToast] = useState<{
+    message: string
+    type: 'success' | 'info' | 'error'
+  } | null>(null)
+  const [scopeInfo, setScopeInfo] = useState<UpdateCheckScopeInfo>(() =>
+    getUpdateCheckScopeInfo()
+  )
   const [showScopeMenu, setShowScopeMenu] = useState(false)
   const scopeMenuRef = useRef<HTMLDivElement>(null)
 
@@ -74,9 +87,12 @@ export default React.memo(function ActionIcons({
   }, [])
 
   const gameCounts = useMemo(() => {
-    const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+    const rawAssignments =
+      localStorage.getItem('heroic_game_assignments') || '{}'
     let currentAssignments: Record<string, string> = {}
-    try { currentAssignments = JSON.parse(rawAssignments) } catch {}
+    try {
+      currentAssignments = JSON.parse(rawAssignments)
+    } catch {}
 
     const counts: Record<string, number> = { all: 0 }
     if (!sideloadedLibrary?.length) return counts
@@ -112,9 +128,18 @@ export default React.memo(function ActionIcons({
     }
     return () => {
       window.removeEventListener('customStoresChanged', handleStoreChange)
-      window.removeEventListener('defaultDownloadStoreChanged', handleStoreChange)
-      window.removeEventListener('heroicExternalGamesChanged', handleStoreChange)
-      window.removeEventListener('ghostUpdateCheckScopeChanged', handleScopeChange)
+      window.removeEventListener(
+        'defaultDownloadStoreChanged',
+        handleStoreChange
+      )
+      window.removeEventListener(
+        'heroicExternalGamesChanged',
+        handleStoreChange
+      )
+      window.removeEventListener(
+        'ghostUpdateCheckScopeChanged',
+        handleScopeChange
+      )
       unsub?.()
     }
   }, [updatePiratasState])
@@ -122,7 +147,10 @@ export default React.memo(function ActionIcons({
   useEffect(() => {
     if (!showScopeMenu) return
     const handleClickOutside = (e: MouseEvent) => {
-      if (scopeMenuRef.current && !scopeMenuRef.current.contains(e.target as Node)) {
+      if (
+        scopeMenuRef.current &&
+        !scopeMenuRef.current.contains(e.target as Node)
+      ) {
         setShowScopeMenu(false)
       }
     }
@@ -170,29 +198,44 @@ export default React.memo(function ActionIcons({
       const isAll = currentScopeInfo.isAll
       const targetStoreId = isAll ? null : currentScopeInfo.scope
 
-      const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+      const rawAssignments =
+        localStorage.getItem('heroic_game_assignments') || '{}'
       let currentAssignments: Record<string, string> = {}
-      try { currentAssignments = JSON.parse(rawAssignments) } catch {}
+      try {
+        currentAssignments = JSON.parse(rawAssignments)
+      } catch {}
 
       const eligibleAppNames: string[] = []
 
-      if (window.api?.externalGamesGetOrCreateInstallation && sideloadedLibrary?.length) {
+      if (
+        window.api?.externalGamesGetOrCreateInstallation &&
+        sideloadedLibrary?.length
+      ) {
         for (const game of sideloadedLibrary) {
           const assigned = currentAssignments[game.app_name]
           const isEligible = isAll
             ? true
-            : (assigned === targetStoreId || (!assigned && (targetStoreId === findPiratasStoreId() || targetStoreId === 'piratas' || targetStoreId?.includes('pirata'))))
+            : assigned === targetStoreId ||
+              (!assigned &&
+                (targetStoreId === findPiratasStoreId() ||
+                  targetStoreId === 'piratas' ||
+                  targetStoreId?.includes('pirata')))
 
           if (isEligible) {
             eligibleAppNames.push(game.app_name)
             try {
-              await window.api.externalGamesGetOrCreateInstallation(game.app_name, game)
+              await window.api.externalGamesGetOrCreateInstallation(
+                game.app_name,
+                game
+              )
             } catch {}
           }
         }
       }
 
-      let result: { success: boolean; message: string; updatesFound?: number } | undefined
+      let result:
+        | { success: boolean; message: string; updatesFound?: number }
+        | undefined
       if (window.api?.externalGamesCheckPiratasUpdates) {
         result = await window.api.externalGamesCheckPiratasUpdates(true, {
           scope: currentScopeInfo.scope,
@@ -220,7 +263,7 @@ export default React.memo(function ActionIcons({
           type: 'info'
         })
       }
-    } catch (err) {
+    } catch {
       const currentScopeInfo = getUpdateCheckScopeInfo()
       setToast({
         message: currentScopeInfo.isAll
@@ -258,40 +301,83 @@ export default React.memo(function ActionIcons({
   const [actionIconsColor2, setActionIconsColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_action_icons_color2') || '#38d9e6'
   })
-  const [actionIconsGradient, setActionIconsGradient] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_action_icons_gradient') === 'true'
-  })
+  const [actionIconsGradient, setActionIconsGradient] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_action_icons_gradient') === 'true'
+    }
+  )
   const [actionIconsOpacity, setActionIconsOpacity] = useState<number>(() => {
     return Number(localStorage.getItem('heroic_action_icons_opacity') || '1')
   })
-  const [actionIconsGlowStrength, setActionIconsGlowStrength] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_action_icons_glow_strength') || '8')
-  })
-  const [actionIconsGlowColor, setActionIconsGlowColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff'
-  })
-  const [actionIconsSyncGlowWithGradient, setActionIconsSyncGlowWithGradient] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !== 'false'
-  })
-  const [actionIconsDefaultBgColor, setActionIconsDefaultBgColor] = useState<string>(() => {
-    return localStorage.getItem('heroic_action_icons_default_bg_color') || '#ffffff'
-  })
-  const [actionIconsDefaultBgOpacity, setActionIconsDefaultBgOpacity] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_action_icons_default_bg_opacity') || '0.05')
-  })
+  const [actionIconsGlowStrength, setActionIconsGlowStrength] =
+    useState<number>(() => {
+      return Number(
+        localStorage.getItem('heroic_action_icons_glow_strength') || '8'
+      )
+    })
+  const [actionIconsGlowColor, setActionIconsGlowColor] = useState<string>(
+    () => {
+      return localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff'
+    }
+  )
+  const [actionIconsSyncGlowWithGradient, setActionIconsSyncGlowWithGradient] =
+    useState<boolean>(() => {
+      return (
+        localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !==
+        'false'
+      )
+    })
+  const [actionIconsDefaultBgColor, setActionIconsDefaultBgColor] =
+    useState<string>(() => {
+      return (
+        localStorage.getItem('heroic_action_icons_default_bg_color') ||
+        '#ffffff'
+      )
+    })
+  const [actionIconsDefaultBgOpacity, setActionIconsDefaultBgOpacity] =
+    useState<number>(() => {
+      return Number(
+        localStorage.getItem('heroic_action_icons_default_bg_opacity') || '0.05'
+      )
+    })
 
   useEffect(() => {
     const handleSettingsChange = () => {
-      setActionIconsGlowMode(localStorage.getItem('heroic_action_icons_glow_mode') || 'disabled')
-      setActionIconsColor1(localStorage.getItem('heroic_action_icons_color1') || '#00ffff')
-      setActionIconsColor2(localStorage.getItem('heroic_action_icons_color2') || '#38d9e6')
-      setActionIconsGradient(localStorage.getItem('heroic_action_icons_gradient') === 'true')
-      setActionIconsOpacity(Number(localStorage.getItem('heroic_action_icons_opacity') || '1'))
-      setActionIconsGlowStrength(Number(localStorage.getItem('heroic_action_icons_glow_strength') || '8'))
-      setActionIconsGlowColor(localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff')
-      setActionIconsSyncGlowWithGradient(localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !== 'false')
-      setActionIconsDefaultBgColor(localStorage.getItem('heroic_action_icons_default_bg_color') || '#ffffff')
-      setActionIconsDefaultBgOpacity(Number(localStorage.getItem('heroic_action_icons_default_bg_opacity') || '0.05'))
+      setActionIconsGlowMode(
+        localStorage.getItem('heroic_action_icons_glow_mode') || 'disabled'
+      )
+      setActionIconsColor1(
+        localStorage.getItem('heroic_action_icons_color1') || '#00ffff'
+      )
+      setActionIconsColor2(
+        localStorage.getItem('heroic_action_icons_color2') || '#38d9e6'
+      )
+      setActionIconsGradient(
+        localStorage.getItem('heroic_action_icons_gradient') === 'true'
+      )
+      setActionIconsOpacity(
+        Number(localStorage.getItem('heroic_action_icons_opacity') || '1')
+      )
+      setActionIconsGlowStrength(
+        Number(localStorage.getItem('heroic_action_icons_glow_strength') || '8')
+      )
+      setActionIconsGlowColor(
+        localStorage.getItem('heroic_action_icons_glow_color') || '#00ffff'
+      )
+      setActionIconsSyncGlowWithGradient(
+        localStorage.getItem('heroic_action_icons_sync_glow_with_gradient') !==
+          'false'
+      )
+      setActionIconsDefaultBgColor(
+        localStorage.getItem('heroic_action_icons_default_bg_color') ||
+          '#ffffff'
+      )
+      setActionIconsDefaultBgOpacity(
+        Number(
+          localStorage.getItem('heroic_action_icons_default_bg_opacity') ||
+            '0.05'
+        )
+      )
     }
     window.addEventListener('heroicSettingsChanged', handleSettingsChange)
     return () =>
@@ -300,7 +386,10 @@ export default React.memo(function ActionIcons({
 
   const hexToRgb = (hex: string) => {
     const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
-    const fullHex = hex.replace(shorthandRegex, (_, r: string, g: string, b: string) => r + r + g + g + b + b)
+    const fullHex = hex.replace(
+      shorthandRegex,
+      (_, r: string, g: string, b: string) => r + r + g + g + b + b
+    )
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex)
     return result
       ? {
@@ -316,8 +405,12 @@ export default React.memo(function ActionIcons({
   const rgbGlow = hexToRgb(actionIconsGlowColor)
   const rgbDefaultBg = hexToRgb(actionIconsDefaultBgColor)
 
-  const effectiveGlow1 = actionIconsSyncGlowWithGradient ? actionIconsColor1 : actionIconsGlowColor
-  const effectiveGlow2 = actionIconsSyncGlowWithGradient ? actionIconsColor2 : actionIconsGlowColor
+  const effectiveGlow1 = actionIconsSyncGlowWithGradient
+    ? actionIconsColor1
+    : actionIconsGlowColor
+  const effectiveGlow2 = actionIconsSyncGlowWithGradient
+    ? actionIconsColor2
+    : actionIconsGlowColor
   const effectiveRgbGlow1 = actionIconsSyncGlowWithGradient ? rgb1 : rgbGlow
   const effectiveRgbGlow2 = actionIconsSyncGlowWithGradient ? rgb2 : rgbGlow
 
@@ -338,28 +431,49 @@ export default React.memo(function ActionIcons({
         'action-icons--neon': actionIconsGlowMode === 'neon',
         'action-icons--gradient': actionIconsGradient
       })}
-      style={{
-        '--action-color-1': actionIconsColor1,
-        '--action-color-2': actionIconsColor2,
-        '--action-glow-color-1': effectiveGlow1,
-        '--action-glow-color-2': effectiveGlow2,
-        '--action-opacity': actionIconsOpacity,
-        '--action-glow-strength': `${actionIconsGlowStrength}px`,
-        '--action-glow-rgba-1': `rgba(${effectiveRgbGlow1.r}, ${effectiveRgbGlow1.g}, ${effectiveRgbGlow1.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
-        '--action-glow-rgba-2': `rgba(${effectiveRgbGlow2.r}, ${effectiveRgbGlow2.g}, ${effectiveRgbGlow2.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
-        '--action-default-bg-color': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${actionIconsDefaultBgOpacity})`,
-        '--action-default-border-color': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 2)})`,
-        '--action-default-bg-hover': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 1.6)})`,
-        '--action-default-border-hover': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 4)})`
-      } as React.CSSProperties}
+      style={
+        {
+          '--action-color-1': actionIconsColor1,
+          '--action-color-2': actionIconsColor2,
+          '--action-glow-color-1': effectiveGlow1,
+          '--action-glow-color-2': effectiveGlow2,
+          '--action-opacity': actionIconsOpacity,
+          '--action-glow-strength': `${actionIconsGlowStrength}px`,
+          '--action-glow-rgba-1': `rgba(${effectiveRgbGlow1.r}, ${effectiveRgbGlow1.g}, ${effectiveRgbGlow1.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
+          '--action-glow-rgba-2': `rgba(${effectiveRgbGlow2.r}, ${effectiveRgbGlow2.g}, ${effectiveRgbGlow2.b}, ${Math.min(1, 0.9 * actionIconsOpacity)})`,
+          '--action-default-bg-color': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${actionIconsDefaultBgOpacity})`,
+          '--action-default-border-color': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 2)})`,
+          '--action-default-bg-hover': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 1.6)})`,
+          '--action-default-border-hover': `rgba(${rgbDefaultBg.r}, ${rgbDefaultBg.g}, ${rgbDefaultBg.b}, ${Math.min(1, actionIconsDefaultBgOpacity * 4)})`
+        } as React.CSSProperties
+      }
       data-tour={dataTour}
     >
       {/* Definição Nativa de Gradiente para Ícones SVG */}
-      <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
+      <svg
+        width="0"
+        height="0"
+        style={{ position: 'absolute', pointerEvents: 'none' }}
+        aria-hidden="true"
+      >
         <defs>
-          <linearGradient id="actionIconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={actionIconsColor1} stopOpacity={actionIconsOpacity} />
-            <stop offset="100%" stopColor={actionIconsColor2} stopOpacity={actionIconsOpacity} />
+          <linearGradient
+            id="actionIconGradient"
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%"
+          >
+            <stop
+              offset="0%"
+              stopColor={actionIconsColor1}
+              stopOpacity={actionIconsOpacity}
+            />
+            <stop
+              offset="100%"
+              stopColor={actionIconsColor2}
+              stopOpacity={actionIconsOpacity}
+            />
           </linearGradient>
         </defs>
       </svg>
@@ -464,7 +578,9 @@ export default React.memo(function ActionIcons({
                 await (window.api as any).clearImageCacheNegative()
               }
             } catch {}
-            window.dispatchEvent(new CustomEvent('heroicReconnectPendingCovers'))
+            window.dispatchEvent(
+              new CustomEvent('heroicReconnectPendingCovers')
+            )
             refreshLibrary({
               checkForUpdates: true
             })
@@ -489,23 +605,27 @@ export default React.memo(function ActionIcons({
             })}
           >
             <button
-              className={classNames('FormControl__button', 'FormControl__button--piratas-update', {
-                'is-checking': isCheckingPiratas,
-                'has-updates': piratasUpdatesCount > 0,
-                'is-all-scope': scopeInfo.isAll
-              })}
+              className={classNames(
+                'FormControl__button',
+                'FormControl__button--piratas-update',
+                {
+                  'is-checking': isCheckingPiratas,
+                  'has-updates': piratasUpdatesCount > 0,
+                  'is-all-scope': scopeInfo.isAll
+                }
+              )}
               title={
                 isCheckingPiratas
                   ? scopeInfo.isAll
                     ? 'Buscando atualizações em todos os jogos fora das lojas oficiais...'
                     : `Buscando atualizações na loja ${scopeInfo.name}...`
                   : piratasUpdatesCount > 0
-                  ? scopeInfo.isAll
-                    ? `Buscar atualizações em todos os jogos não-oficiais (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
-                    : `Buscar atualizações na loja ${scopeInfo.name} (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
-                  : scopeInfo.isAll
-                  ? 'Buscar atualizações em todos os jogos fora das lojas oficiais (Busca Completa) - Clique direito ou na seta para trocar'
-                  : `Buscar atualizações na loja ${scopeInfo.name} - Clique direito ou na seta para trocar`
+                    ? scopeInfo.isAll
+                      ? `Buscar atualizações em todos os jogos não-oficiais (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
+                      : `Buscar atualizações na loja ${scopeInfo.name} (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
+                    : scopeInfo.isAll
+                      ? 'Buscar atualizações em todos os jogos fora das lojas oficiais (Busca Completa) - Clique direito ou na seta para trocar'
+                      : `Buscar atualizações na loja ${scopeInfo.name} - Clique direito ou na seta para trocar`
               }
               onClick={handleCheckPiratasUpdates}
               onContextMenu={(e) => {
@@ -516,9 +636,13 @@ export default React.memo(function ActionIcons({
             >
               {scopeInfo.isAll ? (
                 <FontAwesomeIcon
-                  className={classNames('FormControl__segmentedFaIcon', 'ActionIcons__piratasFaIcon', {
-                    'ActionIcons__piratasFaIcon--globe': scopeInfo.isAll
-                  })}
+                  className={classNames(
+                    'FormControl__segmentedFaIcon',
+                    'ActionIcons__piratasFaIcon',
+                    {
+                      'ActionIcons__piratasFaIcon--globe': scopeInfo.isAll
+                    }
+                  )}
                   spin={isCheckingPiratas}
                   icon={faGlobe}
                   data-tour="library-piratas-updates"
@@ -539,7 +663,13 @@ export default React.memo(function ActionIcons({
                   role="img"
                   focusable="false"
                 >
-                  <g className={isCheckingPiratas ? 'ActionIcons__skullHead--inertia' : 'ActionIcons__skullHead'}>
+                  <g
+                    className={
+                      isCheckingPiratas
+                        ? 'ActionIcons__skullHead--inertia'
+                        : 'ActionIcons__skullHead'
+                    }
+                  >
                     <path d="M368 128c0 44.4-25.4 83.5-64 106.4l0 21.6c0 17.7-14.3 32-32 32l-96 0c-17.7 0-32-14.3-32-32l0-21.6c-38.6-23-64-62.1-64-106.4C80 57.3 144.5 0 224 0s144 57.3 144 128zM168 176a32 32 0 1 0 0-64 32 32 0 1 0 0 64zm144-32a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z" />
                   </g>
                   <path
@@ -574,7 +704,10 @@ export default React.memo(function ActionIcons({
             <div className="ActionIcons__scopePopover animate-popover">
               <div className="ActionIcons__scopeHeader">
                 <span className="ActionIcons__scopeTitle">
-                  <FontAwesomeIcon icon={faBolt} style={{ color: '#00ffff', marginRight: 6 }} />
+                  <FontAwesomeIcon
+                    icon={faBolt}
+                    style={{ color: '#00ffff', marginRight: 6 }}
+                  />
                   Escopo de Atualizações
                 </span>
                 <span className="ActionIcons__scopeSubtitle">
@@ -604,17 +737,22 @@ export default React.memo(function ActionIcons({
                       )}
                     </div>
                     <div className="ActionIcons__scopeItemDesc">
-                      Varre todos os downloads e sideloads fora das contas oficiais {gameCounts.all ? `(${gameCounts.all} jogos)` : ''}
+                      Varre todos os downloads e sideloads fora das contas
+                      oficiais{' '}
+                      {gameCounts.all ? `(${gameCounts.all} jogos)` : ''}
                     </div>
                   </div>
                 </button>
 
                 <div className="ActionIcons__scopeDivider" />
-                <div className="ActionIcons__scopeSectionLabel">Lojas Personalizadas:</div>
+                <div className="ActionIcons__scopeSectionLabel">
+                  Lojas Personalizadas:
+                </div>
 
                 {/* Lojas customizadas */}
                 {getAvailableCustomStores().map((store) => {
-                  const isSelected = !scopeInfo.isAll && scopeInfo.scope === store.id
+                  const isSelected =
+                    !scopeInfo.isAll && scopeInfo.scope === store.id
                   const count = gameCounts[store.id] || 0
                   return (
                     <button
@@ -627,7 +765,11 @@ export default React.memo(function ActionIcons({
                     >
                       <div className="ActionIcons__scopeItemIcon">
                         {store.icon ? (
-                          <img src={store.icon} alt={store.name} className="ActionIcons__scopeStoreImg" />
+                          <img
+                            src={store.icon}
+                            alt={store.name}
+                            className="ActionIcons__scopeStoreImg"
+                          />
                         ) : (
                           <FontAwesomeIcon icon={faSkullCrossbones} />
                         )}
@@ -642,7 +784,9 @@ export default React.memo(function ActionIcons({
                           )}
                         </div>
                         <div className="ActionIcons__scopeItemDesc">
-                          {count > 0 ? `${count} jogo(s) atribuído(s)` : 'Nenhum jogo atribuído'}
+                          {count > 0
+                            ? `${count} jogo(s) atribuído(s)`
+                            : 'Nenhum jogo atribuído'}
                         </div>
                       </div>
                     </button>

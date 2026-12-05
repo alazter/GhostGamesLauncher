@@ -41,7 +41,9 @@ describe('Alazterflix Toast Utils', () => {
           '✓ Capa e informações salvas para Police Squad - Esquadrão de Polícia!'
         )
       ).toBe('success')
-      expect(resolveToastIconType('Arquivo excluído com sucesso')).toBe('success')
+      expect(resolveToastIconType('Arquivo excluído com sucesso')).toBe(
+        'success'
+      )
     })
   })
 })

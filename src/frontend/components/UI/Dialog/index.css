@@ -49,7 +49,9 @@
 .Dialog__element[open] {
   opacity: 1;
   transform: translateY(0);
-  box-shadow: 0px 0px 0px 100vmax rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0px 0px 0px 100vmax rgba(0, 0, 0, 0.4),
+    0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
 .Dialog__header {
@@ -80,8 +82,8 @@
 
 .Dialog__CloseButton,
 button.dialog-close-button:not(.inline-settings-close-button),
-button[aria-label="close"]:not(.inline-settings-close-button),
-button[aria-label="fechar"] {
+button[aria-label='close']:not(.inline-settings-close-button),
+button[aria-label='fechar'] {
   border: none !important;
   background: transparent !important;
   background-color: transparent !important;
@@ -102,9 +104,9 @@ button[aria-label="fechar"] {
 button.dialog-close-button:focus,
 button.dialog-close-button:focus-visible,
 button.dialog-close-button:active,
-button[aria-label="close"]:focus,
-button[aria-label="close"]:focus-visible,
-button[aria-label="close"]:active {
+button[aria-label='close']:focus,
+button[aria-label='close']:focus-visible,
+button[aria-label='close']:active {
   outline: none !important;
   box-shadow: none !important;
   border: none !important;
@@ -115,8 +117,8 @@ button[aria-label="close"]:active {
 
 .Dialog__CloseButton:hover,
 button.dialog-close-button:hover,
-button[aria-label="close"]:hover,
-button[aria-label="fechar"]:hover {
+button[aria-label='close']:hover,
+button[aria-label='fechar']:hover {
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
@@ -129,11 +131,12 @@ button[aria-label="fechar"]:hover {
 .Dialog__CloseButton:hover .Dialog__CloseIcon,
 .Dialog__CloseButton:hover svg,
 button.dialog-close-button:hover svg,
-button[aria-label="close"]:hover svg,
-button[aria-label="fechar"]:hover svg {
+button[aria-label='close']:hover svg,
+button[aria-label='fechar']:hover svg {
   color: #00ffff !important;
   fill: #00ffff !important;
-  filter: drop-shadow(0 0 3px #00ffff) drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
+  filter: drop-shadow(0 0 3px #00ffff)
+    drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
   transform: scale(1.05);
   transition: all 0.2s ease;
 }

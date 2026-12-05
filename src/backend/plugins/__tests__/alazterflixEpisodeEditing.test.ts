@@ -135,7 +135,9 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
     expect(updated.showTitle).toBe('1917 - Minissérie')
     expect(updated.isSeries).toBe(true)
 
-    const inStorage = storage.movies.find((m: GhostMovie) => m.id === 'movie-1917')
+    const inStorage = storage.movies.find(
+      (m: GhostMovie) => m.id === 'movie-1917'
+    )
     expect(inStorage.isSeries).toBe(true)
     expect(inStorage.episode).toBe(1)
     expect(inStorage.season).toBe(1)
@@ -189,16 +191,34 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
 
     // Check sorted episodes
     expect(season1.episodes[0].episode).toBe(1)
-    expect(season1.episodes[0].customTitle || season1.episodes[0].title).toBe('A Volta do Esquadrão')
-    expect(season1.episodes[0].episode !== undefined ? `E${String(season1.episodes[0].episode).padStart(2, '0')}` : 'EP').toBe('E01')
+    expect(season1.episodes[0].customTitle || season1.episodes[0].title).toBe(
+      'A Volta do Esquadrão'
+    )
+    expect(
+      season1.episodes[0].episode !== undefined
+        ? `E${String(season1.episodes[0].episode).padStart(2, '0')}`
+        : 'EP'
+    ).toBe('E01')
 
     expect(season1.episodes[1].episode).toBe(2)
-    expect(season1.episodes[1].customTitle || season1.episodes[1].title).toBe('Ring of Fear')
-    expect(season1.episodes[1].episode !== undefined ? `E${String(season1.episodes[1].episode).padStart(2, '0')}` : 'EP').toBe('E02')
+    expect(season1.episodes[1].customTitle || season1.episodes[1].title).toBe(
+      'Ring of Fear'
+    )
+    expect(
+      season1.episodes[1].episode !== undefined
+        ? `E${String(season1.episodes[1].episode).padStart(2, '0')}`
+        : 'EP'
+    ).toBe('E02')
 
     expect(season1.episodes[2].episode).toBe(3)
-    expect(season1.episodes[2].customTitle || season1.episodes[2].title).toBe('The Butler Diddit')
-    expect(season1.episodes[2].episode !== undefined ? `E${String(season1.episodes[2].episode).padStart(2, '0')}` : 'EP').toBe('E03')
+    expect(season1.episodes[2].customTitle || season1.episodes[2].title).toBe(
+      'The Butler Diddit'
+    )
+    expect(
+      season1.episodes[2].episode !== undefined
+        ? `E${String(season1.episodes[2].episode).padStart(2, '0')}`
+        : 'EP'
+    ).toBe('E03')
   })
 
   test('persists manual TMDB rating when updating movie or series', async () => {
@@ -224,7 +244,9 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
     expect(updated.rating).toBe('8.8')
     expect(mediaTmdbRating(updated)).toBe('8.8')
 
-    const inStorage = storage.movies.find((m: GhostMovie) => m.id === 'movie-inception')
+    const inStorage = storage.movies.find(
+      (m: GhostMovie) => m.id === 'movie-inception'
+    )
     expect(inStorage.tmdbRating).toBe(8.8)
     expect(inStorage.rating).toBe('8.8')
     expect(mediaTmdbRating(inStorage)).toBe('8.8')
@@ -253,7 +275,9 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
     expect(updated.rating).toBeUndefined()
     expect(mediaTmdbRating(updated)).toBeUndefined()
 
-    const inStorage = storage.movies.find((m: GhostMovie) => m.id === 'movie-inception')
+    const inStorage = storage.movies.find(
+      (m: GhostMovie) => m.id === 'movie-inception'
+    )
     expect(inStorage.tmdbRating).toBeNull()
     expect(mediaTmdbRating(inStorage)).toBeUndefined()
   })
@@ -271,7 +295,7 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
     })
     const ep2 = item('D:/Media/Series/BreakingBad/S01E02.mkv', {
       id: 'bb-2',
-      title: 'Cat\'s in the Bag...',
+      title: "Cat's in the Bag...",
       showTitle: 'Breaking Bad',
       mediaCategory: 'series',
       isSeries: true,
@@ -317,7 +341,7 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
       backdropUrl: 'http://localhost/backdrop.jpg'
     })
 
-    const { provider, storage } = harness([movie])
+    const { provider: _provider, storage: _storage } = harness([movie])
 
     // Mock saveArtwork: poster succeeds, backdrop throws "A imagem de fundo recebida precisa ser horizontal."
     const saveArtworkMock = jest.fn(
@@ -410,9 +434,13 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
     // The movie is saved with the new poster, without throwing!
     expect(updated.title).toBe('1917')
     expect(updated.localCoverPath).toBe('D:/Media/Filmes/1917/poster.jpg')
-    expect(updated.coverUrl).toContain('D%3A%2FMedia%2FFilmes%2F1917%2Fposter.jpg')
+    expect(updated.coverUrl).toContain(
+      'D%3A%2FMedia%2FFilmes%2F1917%2Fposter.jpg'
+    )
 
-    const stored = storageObj.movies.find((m: GhostMovie) => m.id === 'movie-1917')
+    const stored = storageObj.movies.find(
+      (m: GhostMovie) => m.id === 'movie-1917'
+    )
     expect(stored.localCoverPath).toBe('D:/Media/Filmes/1917/poster.jpg')
   })
 
@@ -470,7 +498,8 @@ describe('Alazterflix Episode Editing and Drawer Sync', () => {
       ctx
     )
 
-    const imdbUrl = 'https://www.imdb.com/pt/title/tt8579674/mediaviewer/rm4236618753/'
+    const imdbUrl =
+      'https://www.imdb.com/pt/title/tt8579674/mediaviewer/rm4236618753/'
 
     await prov.updateMovie({
       id: 'movie-1917',

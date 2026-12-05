@@ -1,10 +1,23 @@
 .progressHeader {
-  background: radial-gradient(ellipse at 25% 50%, rgba(0, 180, 255, 0.08) 0%, transparent 70%), linear-gradient(135deg, rgba(30, 42, 65, 0.6) 0%, rgba(15, 20, 32, 0.85) 100%);
+  background:
+    radial-gradient(
+      ellipse at 25% 50%,
+      rgba(0, 180, 255, 0.08) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(30, 42, 65, 0.6) 0%,
+      rgba(15, 20, 32, 0.85) 100%
+    );
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1.5px solid rgba(0, 229, 255, 0.45);
   border-radius: 18px;
-  box-shadow: 0 0 25px rgba(0, 229, 255, 0.2), 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(0, 229, 255, 0.2);
+  box-shadow:
+    0 0 25px rgba(0, 229, 255, 0.2),
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(0, 229, 255, 0.2);
   margin-bottom: var(--space-md);
   padding: 14px 28px;
   position: relative;
@@ -14,7 +27,9 @@
 
 .progressHeader:hover {
   border-color: rgba(0, 255, 255, 0.65);
-  box-shadow: 0 0 32px rgba(0, 255, 255, 0.3), 0 18px 44px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 32px rgba(0, 255, 255, 0.3),
+    0 18px 44px rgba(0, 0, 0, 0.6);
 }
 
 .downloadRateStats {
@@ -63,5 +78,3 @@
   color: rgba(255, 255, 255, 0.65);
   margin-top: 3px;
 }
-
-

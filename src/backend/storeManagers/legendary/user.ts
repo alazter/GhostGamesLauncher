@@ -44,11 +44,11 @@ export class LegendaryUser {
       const parsed = JSON.parse(content)
       return Boolean(
         parsed &&
-          typeof parsed === 'object' &&
-          typeof parsed.access_token === 'string' &&
-          parsed.access_token.trim().length > 0 &&
-          typeof parsed.account_id === 'string' &&
-          parsed.account_id.trim().length > 0
+        typeof parsed === 'object' &&
+        typeof parsed.access_token === 'string' &&
+        parsed.access_token.trim().length > 0 &&
+        typeof parsed.account_id === 'string' &&
+        parsed.account_id.trim().length > 0
       )
     } catch {
       return false
@@ -124,7 +124,10 @@ export class LegendaryUser {
   public static async login(
     authorizationCode: string
   ): Promise<{ status: 'done' | 'failed'; data: UserInfo | undefined }> {
-    let cleanCode = authorizationCode.trim().replace(/^["']+|["']+$/g, '').trim()
+    let cleanCode = authorizationCode
+      .trim()
+      .replace(/^["']+|["']+$/g, '')
+      .trim()
     if (cleanCode.startsWith('{') && cleanCode.includes('authorizationCode')) {
       try {
         const parsed = JSON.parse(cleanCode)

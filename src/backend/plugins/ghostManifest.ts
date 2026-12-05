@@ -1,4 +1,9 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'graceful-fs'
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  writeFileSync
+} from 'graceful-fs'
 import { join, dirname, resolve } from 'path'
 
 export const GHOST_MANIFEST_FILENAME = '.ghost-manifest.json'
@@ -55,7 +60,10 @@ export function writeGhostManifest(
   } catch (err) {
     const code = (err as NodeJS.ErrnoException | undefined)?.code
     if (code !== 'EPERM' && code !== 'EACCES') {
-      console.error(`[GhostManifest]: Erro ao gravar manifesto em "${targetDir}":`, err)
+      console.error(
+        `[GhostManifest]: Erro ao gravar manifesto em "${targetDir}":`,
+        err
+      )
     }
     return false
   }
@@ -70,15 +78,19 @@ export function readGhostManifest(dir: string): GhostGameManifest | null {
     const manifestPath = join(dir, GHOST_MANIFEST_FILENAME)
     if (!existsSync(manifestPath)) return null
 
-    const raw = readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, '').trim()
+    const raw = readFileSync(manifestPath, 'utf8')
+      .replace(/^\uFEFF/, '')
+      .trim()
     const parsed = JSON.parse(raw) as GhostGameManifest
 
     if (
       parsed &&
       parsed.schemaVersion === 1 &&
       parsed.ghostSignature === GHOST_SIGNATURE &&
-      typeof parsed.title === 'string' && parsed.title.trim() &&
-      typeof parsed.ghostAppId === 'string' && parsed.ghostAppId &&
+      typeof parsed.title === 'string' &&
+      parsed.title.trim() &&
+      typeof parsed.ghostAppId === 'string' &&
+      parsed.ghostAppId &&
       (parsed.version === undefined || typeof parsed.version === 'string')
     ) {
       return parsed
@@ -98,9 +110,11 @@ export function findManifestForExecutable(
 ): { manifest: GhostGameManifest; manifestDir: string } | null {
   try {
     if (!executableOrDir) return null
-    let currentDir = existsSync(executableOrDir) && !executableOrDir.toLowerCase().endsWith('.exe')
-      ? resolve(executableOrDir)
-      : dirname(resolve(executableOrDir))
+    let currentDir =
+      existsSync(executableOrDir) &&
+      !executableOrDir.toLowerCase().endsWith('.exe')
+        ? resolve(executableOrDir)
+        : dirname(resolve(executableOrDir))
 
     for (let depth = 0; depth < 5; depth++) {
       const manifest = readGhostManifest(currentDir)

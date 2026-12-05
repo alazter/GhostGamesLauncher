@@ -79,7 +79,9 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
     )
 
     expect(areAlazterflixAndGhostIptvInstalled(userData)).toBe(false)
-    expect(collectGhostIptvBackupData({ userDataPath: userData })).toBeUndefined()
+    expect(
+      collectGhostIptvBackupData({ userDataPath: userData })
+    ).toBeUndefined()
   })
 
   it('ignores backup when Ghost IPTV addon is NOT installed (even if Alazterflix is installed)', () => {
@@ -92,7 +94,9 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
         userDataPath: userData,
         pluginsData: {
           'com.ghost.alazterflix': {
-            tv_playlists: [{ id: 'p1', name: 'Lista', url: 'https://example.com/a.m3u' }]
+            tv_playlists: [
+              { id: 'p1', name: 'Lista', url: 'https://example.com/a.m3u' }
+            ]
           }
         }
       })
@@ -118,7 +122,9 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
     )
 
     expect(areAlazterflixAndGhostIptvInstalled(userData)).toBe(true)
-    expect(collectGhostIptvBackupData({ userDataPath: userData })).toBeUndefined()
+    expect(
+      collectGhostIptvBackupData({ userDataPath: userData })
+    ).toBeUndefined()
   })
 
   it('collects and restores M3U URL lists, uploaded custom M3U files and native playlists functionally', () => {
@@ -128,7 +134,8 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
 
     const customM3uDir = getGhostIptvCustomM3uDir(sourceUserData)
     mkdirSync(customM3uDir, { recursive: true })
-    const sampleM3u = '#EXTM3U\n#EXTINF:-1,Canal Teste HD\nhttps://stream.example.com/live.m3u8\n'
+    const sampleM3u =
+      '#EXTM3U\n#EXTINF:-1,Canal Teste HD\nhttps://stream.example.com/live.m3u8\n'
     writeFileSync(join(customM3uDir, 'custom_m3u_100.m3u'), sampleM3u, 'utf8')
 
     writeFileSync(
@@ -150,8 +157,10 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
         {
           id: 'custom_m3u_100',
           name: 'Minha Lista Local',
-          manifest_url: 'http://127.0.0.1:8888/api/addons/m3u/custom_m3u_100.m3u',
-          resolved_url: 'http://127.0.0.1:8888/api/addons/m3u/custom_m3u_100.m3u',
+          manifest_url:
+            'http://127.0.0.1:8888/api/addons/m3u/custom_m3u_100.m3u',
+          resolved_url:
+            'http://127.0.0.1:8888/api/addons/m3u/custom_m3u_100.m3u',
           source_type: 'm3u_file',
           enabled: true
         }
@@ -163,7 +172,13 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
       userDataPath: sourceUserData,
       pluginsData: {
         'com.ghost.alazterflix': {
-          tv_playlists: [{ id: 'pl-1', name: 'Minha M3U Nativa', url: 'https://example.com/list.m3u' }]
+          tv_playlists: [
+            {
+              id: 'pl-1',
+              name: 'Minha M3U Nativa',
+              url: 'https://example.com/list.m3u'
+            }
+          ]
         }
       }
     })
@@ -181,7 +196,9 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
     })
     expect(skippedRes.restored).toBe(false)
     expect(skippedRes.reason).toBe('plugins_not_installed')
-    expect(existsSync(getGhostIptvCanonicalAddonsPath(targetWithoutPlugins))).toBe(false)
+    expect(
+      existsSync(getGhostIptvCanonicalAddonsPath(targetWithoutPlugins))
+    ).toBe(false)
 
     // Destino COM Alazterflix + Ghost IPTV instalados deve restaurar tudo funcionalmente (incluindo porta do servidor)
     const targetWithPlugins = makeTemp()
@@ -203,7 +220,9 @@ describe('ghostIptvBackup conditional backup & functional restore', () => {
       readFileSync(getGhostIptvCanonicalAddonsPath(targetWithPlugins), 'utf8')
     )
     expect(restoredAddons).toHaveLength(3)
-    expect(restoredAddons[1].manifest_url).toBe('https://iptv-org.github.io/iptv/countries/br.m3u')
+    expect(restoredAddons[1].manifest_url).toBe(
+      'https://iptv-org.github.io/iptv/countries/br.m3u'
+    )
     expect(restoredAddons[2].manifest_url).toBe(
       'http://127.0.0.1:8899/api/addons/m3u/custom_m3u_100.m3u'
     )

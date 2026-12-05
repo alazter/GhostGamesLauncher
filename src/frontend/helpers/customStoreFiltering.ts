@@ -7,32 +7,98 @@ export function isGameAssignedToStore(
   assignments: Record<string, string>
 ): boolean {
   if (!game || !targetStore) return false
-  const explicitlyAssignedStore = (assignments[game.app_name] || '').toLowerCase()
+  const explicitlyAssignedStore = (
+    assignments[game.app_name] || ''
+  ).toLowerCase()
   const targetIdLower = (targetStore.id || '').toLowerCase()
   const targetNameLower = (targetStore.name || '').toLowerCase()
   const runnerLower = (game.runner || '').toLowerCase()
 
   if (explicitlyAssignedStore) {
     if (explicitlyAssignedStore === targetIdLower) return true
-    if (targetNameLower && explicitlyAssignedStore === targetNameLower) return true
-    if (targetNameLower.includes('pirata') && (explicitlyAssignedStore.includes('pirata') || explicitlyAssignedStore === 'piratas')) return true
-    if (targetNameLower.includes('indie') && (explicitlyAssignedStore.includes('indie') || explicitlyAssignedStore === 'indies')) return true
-    if (targetNameLower.includes('software') && explicitlyAssignedStore.includes('software')) return true
-    if (targetNameLower.includes('epic') && (explicitlyAssignedStore.includes('epic') || explicitlyAssignedStore === 'legendary')) return true
-    if (targetNameLower.includes('gog') && explicitlyAssignedStore.includes('gog')) return true
-    if (targetNameLower.includes('amazon') && (explicitlyAssignedStore.includes('amazon') || explicitlyAssignedStore === 'nile')) return true
-    if (targetNameLower.includes('steam') && explicitlyAssignedStore.includes('steam')) return true
-    if (targetNameLower.includes('zoom') && explicitlyAssignedStore.includes('zoom')) return true
-    if (targetNameLower.includes('sideload') && (explicitlyAssignedStore.includes('sideload') || explicitlyAssignedStore === 'sideloaded')) return true
-    if (targetNameLower.includes('xbox') && explicitlyAssignedStore.includes('xbox')) return true
-    if ((targetNameLower.includes('ea') || targetNameLower.includes('origin')) && (explicitlyAssignedStore.includes('ea') || explicitlyAssignedStore.includes('origin'))) return true
-    if ((targetNameLower.includes('battle') || targetNameLower.includes('blizzard')) && (explicitlyAssignedStore.includes('battle') || explicitlyAssignedStore.includes('blizzard'))) return true
-    if (targetNameLower.includes('ubisoft') && (explicitlyAssignedStore.includes('ubisoft') || explicitlyAssignedStore.includes('uplay'))) return true
+    if (targetNameLower && explicitlyAssignedStore === targetNameLower)
+      return true
+    if (
+      targetNameLower.includes('pirata') &&
+      (explicitlyAssignedStore.includes('pirata') ||
+        explicitlyAssignedStore === 'piratas')
+    )
+      return true
+    if (
+      targetNameLower.includes('indie') &&
+      (explicitlyAssignedStore.includes('indie') ||
+        explicitlyAssignedStore === 'indies')
+    )
+      return true
+    if (
+      targetNameLower.includes('software') &&
+      explicitlyAssignedStore.includes('software')
+    )
+      return true
+    if (
+      targetNameLower.includes('epic') &&
+      (explicitlyAssignedStore.includes('epic') ||
+        explicitlyAssignedStore === 'legendary')
+    )
+      return true
+    if (
+      targetNameLower.includes('gog') &&
+      explicitlyAssignedStore.includes('gog')
+    )
+      return true
+    if (
+      targetNameLower.includes('amazon') &&
+      (explicitlyAssignedStore.includes('amazon') ||
+        explicitlyAssignedStore === 'nile')
+    )
+      return true
+    if (
+      targetNameLower.includes('steam') &&
+      explicitlyAssignedStore.includes('steam')
+    )
+      return true
+    if (
+      targetNameLower.includes('zoom') &&
+      explicitlyAssignedStore.includes('zoom')
+    )
+      return true
+    if (
+      targetNameLower.includes('sideload') &&
+      (explicitlyAssignedStore.includes('sideload') ||
+        explicitlyAssignedStore === 'sideloaded')
+    )
+      return true
+    if (
+      targetNameLower.includes('xbox') &&
+      explicitlyAssignedStore.includes('xbox')
+    )
+      return true
+    if (
+      (targetNameLower.includes('ea') || targetNameLower.includes('origin')) &&
+      (explicitlyAssignedStore.includes('ea') ||
+        explicitlyAssignedStore.includes('origin'))
+    )
+      return true
+    if (
+      (targetNameLower.includes('battle') ||
+        targetNameLower.includes('blizzard')) &&
+      (explicitlyAssignedStore.includes('battle') ||
+        explicitlyAssignedStore.includes('blizzard'))
+    )
+      return true
+    if (
+      targetNameLower.includes('ubisoft') &&
+      (explicitlyAssignedStore.includes('ubisoft') ||
+        explicitlyAssignedStore.includes('uplay'))
+    )
+      return true
     return false
   }
 
   const accountProvider = (game.accountProvider ||
-    (game.app_name?.startsWith('account-') ? game.app_name.split('-')[1] : null)) as 'xbox' | 'ea' | 'ubisoft' | 'battlenet' | null
+    (game.app_name?.startsWith('account-')
+      ? game.app_name.split('-')[1]
+      : null)) as 'xbox' | 'ea' | 'ubisoft' | 'battlenet' | null
   if (accountProvider) {
     const aliases = {
       xbox: ['xbox'],
@@ -41,7 +107,12 @@ export function isGameAssignedToStore(
       battlenet: ['battlenet', 'battle.net', 'blizzard']
     }
     const providerAliases = aliases[accountProvider] || [accountProvider]
-    return providerAliases.some((alias) => alias === targetIdLower || alias === targetNameLower || targetNameLower.includes(alias))
+    return providerAliases.some(
+      (alias) =>
+        alias === targetIdLower ||
+        alias === targetNameLower ||
+        targetNameLower.includes(alias)
+    )
   }
 
   // Custom stores "Piratas" and "Indies" require explicit assignment
@@ -113,10 +184,7 @@ export function isGameAssignedToStore(
     targetIdLower === 'sideloaded' ||
     targetNameLower.includes('sideload')
   ) {
-    if (
-      runnerLower === 'sideload' ||
-      runnerLower === 'sideloaded'
-    ) {
+    if (runnerLower === 'sideload' || runnerLower === 'sideloaded') {
       return true
     }
   }
@@ -221,7 +289,7 @@ export function isGameVisibleInAllGames(
   return true
 }
 
-export const KNOWN_TEST_APP_IDS = new Set<string>([
+const KNOWN_TEST_APP_IDS = new Set<string>([
   '4809930', // WARDOGS Playtest
   '3401450', // Arkheron Playtest
   '623990', // Rainbow Six Siege - Test Server

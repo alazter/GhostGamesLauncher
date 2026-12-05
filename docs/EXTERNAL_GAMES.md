@@ -87,7 +87,7 @@ Cinco fontes Windows adicionais usam o mesmo fluxo do SteamRIP: busca, catálogo
 - A busca usa a mesma API que o próprio site usa (`src/backend/plugins/pcSourceApis.ts`), porque o HTML desses sites não traz os resultados:
   - **GameBounty** (Next.js): `GET /api/v1/search?q=&page=1&size=100&sort=relevance` → páginas `/<slug>-free-pc-download`. O HTML do jogo não tem `<h1>`; o título vem de `og:title`/`<title>`. Downloads `/api/dl/...` redirecionam para FilesYard, VikingFile, FileDitch (`.me`), FileQ e Gofile.
   - **Kryoto** (Next.js): `GET /api/games/cards?q=&limit=100` → `/game/<slug>`. Hospedagens: VikingFile, Mocha, Filez.
-  - **AstralGames** (Next.js): busca por *server action* `searchGames` (`POST /` com cabeçalho `Next-Action`). O identificador muda a cada deploy do site; o Ghost o descobre nos chunks `/_next/static/chunks/*.js`, guarda por 6 h e redescobre se a chamada falhar. Download em `a.bonker.dev`.
+  - **AstralGames** (Next.js): busca por _server action_ `searchGames` (`POST /` com cabeçalho `Next-Action`). O identificador muda a cada deploy do site; o Ghost o descobre nos chunks `/_next/static/chunks/*.js`, guarda por 6 h e redescobre se a chamada falhar. Download em `a.bonker.dev`.
   - **ZeiGames** (Invision Community): `/search/?q=&type=forums_topic&search_in=titles&search_and_or=and` seguindo todas as páginas, somada à busca por frase exata. A busca padrão do fórum usa OU e ordena por data, deixando tópicos antigos (ex.: Minecraft Dungeons, tópico 5443) fora da 1ª página; a busca OU fica só como último recurso, também paginada. Cada comentário gera um link `?do=findComment`; os resultados são agrupados por tópico (`/topic/<id>-<slug>/`), evitando o mesmo jogo repetido. A capa vem da primeira imagem do post original.
   - **SteamUnderground** (WordPress): `/?s=` pelo parser genérico.
 - Se a API falhar, a página de busca é renderizada pelo **Obscura** (precisa estar ativo em Configurações → motores), e por último entra o fluxo genérico (HTML + Scrapling).
@@ -190,7 +190,6 @@ Novas instalações usam a pasta principal do pacote diretamente no destino esco
 
 A preparação continua em .ghost-stage-ID, preservando rollback e o marcador de propriedade. O campo packageRootLayout mantém a mesma organização em updates; instalações antigas não são movidas e conservam o layout anterior. Testes cobrem estrutura aninhada, nomes repetidos, conflitos de destino e atualização com preservação de saves.
 
-
 ## Reinstalação confirmada com economia de espaço
 
 A confirmação de atualização/migração em Buscar Jogos avisa que a instalação antiga será removida depois do backup verificado. Cancelar ou falhar depois desse ponto deixa o jogo indisponível. A exclusão é restrita à pasta registrada, com marcador válido, sem redirecionamentos, sem outras instalações dentro dela. Uma pasta de remoção por tarefa e o estado persistido permitem retomar exclusões interrompidas.
@@ -207,7 +206,6 @@ Validação: testes locais com pacotes sintéticos cobrem remoção após backup
 
 Reinstalações canceladas após a remoção permanecem em Downloads com Retomar, reutilizando o backup e criando novamente a pasta temporária. A validação direcionada final passou com 42 testes.
 
-
 ## Versão instalada e consulta de updates
 
 O registro da instalação externa concluída é a referência para a etiqueta da biblioteca e a consulta de updates. Ao iniciar, o Ghost corrige metadados divergentes de jogos existentes; ao concluir uma instalação, elimina overrides antigos de versão, mantendo capas, títulos e outras personalizações. Editar a versão manualmente atualiza também o registro externo e invalida a consulta anterior.
@@ -215,7 +213,6 @@ O registro da instalação externa concluída é a referência para a etiqueta d
 Antes de iniciar outro download, o launcher atualiza os detalhes da fonte e verifica identidade, plataforma e edição. Consultar uma versão mais recente nunca altera por si só a versão instalada. Se faltar versão ou os formatos forem incompatíveis, a interface informa que não é possível confirmar o estado de atualização. A versão registrada é a informada pela fonte para o pacote instalado, não uma verificação universal dos binários de cada jogo.
 
 Validação local: 42 testes direcionados e TypeScript passaram, incluindo a divergência v0.9.0/v0.10.4 relatada no inZOI. O teste visual após reiniciar ainda depende de validação no aplicativo.
-
 
 ## Retomar TorBox e escolher destino
 
@@ -227,12 +224,12 @@ Online-Fix agora é aceito explicitamente pelo caminho de TorBox no backend e ut
 
 Validação: 86 testes direcionados passaram, com serviços de rede simulados. Ainda é necessário conferir a transferência real do servidor TorBox que falhou anteriormente.
 
-
 ### Correção de preferência: escolha de transporte
+
 Baixar e instalar abre a escolha do transporte disponível na fonte (TorBox — Torrent / Download direto — Confirmar no site). Utiliza a pasta já selecionada, sem solicitar escolha de pasta a cada download. A exigência de conta TorBox ocorre apenas ao selecionar a opção TorBox. Esta preferência substitui o comportamento de seleção de destino descrito acima.
 
-
 ## Pacotes Online-Fix com Fix Repair
+
 O ZIP entregue pelo TorBox pode conter o pacote principal e um arquivo separado de reparo. O Ghost identifica a convenção Fix Repair somente no Online-Fix e instala o único pacote principal, sem aplicar reparos automaticamente. Se houver múltiplos pacotes principais, a instalação continua bloqueada em vez de escolher por tamanho.
 
 Em falhas de extração, Retomar reutiliza o pacote TorBox completo já salvo, inclusive em tarefas anteriores à correção, sem repetir a transferência. Os caminhos temporários são validados antes de limpar o staging e o arquivo baixado permanece preservado para a nova extração. Validação com 53 testes locais; pacote real do usuário apenas inspecionado, não instalado.

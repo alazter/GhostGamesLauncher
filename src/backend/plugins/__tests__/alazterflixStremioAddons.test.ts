@@ -54,20 +54,22 @@ function createAlazterflixSandbox() {
     metadata_settings: { autoFetch: false }
   }
   let provider: any
-  const httpFetch = jest.fn<Promise<any>, [string, any?]>(async (url: string) => {
-    if (url === 'https://v3-cinemeta.strem.io/manifest.json') {
+  const httpFetch = jest.fn<Promise<any>, [string, any?]>(
+    async (url: string) => {
+      if (url === 'https://v3-cinemeta.strem.io/manifest.json') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => REAL_CINEMETA_MANIFEST
+        }
+      }
       return {
         ok: true,
         status: 200,
-        json: async () => REAL_CINEMETA_MANIFEST
+        json: async () => ({ metas: [] })
       }
     }
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ metas: [] })
-    }
-  })
+  )
 
   const context = vm.createContext({
     Buffer,
@@ -164,7 +166,10 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
 
     expect(
       isSameStremioAddon(
-        { id: 'org.stremio.cinemeta', url: 'https://v3-cinemeta.strem.io/manifest.json' },
+        {
+          id: 'org.stremio.cinemeta',
+          url: 'https://v3-cinemeta.strem.io/manifest.json'
+        },
         RECOMMENDED_STREMIO_ADDONS[0]
       )
     ).toBe(true)
@@ -216,7 +221,10 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
           })
         }
       }
-      if (url === 'https://v3-cinemeta.strem.io/catalog/series/top/genre=Sci-Fi&skip=20.json') {
+      if (
+        url ===
+        'https://v3-cinemeta.strem.io/catalog/series/top/genre=Sci-Fi&skip=20.json'
+      ) {
         return {
           ok: true,
           status: 200,
@@ -225,12 +233,17 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
           })
         }
       }
-      if (url === 'https://v3-cinemeta.strem.io/catalog/movie/year/genre=2026.json') {
+      if (
+        url ===
+        'https://v3-cinemeta.strem.io/catalog/movie/year/genre=2026.json'
+      ) {
         return {
           ok: true,
           status: 200,
           json: async () => ({
-            metas: [{ id: 'tt1111111', type: 'movie', name: 'Future Movie 2026' }]
+            metas: [
+              { id: 'tt1111111', type: 'movie', name: 'Future Movie 2026' }
+            ]
           })
         }
       }
@@ -243,12 +256,16 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
               id: 'tt0944947',
               type: 'series',
               name: 'Severance',
-              videos: [{ id: 'tt0944947:1:1', season: 1, episode: 1, title: 'Pilot' }]
+              videos: [
+                { id: 'tt0944947:1:1', season: 1, episode: 1, title: 'Pilot' }
+              ]
             }
           })
         }
       }
-      if (url === 'https://my-streams.strem.fun/stream/series/tt0944947:1:1.json') {
+      if (
+        url === 'https://my-streams.strem.fun/stream/series/tt0944947:1:1.json'
+      ) {
         return {
           ok: true,
           status: 200,
@@ -263,7 +280,10 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
           })
         }
       }
-      if (url === 'https://opensubtitles-v3.strem.io/subtitles/series/tt0944947:1:1.json') {
+      if (
+        url ===
+        'https://opensubtitles-v3.strem.io/subtitles/series/tt0944947:1:1.json'
+      ) {
         return {
           ok: true,
           status: 200,
@@ -342,11 +362,13 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
   })
 
   it('deve extrair bandeiras, tamanho de arquivo, seeds e tracker com precisão via parseStremioStreamDetails', async () => {
-    const { parseStremioStreamDetails } = await import('common/stremioAddonUtils')
+    const { parseStremioStreamDetails } =
+      await import('common/stremioAddonUtils')
 
     const torrentioStream = {
       name: 'Torrentio\n1080p',
-      title: '[Erai-raws] Kimetsu no Yaiba - Yuukaku Hen - 11 [1080p][HEVC][BATCH][Multiple Subtitle][5B5AB113].mkv\n👤 21 💾 526.63 MB ⚙ Nyaa\nMulti Subs / 🇬🇧 / 🇵🇹 / 🇪🇸 / 🇫🇷 / 🇩🇪',
+      title:
+        '[Erai-raws] Kimetsu no Yaiba - Yuukaku Hen - 11 [1080p][HEVC][BATCH][Multiple Subtitle][5B5AB113].mkv\n👤 21 💾 526.63 MB ⚙ Nyaa\nMulti Subs / 🇬🇧 / 🇵🇹 / 🇪🇸 / 🇫🇷 / 🇩🇪',
       quality: '1080p'
     }
 
@@ -357,7 +379,9 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
     expect(parsed.size).toBe('526.63 MB')
     expect(parsed.seeds).toBe(21)
     expect(parsed.tracker).toBe('Nyaa')
-    expect(parsed.flags).toEqual(expect.arrayContaining(['🇬🇧', '🇵🇹', '🇪🇸', '🇫🇷', '🇩🇪']))
+    expect(parsed.flags).toEqual(
+      expect.arrayContaining(['🇬🇧', '🇵🇹', '🇪🇸', '🇫🇷', '🇩🇪'])
+    )
     expect(parsed.languagesLine).toContain('Multi Subs')
 
     const watchHubStream = {
@@ -371,19 +395,23 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
     // Teste de conversão de siglas de países para emojis de bandeiras (Imagem 1)
     const streamWithCountryCodes = {
       name: 'Torrentio\n1080p',
-      title: 'Outer Banks S04E08 [1080p][x265]\n👤 150 💾 1.45 GB ⚙ EZTV\nMulti Subs / GB / RU / PT / ES / MX / FR / DE',
+      title:
+        'Outer Banks S04E08 [1080p][x265]\n👤 150 💾 1.45 GB ⚙ EZTV\nMulti Subs / GB / RU / PT / ES / MX / FR / DE',
       quality: '1080p'
     }
     const parsedCodes = parseStremioStreamDetails(streamWithCountryCodes)
     expect(parsedCodes.size).toBe('1.45 GB')
-    expect(parsedCodes.languagesLine).toBe('Multi Subs / 🇬🇧 / 🇷🇺 / 🇵🇹 / 🇪🇸 / 🇲🇽 / 🇫🇷 / 🇩🇪')
+    expect(parsedCodes.languagesLine).toBe(
+      'Multi Subs / 🇬🇧 / 🇷🇺 / 🇵🇹 / 🇪🇸 / 🇲🇽 / 🇫🇷 / 🇩🇪'
+    )
     expect(parsedCodes.flags).toEqual(
       expect.arrayContaining(['🇬🇧', '🇷🇺', '🇵🇹', '🇪🇸', '🇲🇽', '🇫🇷', '🇩🇪'])
     )
   })
 
   it('deve registrar AIOStreams v2.36.0 (RemuxDB) e SubMaker em RECOMMENDED_STREMIO_ADDONS com urls de configuração e dicas', async () => {
-    const { RECOMMENDED_STREMIO_ADDONS } = await import('common/stremioAddonUtils')
+    const { RECOMMENDED_STREMIO_ADDONS } =
+      await import('common/stremioAddonUtils')
 
     const aio = RECOMMENDED_STREMIO_ADDONS.find((a) => a.id === 'aiostreams')
     expect(aio).toBeDefined()
@@ -401,7 +429,8 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
   })
 
   it('deve ordenar streams Stremio com a hierarquia recomendada RemuxDB (Cached > Resolução > Qualidade > Idioma/Legenda PT-BR)', async () => {
-    const { sortStremioStreamsByRemuxPreference } = await import('common/stremioAddonUtils')
+    const { sortStremioStreamsByRemuxPreference } =
+      await import('common/stremioAddonUtils')
 
     const rawStreams = [
       {
@@ -410,7 +439,8 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
       },
       {
         name: 'AIOStreams [RD+] 4K',
-        title: 'Movie 2160p Remux HDR Dublado PT-BR Dual Áudio\n⚡ Cached RealDebrid 💾 45 GB'
+        title:
+          'Movie 2160p Remux HDR Dublado PT-BR Dual Áudio\n⚡ Cached RealDebrid 💾 45 GB'
       },
       {
         name: 'AIOStreams 720p',
@@ -445,8 +475,18 @@ describe('Alazterflix Stremio Addons Ecosystem (Traditional + Share Addon + Prot
 
     const mockCues = [
       { id: '1', startTime: 10.0, endTime: 13.0, text: 'Olá mundo!' },
-      { id: '2', startTime: 25.5, endTime: 28.0, text: 'Essa é uma fala importante' },
-      { id: '3', startTime: 60.0, endTime: 63.2, text: 'Final do primeiro minuto' }
+      {
+        id: '2',
+        startTime: 25.5,
+        endTime: 28.0,
+        text: 'Essa é uma fala importante'
+      },
+      {
+        id: '3',
+        startTime: 60.0,
+        endTime: 63.2,
+        text: 'Final do primeiro minuto'
+      }
     ]
 
     // 1. findClosestCue

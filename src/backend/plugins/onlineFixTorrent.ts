@@ -71,7 +71,7 @@ function torrentCandidates(links: TorrentLink[], base: string): string[] {
   return candidates
 }
 
-export function selectOnlineFixTorrentLink(
+function selectOnlineFixTorrentLink(
   links: TorrentLink[],
   base: string
 ): string | undefined {

@@ -16,7 +16,7 @@ import {
   setPreferredVideoPlayer
 } from './nuvioPlayerConfig'
 
-export interface NuvioSubtitleTrack {
+interface NuvioSubtitleTrack {
   id?: string
   url: string
   lang: string
@@ -25,7 +25,7 @@ export interface NuvioSubtitleTrack {
   addonName?: string
 }
 
-export interface NuvioAudioTrack {
+interface NuvioAudioTrack {
   index: number
   codec: string
   language: string
@@ -33,7 +33,7 @@ export interface NuvioAudioTrack {
   channels?: number
 }
 
-export interface NuvioVideoPlayerProps {
+interface NuvioVideoPlayerProps {
   videoRef: React.RefObject<HTMLVideoElement>
   movie: any
   videoSrc: string
@@ -68,21 +68,24 @@ export interface NuvioVideoPlayerProps {
   onSyncSubtitles?: (currentTime: number) => void
   onAutoSyncWithCurrentTime?: (currentTime: number) => void
   onApplyFramerateCorrection?: (direction: 'to25' | 'to23976') => void
-  currentPlayingShow?: any | null
-  nextEpisode?: any | null
+  currentPlayingShow?: any
+  nextEpisode?: any
   onPlayNextEpisode?: () => void
   onSelectLocalEpisode?: (episodeMovie: any) => void
   onEditEpisode?: (episodeMovie: any) => void
   /* Stremio Session Context */
-  stremioItem?: any | null
-  stremioMeta?: any | null
-  selectedStremioEpisode?: any | null
+  stremioItem?: any
+  stremioMeta?: any
+  selectedStremioEpisode?: any
   availableStreams?: any[]
   isLoadingStreams?: boolean
   onSelectStremioStream?: (stream: any) => void
   onReloadStremioStreams?: () => void
   onSelectStremioEpisode?: (videoEpisode: any) => void
-  onSaveMedia?: () => Promise<{ success: boolean; message: string } | void> | void
+  onSaveMedia?: () => Promise<{
+    success: boolean
+    message: string
+  } | void> | void
   isSavingMedia?: boolean
   /* Engine Switch */
   onSwitchToAlazterflixPlayer: () => void
@@ -183,7 +186,7 @@ const NuvioLoadingCanvas: React.FC<{ size?: number }> = ({ size = 84 }) => {
   return <canvas ref={canvasRef} style={{ width: size, height: size }} />
 }
 
-export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
+const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
   videoRef,
   movie,
   videoSrc,
@@ -219,7 +222,7 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
   nextEpisode,
   onPlayNextEpisode,
   onSelectLocalEpisode,
-  stremioItem,
+  stremioItem: _stremioItem,
   stremioMeta,
   selectedStremioEpisode,
   availableStreams = [],
@@ -302,7 +305,10 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
           video.currentTime = movie.initialProgress
           setCurrentTime(movie.initialProgress)
         } catch (err) {
-          console.warn('[NuvioVideoPlayer] Erro ao aplicar initialProgress:', err)
+          console.warn(
+            '[NuvioVideoPlayer] Erro ao aplicar initialProgress:',
+            err
+          )
         }
       }
     },
@@ -464,13 +470,16 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
         if (
           !nuvioCdnFailoverDone &&
           data.type === Hls.ErrorTypes.NETWORK_ERROR &&
-          (videoSrc.includes('cdn10embed.xyz') || videoSrc.includes('cdn13embed.xyz'))
+          (videoSrc.includes('cdn10embed.xyz') ||
+            videoSrc.includes('cdn13embed.xyz'))
         ) {
           nuvioCdnFailoverDone = true
           const altSrc = videoSrc.includes('cdn10embed.xyz')
             ? videoSrc.replace('cdn10embed.xyz', 'cdn13embed.xyz')
             : videoSrc.replace('cdn13embed.xyz', 'cdn10embed.xyz')
-          console.log(`[NuvioVideoPlayer] Alternando para CDN mirror resiliente: ${altSrc}`)
+          console.log(
+            `[NuvioVideoPlayer] Alternando para CDN mirror resiliente: ${altSrc}`
+          )
           hls.loadSource(altSrc)
           hls.startLoad()
           return
@@ -483,7 +492,9 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
               if (nuvioNetworkRetries <= 3) {
                 hls.startLoad()
               } else {
-                console.warn('[NuvioVideoPlayer] Falha fatal HLS persistente. Destruindo e aplicando fallback nativo...')
+                console.warn(
+                  '[NuvioVideoPlayer] Falha fatal HLS persistente. Destruindo e aplicando fallback nativo...'
+                )
                 hls.destroy()
                 hlsInstanceRef.current = null
                 video.src = videoSrc
@@ -499,7 +510,9 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
               hls.recoverMediaError()
               break
             default:
-              console.warn(`[NuvioVideoPlayer] Erro fatal irrecuperável HLS: ${errorSummary}. Destruindo e aplicando fallback nativo...`)
+              console.warn(
+                `[NuvioVideoPlayer] Erro fatal irrecuperável HLS: ${errorSummary}. Destruindo e aplicando fallback nativo...`
+              )
               hls.destroy()
               hlsInstanceRef.current = null
               video.src = videoSrc
@@ -531,8 +544,6 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
     }
   }, [videoSrc, isHlsStream])
 
-
-
   const triggerToast = useCallback((msg: string, durationMs = 2000) => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
     setToastMessage(msg)
@@ -558,14 +569,11 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
     }
   }, [onSaveMedia, triggerToast])
 
-  const updatePref = useCallback(
-    (patch: Partial<NuvioPlayerPreferences>) => {
-      const updated = saveNuvioPlayerPreferences(patch)
-      setPrefs(updated)
-      return updated
-    },
-    []
-  )
+  const updatePref = useCallback((patch: Partial<NuvioPlayerPreferences>) => {
+    const updated = saveNuvioPlayerPreferences(patch)
+    setPrefs(updated)
+    return updated
+  }, [])
 
   useEffect(() => {
     setSkipSegments(loadNuvioSkipSegments(mediaSegmentKey))
@@ -573,7 +581,11 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
 
   /* Opening Overlay lifecycle */
   useEffect(() => {
-    if (!prefs.openingOverlayEnabled || movie?.isLiveStream || movie?.mediaCategory === 'tv') {
+    if (
+      !prefs.openingOverlayEnabled ||
+      movie?.isLiveStream ||
+      movie?.mediaCategory === 'tv'
+    ) {
       setShowOpeningOverlay(false)
       return
     }
@@ -753,7 +765,8 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
         if (gainNodeRef.current) gainNodeRef.current.gain.value = 1.0
       } else {
         video.volume = 1.0
-        if (gainNodeRef.current) gainNodeRef.current.gain.value = activeVolume / 100
+        if (gainNodeRef.current)
+          gainNodeRef.current.gain.value = activeVolume / 100
       }
     }
   }, [videoRef, videoSrc, isMuted, volumePercent])
@@ -793,10 +806,7 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
   const seekRelative = useCallback(
     (deltaSec: number) => {
       seekToSeconds(currentTime + deltaSec)
-      triggerToast(
-        deltaSec > 0 ? `⏩ +${deltaSec}s` : `⏪ ${deltaSec}s`,
-        1100
-      )
+      triggerToast(deltaSec > 0 ? `⏩ +${deltaSec}s` : `⏪ ${deltaSec}s`, 1100)
     },
     [currentTime, seekToSeconds, triggerToast]
   )
@@ -1084,7 +1094,8 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
           season: sNum,
           episode: Number(v.episode ?? v.number ?? 1),
           title: v.title || v.name || `Episódio ${v.episode ?? 1}`,
-          overview: v.overview || v.description || stremioMeta.description || '',
+          overview:
+            v.overview || v.description || stremioMeta.description || '',
           thumbnail:
             v.thumbnail || stremioMeta.background || stremioMeta.poster || '',
           watched: false,
@@ -1150,7 +1161,10 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
       }
     }
     const hex = prefs.subtitleTextColor || '#ffffff'
-    const alpha = Math.max(0.2, Math.min(1, (prefs.subtitleTextOpacity || 100) / 100))
+    const alpha = Math.max(
+      0.2,
+      Math.min(1, (prefs.subtitleTextOpacity || 100) / 100)
+    )
     const outline = prefs.subtitleOutlineEnabled
       ? `0 2px 6px ${prefs.subtitleOutlineColor || '#000000'}, 0 0 3px ${prefs.subtitleOutlineColor || '#000000'}`
       : 'none'
@@ -1159,7 +1173,8 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
         ? Math.max(0, Math.min(100, prefs.subtitleBackgroundOpacity))
         : 42
     const bgHex = prefs.subtitleBackgroundColor || '#080a10'
-    const bg = bgOpacity === 0 ? 'transparent' : hexToRgba(bgHex, bgOpacity / 100)
+    const bg =
+      bgOpacity === 0 ? 'transparent' : hexToRgba(bgHex, bgOpacity / 100)
 
     return {
       fontSize: `${prefs.subtitleFontSize || 28}px`,
@@ -1740,7 +1755,6 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                     {playbackSpeed}x
                   </span>
                 )}
-
               </div>
             </div>
 
@@ -2151,7 +2165,14 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                   {/* AutoSync Inteligente (Nuvio Reshaped Style) & Sincronia de Legenda */}
                   <div className="nuvio-style-card nuvio-autosync-card">
                     <div className="nuvio-style-row">
-                      <span className="nuvio-style-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span
+                        className="nuvio-style-label"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px'
+                        }}
+                      >
                         <span>⚡ AutoSync Inteligente</span>
                         <span
                           style={{
@@ -2183,14 +2204,21 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                         color: 'rgba(255, 255, 255, 0.6)'
                       }}
                     >
-                      Sincroniza automaticamente legendas do SubMaker ou OpenSubtitles com a fala exata do vídeo sem drift (ideal para conteúdo dublado e original).
+                      Sincroniza automaticamente legendas do SubMaker ou
+                      OpenSubtitles com a fala exata do vídeo sem drift (ideal
+                      para conteúdo dublado e original).
                     </p>
 
                     <div className="nuvio-mini-actions" style={{ gap: '6px' }}>
                       <button
                         type="button"
                         className="nuvio-pill-btn primary"
-                        style={{ flex: 1, padding: '7px 10px', fontSize: '11px', fontWeight: 600 }}
+                        style={{
+                          flex: 1,
+                          padding: '7px 10px',
+                          fontSize: '11px',
+                          fontWeight: 600
+                        }}
                         onClick={() => {
                           if (onAutoSyncWithCurrentTime) {
                             onAutoSyncWithCurrentTime(currentTime)
@@ -2220,13 +2248,19 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                     </div>
 
                     {/* Saltos Rápidos de Sincronia */}
-                    <div className="nuvio-mini-actions" style={{ marginTop: '6px', gap: '4px' }}>
+                    <div
+                      className="nuvio-mini-actions"
+                      style={{ marginTop: '6px', gap: '4px' }}
+                    >
                       <button
                         type="button"
                         className="nuvio-pill-btn"
                         onClick={() => {
                           if (onAdjustSubtitleDelay) onAdjustSubtitleDelay(-0.5)
-                          else setSubtitleDelay((d) => Number((d - 0.5).toFixed(1)))
+                          else
+                            setSubtitleDelay((d) =>
+                              Number((d - 0.5).toFixed(1))
+                            )
                         }}
                         title="Adiantar legenda em 0.5s"
                       >
@@ -2237,7 +2271,10 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                         className="nuvio-pill-btn"
                         onClick={() => {
                           if (onAdjustSubtitleDelay) onAdjustSubtitleDelay(-0.2)
-                          else setSubtitleDelay((d) => Number((d - 0.2).toFixed(1)))
+                          else
+                            setSubtitleDelay((d) =>
+                              Number((d - 0.2).toFixed(1))
+                            )
                         }}
                         title="Adiantar legenda em 0.2s"
                       >
@@ -2248,7 +2285,10 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                         className="nuvio-pill-btn"
                         onClick={() => {
                           if (onAdjustSubtitleDelay) onAdjustSubtitleDelay(0.2)
-                          else setSubtitleDelay((d) => Number((d + 0.2).toFixed(1)))
+                          else
+                            setSubtitleDelay((d) =>
+                              Number((d + 0.2).toFixed(1))
+                            )
                         }}
                         title="Atrasar legenda em 0.2s"
                       >
@@ -2259,7 +2299,10 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                         className="nuvio-pill-btn"
                         onClick={() => {
                           if (onAdjustSubtitleDelay) onAdjustSubtitleDelay(0.5)
-                          else setSubtitleDelay((d) => Number((d + 0.5).toFixed(1)))
+                          else
+                            setSubtitleDelay((d) =>
+                              Number((d + 0.5).toFixed(1))
+                            )
                         }}
                         title="Atrasar legenda em 0.5s"
                       >
@@ -2268,7 +2311,10 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                     </div>
 
                     {onApplyFramerateCorrection && (
-                      <div className="nuvio-mini-actions" style={{ marginTop: '6px', gap: '4px' }}>
+                      <div
+                        className="nuvio-mini-actions"
+                        style={{ marginTop: '6px', gap: '4px' }}
+                      >
                         <button
                           type="button"
                           className="nuvio-pill-btn"
@@ -2407,7 +2453,9 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                           })
                         }
                       >
-                        {prefs.subtitleOutlineEnabled ? 'Ativo' : 'Sem Contorno'}
+                        {prefs.subtitleOutlineEnabled
+                          ? 'Ativo'
+                          : 'Sem Contorno'}
                       </button>
                     </div>
                     <div className="nuvio-swatch-row">
@@ -2459,8 +2507,7 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                     {/* Presets: 100% Transparente, Padrão 42%, Mais Forte 85%, Sólido 100% */}
                     <div className="nuvio-mini-actions nuvio-opacity-presets">
                       {BACKGROUND_OPACITY_PRESETS.map((preset) => {
-                        const currentVal =
-                          prefs.subtitleBackgroundOpacity ?? 42
+                        const currentVal = prefs.subtitleBackgroundOpacity ?? 42
                         const isPresetActive = currentVal === preset.value
                         return (
                           <button
@@ -2889,8 +2936,7 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
                     </div>
                     <div className="nuvio-ep-body">
                       <div className="nuvio-ep-title">
-                        {ep.title}{' '}
-                        {isCurrent ? ' • (Reproduzindo Agora)' : ''}
+                        {ep.title} {isCurrent ? ' • (Reproduzindo Agora)' : ''}
                       </div>
                       {ep.overview && (
                         <div className="nuvio-ep-desc">{ep.overview}</div>
@@ -3142,4 +3188,7 @@ export const NuvioVideoPlayer: React.FC<NuvioVideoPlayerProps> = ({
     </div>
   )
 }
+
+// Not imported anywhere yet; kept for the planned Nuvio player integration
+// ts-prune-ignore-next
 export default NuvioVideoPlayer

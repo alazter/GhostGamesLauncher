@@ -2,19 +2,31 @@ import * as wrappedPackages from '../wrappedPackage'
 import { existsSync } from 'fs'
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'fs/promises'
 import { resolveGameRootInstallDirectory } from 'common/gameInstallDirectory'
-const fsPromises = jest.requireActual<typeof import('fs/promises')>('fs/promises')
+const fsPromises =
+  jest.requireActual<typeof import('fs/promises')>('fs/promises')
 import { tmpdir } from 'os'
 import { join, dirname } from 'path'
 import { dialog } from 'electron'
-import { ExternalGames, findMatchingLibraryGame, cleanGameTitle, normalizeTitleForDuplicate } from '../externalGames'
+import { ExternalGames, findMatchingLibraryGame } from '../externalGames'
 import * as installSpace from '../installSpace'
 import * as archiveMetadata from '../archiveSize'
 import * as externalFiles from '../externalFiles'
 import * as ghostManifest from '../ghostManifest'
 import { PluginPacker } from '../pluginPacker'
 import { NetworkGuard } from '../networkGuard'
-import { AnkerAccount, ANKER_SOURCE_ID, ANKER_TORRENT_ID, ANKER_DIRECT_ID, STEAMRIP_SOURCE_ID, STEAMRIP_DIRECT_ID } from '../ankerAccount'
-import { OnlineFixAccount, ONLINE_FIX_SOURCE_ID, ONLINE_FIX_TORRENT_ID } from '../onlineFixAccount'
+import {
+  AnkerAccount,
+  ANKER_SOURCE_ID,
+  ANKER_TORRENT_ID,
+  ANKER_DIRECT_ID,
+  STEAMRIP_SOURCE_ID,
+  STEAMRIP_DIRECT_ID
+} from '../ankerAccount'
+import {
+  OnlineFixAccount,
+  ONLINE_FIX_SOURCE_ID,
+  ONLINE_FIX_TORRENT_ID
+} from '../onlineFixAccount'
 import { OnlineFixDirect } from '../onlineFixDirect'
 import { ONLINE_FIX_DIRECT_ID } from '../onlineFixHosters'
 import { TorboxClient } from '../torboxClient'
@@ -47,7 +59,9 @@ jest.mock('backend/constants/paths', () => {
 jest.mock('backend/storeManagers/sideload/electronStores', () => ({
   libraryStore: { get: jest.fn(), set: jest.fn() }
 }))
-jest.mock('backend/game_overrides/electronStores', () => ({ gameOverridesStore: { get: jest.fn(() => ({})), set: jest.fn() } }))
+jest.mock('backend/game_overrides/electronStores', () => ({
+  gameOverridesStore: { get: jest.fn(() => ({})), set: jest.fn() }
+}))
 jest.mock('backend/ipc', () => ({ sendFrontendMessage: jest.fn() }))
 
 let root: string
@@ -146,10 +160,13 @@ it('publishes the cleared update only after the replacement is installed', async
   const update = { ...game, version: '2.0' }
   service.recordUpdate(installed.id, update)
   const jobId = await prepare(update, installed.id)
-  expect(service.snapshot().installations[0].availableUpdate?.version).toBe('2.0')
+  expect(service.snapshot().installations[0].availableUpdate?.version).toBe(
+    '2.0'
+  )
 
-  expect(await service.action({ type: 'finish', jobId, executable: 'game.exe' }))
-    .toEqual({ success: true })
+  expect(
+    await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  ).toEqual({ success: true })
   const next = service.snapshot().installations[0]
   expect(next.appName).toBe(installed.appName)
   expect(next.game.version).toBe('2.0')
@@ -171,8 +188,14 @@ it('accepts a newer source release date despite the installed version label', as
   service.setInstalledVersion(installed.appName, 'v0.107.7832')
   service.attachSourceDate(installed.id, '2026-10-13')
   for (const version of ['v0.107.7832', 'v0.107.7756']) {
-    service.recordUpdate(installed.id, { ...game, version, sourceDate: '2026-10-14' }, 'Atualização disponível')
-    expect(service.snapshot(false).installations[0].availableUpdate?.version).toBe(version)
+    service.recordUpdate(
+      installed.id,
+      { ...game, version, sourceDate: '2026-10-14' },
+      'Atualização disponível'
+    )
+    expect(
+      service.snapshot(false).installations[0].availableUpdate?.version
+    ).toBe(version)
   }
 })
 
@@ -185,12 +208,15 @@ it('invalidates notices from the old comparison policy on restart without changi
   state.installations[0].availableUpdate = { ...game, version: 'v99.0' }
   await writeFile(statePath, JSON.stringify(state))
   backendEvents.removeAllListeners('gameStatusUpdate')
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance().snapshot(false).installations[0]
   expect(restarted.availableUpdate).toBeUndefined()
   expect(restarted.game.version).toBe(installed.game.version)
   expect(restarted.directory).toBe(installed.directory)
-  expect(JSON.parse(await readFile(statePath, 'utf8')).releaseCheckRevision).toBe(2)
+  expect(
+    JSON.parse(await readFile(statePath, 'utf8')).releaseCheckRevision
+  ).toBe(2)
 })
 
 it('keeps progress snapshots free of installation healing and filesystem checks', async () => {
@@ -207,12 +233,20 @@ it('keeps progress snapshots free of installation healing and filesystem checks'
 })
 
 it('persists the installed release pair without manufacturing version 1.0 when the source omits it', async () => {
-  const jobId = await prepare({ ...game, version: undefined, sourceDate: '2026-07-24' })
-  expect(await service.action({ type: 'finish', jobId, executable: 'game.exe' })).toEqual({ success: true })
+  const jobId = await prepare({
+    ...game,
+    version: undefined,
+    sourceDate: '2026-07-24'
+  })
+  expect(
+    await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  ).toEqual({ success: true })
   const installed = service.snapshot(false).installations[0]
   expect(installed.game.version).toBeUndefined()
   expect(installed.game.sourceDate).toBe('2026-07-24')
-  const physical = JSON.parse(await readFile(join(installed.directory, '.ghost-manifest.json'), 'utf8'))
+  const physical = JSON.parse(
+    await readFile(join(installed.directory, '.ghost-manifest.json'), 'utf8')
+  )
   expect(physical.version).toBeUndefined()
   expect(physical.sourceDate).toBe('2026-07-24')
 })
@@ -221,13 +255,20 @@ it('does not block replacement when the configured save folder is empty', async 
   const installed = await install()
   await rm(join(installed.savePath!, 'slot.dat'))
   const jobId = await prepare({ ...game, version: '2.0' }, installed.id)
-  const result = await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  const result = await service.action({
+    type: 'finish',
+    jobId,
+    executable: 'game.exe'
+  })
   expect(result.success).toBe(true)
-  expect(await readFile(join(installed.directory, 'game.exe'), 'utf8')).toBe('2.0')
+  expect(await readFile(join(installed.directory, 'game.exe'), 'utf8')).toBe(
+    '2.0'
+  )
 }, 15000)
 
 async function waitForJob(predicate: () => boolean) {
-  for (let i = 0; i < 500 && !predicate(); i++) await new Promise((resolve) => setTimeout(resolve, 10))
+  for (let i = 0; i < 500 && !predicate(); i++)
+    await new Promise((resolve) => setTimeout(resolve, 10))
   expect(predicate()).toBe(true)
 }
 
@@ -235,8 +276,16 @@ it('drops the last removed library registration and allows a fresh installation'
   const old = await install()
   games = []
   expect(service.snapshot().installations).toHaveLength(0)
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, root)
-  const job = service.snapshot().jobs.find(item => item.id === result.jobId)!
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    root
+  )
+  const job = service.snapshot().jobs.find((item) => item.id === result.jobId)!
   expect(job.operation).toBe('install')
   expect(job.installationId).not.toBe(old.id)
 })
@@ -247,22 +296,57 @@ it('preserves installation, store, and saves when game files are deleted directl
   expect(service.snapshot().installations).toHaveLength(1)
   expect(service.snapshot().installations[0].game.providerId).toBe('anker')
   expect(service.localCandidates()).toHaveLength(0)
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, root)
-  const job = service.snapshot().jobs.find(item => item.id === result.jobId)!
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    root
+  )
+  const job = service.snapshot().jobs.find((item) => item.id === result.jobId)!
   expect(job.operation).toBe('update')
   expect(job.installationId).toBe(old.id)
-  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe('my progress')
+  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'my progress'
+  )
 })
 
 it('installs a package root without a UUID wrapper and retains the layout on update', async () => {
   async function nested(version: string, replaceId?: string) {
-    jest.mocked(dialog.showMessageBox).mockResolvedValue({ response: 1, checkboxChecked: false })
-    const result = await service.enqueue({ ...game, version }, source, manifest, replaceId, false, false, replaceId ? undefined : root)
+    jest
+      .mocked(dialog.showMessageBox)
+      .mockResolvedValue({ response: 1, checkboxChecked: false })
+    const result = await service.enqueue(
+      { ...game, version },
+      source,
+      manifest,
+      replaceId,
+      false,
+      false,
+      replaceId ? undefined : root
+    )
     const archive = join(root, `nested-${version}.zip`)
-    await writeFile(archive, PluginPacker.createZipBuffer([{ name: 'Game-Root/Inner/game.exe', content: Buffer.from(version) }]))
-    jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
-    expect(await service.action({ type: 'import-archive', jobId: result.jobId! })).toEqual({ success: true })
-    expect(await service.action({ type: 'finish', jobId: result.jobId!, executable: join('Inner', 'game.exe') })).toEqual({ success: true })
+    await writeFile(
+      archive,
+      PluginPacker.createZipBuffer([
+        { name: 'Game-Root/Inner/game.exe', content: Buffer.from(version) }
+      ])
+    )
+    jest
+      .mocked(dialog.showOpenDialog)
+      .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+    expect(
+      await service.action({ type: 'import-archive', jobId: result.jobId! })
+    ).toEqual({ success: true })
+    expect(
+      await service.action({
+        type: 'finish',
+        jobId: result.jobId!,
+        executable: join('Inner', 'game.exe')
+      })
+    ).toEqual({ success: true })
     return service.snapshot().installations[0]
   }
   const first = await nested('1.0')
@@ -270,7 +354,9 @@ it('installs a package root without a UUID wrapper and retains the layout on upd
   const saves = join(first.directory, 'saves')
   await mkdir(saves)
   await writeFile(join(saves, 'slot'), 'progress')
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [saves] })
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [saves] })
   await service.action({ type: 'configure-saves', installationId: first.id })
   const second = await nested('2.0', first.id)
   expect(second.executable).toBe(join(root, 'Game-Root', 'Inner', 'game.exe'))
@@ -281,45 +367,118 @@ it('installs a package root without a UUID wrapper and retains the layout on upd
 function torboxFixture() {
   const torrent = Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee')
   const client = {
-    list: jest.fn(), create: jest.fn().mockResolvedValue(42),
-    link: jest.fn().mockResolvedValue('https://cdn.torbox.app/file.zip?ephemeral=token')
+    list: jest.fn(),
+    create: jest.fn().mockResolvedValue(42),
+    link: jest
+      .fn()
+      .mockResolvedValue('https://cdn.torbox.app/file.zip?ephemeral=token')
   }
-  const remote = { id: 42, hash: torrentInfoHash(torrent), progress: 1, download_finished: true, download_present: true, download_state: 'cached', files: [{ id: 7, name: 'game.zip', size: 100 }] }
-  jest.spyOn(TorboxClient, 'saved').mockResolvedValue(client as unknown as TorboxClient)
+  const remote = {
+    id: 42,
+    hash: torrentInfoHash(torrent),
+    progress: 1,
+    download_finished: true,
+    download_present: true,
+    download_state: 'cached',
+    files: [{ id: 7, name: 'game.zip', size: 100 }]
+  }
+  jest
+    .spyOn(TorboxClient, 'saved')
+    .mockResolvedValue(client as unknown as TorboxClient)
   jest.spyOn(AnkerAccount, 'torrent').mockImplementation(async (_url, file) => {
     await mkdir(join(file, '..'), { recursive: true })
     await writeFile(file, torrent)
     return torrent
   })
-  jest.spyOn(NetworkGuard, 'fetchResponse').mockImplementation(async () => new Response(new Uint8Array(PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('downloaded') }]))))
-  const enqueue = () => service.enqueue(
-    { ...game, id: 'https://ankergames.net/game/test', providerId: ANKER_SOURCE_ID },
-    { id: ANKER_TORRENT_ID, name: 'Download', type: 'torbox', url: 'https://ankergames.net/game/test' },
-    { ...manifest, id: ANKER_SOURCE_ID }, undefined, false, false, root
-  )
+  jest
+    .spyOn(NetworkGuard, 'fetchResponse')
+    .mockImplementation(
+      async () =>
+        new Response(
+          new Uint8Array(
+            PluginPacker.createZipBuffer([
+              { name: 'game.exe', content: Buffer.from('downloaded') }
+            ])
+          )
+        )
+    )
+  const enqueue = () =>
+    service.enqueue(
+      {
+        ...game,
+        id: 'https://ankergames.net/game/test',
+        providerId: ANKER_SOURCE_ID
+      },
+      {
+        id: ANKER_TORRENT_ID,
+        name: 'Download',
+        type: 'torbox',
+        url: 'https://ankergames.net/game/test'
+      },
+      { ...manifest, id: ANKER_SOURCE_ID },
+      undefined,
+      false,
+      false,
+      root
+    )
   return { client, remote, enqueue }
 }
 
 it('receives a browser-confirmed archive without requiring or calling TorBox', async () => {
-  const torbox = jest.spyOn(TorboxClient, 'saved').mockRejectedValue(new Error('No key'))
-  const direct = jest.spyOn(AnkerAccount, 'direct').mockImplementation(async (_page, directory, _signal, progress, _provider, _diagnostic, wait) => {
-    const state = { phase: 'automatic' as const, deadline: Date.now() + 45000, hoster: 'AnkerGames', attempt: 1, attempts: 1 }
-    wait?.(state)
-    expect(service.snapshot().jobs[0].directWait).toEqual(state)
-    wait?.({ ...state, phase: 'manual', deadline: Date.now() + 120000 })
-    expect(service.snapshot().jobs[0].directWait?.phase).toBe('manual')
-    wait?.(undefined)
-    await mkdir(directory, { recursive: true })
-    const file = join(directory, 'package.zip')
-    const data = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('direct game') }])
-    await writeFile(file, data)
-    progress(data.length, data.length, file)
-    return file
-  })
+  const torbox = jest
+    .spyOn(TorboxClient, 'saved')
+    .mockRejectedValue(new Error('No key'))
+  const direct = jest
+    .spyOn(AnkerAccount, 'direct')
+    .mockImplementation(
+      async (
+        _page,
+        directory,
+        _signal,
+        progress,
+        _provider,
+        _diagnostic,
+        wait
+      ) => {
+        const state = {
+          phase: 'automatic' as const,
+          deadline: Date.now() + 45000,
+          hoster: 'AnkerGames',
+          attempt: 1,
+          attempts: 1
+        }
+        wait?.(state)
+        expect(service.snapshot().jobs[0].directWait).toEqual(state)
+        wait?.({ ...state, phase: 'manual', deadline: Date.now() + 120000 })
+        expect(service.snapshot().jobs[0].directWait?.phase).toBe('manual')
+        wait?.(undefined)
+        await mkdir(directory, { recursive: true })
+        const file = join(directory, 'package.zip')
+        const data = PluginPacker.createZipBuffer([
+          { name: 'game.exe', content: Buffer.from('direct game') }
+        ])
+        await writeFile(file, data)
+        progress(data.length, data.length, file)
+        return file
+      }
+    )
   const result = await service.enqueue(
-    { ...game, id: 'https://ankergames.net/game/test', providerId: ANKER_SOURCE_ID },
-    { id: ANKER_DIRECT_ID, name: 'Download direto', type: 'external', url: 'https://ankergames.net/game/test' },
-    { ...manifest, id: ANKER_SOURCE_ID }, undefined, false, false, root
+    {
+      ...game,
+      id: 'https://ankergames.net/game/test',
+      providerId: ANKER_SOURCE_ID
+    },
+    {
+      id: ANKER_DIRECT_ID,
+      name: 'Download direto',
+      type: 'external',
+      url: 'https://ankergames.net/game/test'
+    },
+    { ...manifest, id: ANKER_SOURCE_ID },
+    undefined,
+    false,
+    false,
+    root
   )
   expect(result.success).toBe(true)
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'ready')
@@ -331,24 +490,43 @@ it('receives a browser-confirmed archive without requiring or calling TorBox', a
 })
 
 it('receives a SteamRIP browser-confirmed archive via steamrip-direct transport', async () => {
-  const torbox = jest.spyOn(TorboxClient, 'saved').mockRejectedValue(new Error('No key'))
-  const direct = jest.spyOn(AnkerAccount, 'direct').mockImplementation(async (_page, directory, _signal, progress) => {
-    await mkdir(directory, { recursive: true })
-    const file = join(directory, 'package.zip')
-    const data = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('steamrip direct game') }])
-    await writeFile(file, data)
-    progress(data.length, data.length, file)
-    return file
-  })
+  const torbox = jest
+    .spyOn(TorboxClient, 'saved')
+    .mockRejectedValue(new Error('No key'))
+  const direct = jest
+    .spyOn(AnkerAccount, 'direct')
+    .mockImplementation(async (_page, directory, _signal, progress) => {
+      await mkdir(directory, { recursive: true })
+      const file = join(directory, 'package.zip')
+      const data = PluginPacker.createZipBuffer([
+        { name: 'game.exe', content: Buffer.from('steamrip direct game') }
+      ])
+      await writeFile(file, data)
+      progress(data.length, data.length, file)
+      return file
+    })
   const steamripManifest = {
     ...manifest,
     id: STEAMRIP_SOURCE_ID,
     name: 'SteamRIP'
   }
   const result = await service.enqueue(
-    { ...game, id: 'https://steamrip.com/test-game/', providerId: STEAMRIP_SOURCE_ID },
-    { id: STEAMRIP_DIRECT_ID, name: 'SteamRIP — Download direto', type: 'external', url: 'https://steamrip.com/test-game/' },
-    steamripManifest, undefined, false, false, root
+    {
+      ...game,
+      id: 'https://steamrip.com/test-game/',
+      providerId: STEAMRIP_SOURCE_ID
+    },
+    {
+      id: STEAMRIP_DIRECT_ID,
+      name: 'SteamRIP — Download direto',
+      type: 'external',
+      url: 'https://steamrip.com/test-game/'
+    },
+    steamripManifest,
+    undefined,
+    false,
+    false,
+    root
   )
   expect(result.success).toBe(true)
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'ready')
@@ -368,71 +546,145 @@ it('receives a SteamRIP browser-confirmed archive via steamrip-direct transport'
 })
 
 it('installs the Online-Fix game and applies the separate fix before registering the executable', async () => {
-  const torbox = jest.spyOn(TorboxClient, 'saved').mockRejectedValue(new Error('No key'))
+  const torbox = jest
+    .spyOn(TorboxClient, 'saved')
+    .mockRejectedValue(new Error('No key'))
   const extract = jest.spyOn(externalFiles, 'extractGame')
-  const direct = jest.spyOn(OnlineFixDirect, 'download').mockImplementation(async (_page, directory, _signal, progress, completed) => {
-    await mkdir(directory, { recursive: true })
-    const packages = []
-    for (const role of ['game', 'fix'] as const) {
-      const name = role === 'game' ? 'Example.zip' : 'Example_Fix.zip'
-      const archive = join(directory, name)
-      const data = PluginPacker.createZipBuffer(role === 'game'
-        ? [{ name: 'Example/game.exe', content: Buffer.from('original game') }]
-        : [{ name: 'Fix Repair/game.exe', content: Buffer.from('patched game') },
-            { name: 'Fix Repair/steam_api64.dll', content: Buffer.from('fix library') }])
-      await writeFile(archive, data)
-      packages.push({ name, role, archive, bytes: data.length })
-      completed([...packages])
-    }
-    const bytes = packages.reduce((sum, file) => sum + file.bytes, 0)
-    progress(bytes, bytes)
-    return packages
-  })
+  const direct = jest
+    .spyOn(OnlineFixDirect, 'download')
+    .mockImplementation(
+      async (_page, directory, _signal, progress, completed) => {
+        await mkdir(directory, { recursive: true })
+        const packages = []
+        for (const role of ['game', 'fix'] as const) {
+          const name = role === 'game' ? 'Example.zip' : 'Example_Fix.zip'
+          const archive = join(directory, name)
+          const data = PluginPacker.createZipBuffer(
+            role === 'game'
+              ? [
+                  {
+                    name: 'Example/game.exe',
+                    content: Buffer.from('original game')
+                  }
+                ]
+              : [
+                  {
+                    name: 'Fix Repair/game.exe',
+                    content: Buffer.from('patched game')
+                  },
+                  {
+                    name: 'Fix Repair/steam_api64.dll',
+                    content: Buffer.from('fix library')
+                  }
+                ]
+          )
+          await writeFile(archive, data)
+          packages.push({ name, role, archive, bytes: data.length })
+          completed([...packages])
+        }
+        const bytes = packages.reduce((sum, file) => sum + file.bytes, 0)
+        progress(bytes, bytes)
+        return packages
+      }
+    )
   const result = await service.enqueue(
-    { ...game, id: 'https://online-fix.me/games/test.html', providerId: ONLINE_FIX_SOURCE_ID, providerName: 'Online-Fix' },
-    { id: ONLINE_FIX_DIRECT_ID, name: 'Jogo e fix', type: 'external', url: 'https://online-fix.me/games/test.html' },
-    { ...manifest, id: ONLINE_FIX_SOURCE_ID }, undefined, false, true, root
+    {
+      ...game,
+      id: 'https://online-fix.me/games/test.html',
+      providerId: ONLINE_FIX_SOURCE_ID,
+      providerName: 'Online-Fix'
+    },
+    {
+      id: ONLINE_FIX_DIRECT_ID,
+      name: 'Jogo e fix',
+      type: 'external',
+      url: 'https://online-fix.me/games/test.html'
+    },
+    { ...manifest, id: ONLINE_FIX_SOURCE_ID },
+    undefined,
+    false,
+    true,
+    root
   )
   expect(result.success).toBe(true)
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'completed')
   expect(torbox).not.toHaveBeenCalled()
   expect(direct).toHaveBeenCalledTimes(1)
-  expect(extract.mock.calls.map(call => call[2])).toEqual(['online-fix.me', 'online-fix.me'])
+  expect(extract.mock.calls.map((call) => call[2])).toEqual([
+    'online-fix.me',
+    'online-fix.me'
+  ])
   expect(service.snapshot().jobs[0].transport).toBe('online-fix-direct')
   const installed = service.snapshot().installations[0]
-  expect(await readFile(installed.executable!, 'utf8')).toBe('patched game')
-  expect(await readFile(join(installed.directory, 'steam_api64.dll'), 'utf8')).toBe('fix library')
+  expect(await readFile(installed.executable, 'utf8')).toBe('patched game')
+  expect(
+    await readFile(join(installed.directory, 'steam_api64.dll'), 'utf8')
+  ).toBe('fix library')
 })
 
 it('retains the completed Online-Fix game when the fix fails and passes it back on resume', async () => {
-  const direct = jest.spyOn(OnlineFixDirect, 'download').mockImplementation(async (_page, directory, _signal, progress, completed, previous) => {
-    await mkdir(directory, { recursive: true })
-    const archive = join(directory, 'Example.zip')
-    const data = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('original') }])
-    if (!previous?.length) {
-      await writeFile(archive, data)
-      completed([{ name: 'Example.zip', role: 'game', archive, bytes: data.length }])
-      throw new Error('Fix temporarily unavailable')
-    }
-    expect(previous[0].archive).toBe(archive)
-    const fixData = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('patched') }])
-    const fix = join(directory, 'Example_Fix.zip')
-    await writeFile(fix, fixData)
-    const files = [...previous, { name: 'Example_Fix.zip', role: 'fix' as const, archive: fix, bytes: fixData.length }]
-    completed(files)
-    progress(data.length + fixData.length, data.length + fixData.length)
-    return files
-  })
+  const direct = jest
+    .spyOn(OnlineFixDirect, 'download')
+    .mockImplementation(
+      async (_page, directory, _signal, progress, completed, previous) => {
+        await mkdir(directory, { recursive: true })
+        const archive = join(directory, 'Example.zip')
+        const data = PluginPacker.createZipBuffer([
+          { name: 'game.exe', content: Buffer.from('original') }
+        ])
+        if (!previous?.length) {
+          await writeFile(archive, data)
+          completed([
+            { name: 'Example.zip', role: 'game', archive, bytes: data.length }
+          ])
+          throw new Error('Fix temporarily unavailable')
+        }
+        expect(previous[0].archive).toBe(archive)
+        const fixData = PluginPacker.createZipBuffer([
+          { name: 'game.exe', content: Buffer.from('patched') }
+        ])
+        const fix = join(directory, 'Example_Fix.zip')
+        await writeFile(fix, fixData)
+        const files = [
+          ...previous,
+          {
+            name: 'Example_Fix.zip',
+            role: 'fix' as const,
+            archive: fix,
+            bytes: fixData.length
+          }
+        ]
+        completed(files)
+        progress(data.length + fixData.length, data.length + fixData.length)
+        return files
+      }
+    )
   const result = await service.enqueue(
-    { ...game, id: 'https://online-fix.me/games/test.html', providerId: ONLINE_FIX_SOURCE_ID, providerName: 'Online-Fix' },
-    { id: ONLINE_FIX_DIRECT_ID, name: 'Jogo e fix', type: 'external', url: 'https://online-fix.me/games/test.html' },
-    { ...manifest, id: ONLINE_FIX_SOURCE_ID }, undefined, false, false, root
+    {
+      ...game,
+      id: 'https://online-fix.me/games/test.html',
+      providerId: ONLINE_FIX_SOURCE_ID,
+      providerName: 'Online-Fix'
+    },
+    {
+      id: ONLINE_FIX_DIRECT_ID,
+      name: 'Jogo e fix',
+      type: 'external',
+      url: 'https://online-fix.me/games/test.html'
+    },
+    { ...manifest, id: ONLINE_FIX_SOURCE_ID },
+    undefined,
+    false,
+    false,
+    root
   )
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
   expect(service.snapshot().installations).toHaveLength(0)
   expect(service.snapshot().jobs[0].canResume).toBe(true)
-  expect(await service.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
+  expect(
+    await service.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'ready')
   expect(direct).toHaveBeenCalledTimes(2)
 })
@@ -440,37 +692,61 @@ it('retains the completed Online-Fix game when the fix fails and passes it back 
 it('retries an Online-Fix extraction failure from both local packages without another download', async () => {
   const actualExtract = externalFiles.extractGame
   let failed = false
-  jest.spyOn(externalFiles, 'extractGame').mockImplementation(async (file, destination, password, platform) => {
-    if (file.endsWith('Example_Fix.zip') && !failed) {
-      failed = true
-      throw new Error('Temporary extraction failure')
-    }
-    return actualExtract(file, destination, password, platform)
-  })
-  const direct = jest.spyOn(OnlineFixDirect, 'download').mockImplementation(async (_page, directory, _signal, progress, completed) => {
-    await mkdir(directory, { recursive: true })
-    const packages = []
-    for (const role of ['game', 'fix'] as const) {
-      const name = role === 'game' ? 'Example.zip' : 'Example_Fix.zip'
-      const archive = join(directory, name)
-      const data = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from(role) }])
-      await writeFile(archive, data)
-      packages.push({ name, role, archive, bytes: data.length })
-    }
-    completed(packages)
-    const bytes = packages.reduce((sum, file) => sum + file.bytes, 0)
-    progress(bytes, bytes)
-    return packages
-  })
+  jest
+    .spyOn(externalFiles, 'extractGame')
+    .mockImplementation(async (file, destination, password, platform) => {
+      if (file.endsWith('Example_Fix.zip') && !failed) {
+        failed = true
+        throw new Error('Temporary extraction failure')
+      }
+      return actualExtract(file, destination, password, platform)
+    })
+  const direct = jest
+    .spyOn(OnlineFixDirect, 'download')
+    .mockImplementation(
+      async (_page, directory, _signal, progress, completed) => {
+        await mkdir(directory, { recursive: true })
+        const packages = []
+        for (const role of ['game', 'fix'] as const) {
+          const name = role === 'game' ? 'Example.zip' : 'Example_Fix.zip'
+          const archive = join(directory, name)
+          const data = PluginPacker.createZipBuffer([
+            { name: 'game.exe', content: Buffer.from(role) }
+          ])
+          await writeFile(archive, data)
+          packages.push({ name, role, archive, bytes: data.length })
+        }
+        completed(packages)
+        const bytes = packages.reduce((sum, file) => sum + file.bytes, 0)
+        progress(bytes, bytes)
+        return packages
+      }
+    )
   const result = await service.enqueue(
-    { ...game, id: 'https://online-fix.me/games/test.html', providerId: ONLINE_FIX_SOURCE_ID, providerName: 'Online-Fix' },
-    { id: ONLINE_FIX_DIRECT_ID, name: 'Jogo e fix', type: 'external', url: 'https://online-fix.me/games/test.html' },
-    { ...manifest, id: ONLINE_FIX_SOURCE_ID }, undefined, false, false, root
+    {
+      ...game,
+      id: 'https://online-fix.me/games/test.html',
+      providerId: ONLINE_FIX_SOURCE_ID,
+      providerName: 'Online-Fix'
+    },
+    {
+      id: ONLINE_FIX_DIRECT_ID,
+      name: 'Jogo e fix',
+      type: 'external',
+      url: 'https://online-fix.me/games/test.html'
+    },
+    { ...manifest, id: ONLINE_FIX_SOURCE_ID },
+    undefined,
+    false,
+    false,
+    root
   )
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
   expect(service.snapshot().jobs[0].canResume).toBe(true)
-  expect(await service.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
+  expect(
+    await service.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
   expect(service.snapshot().jobs[0].status).toBe('ready')
   expect(direct).toHaveBeenCalledTimes(1)
 })
@@ -483,7 +759,10 @@ it('reuses the matching TorBox torrent and downloads without persisting signed l
   expect(client.create).not.toHaveBeenCalled()
   expect(client.link).toHaveBeenCalledWith(42, expect.any(AbortSignal), 7)
   const { userDataPath } = await import('backend/constants/paths')
-  const disk = await readFile(join(userDataPath, 'external-games', 'state.json'), 'utf8')
+  const disk = await readFile(
+    join(userDataPath, 'external-games', 'state.json'),
+    'utf8'
+  )
   expect(disk).not.toContain('ephemeral')
   expect(disk).toContain('torboxId')
   expect(service.snapshot().jobs[0].transferPhase).toBe('local')
@@ -512,7 +791,12 @@ it('keeps a newly submitted torrent queued until its details appear and resumes 
   const { client, remote, enqueue } = torboxFixture()
   client.list.mockResolvedValue([])
   const result = await enqueue()
-  await waitForJob(() => service.snapshot().jobs[0]?.remoteStatus?.startsWith('Aguardando o TorBox') === true)
+  await waitForJob(
+    () =>
+      service
+        .snapshot()
+        .jobs[0]?.remoteStatus?.startsWith('Aguardando o TorBox') === true
+  )
   expect(service.snapshot().jobs[0].status).toBe('downloading')
   expect(client.list).toHaveBeenLastCalledWith(expect.any(AbortSignal), 42)
   await service.action({ type: 'pause', jobId: result.jobId! })
@@ -538,10 +822,14 @@ it('does not submit again after an uncertain TorBox create request', async () =>
 
 it('pauses remote monitoring without deleting a torrent from the account', async () => {
   const { client, remote, enqueue } = torboxFixture()
-  client.list.mockResolvedValue([{ ...remote, download_finished: false, progress: 0.3 }])
+  client.list.mockResolvedValue([
+    { ...remote, download_finished: false, progress: 0.3 }
+  ])
   const result = await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.remoteProgress === 0.3)
-  expect((await service.action({ type: 'pause', jobId: result.jobId! })).success).toBe(true)
+  expect(
+    (await service.action({ type: 'pause', jobId: result.jobId! })).success
+  ).toBe(true)
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
   expect(service.snapshot().jobs[0].status).toBe('paused')
   expect(client.link).not.toHaveBeenCalled()
@@ -549,7 +837,9 @@ it('pauses remote monitoring without deleting a torrent from the account', async
 
 it('rejects a reused remote id belonging to another torrent', async () => {
   const { client, remote, enqueue } = torboxFixture()
-  client.list.mockResolvedValueOnce([remote]).mockResolvedValue([{ ...remote, hash: 'different-game' }])
+  client.list
+    .mockResolvedValueOnce([remote])
+    .mockResolvedValue([{ ...remote, hash: 'different-game' }])
   await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   expect(service.snapshot().jobs[0].error).toContain('não corresponde')
@@ -628,7 +918,9 @@ it('proceeds with update when saves are missing on disk without blocking', async
 it('keeps the old installation when real backup fails', async () => {
   const installed = await install()
   const jobId = await prepare({ ...game, version: '2.0' }, installed.id)
-  jest.spyOn(service as any, 'backup').mockRejectedValueOnce(new Error('Disk failure'))
+  jest
+    .spyOn(service as any, 'backup')
+    .mockRejectedValueOnce(new Error('Disk failure'))
   expect(
     (await service.action({ type: 'finish', jobId, executable: 'game.exe' }))
       .success
@@ -856,32 +1148,62 @@ it('downloads a ZIP and resumes from the confirmed byte offset', async () => {
 })
 
 it('imports a valid archive after failed extraction without deleting the selected package or another installation', async () => {
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [root] })
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [root] })
   const result = await service.enqueue(game, source, manifest)
-  const live = (service as unknown as { state: { jobs: Array<{ id: string; stage: string; status: string }> } }).state.jobs.find(item => item.id === result.jobId)!
+  const live = (
+    service as unknown as {
+      state: { jobs: Array<{ id: string; stage: string; status: string }> }
+    }
+  ).state.jobs.find((item) => item.id === result.jobId)!
   await mkdir(live.stage, { recursive: true })
   await writeFile(join(live.stage, 'incomplete.bin'), 'partial')
   live.status = 'error'
   const archive = join(root, 'retry.zip')
-  await writeFile(archive, PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('recovered') }]))
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
-  expect(await service.action({ type: 'import-archive', jobId: result.jobId! })).toEqual({ success: true })
+  await writeFile(
+    archive,
+    PluginPacker.createZipBuffer([
+      { name: 'game.exe', content: Buffer.from('recovered') }
+    ])
+  )
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+  expect(
+    await service.action({ type: 'import-archive', jobId: result.jobId! })
+  ).toEqual({ success: true })
   expect(service.snapshot().jobs[0].status).toBe('ready')
   await expect(readFile(join(live.stage, 'incomplete.bin'))).rejects.toThrow()
   expect((await readFile(archive)).length).toBeGreaterThan(0)
 })
 
 it('preserves a selected archive inside the failed stage instead of deleting the user selection', async () => {
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [root] })
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [root] })
   const result = await service.enqueue(game, source, manifest)
-  const live = (service as unknown as { state: { jobs: Array<{ id: string; stage: string; status: string }> } }).state.jobs.find(item => item.id === result.jobId)!
+  const live = (
+    service as unknown as {
+      state: { jobs: Array<{ id: string; stage: string; status: string }> }
+    }
+  ).state.jobs.find((item) => item.id === result.jobId)!
   await mkdir(live.stage, { recursive: true })
   const archive = join(live.stage, 'only-copy.zip')
-  const bytes = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('keep') }])
+  const bytes = PluginPacker.createZipBuffer([
+    { name: 'game.exe', content: Buffer.from('keep') }
+  ])
   await writeFile(archive, bytes)
   live.status = 'error'
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
-  expect(await service.action({ type: 'import-archive', jobId: result.jobId! })).toMatchObject({ success: false, error: expect.stringContaining('fora dela') })
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+  expect(
+    await service.action({ type: 'import-archive', jobId: result.jobId! })
+  ).toMatchObject({
+    success: false,
+    error: expect.stringContaining('fora dela')
+  })
   expect(await readFile(archive)).toEqual(bytes)
 })
 
@@ -934,14 +1256,14 @@ it('supports getOrCreateInstallation and manages GhostShield save backups', asyn
   // Set save path
   await service.action({
     type: 'set-save-path',
-    installationId: inst!.id,
+    installationId: inst.id,
     path: saveDir
   })
 
   // Create backup snapshot
   const backupRes = await service.action({
     type: 'backup',
-    installationId: inst!.id
+    installationId: inst.id
   })
   expect(backupRes.success).toBe(true)
   expect(service.snapshot().backups.length).toBe(1)
@@ -953,17 +1275,19 @@ it('supports getOrCreateInstallation and manages GhostShield save backups', asyn
   // Restore snapshot (creates safety backup before overwriting)
   const restoreRes = await service.action({
     type: 'restore',
-    installationId: inst!.id,
+    installationId: inst.id,
     backupId
   })
   expect(restoreRes.success).toBe(true)
-  expect(await readFile(join(saveDir, 'save.dat'), 'utf8')).toBe('player save 100%')
+  expect(await readFile(join(saveDir, 'save.dat'), 'utf8')).toBe(
+    'player save 100%'
+  )
   expect(service.snapshot().backups.length).toBe(2)
 
   // Delete original backup
   const deleteRes = await service.action({
     type: 'delete-backup',
-    installationId: inst!.id,
+    installationId: inst.id,
     backupId
   })
   expect(deleteRes.success).toBe(true)
@@ -984,13 +1308,19 @@ test('deve executar syncPiratasSaves em lote e mapear múltiplos jogos', async (
       app_name: 'Cuphead',
       title: 'Cuphead',
       runner: 'sideload',
-      install: { executable: join(gameDir1, 'Cuphead.exe'), install_path: gameDir1 }
+      install: {
+        executable: join(gameDir1, 'Cuphead.exe'),
+        install_path: gameDir1
+      }
     },
     {
       app_name: 'Phasmophobia',
       title: 'Phasmophobia',
       runner: 'sideload',
-      install: { executable: join(gameDir2, 'Phasmophobia.exe'), install_path: gameDir2 }
+      install: {
+        executable: join(gameDir2, 'Phasmophobia.exe'),
+        install_path: gameDir2
+      }
     },
     {
       app_name: 'jPNyjhQ7EuR46Wk5XkCyfx', // ID real do Clone Hero no EXCLUDED_PIRATAS_APP_NAMES
@@ -1007,181 +1337,415 @@ test('deve executar syncPiratasSaves em lote e mapear múltiplos jogos', async (
   expect(syncResult.results.length).toBe(2)
 
   // Testar chamada via action({ type: 'sync-piratas-saves' })
-  const actionRes = await service.action({ type: 'sync-piratas-saves', autoBackup: false })
+  const actionRes = await service.action({
+    type: 'sync-piratas-saves',
+    autoBackup: false
+  })
   expect(actionRes.success).toBe(true)
   expect(actionRes.piratasSyncResult).toBeDefined()
 })
 
-
 it('backs up before confirmed removal and restores saves after a clean replacement', async () => {
   const old = await install()
-  const result = await service.enqueue({ ...game, version: '2.0' }, source, manifest, old.id, false, false, undefined, true)
-  const job = service.snapshot().jobs.find(item => item.id === result.jobId)!
+  const result = await service.enqueue(
+    { ...game, version: '2.0' },
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  const job = service.snapshot().jobs.find((item) => item.id === result.jobId)!
   expect(job.oldRemoved).toBe(true)
   expect(service.canLaunch(old.appName)).toBe(false)
   await expect(readFile(old.executable)).rejects.toThrow()
   expect(service.snapshot().backups).toHaveLength(1)
   const archive = join(root, 'replacement.zip')
-  await writeFile(archive, PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('2.0') }]))
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
-  expect(await service.action({ type: 'import-archive', jobId: job.id })).toEqual({ success: true })
-  expect(await service.action({ type: 'finish', jobId: job.id, executable: 'game.exe' })).toEqual({ success: true })
+  await writeFile(
+    archive,
+    PluginPacker.createZipBuffer([
+      { name: 'game.exe', content: Buffer.from('2.0') }
+    ])
+  )
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+  expect(
+    await service.action({ type: 'import-archive', jobId: job.id })
+  ).toEqual({ success: true })
+  expect(
+    await service.action({
+      type: 'finish',
+      jobId: job.id,
+      executable: 'game.exe'
+    })
+  ).toEqual({ success: true })
   expect(await readFile(old.executable, 'utf8')).toBe('2.0')
-  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe('my progress')
+  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'my progress'
+  )
   expect(service.canLaunch(old.appName)).toBe(true)
-  await expect(readFile(join(root, `.ghost-download-${job.id}`, '.ghost-download.json'))).rejects.toThrow()
+  await expect(
+    readFile(join(root, `.ghost-download-${job.id}`, '.ghost-download.json'))
+  ).rejects.toThrow()
 })
 
 it('does not block a confirmed replacement when saves cannot be backed up', async () => {
   const old = await install()
   await rm(join(old.savePath!, 'slot.dat'))
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('awaiting-file')
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('awaiting-file')
 })
 
 it('cancels replacement when saves cannot be found and user denies consent', async () => {
   const old = await install()
   await rm(join(old.savePath!, 'slot.dat'))
   old.savePath = undefined
-  jest.mocked(dialog.showMessageBox).mockResolvedValueOnce({ response: 0, checkboxChecked: false })
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, false)
+  jest
+    .mocked(dialog.showMessageBox)
+    .mockResolvedValueOnce({ response: 0, checkboxChecked: false })
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    false
+  )
   expect(result.success).toBe(false)
   expect(await readFile(old.executable, 'utf8')).toBe('1.0')
 })
 
 it('preserves the verified backup when cancelled after deletion', async () => {
   const old = await install()
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
-  expect(await service.action({ type: 'cancel', jobId: result.jobId! })).toEqual({ success: true })
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(
+    await service.action({ type: 'cancel', jobId: result.jobId! })
+  ).toEqual({ success: true })
   expect(service.snapshot().backups).toHaveLength(1)
   expect(service.canLaunch(old.appName)).toBe(false)
   await expect(readFile(old.executable)).rejects.toThrow()
   const { userDataPath } = await import('backend/constants/paths')
-  expect(await readFile(join(userDataPath, 'external-games', 'backups', service.snapshot().backups[0].id, 'slot.dat'), 'utf8')).toBe('my progress')
+  expect(
+    await readFile(
+      join(
+        userDataPath,
+        'external-games',
+        'backups',
+        service.snapshot().backups[0].id,
+        'slot.dat'
+      ),
+      'utf8'
+    )
+  ).toBe('my progress')
 })
 
 it('keeps the removed state and backup across a launcher restart', async () => {
   const old = await install()
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance()
-  expect(restarted.snapshot().jobs.find(item => item.id === result.jobId)?.oldRemoved).toBe(true)
+  expect(
+    restarted.snapshot().jobs.find((item) => item.id === result.jobId)
+      ?.oldRemoved
+  ).toBe(true)
   expect(restarted.canLaunch(old.appName)).toBe(false)
   expect(restarted.snapshot().backups).toHaveLength(1)
 })
 
-
 it('waits for consent before using an alternative temporary directory', async () => {
   const old = await install()
   const alternative = await mkdtemp(join(root, 'other-disk-'))
-  const spy = jest.spyOn(installSpace, 'planInstallSpace').mockImplementation(async (destination, id) => ({
-    destination, temporaryDirectory: join(alternative, `.ghost-download-${id}`),
-    packageBytes: 100, installedBytes: 100, requiredOriginal: 512 * 1024 ** 2 + 200,
-    missingOriginal: 100, missingDestination: 0, estimated: false
-  }))
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
-  const job = service.snapshot().jobs.find(item => item.id === result.jobId)!
+  const spy = jest
+    .spyOn(installSpace, 'planInstallSpace')
+    .mockImplementation(async (destination, id) => ({
+      destination,
+      temporaryDirectory: join(alternative, `.ghost-download-${id}`),
+      packageBytes: 100,
+      installedBytes: 100,
+      requiredOriginal: 512 * 1024 ** 2 + 200,
+      missingOriginal: 100,
+      missingDestination: 0,
+      estimated: false
+    }))
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  const job = service.snapshot().jobs.find((item) => item.id === result.jobId)!
   expect(job.status).toBe('paused')
   expect(job.spacePlan?.missingOriginal).toBe(100)
-  await expect(readFile(join(job.spacePlan!.temporaryDirectory!, '.ghost-download.json'))).rejects.toThrow()
-  expect(await service.action({ type: 'space-proceed', jobId: job.id })).toEqual({ success: true })
-  expect(service.snapshot().jobs.find(item => item.id === job.id)?.spacePlan).toBeUndefined()
-  expect(await readFile(join(alternative, `.ghost-download-${job.id}`, '.ghost-download.json'), 'utf8')).toContain(job.id)
+  await expect(
+    readFile(join(job.spacePlan!.temporaryDirectory!, '.ghost-download.json'))
+  ).rejects.toThrow()
+  expect(
+    await service.action({ type: 'space-proceed', jobId: job.id })
+  ).toEqual({ success: true })
+  expect(
+    service.snapshot().jobs.find((item) => item.id === job.id)?.spacePlan
+  ).toBeUndefined()
+  expect(
+    await readFile(
+      join(alternative, `.ghost-download-${job.id}`, '.ghost-download.json'),
+      'utf8'
+    )
+  ).toContain(job.id)
   spy.mockRestore()
   await service.action({ type: 'cancel', jobId: job.id })
 })
 
 it('rechecks disk space without permitting an undersized installation destination', async () => {
   const old = await install()
-  const spy = jest.spyOn(installSpace, 'planInstallSpace').mockImplementation(async destination => ({
-    destination, packageBytes: 100, installedBytes: 200, requiredOriginal: 300,
-    missingOriginal: 200, missingDestination: 100, estimated: false
-  }))
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
+  const spy = jest
+    .spyOn(installSpace, 'planInstallSpace')
+    .mockImplementation(async (destination) => ({
+      destination,
+      packageBytes: 100,
+      installedBytes: 200,
+      requiredOriginal: 300,
+      missingOriginal: 200,
+      missingDestination: 100,
+      estimated: false
+    }))
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
   await service.action({ type: 'space-proceed', jobId: result.jobId! })
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('paused')
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('paused')
   spy.mockRestore()
   await service.action({ type: 'space-recheck', jobId: result.jobId! })
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('awaiting-file')
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('awaiting-file')
   await service.action({ type: 'cancel', jobId: result.jobId! })
 })
 
 it('blocks deletion when the saved snapshot fails checksum verification', async () => {
   const old = await install()
   jest.spyOn(externalFiles, 'hashFile').mockResolvedValue('invalid-checksum')
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('error')
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('error')
   expect(await readFile(old.executable, 'utf8')).toBe('1.0')
 })
-
 
 it('recovers an interrupted removal without repeating or losing the backup', async () => {
   const old = await install()
   const realRm = fsPromises.rm
-  const failure = jest.spyOn(fsPromises, 'rm').mockImplementation(async (path, options) => {
-    if (String(path).includes('.ghost-remove-')) throw new Error('Disk temporarily unavailable')
-    return realRm(path, options)
-  })
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('error')
+  const failure = jest
+    .spyOn(fsPromises, 'rm')
+    .mockImplementation(async (path, options) => {
+      if (String(path).includes('.ghost-remove-'))
+        throw new Error('Disk temporarily unavailable')
+      return realRm(path, options)
+    })
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('error')
   expect(service.canLaunch(old.appName)).toBe(false)
   failure.mockRestore()
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance()
-  expect(await restarted.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
-  for (let i = 0; i < 100 && restarted.snapshot().jobs.find(item => item.id === result.jobId)?.status !== 'awaiting-file'; i++)
-    await new Promise(resolve => setTimeout(resolve, 10))
-  expect(restarted.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('awaiting-file')
+  expect(
+    await restarted.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
+  for (
+    let i = 0;
+    i < 100 &&
+    restarted.snapshot().jobs.find((item) => item.id === result.jobId)
+      ?.status !== 'awaiting-file';
+    i++
+  )
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(
+    restarted.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('awaiting-file')
   expect(restarted.snapshot().backups).toHaveLength(1)
   expect(restarted.canLaunch(old.appName)).toBe(false)
   await restarted.action({ type: 'cancel', jobId: result.jobId! })
 })
 
-
 it('keeps the downloaded package when its extracted size requires more disk space', async () => {
   const old = await install()
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
   const archive = join(root, 'retained.zip')
-  await writeFile(archive, PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('2.0') }]))
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
-  const metadata = jest.spyOn(archiveMetadata, 'archiveSize').mockResolvedValue(Number.MAX_SAFE_INTEGER)
+  await writeFile(
+    archive,
+    PluginPacker.createZipBuffer([
+      { name: 'game.exe', content: Buffer.from('2.0') }
+    ])
+  )
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+  const metadata = jest
+    .spyOn(archiveMetadata, 'archiveSize')
+    .mockResolvedValue(Number.MAX_SAFE_INTEGER)
   await service.action({ type: 'import-archive', jobId: result.jobId! })
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.spacePlan?.packageReady).toBe(true)
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.spacePlan
+      ?.packageReady
+  ).toBe(true)
   expect((await readFile(archive)).length).toBeGreaterThan(0)
   metadata.mockRestore()
   await service.action({ type: 'space-recheck', jobId: result.jobId! })
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('ready')
-  await service.action({ type: 'finish', jobId: result.jobId!, executable: 'game.exe' })
-  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe('my progress')
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('ready')
+  await service.action({
+    type: 'finish',
+    jobId: result.jobId!,
+    executable: 'game.exe'
+  })
+  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'my progress'
+  )
 })
-
 
 it('can resume a cancelled replacement using its preserved save backup', async () => {
   const old = await install()
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
   await service.action({ type: 'cancel', jobId: result.jobId! })
-  expect(await service.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
-  for (let i = 0; i < 100 && service.snapshot().jobs.find(item => item.id === result.jobId)?.status !== 'awaiting-file'; i++)
-    await new Promise(resolve => setTimeout(resolve, 10))
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('awaiting-file')
+  expect(
+    await service.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
+  for (
+    let i = 0;
+    i < 100 &&
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status !==
+      'awaiting-file';
+    i++
+  )
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('awaiting-file')
   expect(service.snapshot().backups).toHaveLength(1)
   const archive = join(root, 'after-cancel.zip')
-  await writeFile(archive, PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('2.0') }]))
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+  await writeFile(
+    archive,
+    PluginPacker.createZipBuffer([
+      { name: 'game.exe', content: Buffer.from('2.0') }
+    ])
+  )
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
   await service.action({ type: 'import-archive', jobId: result.jobId! })
-  expect(await service.action({ type: 'finish', jobId: result.jobId!, executable: 'game.exe' })).toEqual({ success: true })
-  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe('my progress')
+  expect(
+    await service.action({
+      type: 'finish',
+      jobId: result.jobId!,
+      executable: 'game.exe'
+    })
+  ).toEqual({ success: true })
+  expect(await readFile(join(old.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'my progress'
+  )
 })
-
 
 it('keeps manual version corrections in the same record used for update checks', async () => {
   const installed = await install()
   service.recordUpdate(installed.id, { ...game, version: '2.0' }, 'update')
   service.setInstalledVersion(installed.appName, 'v0.10.4')
-  const current = service.snapshot().installations.find(item => item.id === installed.id)!
+  const current = service
+    .snapshot()
+    .installations.find((item) => item.id === installed.id)!
   expect(current.game.version).toBe('v0.10.4')
   expect(current.availableUpdate).toBeUndefined()
-  expect(libraryStore.get('games', []).find(item => item.app_name === installed.appName)?.version).toBe('v0.10.4')
+  expect(
+    libraryStore
+      .get('games', [])
+      .find((item) => item.app_name === installed.appName)?.version
+  ).toBe('v0.10.4')
 })
 
 it('uses a corrected release date for checks and preserves the installed version after restart', async () => {
@@ -1193,83 +1757,162 @@ it('uses a corrected release date for checks and preserves the installed version
 
   service.setInstalledReleaseDate(installed.id, '2026-10-16')
   const corrected = service.snapshot().installations[0]
-  expect(corrected.game).toMatchObject({ version: '1.0', sourceDate: '2026-10-16', uploadDate: '2026-10-16' })
+  expect(corrected.game).toMatchObject({
+    version: '1.0',
+    sourceDate: '2026-10-16',
+    uploadDate: '2026-10-16'
+  })
   expect(corrected.installedAt).toBe(installed.installedAt)
   expect(corrected.savePath).toBe(installed.savePath)
   expect(corrected.availableUpdate).toBeUndefined()
   expect(corrected.updateMessage).toBeUndefined()
   expect(ghostManifest.readGhostManifest(installed.directory)).toMatchObject({
-    version: '1.0', sourceDate: '2026-10-16', installedAt: installed.installedAt
+    version: '1.0',
+    sourceDate: '2026-10-16',
+    installedAt: installed.installedAt
   })
   service.recordUpdate(installed.id, remote)
-  expect(service.snapshot(false).installations[0].availableUpdate).toBeUndefined()
+  expect(
+    service.snapshot(false).installations[0].availableUpdate
+  ).toBeUndefined()
 
   backendEvents.removeAllListeners('gameStatusUpdate')
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   service = ExternalGames.getInstance()
   expect(service.snapshot().installations[0].game.sourceDate).toBe('2026-10-16')
   service.recordUpdate(installed.id, { ...remote, sourceDate: '2026-10-17' })
-  expect(service.snapshot(false).installations[0].availableUpdate?.sourceDate).toBe('2026-10-17')
+  expect(
+    service.snapshot(false).installations[0].availableUpdate?.sourceDate
+  ).toBe('2026-10-17')
 })
 
-it.each(['2026-02-29', '2026-02-31', '2026-13-01', '0000-01-01', '', '16/10/26', '2026-10-16T00:00:00Z'])(
-  'rejects invalid manual release date %s without changing state or manifest', async value => {
+it.each([
+  '2026-02-29',
+  '2026-02-31',
+  '2026-13-01',
+  '0000-01-01',
+  '',
+  '16/10/26',
+  '2026-10-16T00:00:00Z'
+])(
+  'rejects invalid manual release date %s without changing state or manifest',
+  async (value) => {
     const installed = await install()
-    const before = await readFile(join(installed.directory, '.ghost-manifest.json'), 'utf8')
-    expect(() => service.setInstalledReleaseDate(installed.id, value)).toThrow(/data válida/)
-    expect(service.snapshot(false).installations[0].game.sourceDate).toBeUndefined()
-    expect(await readFile(join(installed.directory, '.ghost-manifest.json'), 'utf8')).toBe(before)
+    const before = await readFile(
+      join(installed.directory, '.ghost-manifest.json'),
+      'utf8'
+    )
+    expect(() => service.setInstalledReleaseDate(installed.id, value)).toThrow(
+      /data válida/
+    )
+    expect(
+      service.snapshot(false).installations[0].game.sourceDate
+    ).toBeUndefined()
+    expect(
+      await readFile(join(installed.directory, '.ghost-manifest.json'), 'utf8')
+    ).toBe(before)
   }
 )
 
 it('blocks date edits while a replacement is pending', async () => {
   const installed = await install()
   await prepare({ ...game, version: '2.0' }, installed.id)
-  expect(() => service.setInstalledReleaseDate(installed.id, '2026-10-16')).toThrow(/Aguarde/)
-  expect(service.snapshot(false).installations[0].game.sourceDate).toBeUndefined()
+  expect(() =>
+    service.setInstalledReleaseDate(installed.id, '2026-10-16')
+  ).toThrow(/Aguarde/)
+  expect(
+    service.snapshot(false).installations[0].game.sourceDate
+  ).toBeUndefined()
 })
 
 it('reports a manifest write failure without recording the correction', async () => {
   const installed = await install()
   jest.spyOn(ghostManifest, 'writeGhostManifest').mockReturnValueOnce(false)
-  expect(() => service.setInstalledReleaseDate(installed.id, '2026-10-16')).toThrow(/manifesto/)
-  expect(service.snapshot(false).installations[0].game.sourceDate).toBeUndefined()
-  expect(ghostManifest.readGhostManifest(installed.directory)?.sourceDate).toBeUndefined()
+  expect(() =>
+    service.setInstalledReleaseDate(installed.id, '2026-10-16')
+  ).toThrow(/manifesto/)
+  expect(
+    service.snapshot(false).installations[0].game.sourceDate
+  ).toBeUndefined()
+  expect(
+    ghostManifest.readGhostManifest(installed.directory)?.sourceDate
+  ).toBeUndefined()
 })
 
 it('rolls back the manifest and metadata if saving the corrected state fails', async () => {
   const installed = await install()
   service.attachSourceDate(installed.id, '2026-07-24')
-  jest.spyOn(service as unknown as { saveStateOnly: () => void }, 'saveStateOnly')
-    .mockImplementationOnce(() => { throw new Error('Disk full') })
-  expect(() => service.setInstalledReleaseDate(installed.id, '2026-10-16')).toThrow('Disk full')
-  expect(service.snapshot(false).installations[0].game.sourceDate).toBe('2026-07-24')
-  expect(ghostManifest.readGhostManifest(installed.directory)?.sourceDate).toBe('2026-07-24')
+  jest
+    .spyOn(service as unknown as { saveStateOnly: () => void }, 'saveStateOnly')
+    .mockImplementationOnce(() => {
+      throw new Error('Disk full')
+    })
+  expect(() =>
+    service.setInstalledReleaseDate(installed.id, '2026-10-16')
+  ).toThrow('Disk full')
+  expect(service.snapshot(false).installations[0].game.sourceDate).toBe(
+    '2026-07-24'
+  )
+  expect(ghostManifest.readGhostManifest(installed.directory)?.sourceDate).toBe(
+    '2026-07-24'
+  )
 })
 
 it('corrects the metadata even when the game disk is offline', async () => {
   const installed = await install()
   await rm(installed.directory, { recursive: true, force: true })
   service.setInstalledReleaseDate(installed.id, '2024-02-29')
-  expect(service.snapshot(false).installations[0].game).toMatchObject({ version: '1.0', sourceDate: '2024-02-29' })
+  expect(service.snapshot(false).installations[0].game).toMatchObject({
+    version: '1.0',
+    sourceDate: '2024-02-29'
+  })
 })
-
 
 it('submits an Online-Fix torrent and waits for TorBox completion before local transfer', async () => {
   const { client, remote } = torboxFixture()
   client.list.mockResolvedValue([])
-  jest.spyOn(OnlineFixAccount, 'torrent').mockResolvedValue(Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee'))
+  jest
+    .spyOn(OnlineFixAccount, 'torrent')
+    .mockResolvedValue(Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee'))
   const result = await service.enqueue(
-    { ...game, providerId: ONLINE_FIX_SOURCE_ID, id: 'https://online-fix.me/games/strategy/18267-uno-online.html' },
-    { id: ONLINE_FIX_TORRENT_ID, name: 'Torrent', type: 'torbox', url: 'https://online-fix.me/games/strategy/18267-uno-online.html' },
-    { ...manifest, id: ONLINE_FIX_SOURCE_ID }, undefined, false, false, root)
-  await waitForJob(() => service.snapshot().jobs[0]?.remoteStatus?.startsWith('Aguardando o TorBox') === true)
+    {
+      ...game,
+      providerId: ONLINE_FIX_SOURCE_ID,
+      id: 'https://online-fix.me/games/strategy/18267-uno-online.html'
+    },
+    {
+      id: ONLINE_FIX_TORRENT_ID,
+      name: 'Torrent',
+      type: 'torbox',
+      url: 'https://online-fix.me/games/strategy/18267-uno-online.html'
+    },
+    { ...manifest, id: ONLINE_FIX_SOURCE_ID },
+    undefined,
+    false,
+    false,
+    root
+  )
+  await waitForJob(
+    () =>
+      service
+        .snapshot()
+        .jobs[0]?.remoteStatus?.startsWith('Aguardando o TorBox') === true
+  )
   expect(client.create).toHaveBeenCalledTimes(1)
   expect(client.link).not.toHaveBeenCalled()
   expect(NetworkGuard.fetchResponse).not.toHaveBeenCalled()
   await service.action({ type: 'pause', jobId: result.jobId! })
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
-  client.list.mockResolvedValue([{ ...remote, download_finished: false, download_present: false, progress: 0.4, download_state: 'downloading' }])
+  client.list.mockResolvedValue([
+    {
+      ...remote,
+      download_finished: false,
+      download_present: false,
+      progress: 0.4,
+      download_state: 'downloading'
+    }
+  ])
   await service.action({ type: 'resume', jobId: result.jobId! })
   await waitForJob(() => service.snapshot().jobs[0]?.remoteProgress === 0.4)
   expect(client.link).not.toHaveBeenCalled()
@@ -1286,11 +1929,28 @@ it('submits an Online-Fix torrent and waits for TorBox completion before local t
 it('captures Online-Fix torrents using its own session and reuses them after cancellation', async () => {
   const { client, remote } = torboxFixture()
   client.list.mockResolvedValue([remote])
-  const capture = jest.spyOn(OnlineFixAccount, 'torrent').mockResolvedValue(Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee'))
-  const enqueue = () => service.enqueue(
-    { ...game, providerId: ONLINE_FIX_SOURCE_ID, id: 'https://online-fix.me/games/test/123-test.html' },
-    { id: ONLINE_FIX_TORRENT_ID, name: 'Torrent', type: 'torbox', url: 'https://online-fix.me/games/test/123-test.html' },
-    { ...manifest, id: ONLINE_FIX_SOURCE_ID }, undefined, false, false, root)
+  const capture = jest
+    .spyOn(OnlineFixAccount, 'torrent')
+    .mockResolvedValue(Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee'))
+  const enqueue = () =>
+    service.enqueue(
+      {
+        ...game,
+        providerId: ONLINE_FIX_SOURCE_ID,
+        id: 'https://online-fix.me/games/test/123-test.html'
+      },
+      {
+        id: ONLINE_FIX_TORRENT_ID,
+        name: 'Torrent',
+        type: 'torbox',
+        url: 'https://online-fix.me/games/test/123-test.html'
+      },
+      { ...manifest, id: ONLINE_FIX_SOURCE_ID },
+      undefined,
+      false,
+      false,
+      root
+    )
   const first = await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'ready')
   expect(capture).toHaveBeenCalledTimes(1)
@@ -1305,13 +1965,26 @@ it('captures Online-Fix torrents using its own session and reuses them after can
 it('restores a failed TorBox job after restarting without requesting or uploading the torrent again', async () => {
   const { client, remote, enqueue } = torboxFixture()
   client.list.mockResolvedValue([remote])
-  jest.mocked(NetworkGuard.fetchResponse).mockRejectedValue(new Error('local transfer unavailable'))
+  jest
+    .mocked(NetworkGuard.fetchResponse)
+    .mockRejectedValue(new Error('local transfer unavailable'))
   const result = await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   expect(service.snapshot().jobs[0].canResume).toBe(true)
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance()
-  jest.mocked(NetworkGuard.fetchResponse).mockResolvedValue(new Response(new Uint8Array(PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('resumed') }]))))
+  jest
+    .mocked(NetworkGuard.fetchResponse)
+    .mockResolvedValue(
+      new Response(
+        new Uint8Array(
+          PluginPacker.createZipBuffer([
+            { name: 'game.exe', content: Buffer.from('resumed') }
+          ])
+        )
+      )
+    )
   await restarted.action({ type: 'resume', jobId: result.jobId! })
   await waitForJob(() => restarted.snapshot().jobs[0]?.status === 'ready')
   expect(AnkerAccount.torrent).toHaveBeenCalledTimes(1)
@@ -1322,29 +1995,67 @@ it('restores a failed TorBox job after restarting without requesting or uploadin
 it('resumes TorBox after restart from its committed prefix rather than the size of a sparse partial file', async () => {
   const { client, remote, enqueue } = torboxFixture()
   client.list.mockResolvedValue([remote])
-  jest.mocked(NetworkGuard.fetchResponse).mockRejectedValue(new Error('disconnected'))
+  jest
+    .mocked(NetworkGuard.fetchResponse)
+    .mockRejectedValue(new Error('disconnected'))
   const result = await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
-  const zip = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('resumed safely') }])
+  const zip = PluginPacker.createZipBuffer([
+    { name: 'game.exe', content: Buffer.from('resumed safely') }
+  ])
   const split = Math.floor(zip.length / 2)
-  const internal = service as unknown as { state: { jobs: Array<{ archive: string; etag: string; total: number; bytes: number; rangeCheckpointRequired: boolean }> }; save: () => void }
+  const internal = service as unknown as {
+    state: {
+      jobs: Array<{
+        archive: string
+        etag: string
+        total: number
+        bytes: number
+        rangeCheckpointRequired: boolean
+      }>
+    }
+    save: () => void
+  }
   const job = internal.state.jobs[0]
   job.etag = '"same-torbox-file"'
   job.total = zip.length
   job.bytes = zip.length // A crash can persist optimistic/out-of-order progress.
   job.rangeCheckpointRequired = true
-  await writeFile(job.archive, Buffer.concat([zip.subarray(0, split), Buffer.alloc(zip.length - split)]))
-  await writeFile(job.archive + '.resume.json', JSON.stringify({ revision: 1, total: zip.length, etag: job.etag, offset: split }))
+  await writeFile(
+    job.archive,
+    Buffer.concat([zip.subarray(0, split), Buffer.alloc(zip.length - split)])
+  )
+  await writeFile(
+    job.archive + '.resume.json',
+    JSON.stringify({
+      revision: 1,
+      total: zip.length,
+      etag: job.etag,
+      offset: split
+    })
+  )
   internal.save()
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance()
-  jest.mocked(NetworkGuard.fetchResponse).mockResolvedValue(new Response(new Uint8Array(zip.subarray(split)), {
-    status: 206, headers: { 'content-type': 'application/zip', 'content-range': `bytes ${split}-${zip.length - 1}/${zip.length}`, etag: job.etag }
-  }))
-  expect(await restarted.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
+  jest.mocked(NetworkGuard.fetchResponse).mockResolvedValue(
+    new Response(new Uint8Array(zip.subarray(split)), {
+      status: 206,
+      headers: {
+        'content-type': 'application/zip',
+        'content-range': `bytes ${split}-${zip.length - 1}/${zip.length}`,
+        etag: job.etag
+      }
+    })
+  )
+  expect(
+    await restarted.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
   await waitForJob(() => restarted.snapshot().jobs[0]?.status === 'ready')
-  expect(jest.mocked(NetworkGuard.fetchResponse).mock.calls.at(-1)?.[3]).toMatchObject({ Range: `bytes=${split}-`, 'If-Range': job.etag })
+  expect(
+    jest.mocked(NetworkGuard.fetchResponse).mock.calls.at(-1)?.[3]
+  ).toMatchObject({ Range: `bytes=${split}-`, 'If-Range': job.etag })
   expect(await readFile(job.archive)).toEqual(zip)
   expect(AnkerAccount.torrent).toHaveBeenCalledTimes(1)
   expect(client.create).not.toHaveBeenCalled()
@@ -1353,7 +2064,9 @@ it('resumes TorBox after restart from its committed prefix rather than the size 
 it('refreshes the TorBox file link after a temporary network failure without resubmitting', async () => {
   const { client, remote, enqueue } = torboxFixture()
   client.list.mockResolvedValue([remote])
-  jest.mocked(NetworkGuard.fetchResponse).mockRejectedValueOnce(new TypeError('fetch failed'))
+  jest
+    .mocked(NetworkGuard.fetchResponse)
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
   await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'ready')
   expect(client.link).toHaveBeenCalledTimes(2)
@@ -1362,18 +2075,41 @@ it('refreshes the TorBox file link after a temporary network failure without res
 })
 
 it('asks for the destination even when a default folder is saved and cancels before queueing', async () => {
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: true, filePaths: [] })
-  const result = await service.enqueue(game, source, manifest, undefined, false, false, root, false, true)
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: true, filePaths: [] })
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    undefined,
+    false,
+    false,
+    root,
+    false,
+    true
+  )
   expect(result.success).toBe(false)
   expect(service.snapshot().jobs).toHaveLength(0)
-  expect(dialog.showOpenDialog).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: root, title: 'Onde deseja baixar e instalar o jogo?' }))
+  expect(dialog.showOpenDialog).toHaveBeenCalledWith(
+    expect.objectContaining({
+      defaultPath: root,
+      title: 'Onde deseja baixar e instalar o jogo?'
+    })
+  )
 })
-
 
 it('reports persistent TorBox file connection failures safely and keeps Resume available', async () => {
   const { client, remote, enqueue } = torboxFixture()
   client.list.mockResolvedValue([remote])
-  jest.mocked(NetworkGuard.fetchResponse).mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET', message: 'https://cdn.torbox.app/?token=secret' } }))
+  jest.mocked(NetworkGuard.fetchResponse).mockRejectedValue(
+    Object.assign(new TypeError('fetch failed'), {
+      cause: {
+        code: 'ECONNRESET',
+        message: 'https://cdn.torbox.app/?token=secret'
+      }
+    })
+  )
   await enqueue()
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   const failed = service.snapshot().jobs[0]
@@ -1389,39 +2125,110 @@ it('reports persistent TorBox file connection failures safely and keeps Resume a
 it('uses the newly selected destination instead of the saved default', async () => {
   const destination = join(root, 'chosen')
   await mkdir(destination)
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [destination] })
-  const result = await service.enqueue(game, source, manifest, undefined, false, false, root, false, true)
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [destination] })
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    undefined,
+    false,
+    false,
+    root,
+    false,
+    true
+  )
   const { userDataPath } = await import('backend/constants/paths')
-  const persisted = JSON.parse(await readFile(join(userDataPath, 'external-games', 'state.json'), 'utf8'))
-  expect(persisted.jobs.find((item: { id: string }) => item.id === result.jobId).directory).toBe(join(destination, 'Example'))
+  const persisted = JSON.parse(
+    await readFile(join(userDataPath, 'external-games', 'state.json'), 'utf8')
+  )
+  expect(
+    persisted.jobs.find((item: { id: string }) => item.id === result.jobId)
+      .directory
+  ).toBe(join(destination, 'Example'))
 })
 
 it('dismisses already cancelled job when cancel or dismiss is called, expunging it from state.jobs', async () => {
   const old = await install()
-  const result = await service.enqueue(game, source, manifest, old.id, false, false, undefined, true)
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
   // Primeiro cancel: cancela e marca como 'cancelled' mantendo backup
-  expect(await service.action({ type: 'cancel', jobId: result.jobId! })).toEqual({ success: true })
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)?.status).toBe('cancelled')
+  expect(
+    await service.action({ type: 'cancel', jobId: result.jobId! })
+  ).toEqual({ success: true })
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)?.status
+  ).toBe('cancelled')
   // Segundo cancel (ou clique no X em job já cancelado): remove completamente da lista de jobs
-  expect(await service.action({ type: 'cancel', jobId: result.jobId! })).toEqual({ success: true })
-  expect(service.snapshot().jobs.find(item => item.id === result.jobId)).toBeUndefined()
+  expect(
+    await service.action({ type: 'cancel', jobId: result.jobId! })
+  ).toEqual({ success: true })
+  expect(
+    service.snapshot().jobs.find((item) => item.id === result.jobId)
+  ).toBeUndefined()
 })
-
-
 
 it('retries an existing Online-Fix wrapper with a repair archive using the local download after restart', async () => {
   const { client, remote } = torboxFixture()
-  client.list.mockResolvedValue([{ ...remote, files: [{ id: 7, name: 'Game.rar', size: 100 }, { id: 8, name: 'Fix Repair/repair.rar', size: 10 }] }])
-  const capture = jest.spyOn(OnlineFixAccount, 'torrent').mockResolvedValue(Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee'))
-  const main = PluginPacker.createZipBuffer([{ name: 'Stonewards/game.exe', content: Buffer.from('game') }])
-  const repair = PluginPacker.createZipBuffer([{ name: 'patch.txt', content: Buffer.from('optional repair') }])
-  const wrapper = PluginPacker.createZipBuffer([{ name: 'Stonewards/Stonewards.v0.1.5-OFME.zip', content: main }, { name: 'Stonewards/Fix Repair/Stonewards_Fix_Repair.zip', content: repair }])
-  jest.mocked(NetworkGuard.fetchResponse).mockResolvedValue(new Response(new Uint8Array(wrapper), { headers: { 'content-length': String(wrapper.length) } }))
-  const rejectLegacy = jest.spyOn(wrappedPackages, 'selectWrappedPackage').mockImplementationOnce(() => { throw new Error('Legacy multiple archives error') })
+  client.list.mockResolvedValue([
+    {
+      ...remote,
+      files: [
+        { id: 7, name: 'Game.rar', size: 100 },
+        { id: 8, name: 'Fix Repair/repair.rar', size: 10 }
+      ]
+    }
+  ])
+  const capture = jest
+    .spyOn(OnlineFixAccount, 'torrent')
+    .mockResolvedValue(Buffer.from('d4:infod6:lengthi1e4:name8:game.zipee'))
+  const main = PluginPacker.createZipBuffer([
+    { name: 'Stonewards/game.exe', content: Buffer.from('game') }
+  ])
+  const repair = PluginPacker.createZipBuffer([
+    { name: 'patch.txt', content: Buffer.from('optional repair') }
+  ])
+  const wrapper = PluginPacker.createZipBuffer([
+    { name: 'Stonewards/Stonewards.v0.1.5-OFME.zip', content: main },
+    { name: 'Stonewards/Fix Repair/Stonewards_Fix_Repair.zip', content: repair }
+  ])
+  jest.mocked(NetworkGuard.fetchResponse).mockResolvedValue(
+    new Response(new Uint8Array(wrapper), {
+      headers: { 'content-length': String(wrapper.length) }
+    })
+  )
+  const rejectLegacy = jest
+    .spyOn(wrappedPackages, 'selectWrappedPackage')
+    .mockImplementationOnce(() => {
+      throw new Error('Legacy multiple archives error')
+    })
   const result = await service.enqueue(
-    { ...game, providerId: ONLINE_FIX_SOURCE_ID, id: 'https://online-fix.me/games/test/123-test.html' },
-    { id: ONLINE_FIX_TORRENT_ID, name: 'Torrent', type: 'torbox', url: 'https://online-fix.me/games/test/123-test.html' },
-    { ...manifest, id: ONLINE_FIX_SOURCE_ID }, undefined, false, false, root)
+    {
+      ...game,
+      providerId: ONLINE_FIX_SOURCE_ID,
+      id: 'https://online-fix.me/games/test/123-test.html'
+    },
+    {
+      id: ONLINE_FIX_TORRENT_ID,
+      name: 'Torrent',
+      type: 'torbox',
+      url: 'https://online-fix.me/games/test/123-test.html'
+    },
+    { ...manifest, id: ONLINE_FIX_SOURCE_ID },
+    undefined,
+    false,
+    false,
+    root
+  )
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
   rejectLegacy.mockRestore()
@@ -1430,10 +2237,13 @@ it('retries an existing Online-Fix wrapper with a repair archive using the local
   const persisted = JSON.parse(await readFile(statePath, 'utf8'))
   delete persisted.jobs[0].packageDownloaded
   await writeFile(statePath, JSON.stringify(persisted))
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance()
   expect(restarted.snapshot().jobs[0].canResume).toBe(true)
-  expect(await restarted.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
+  expect(
+    await restarted.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
   expect(restarted.snapshot().jobs[0].status).toBe('ready')
   expect(restarted.snapshot().jobs[0].candidates).toContain('game.exe')
   expect(NetworkGuard.fetchResponse).toHaveBeenCalledTimes(1)
@@ -1443,8 +2253,28 @@ it('retries an existing Online-Fix wrapper with a repair archive using the local
 })
 
 it('allows browsing and selecting a custom executable via action browse-executable', async () => {
-  const result = await service.enqueue(game, source, manifest, undefined, false, false, root, true)
-  const job = (service as unknown as { state: { jobs: Array<{ id: string; status: string; stage: string; candidates: string[] }> } }).state.jobs.find(j => j.id === result.jobId)!
+  const result = await service.enqueue(
+    game,
+    source,
+    manifest,
+    undefined,
+    false,
+    false,
+    root,
+    true
+  )
+  const job = (
+    service as unknown as {
+      state: {
+        jobs: Array<{
+          id: string
+          status: string
+          stage: string
+          candidates: string[]
+        }>
+      }
+    }
+  ).state.jobs.find((j) => j.id === result.jobId)!
   job.status = 'ready'
   job.candidates = ['auto_detected.exe']
   await mkdir(job.stage, { recursive: true })
@@ -1452,20 +2282,34 @@ it('allows browsing and selecting a custom executable via action browse-executab
   await mkdir(dirname(customExe), { recursive: true })
   await writeFile(customExe, 'dummy binary content')
 
-  jest.mocked(dialog.showOpenDialog).mockResolvedValueOnce({ canceled: false, filePaths: [customExe] })
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [customExe] })
 
-  const actionRes = await service.action({ type: 'browse-executable', jobId: result.jobId! })
+  const actionRes = await service.action({
+    type: 'browse-executable',
+    jobId: result.jobId!
+  })
   expect(actionRes.success).toBe(true)
   expect(actionRes.selectedExecutable).toBe(join('SubFolder', 'CustomGame.exe'))
   expect(actionRes.candidates).toContain(join('SubFolder', 'CustomGame.exe'))
 })
 
 it('switches download source and resets transfer state via action switch-source', async () => {
-  const ankerGame = { ...game, id: 'https://ankergames.net/game/test', providerId: ANKER_SOURCE_ID }
+  const ankerGame = {
+    ...game,
+    id: 'https://ankergames.net/game/test',
+    providerId: ANKER_SOURCE_ID
+  }
   const ankerManifest = { ...manifest, id: ANKER_SOURCE_ID }
   const result = await service.enqueue(
     ankerGame,
-    { id: ANKER_DIRECT_ID, name: 'Download direto', type: 'external', url: 'https://ankergames.net/game/test' },
+    {
+      id: ANKER_DIRECT_ID,
+      name: 'Download direto',
+      type: 'external',
+      url: 'https://ankergames.net/game/test'
+    },
     ankerManifest,
     undefined,
     false,
@@ -1473,7 +2317,18 @@ it('switches download source and resets transfer state via action switch-source'
     root,
     true
   )
-  const job = (service as unknown as { state: { jobs: Array<{ id: string; transport?: string; status: string; bytes: number }> } }).state.jobs.find(j => j.id === result.jobId)!
+  const job = (
+    service as unknown as {
+      state: {
+        jobs: Array<{
+          id: string
+          transport?: string
+          status: string
+          bytes: number
+        }>
+      }
+    }
+  ).state.jobs.find((j) => j.id === result.jobId)!
   job.transport = 'anker-direct'
   job.bytes = 1000
 
@@ -1485,38 +2340,64 @@ it('switches download source and resets transfer state via action switch-source'
     archive: 'zip'
   }
 
-  const switchRes = await service.action({ type: 'switch-source', jobId: result.jobId!, source: directSource })
+  const switchRes = await service.action({
+    type: 'switch-source',
+    jobId: result.jobId!,
+    source: directSource
+  })
   expect(switchRes.success).toBe(true)
   expect(job.transport).toBeUndefined()
   expect(job.bytes).toBe(0)
   expect(job.status).toBe('queued')
 })
 
-
-
 it('recovers a missing save path before updating and backs up the discovered saves', async () => {
   const old = await install()
-  const jobId = await prepare({...game, version:'2.0'}, old.id)
+  const jobId = await prepare({ ...game, version: '2.0' }, old.id)
   const recovered = join(root, 'actual-saves')
   await mkdir(recovered)
-  await writeFile(join(recovered,'slot.dat'),'real progress')
-  await rm(old.savePath!, {recursive:true,force:true})
-  jest.spyOn(service,'discoverSavePathEnhanced').mockResolvedValue({path:recovered,detectionType:'unreal',details:'Corrected path',existsOnDisk:true,hasFiles:true,fileCount:1,totalBytes:13})
-  expect(await service.action({type:'finish',jobId,executable:'game.exe'})).toEqual({success:true})
+  await writeFile(join(recovered, 'slot.dat'), 'real progress')
+  await rm(old.savePath!, { recursive: true, force: true })
+  jest.spyOn(service, 'discoverSavePathEnhanced').mockResolvedValue({
+    path: recovered,
+    detectionType: 'unreal',
+    details: 'Corrected path',
+    existsOnDisk: true,
+    hasFiles: true,
+    fileCount: 1,
+    totalBytes: 13
+  })
+  expect(
+    await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  ).toEqual({ success: true })
   expect(service.snapshot().installations[0].savePath).toBe(recovered)
   expect(service.snapshot().backups.length).toBeGreaterThan(0)
-  expect(await readFile(join(recovered,'slot.dat'),'utf8')).toBe('real progress')
-  expect(await readFile(old.executable,'utf8')).toBe('2.0')
+  expect(await readFile(join(recovered, 'slot.dat'), 'utf8')).toBe(
+    'real progress'
+  )
+  expect(await readFile(old.executable, 'utf8')).toBe('2.0')
 })
 
 it('proceeds with installation when missing saves cannot be found without blocking update', async () => {
   const old = await install()
-  const jobId = await prepare({...game,version:'2.0'},old.id)
-  await rm(old.savePath!,{recursive:true,force:true})
-  jest.spyOn(service,'discoverSavePathEnhanced').mockResolvedValue({path:old.savePath!,detectionType:'user_profile',details:'Not found',existsOnDisk:false,hasFiles:false,fileCount:0,totalBytes:0})
-  const result = await service.action({type:'finish',jobId,executable:'game.exe'})
+  const jobId = await prepare({ ...game, version: '2.0' }, old.id)
+  await rm(old.savePath!, { recursive: true, force: true })
+  jest.spyOn(service, 'discoverSavePathEnhanced').mockResolvedValue({
+    path: old.savePath!,
+    detectionType: 'user_profile',
+    details: 'Not found',
+    existsOnDisk: false,
+    hasFiles: false,
+    fileCount: 0,
+    totalBytes: 0
+  })
+  const result = await service.action({
+    type: 'finish',
+    jobId,
+    executable: 'game.exe'
+  })
   expect(result.success).toBe(true)
-  expect(await readFile(old.executable,'utf8')).toBe('2.0')
+  expect(await readFile(old.executable, 'utf8')).toBe('2.0')
 })
 
 it('permits store migration (switch-source) even when the game was never played and has no saves on disk', async () => {
@@ -1538,7 +2419,11 @@ it('permits store migration (switch-source) even when the game was never played 
     fileCount: 0,
     totalBytes: 0
   })
-  const result = await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  const result = await service.action({
+    type: 'finish',
+    jobId,
+    executable: 'game.exe'
+  })
   expect(result.success).toBe(true)
   expect(await readFile(old.executable, 'utf8')).toBe('2.0')
   const inst = service.snapshot().installations[0]
@@ -1563,7 +2448,11 @@ it('preserves installation, directory, and provider store when files are deleted
 
   // Reinstalação / Update da mesma loja deve herdar replaceId e pasta sem perder a loja
   const jobId = await prepare({ ...game, version: '1.5' }, old.id)
-  const finishRes = await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  const finishRes = await service.action({
+    type: 'finish',
+    jobId,
+    executable: 'game.exe'
+  })
   expect(finishRes.success).toBe(true)
 
   const updatedSnap = service.snapshot()
@@ -1601,8 +2490,20 @@ it('preserves existing configured cover, title, and appName in libraryStore with
 
   // Update com nova versão e nova capa remota da loja
   const remoteCover = 'https://store.remote/default_cover.png'
-  const jobId = await prepare({ ...game, title: 'Silent Hill 2 Remake - Build 12345', version: '2.0', coverUrl: remoteCover }, old.id)
-  const finishRes = await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  const jobId = await prepare(
+    {
+      ...game,
+      title: 'Silent Hill 2 Remake - Build 12345',
+      version: '2.0',
+      coverUrl: remoteCover
+    },
+    old.id
+  )
+  const finishRes = await service.action({
+    type: 'finish',
+    jobId,
+    executable: 'game.exe'
+  })
   expect(finishRes.success).toBe(true)
 
   // Deve haver rigorosamente apenas 1 jogo na biblioteca (sem criar capa nova/duplicada)
@@ -1621,10 +2522,15 @@ it('findMatchingLibraryGame matches by app_name, directory, exact title, and nor
   const sampleLibrary = [
     {
       app_name: 'game-1',
-      title: 'Marvel\'s Spider-Man Remastered',
+      title: "Marvel's Spider-Man Remastered",
       runner: 'sideload',
       folder_name: join(root, 'SpiderMan'),
-      install: { executable: join(root, 'SpiderMan', 'SpiderMan.exe'), install_path: join(root, 'SpiderMan'), platform: 'Windows', is_dlc: false },
+      install: {
+        executable: join(root, 'SpiderMan', 'SpiderMan.exe'),
+        install_path: join(root, 'SpiderMan'),
+        platform: 'Windows',
+        is_dlc: false
+      },
       is_installed: true
     },
     {
@@ -1632,49 +2538,85 @@ it('findMatchingLibraryGame matches by app_name, directory, exact title, and nor
       title: 'Resident Evil 4',
       runner: 'sideload',
       folder_name: join(root, 'RE4'),
-      install: { executable: join(root, 'RE4', 're4.exe'), install_path: join(root, 'RE4'), platform: 'Windows', is_dlc: false },
+      install: {
+        executable: join(root, 'RE4', 're4.exe'),
+        install_path: join(root, 'RE4'),
+        platform: 'Windows',
+        is_dlc: false
+      },
       is_installed: false
     }
   ] as any[]
 
   // Match por app_name
-  expect(findMatchingLibraryGame(sampleLibrary, { appName: 'game-1' })?.app_name).toBe('game-1')
+  expect(
+    findMatchingLibraryGame(sampleLibrary, { appName: 'game-1' })?.app_name
+  ).toBe('game-1')
 
   // Match por diretório
-  expect(findMatchingLibraryGame(sampleLibrary, { directory: join(root, 'RE4') })?.app_name).toBe('game-2')
+  expect(
+    findMatchingLibraryGame(sampleLibrary, { directory: join(root, 'RE4') })
+      ?.app_name
+  ).toBe('game-2')
 
   // Match por título limpo (removendo tags de cena / repack / build)
-  expect(findMatchingLibraryGame(sampleLibrary, { title: 'Resident Evil 4 (Remake) - Deluxe Edition [FitGirl Repack]' })?.app_name).toBe('game-2')
+  expect(
+    findMatchingLibraryGame(sampleLibrary, {
+      title: 'Resident Evil 4 (Remake) - Deluxe Edition [FitGirl Repack]'
+    })?.app_name
+  ).toBe('game-2')
 
   // Match com pontuação diferente
-  expect(findMatchingLibraryGame(sampleLibrary, { title: 'Marvels Spider Man' })?.app_name).toBe('game-1')
+  expect(
+    findMatchingLibraryGame(sampleLibrary, { title: 'Marvels Spider Man' })
+      ?.app_name
+  ).toBe('game-1')
 })
 
-
-
-
 it('retries extraction of a completed direct package after restart without a second download', async () => {
-  const direct = jest.spyOn(AnkerAccount, 'direct').mockImplementation(async (_page, directory, _signal, progress) => {
-    await mkdir(directory, { recursive: true })
-    const file = join(directory, 'package.zip')
-    const data = PluginPacker.createZipBuffer([{ name: 'game.exe', content: Buffer.from('complete direct package') }])
-    await writeFile(file, data)
-    progress(data.length, data.length, file)
-    return file
-  })
-  const extraction = jest.spyOn(externalFiles, 'extractGame').mockRejectedValueOnce(new Error('temporary extraction failure'))
+  const direct = jest
+    .spyOn(AnkerAccount, 'direct')
+    .mockImplementation(async (_page, directory, _signal, progress) => {
+      await mkdir(directory, { recursive: true })
+      const file = join(directory, 'package.zip')
+      const data = PluginPacker.createZipBuffer([
+        { name: 'game.exe', content: Buffer.from('complete direct package') }
+      ])
+      await writeFile(file, data)
+      progress(data.length, data.length, file)
+      return file
+    })
+  const extraction = jest
+    .spyOn(externalFiles, 'extractGame')
+    .mockRejectedValueOnce(new Error('temporary extraction failure'))
   const result = await service.enqueue(
-    { ...game, id: 'https://ankergames.net/game/test', providerId: ANKER_SOURCE_ID },
-    { id: ANKER_DIRECT_ID, name: 'Download direto', type: 'external', url: 'https://ankergames.net/game/test' },
-    { ...manifest, id: ANKER_SOURCE_ID }, undefined, false, false, root
+    {
+      ...game,
+      id: 'https://ankergames.net/game/test',
+      providerId: ANKER_SOURCE_ID
+    },
+    {
+      id: ANKER_DIRECT_ID,
+      name: 'Download direto',
+      type: 'external',
+      url: 'https://ankergames.net/game/test'
+    },
+    { ...manifest, id: ANKER_SOURCE_ID },
+    undefined,
+    false,
+    false,
+    root
   )
   await waitForJob(() => service.snapshot().jobs[0]?.status === 'error')
   await waitForJob(() => !(service as unknown as { active: boolean }).active)
   extraction.mockRestore()
-  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance = undefined
+  ;(ExternalGames as unknown as { instance?: ExternalGames }).instance =
+    undefined
   const restarted = ExternalGames.getInstance()
   expect(restarted.snapshot().jobs[0].canResume).toBe(true)
-  expect(await restarted.action({ type: 'resume', jobId: result.jobId! })).toEqual({ success: true })
+  expect(
+    await restarted.action({ type: 'resume', jobId: result.jobId! })
+  ).toEqual({ success: true })
   expect(restarted.snapshot().jobs[0].status).toBe('ready')
   expect(direct).toHaveBeenCalledTimes(1)
 })
@@ -1705,7 +2647,6 @@ it('deletes the full root game folder even when directory has stray quotes or ex
       is_installed: true
     }
   ] as any[]
-
   ;(service as any).state.installations.push({
     id: 'inst-gt7',
     appName: 'gt7-sideload',
@@ -1726,7 +2667,9 @@ it('deletes the full root game folder even when directory has stray quotes or ex
     }
   })
 
-  expect(resolveGameRootInstallDirectory(`"${launcherDir}`, 'Gran Turismo 7')).toBe(gameRootDir)
+  expect(
+    resolveGameRootInstallDirectory(`"${launcherDir}`, 'Gran Turismo 7')
+  ).toBe(gameRootDir)
 
   const res = await service.deleteInstallationAndFiles('gt7-sideload', true)
   expect(res.success).toBe(true)
@@ -1742,14 +2685,21 @@ it('deletes the full root game folder even when directory has stray quotes or ex
   expect((games[0] as any).is_installed).toBe(true)
   expect((games[0] as any).install.executable).toBe('')
   expect((games[0] as any).folder_name).toBe(gameRootDir)
-  const instAfterDelete = service.snapshot().installations.find((i) => i.appName === 'gt7-sideload')
+  const instAfterDelete = service
+    .snapshot()
+    .installations.find((i) => i.appName === 'gt7-sideload')
   expect(instAfterDelete).toBeDefined()
   expect(instAfterDelete?.availableUpdate).toBeUndefined()
   expect(instAfterDelete?.updateMessage).toBeUndefined()
 
   // E ao chamar deleteInstallationAndFiles com deleteFiles = false ("Remover da Biblioteca"), remove de ambos
-  const removeRes = await service.deleteInstallationAndFiles('gt7-sideload', false)
+  const removeRes = await service.deleteInstallationAndFiles(
+    'gt7-sideload',
+    false
+  )
   expect(removeRes.success).toBe(true)
   expect(games).toHaveLength(0)
-  expect(service.snapshot().installations.find((i) => i.appName === 'gt7-sideload')).toBeUndefined()
+  expect(
+    service.snapshot().installations.find((i) => i.appName === 'gt7-sideload')
+  ).toBeUndefined()
 })

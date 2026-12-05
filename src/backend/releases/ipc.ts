@@ -2,7 +2,11 @@ import { Notification } from 'electron'
 import { addHandler, sendFrontendMessage } from 'backend/ipc'
 import { getMainWindow } from 'backend/main_window'
 import { ensurePermanentAppIcon } from 'backend/constants/paths'
-import { getReleaseCatalog, getReleaseDetails, syncReleaseCookiesToDefaultSession } from './catalog'
+import {
+  getReleaseCatalog,
+  getReleaseDetails,
+  syncReleaseCookiesToDefaultSession
+} from './catalog'
 import { getReleaseDrm, setReleaseDrmManual, openReleaseDrmSource } from './drm'
 
 export function registerReleasesIPC() {

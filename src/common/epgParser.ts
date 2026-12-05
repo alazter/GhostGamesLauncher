@@ -202,8 +202,7 @@ export function parseXmltv(
       channelMap.add(cleanId)
       channels.push({
         id: cleanId,
-        displayName:
-          extractDisplayName(ch['display-name']) || cleanId,
+        displayName: extractDisplayName(ch['display-name']) || cleanId,
         icon: extractIcon(ch.icon)
       })
     }
@@ -326,7 +325,11 @@ export function resolveChannelPrograms(
   nextProgram?: GhostEpgProgram
   schedule: GhostEpgProgram[]
 } {
-  if (!matchedEpgChannelId || !Array.isArray(programs) || programs.length === 0) {
+  if (
+    !matchedEpgChannelId ||
+    !Array.isArray(programs) ||
+    programs.length === 0
+  ) {
     return { schedule: [] }
   }
 

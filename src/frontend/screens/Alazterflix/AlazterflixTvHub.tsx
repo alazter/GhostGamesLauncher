@@ -18,9 +18,7 @@ import {
   faLink,
   faFileLines,
   faGear,
-  faCalendarDays,
-  faClock,
-  faCircleDot
+  faCalendarDays
 } from '@fortawesome/free-solid-svg-icons'
 import { faStar as faStarRegular } from '@fortawesome/free-regular-svg-icons'
 import type {
@@ -31,7 +29,7 @@ import type {
   GhostEpgProgram
 } from 'common/types/plugins'
 import { parseM3u } from 'common/m3uParser'
-import { matchChannelWithEpg, resolveChannelPrograms, calculateProgress } from 'common/epgParser'
+import { matchChannelWithEpg, calculateProgress } from 'common/epgParser'
 import AlazterflixAssignEpgModal from './AlazterflixAssignEpgModal'
 import AlazterflixChannelScheduleModal from './AlazterflixChannelScheduleModal'
 
@@ -81,11 +79,15 @@ export default function AlazterflixTvHub({
   })
 
   // Canais Stremio TV
-  const [stremioTvChannels, setStremioTvChannels] = useState<GhostTvChannel[]>([])
-  const [loadingStremioTv, setLoadingStremioTv] = useState(false)
+  const [stremioTvChannels, setStremioTvChannels] = useState<GhostTvChannel[]>(
+    []
+  )
+  const [_loadingStremioTv, setLoadingStremioTv] = useState(false)
 
   // Filtros e Navegação
-  const [activeTab, setActiveTab] = useState<'all' | 'favorites' | 'playlists' | 'stremio'>('all')
+  const [activeTab, setActiveTab] = useState<
+    'all' | 'favorites' | 'playlists' | 'stremio'
+  >('all')
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -102,10 +104,14 @@ export default function AlazterflixTvHub({
   // Estado de EPG (Guia XMLTV) e Atribuições Manuais
   const [epgChannels, setEpgChannels] = useState<GhostEpgChannel[]>([])
   const [epgPrograms, setEpgPrograms] = useState<GhostEpgProgram[]>([])
-  const [manualAssignments, setManualAssignments] = useState<Record<string, string>>({})
+  const [manualAssignments, setManualAssignments] = useState<
+    Record<string, string>
+  >({})
   const [currentTime, setCurrentTime] = useState<number>(Date.now())
-  const [assignModalChannel, setAssignModalChannel] = useState<GhostTvChannel | null>(null)
-  const [scheduleModalChannel, setScheduleModalChannel] = useState<GhostTvChannel | null>(null)
+  const [assignModalChannel, setAssignModalChannel] =
+    useState<GhostTvChannel | null>(null)
+  const [scheduleModalChannel, setScheduleModalChannel] =
+    useState<GhostTvChannel | null>(null)
   const [visibleCount, setVisibleCount] = useState<number>(100)
 
   // Sincronização e Persistência
@@ -202,7 +208,11 @@ export default function AlazterflixTvHub({
       initFromBackend()
     }
     window.addEventListener('ghostTvPlaylistsChanged', handlePlaylistsChanged)
-    return () => window.removeEventListener('ghostTvPlaylistsChanged', handlePlaylistsChanged)
+    return () =>
+      window.removeEventListener(
+        'ghostTvPlaylistsChanged',
+        handlePlaylistsChanged
+      )
   }, [])
 
   // Carrega canais de addons de TV do Stremio instalados
@@ -210,8 +220,12 @@ export default function AlazterflixTvHub({
     setLoadingStremioTv(true)
     const tvAddons = (stremioAddons || []).filter((a) => {
       if (a.isEnabled === false) return false
-      const hasTvCatalog = a.catalogs?.some((c: { type?: string }) => c.type === 'tv' || c.type === 'channel')
-      const declaresTvType = Array.isArray(a.types) && (a.types.includes('tv') || a.types.includes('channel'))
+      const hasTvCatalog = a.catalogs?.some(
+        (c: { type?: string }) => c.type === 'tv' || c.type === 'channel'
+      )
+      const declaresTvType =
+        Array.isArray(a.types) &&
+        (a.types.includes('tv') || a.types.includes('channel'))
       return hasTvCatalog || declaresTvType
     })
 
@@ -256,7 +270,10 @@ export default function AlazterflixTvHub({
             })
           }
         } catch (err) {
-          console.warn(`[Alazterflix TV] Falha ao carregar catálogo TV do addon ${addon.name}:`, err)
+          console.warn(
+            `[Alazterflix TV] Falha ao carregar catálogo TV do addon ${addon.name}:`,
+            err
+          )
         }
       })
     )
@@ -310,7 +327,9 @@ export default function AlazterflixTvHub({
       }
 
       if (!result?.channels || result.channels.length === 0) {
-        setImportFeedback('Nenhum canal válido foi encontrado na lista fornecida.')
+        setImportFeedback(
+          'Nenhum canal válido foi encontrado na lista fornecida.'
+        )
         setImportLoading(false)
         return
       }
@@ -326,19 +345,31 @@ export default function AlazterflixTvHub({
         autoSync: true
       }
 
-      const taggedChannels: GhostTvChannel[] = result.channels.map((ch: GhostTvChannel) => ({
-        ...ch,
-        playlistId
-      }))
+      const taggedChannels: GhostTvChannel[] = result.channels.map(
+        (ch: GhostTvChannel) => ({
+          ...ch,
+          playlistId
+        })
+      )
 
       // Merge sem duplicatas por ID de canal
-      setPlaylists((prev) => [newPlaylist, ...prev.filter((p) => p.url !== rawUrl)])
+      setPlaylists((prev) => [
+        newPlaylist,
+        ...prev.filter((p) => p.url !== rawUrl)
+      ])
       setChannels((prev) => {
-        const existingIds = new Set(taggedChannels.map((c: GhostTvChannel) => c.id))
-        return [...taggedChannels, ...prev.filter((c) => !existingIds.has(c.id))]
+        const existingIds = new Set(
+          taggedChannels.map((c: GhostTvChannel) => c.id)
+        )
+        return [
+          ...taggedChannels,
+          ...prev.filter((c) => !existingIds.has(c.id))
+        ]
       })
 
-      setImportFeedback(`🎉 ${result.totalCount} canais importados com sucesso em ${result.groups.length} categorias!`)
+      setImportFeedback(
+        `🎉 ${result.totalCount} canais importados com sucesso em ${result.groups.length} categorias!`
+      )
       setTimeout(() => {
         setShowImportModal(false)
         setImportUrl('')
@@ -346,7 +377,9 @@ export default function AlazterflixTvHub({
         setImportFeedback(null)
       }, 1500)
     } catch (err: any) {
-      setImportFeedback(`Erro ao importar lista: ${err?.message || 'Falha de conexão'}`)
+      setImportFeedback(
+        `Erro ao importar lista: ${err?.message || 'Falha de conexão'}`
+      )
     } finally {
       setImportLoading(false)
     }
@@ -368,7 +401,9 @@ export default function AlazterflixTvHub({
 
       const result = await window.api.cinemaTvReadM3uFile(filePath)
       if (!result?.channels || result.channels.length === 0) {
-        setImportFeedback('Nenhum canal válido foi encontrado no arquivo selecionado.')
+        setImportFeedback(
+          'Nenhum canal válido foi encontrado no arquivo selecionado.'
+        )
         setImportLoading(false)
         return
       }
@@ -383,24 +418,38 @@ export default function AlazterflixTvHub({
         lastSyncAt: new Date().toISOString()
       }
 
-      const taggedChannels: GhostTvChannel[] = result.channels.map((ch: GhostTvChannel) => ({
-        ...ch,
-        playlistId
-      }))
+      const taggedChannels: GhostTvChannel[] = result.channels.map(
+        (ch: GhostTvChannel) => ({
+          ...ch,
+          playlistId
+        })
+      )
 
-      setPlaylists((prev) => [newPlaylist, ...prev.filter((p) => p.filePath !== filePath)])
+      setPlaylists((prev) => [
+        newPlaylist,
+        ...prev.filter((p) => p.filePath !== filePath)
+      ])
       setChannels((prev) => {
-        const existingIds = new Set(taggedChannels.map((c: GhostTvChannel) => c.id))
-        return [...taggedChannels, ...prev.filter((c) => !existingIds.has(c.id))]
+        const existingIds = new Set(
+          taggedChannels.map((c: GhostTvChannel) => c.id)
+        )
+        return [
+          ...taggedChannels,
+          ...prev.filter((c) => !existingIds.has(c.id))
+        ]
       })
 
-      setImportFeedback(`🎉 ${result.totalCount} canais importados do arquivo local com sucesso!`)
+      setImportFeedback(
+        `🎉 ${result.totalCount} canais importados do arquivo local com sucesso!`
+      )
       setTimeout(() => {
         setShowImportModal(false)
         setImportFeedback(null)
       }, 1500)
     } catch (err: any) {
-      setImportFeedback(`Erro ao ler arquivo: ${err?.message || 'Arquivo inválido'}`)
+      setImportFeedback(
+        `Erro ao ler arquivo: ${err?.message || 'Arquivo inválido'}`
+      )
     } finally {
       setImportLoading(false)
     }
@@ -429,7 +478,9 @@ export default function AlazterflixTvHub({
 
       const newPlaylist: GhostTvPlaylist = {
         id: playlistId,
-        name: importPlaylistName.trim() || `Lista Colada (${result.totalCount} canais)`,
+        name:
+          importPlaylistName.trim() ||
+          `Lista Colada (${result.totalCount} canais)`,
         channelCount: result.totalCount,
         addedAt: new Date().toISOString()
       }
@@ -437,10 +488,15 @@ export default function AlazterflixTvHub({
       setPlaylists((prev) => [newPlaylist, ...prev])
       setChannels((prev) => {
         const existingIds = new Set(result.channels.map((c) => c.id))
-        return [...result.channels, ...prev.filter((c) => !existingIds.has(c.id))]
+        return [
+          ...result.channels,
+          ...prev.filter((c) => !existingIds.has(c.id))
+        ]
       })
 
-      setImportFeedback(`🎉 ${result.totalCount} canais colados importados com sucesso!`)
+      setImportFeedback(
+        `🎉 ${result.totalCount} canais colados importados com sucesso!`
+      )
       setTimeout(() => {
         setShowImportModal(false)
         setImportPasteText('')
@@ -448,7 +504,9 @@ export default function AlazterflixTvHub({
         setImportFeedback(null)
       }, 1500)
     } catch (err: any) {
-      setImportFeedback(`Erro ao processar texto: ${err?.message || 'Formato inválido'}`)
+      setImportFeedback(
+        `Erro ao processar texto: ${err?.message || 'Formato inválido'}`
+      )
     } finally {
       setImportLoading(false)
     }
@@ -466,10 +524,12 @@ export default function AlazterflixTvHub({
     try {
       const res = await window.api.cinemaTvFetchM3u(playlist.url)
       if (res?.channels?.length) {
-        const tagged: GhostTvChannel[] = res.channels.map((ch: GhostTvChannel) => ({
-          ...ch,
-          playlistId: playlist.id
-        }))
+        const tagged: GhostTvChannel[] = res.channels.map(
+          (ch: GhostTvChannel) => ({
+            ...ch,
+            playlistId: playlist.id
+          })
+        )
         setChannels((prev) => [
           ...tagged,
           ...prev.filter((c) => c.playlistId !== playlist.id)
@@ -490,7 +550,6 @@ export default function AlazterflixTvHub({
       console.error('[Alazterflix TV] Erro ao recarregar playlist:', err)
     }
   }
-
 
   // Timer de atualização de progresso do EPG a cada 30 segundos
   useEffect(() => {
@@ -540,7 +599,9 @@ export default function AlazterflixTvHub({
 
       if (Object.keys(assignments).length === 0) {
         try {
-          const localAssignments = localStorage.getItem(STORAGE_KEY_EPG_ASSIGNMENTS)
+          const localAssignments = localStorage.getItem(
+            STORAGE_KEY_EPG_ASSIGNMENTS
+          )
           if (localAssignments) assignments = JSON.parse(localAssignments)
         } catch {}
       }
@@ -555,11 +616,15 @@ export default function AlazterflixTvHub({
     loadEpgData()
     const handleEpgChanged = () => loadEpgData()
     window.addEventListener('ghostTvEpgChanged', handleEpgChanged)
-    return () => window.removeEventListener('ghostTvEpgChanged', handleEpgChanged)
+    return () =>
+      window.removeEventListener('ghostTvEpgChanged', handleEpgChanged)
   }, [loadEpgData])
 
   // Salvar Atribuição Manual de EPG para um canal (padrão TiviMate)
-  const handleSaveManualAssignment = async (channelId: string, assignedEpgId: string | null) => {
+  const handleSaveManualAssignment = async (
+    channelId: string,
+    assignedEpgId: string | null
+  ) => {
     const next = { ...manualAssignments }
     if (assignedEpgId) {
       next[channelId] = assignedEpgId
@@ -735,12 +800,16 @@ export default function AlazterflixTvHub({
             </span>
           </div>
           <p className="tv-hero-subtitle">
-            Transmissões em tempo real, Listas IPTV (M3U e M3U8) e Canais de Addons Stremio TV.
+            Transmissões em tempo real, Listas IPTV (M3U e M3U8) e Canais de
+            Addons Stremio TV.
           </p>
         </div>
 
         <div className="tv-hero-actions">
-          <div className="ghostshield-safe-badge" title="Ambiente de streaming protegido pelo GhostShield VM Sandbox com validação estrita de URLs">
+          <div
+            className="ghostshield-safe-badge"
+            title="Ambiente de streaming protegido pelo GhostShield VM Sandbox com validação estrita de URLs"
+          >
             <FontAwesomeIcon icon={faShieldHalved} />
             <span>GhostShield Sandbox Ativo</span>
           </div>
@@ -877,7 +946,9 @@ export default function AlazterflixTvHub({
             <>
               <h3>Nenhum canal ou lista adicionada ainda</h3>
               <p>
-                Adicione suas listas M3U ou M3U8 de canais abertos ou conecte addons de TV do Stremio para assistir transmissões em tempo real.
+                Adicione suas listas M3U ou M3U8 de canais abertos ou conecte
+                addons de TV do Stremio para assistir transmissões em tempo
+                real.
               </p>
               <div className="empty-actions">
                 {onOpenSettings && (
@@ -904,7 +975,9 @@ export default function AlazterflixTvHub({
           ) : (
             <>
               <h3>Nenhum canal encontrado para os filtros atuais</h3>
-              <p>Tente buscar com outro nome ou selecione outro grupo de canais.</p>
+              <p>
+                Tente buscar com outro nome ou selecione outro grupo de canais.
+              </p>
               <button
                 type="button"
                 className="btn-clear-filters"
@@ -954,7 +1027,11 @@ export default function AlazterflixTvHub({
                       type="button"
                       className={`btn-fav-star ${isFav ? 'is-fav' : ''}`}
                       onClick={(e) => toggleFavorite(channel.id, e)}
-                      title={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                      title={
+                        isFav
+                          ? 'Remover dos favoritos'
+                          : 'Adicionar aos favoritos'
+                      }
                     >
                       <FontAwesomeIcon icon={isFav ? faStar : faStarRegular} />
                     </button>
@@ -986,11 +1063,13 @@ export default function AlazterflixTvHub({
                           {channel.currentProgram.title}
                         </span>
                         <span className="epg-show-time">
-                          {channel.currentProgram.startFormatted} - {channel.currentProgram.stopFormatted}
+                          {channel.currentProgram.startFormatted} -{' '}
+                          {channel.currentProgram.stopFormatted}
                         </span>
                       </div>
 
-                      {typeof channel.currentProgram.progressPercent === 'number' && (
+                      {typeof channel.currentProgram.progressPercent ===
+                        'number' && (
                         <div className="channel-epg-progress-track">
                           <div
                             className="channel-epg-progress-bar"
@@ -1004,15 +1083,21 @@ export default function AlazterflixTvHub({
                       {channel.nextProgram && (
                         <div className="channel-epg-next-row">
                           <span className="epg-next-label">A seguir:</span>
-                          <span className="epg-next-title" title={channel.nextProgram.title}>
-                            {channel.nextProgram.title} ({channel.nextProgram.startFormatted})
+                          <span
+                            className="epg-next-title"
+                            title={channel.nextProgram.title}
+                          >
+                            {channel.nextProgram.title} (
+                            {channel.nextProgram.startFormatted})
                           </span>
                         </div>
                       )}
                     </div>
                   ) : (
                     <div className="channel-epg-empty-row">
-                      <span className="no-epg-text">(Sem guia de programação)</span>
+                      <span className="no-epg-text">
+                        (Sem guia de programação)
+                      </span>
                       <button
                         type="button"
                         className="btn-card-assign-epg"
@@ -1064,7 +1149,10 @@ export default function AlazterflixTvHub({
 
       {/* BOTÃO DE CARREGAR MAIS CANAIS */}
       {filteredChannels.length > visibleCount && (
-        <div className="tv-load-more-row" style={{ textAlign: 'center', margin: '24px 0 16px 0' }}>
+        <div
+          className="tv-load-more-row"
+          style={{ textAlign: 'center', margin: '24px 0 16px 0' }}
+        >
           <button
             type="button"
             className="btn-tv-load-more"
@@ -1087,7 +1175,8 @@ export default function AlazterflixTvHub({
           >
             <FontAwesomeIcon icon={faPlus} />
             <span>
-              Carregar Mais (+100 Canais) — Exibindo {displayedChannels.length} de {filteredChannels.length}
+              Carregar Mais (+100 Canais) — Exibindo {displayedChannels.length}{' '}
+              de {filteredChannels.length}
             </span>
           </button>
         </div>
@@ -1095,11 +1184,20 @@ export default function AlazterflixTvHub({
 
       {/* MODAL DE IMPORTAÇÃO DE LISTA M3U / M3U8 */}
       {showImportModal && (
-        <div className="tv-modal-overlay" onClick={() => setShowImportModal(false)}>
-          <div className="tv-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="tv-modal-overlay"
+          onClick={() => setShowImportModal(false)}
+        >
+          <div
+            className="tv-modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="tv-modal-header">
               <div className="modal-title-box">
-                <FontAwesomeIcon icon={faTowerBroadcast} className="modal-icon" />
+                <FontAwesomeIcon
+                  icon={faTowerBroadcast}
+                  className="modal-icon"
+                />
                 <h3>Importar Lista IPTV (M3U / M3U8)</h3>
               </div>
               <button
@@ -1159,7 +1257,8 @@ export default function AlazterflixTvHub({
                     onChange={(e) => setImportUrl(e.target.value)}
                   />
                   <span className="field-hint">
-                    O GhostShield protege sua conexão validando links seguros e rejeitando executáveis maliciosos.
+                    O GhostShield protege sua conexão validando links seguros e
+                    rejeitando executáveis maliciosos.
                   </span>
                 </div>
               )}
@@ -1184,7 +1283,7 @@ export default function AlazterflixTvHub({
                   <label>Cole o código M3U (#EXTM3U):</label>
                   <textarea
                     rows={8}
-                    placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-name=&quot;Canal 1&quot;,Canal 1&#10;http://stream.example.com/live.m3u8"
+                    placeholder='#EXTM3U&#10;#EXTINF:-1 tvg-name="Canal 1",Canal 1&#10;http://stream.example.com/live.m3u8'
                     value={importPasteText}
                     onChange={(e) => setImportPasteText(e.target.value)}
                   />
@@ -1246,8 +1345,14 @@ export default function AlazterflixTvHub({
 
       {/* MODAL DE GERENCIAMENTO DE LISTAS */}
       {showManageModal && (
-        <div className="tv-modal-overlay" onClick={() => setShowManageModal(false)}>
-          <div className="tv-modal-content modal-manage" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="tv-modal-overlay"
+          onClick={() => setShowManageModal(false)}
+        >
+          <div
+            className="tv-modal-content modal-manage"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="tv-modal-header">
               <div className="modal-title-box">
                 <FontAwesomeIcon icon={faListCheck} className="modal-icon" />
@@ -1265,7 +1370,8 @@ export default function AlazterflixTvHub({
             <div className="tv-modal-body">
               {playlists.length === 0 ? (
                 <p className="no-playlists-msg">
-                  Nenhuma lista cadastrada no momento. Clique em "Importar Lista" para adicionar.
+                  Nenhuma lista cadastrada no momento. Clique em &quot;Importar
+                  Lista&quot; para adicionar.
                 </p>
               ) : (
                 <div className="playlists-scroll-list">
@@ -1274,7 +1380,8 @@ export default function AlazterflixTvHub({
                       <div className="playlist-item-info">
                         <h4>{playlist.name}</h4>
                         <span className="playlist-meta">
-                          {playlist.channelCount} canais · {playlist.url || playlist.filePath || 'Texto Colado'}
+                          {playlist.channelCount} canais ·{' '}
+                          {playlist.url || playlist.filePath || 'Texto Colado'}
                         </span>
                       </div>
                       <div className="playlist-item-actions">
@@ -1331,15 +1438,13 @@ export default function AlazterflixTvHub({
       {scheduleModalChannel && (
         <AlazterflixChannelScheduleModal
           channel={scheduleModalChannel}
-          schedule={
-            epgPrograms.filter(
-              (p) =>
-                p.channelId ===
-                (scheduleModalChannel.assignedEpgId ||
-                  scheduleModalChannel.tvgId ||
-                  scheduleModalChannel.id)
-            )
-          }
+          schedule={epgPrograms.filter(
+            (p) =>
+              p.channelId ===
+              (scheduleModalChannel.assignedEpgId ||
+                scheduleModalChannel.tvgId ||
+                scheduleModalChannel.id)
+          )}
           currentProgram={scheduleModalChannel.currentProgram}
           onClose={() => setScheduleModalChannel(null)}
           onOpenAssignModal={() => {
@@ -1350,7 +1455,6 @@ export default function AlazterflixTvHub({
           onPlay={() => onPlayChannel(scheduleModalChannel)}
         />
       )}
-
     </div>
   )
 }

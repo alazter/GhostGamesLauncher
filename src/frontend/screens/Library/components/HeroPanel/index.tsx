@@ -38,7 +38,10 @@ import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { getImageFormatting } from 'frontend/screens/Library/components/GameCard/constants'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import { isPirateOrNonOfficialGame } from 'frontend/helpers/customStoreFiltering'
-import { getDefaultDownloadStoreId, findPiratasStoreId } from 'frontend/helpers/autoStoreAssignments'
+import {
+  getDefaultDownloadStoreId,
+  findPiratasStoreId
+} from 'frontend/helpers/autoStoreAssignments'
 
 interface Props {
   game: GameInfo
@@ -49,19 +52,26 @@ interface Props {
 export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
   const navigate = useNavigate()
   const { t } = useTranslation('gamepage')
-  const { showDialogModal, connectivity, gameUpdates } = useContext(ContextProvider)
+  const { showDialogModal, connectivity, gameUpdates } =
+    useContext(ContextProvider)
 
   const { status } = hasStatus(game)
   const [isLaunching, setIsLaunching] = useState(false)
   const isInstalled = game.accountProvider
-    ? Boolean(game.is_installed && game.install?.executable && game.install.executable.trim() !== '')
+    ? Boolean(
+        game.is_installed &&
+        game.install?.executable &&
+        game.install.executable.trim() !== ''
+      )
     : Boolean(game.is_installed)
   const hasUpdate = Boolean(isInstalled && gameUpdates?.includes(game.app_name))
 
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
   const gameOverride = gameOverrides[game.app_name]
 
-  const [tsInfo, setTsInfo] = useState(() => timestampStore.get_nodefault(game.app_name))
+  const [tsInfo, setTsInfo] = useState(() =>
+    timestampStore.get_nodefault(game.app_name)
+  )
   const [panelTitle, setPanelTitle] = useState<string>(
     () => gameOverride?.title || game.overrides?.title || game.title
   )
@@ -70,9 +80,17 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
 
   const matchedInstallation = useMemo(() => {
     const gameAppName = String(game.app_name || '').toLowerCase()
-    const gameTitle = String(game.title || '').trim().toLowerCase()
-    const gameFolder = String(game.folder_name || game.install?.install_path || '').trim().toLowerCase()
-    const gameExe = String(game.install?.executable || '').trim().toLowerCase()
+    const gameTitle = String(game.title || '')
+      .trim()
+      .toLowerCase()
+    const gameFolder = String(
+      game.folder_name || game.install?.install_path || ''
+    )
+      .trim()
+      .toLowerCase()
+    const gameExe = String(game.install?.executable || '')
+      .trim()
+      .toLowerCase()
 
     return extState.installations?.find((i) => {
       if (!i) return false
@@ -80,24 +98,52 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       const instId = String(i.id || '').toLowerCase()
 
       // 1. Direct AppName or ID match
-      if (gameAppName && (instAppName === gameAppName || instId === gameAppName)) return true
-      if (gameAppName && instAppName && (gameAppName.includes(instId) || instAppName.includes(gameAppName))) return true
+      if (
+        gameAppName &&
+        (instAppName === gameAppName || instId === gameAppName)
+      )
+        return true
+      if (
+        gameAppName &&
+        instAppName &&
+        (gameAppName.includes(instId) || instAppName.includes(gameAppName))
+      )
+        return true
 
       // 2. Folder / Directory match (critical for sideload/piratas where install_path is in folder_name)
-      const instDir = String(i.directory || '').trim().toLowerCase()
-      if (gameFolder && instDir && (gameFolder === instDir || gameFolder.replace(/[/\\]+$/, '') === instDir.replace(/[/\\]+$/, ''))) return true
+      const instDir = String(i.directory || '')
+        .trim()
+        .toLowerCase()
+      if (
+        gameFolder &&
+        instDir &&
+        (gameFolder === instDir ||
+          gameFolder.replace(/[/\\]+$/, '') === instDir.replace(/[/\\]+$/, ''))
+      )
+        return true
 
       // 3. Executable match
-      const instExe = String(i.executable || '').trim().toLowerCase()
+      const instExe = String(i.executable || '')
+        .trim()
+        .toLowerCase()
       if (gameExe && instExe && gameExe === instExe) return true
 
       // 4. Title match
-      const instTitle = String(i.game?.title || '').trim().toLowerCase()
+      const instTitle = String(i.game?.title || '')
+        .trim()
+        .toLowerCase()
       if (gameTitle && instTitle && gameTitle === instTitle) return true
 
       return false
     })
-  }, [extState.installations, game.app_name, game.folder_name, game.install?.install_path, game.install?.executable, game.title])
+  }, [
+    extState.installations,
+    game.app_name,
+    game.folder_name,
+    game.install?.install_path,
+    game.install?.executable,
+    game.title
+  ])
 
   const externalSource = useMemo(() => {
     if (matchedInstallation?.game) {
@@ -121,29 +167,59 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         pId.includes('kryo') ||
         pName.toLowerCase().includes('kryo') ||
         Boolean(matchedInstallation.game.pageUrl?.includes('kryo.to'))
-      const sourceText = `${pId} ${pName} ${matchedInstallation.game.pageUrl || ''}`.toLowerCase()
+      const sourceText =
+        `${pId} ${pName} ${matchedInstallation.game.pageUrl || ''}`.toLowerCase()
       const pcStore = [
         { key: 'astralgames', name: 'AstralGames', icon: astralGamesLogo },
         { key: 'zeigames', name: 'ZeiGames', icon: zeiGamesLogo },
-        { key: 'steamunderground', name: 'SteamUnderground', icon: steamUndergroundLogo }
+        {
+          key: 'steamunderground',
+          name: 'SteamUnderground',
+          icon: steamUndergroundLogo
+        }
       ].find((store) => sourceText.includes(store.key))
-      const resolvedName = isOnlineFix ? 'Online-Fix' : isAnker ? 'AnkerGames' : isSteamrip ? 'SteamRIP' : isKryoto ? 'Kryoto' : pcStore ? pcStore.name : pName || 'Fonte Externa'
-      const resolvedIcon = isOnlineFix ? onlineFixLogo : isAnker ? ankerLogo : isSteamrip ? steamripLogo : isKryoto ? kryotoLogo : pcStore ? pcStore.icon : (matchedInstallation.game.providerIcon || undefined)
+      const resolvedName = isOnlineFix
+        ? 'Online-Fix'
+        : isAnker
+          ? 'AnkerGames'
+          : isSteamrip
+            ? 'SteamRIP'
+            : isKryoto
+              ? 'Kryoto'
+              : pcStore
+                ? pcStore.name
+                : pName || 'Fonte Externa'
+      const resolvedIcon = isOnlineFix
+        ? onlineFixLogo
+        : isAnker
+          ? ankerLogo
+          : isSteamrip
+            ? steamripLogo
+            : isKryoto
+              ? kryotoLogo
+              : pcStore
+                ? pcStore.icon
+                : matchedInstallation.game.providerIcon || undefined
 
       return {
         name: resolvedName,
         icon: resolvedIcon,
         pageUrl: matchedInstallation.game.pageUrl,
-        homepage: matchedInstallation.game.pageUrl ? new URL(matchedInstallation.game.pageUrl).origin : undefined
+        homepage: matchedInstallation.game.pageUrl
+          ? new URL(matchedInstallation.game.pageUrl).origin
+          : undefined
       }
     }
 
-    const fullText = `${game.title || ''} ${game.app_name || ''} ${game.folder_name || ''} ${game.install?.install_path || ''} ${game.install?.executable || ''} ${game.store_url || ''}`.toLowerCase()
+    const fullText =
+      `${game.title || ''} ${game.app_name || ''} ${game.folder_name || ''} ${game.install?.install_path || ''} ${game.install?.executable || ''} ${game.store_url || ''}`.toLowerCase()
     if (fullText.includes('steamrip')) {
       return {
         name: 'SteamRIP',
         icon: steamripLogo,
-        pageUrl: game.store_url?.includes('steamrip') ? game.store_url : 'https://steamrip.com',
+        pageUrl: game.store_url?.includes('steamrip')
+          ? game.store_url
+          : 'https://steamrip.com',
         homepage: 'https://steamrip.com'
       }
     }
@@ -151,35 +227,51 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       return {
         name: 'AnkerGames',
         icon: ankerLogo,
-        pageUrl: game.store_url?.includes('ankergames') ? game.store_url : 'https://ankergames.net',
+        pageUrl: game.store_url?.includes('ankergames')
+          ? game.store_url
+          : 'https://ankergames.net',
         homepage: 'https://ankergames.net'
       }
     }
-    if (fullText.includes('online-fix') || fullText.includes('onlinefix') || (fullText.includes('online') && fullText.includes('fix'))) {
+    if (
+      fullText.includes('online-fix') ||
+      fullText.includes('onlinefix') ||
+      (fullText.includes('online') && fullText.includes('fix'))
+    ) {
       return {
         name: 'Online-Fix',
         icon: onlineFixLogo,
-        pageUrl: game.store_url?.includes('online-fix') ? game.store_url : 'https://online-fix.me',
+        pageUrl: game.store_url?.includes('online-fix')
+          ? game.store_url
+          : 'https://online-fix.me',
         homepage: 'https://online-fix.me'
       }
     }
 
     return null
-  }, [matchedInstallation, game.app_name, game.folder_name, game.install?.install_path, game.install?.executable, game.title, game.store_url])
+  }, [
+    matchedInstallation,
+    game.app_name,
+    game.folder_name,
+    game.install?.install_path,
+    game.install?.executable,
+    game.title,
+    game.store_url
+  ])
 
   const getEffectiveSquare = () =>
     gameOverride?.art_square !== undefined
       ? gameOverride.art_square
       : game.overrides?.art_square !== undefined
-      ? game.overrides.art_square
-      : game.art_square || ''
+        ? game.overrides.art_square
+        : game.art_square || ''
 
   const getEffectiveCover = () =>
     gameOverride?.art_cover !== undefined
       ? gameOverride.art_cover
       : game.overrides?.art_cover !== undefined
-      ? game.overrides.art_cover
-      : game.art_cover || ''
+        ? game.overrides.art_cover
+        : game.art_cover || ''
 
   const [panelSquare, setPanelSquare] = useState<string>(getEffectiveSquare)
   const [panelCover, setPanelCover] = useState<string>(getEffectiveCover)
@@ -208,7 +300,11 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         runner: Runner
         title: string
       }>
-      const { appName: eventAppName, runner: eventRunner, title: eventTitle } = customEvent.detail
+      const {
+        appName: eventAppName,
+        runner: eventRunner,
+        title: eventTitle
+      } = customEvent.detail
       if (eventAppName === game.app_name && eventRunner === game.runner) {
         setPanelTitle(eventTitle)
       }
@@ -226,7 +322,12 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         art_cover: string
         art_square: string
       }>
-      const { appName: eventAppName, runner: eventRunner, art_cover, art_square } = customEvent.detail
+      const {
+        appName: eventAppName,
+        runner: eventRunner,
+        art_cover,
+        art_square
+      } = customEvent.detail
       if (eventAppName === game.app_name && eventRunner === game.runner) {
         setPanelSquare(art_square)
         setPanelCover(art_cover)
@@ -278,8 +379,15 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
 
   const handlePlay = async () => {
     if (game.accountProvider) {
-      try { await window.api.openAccountGame(game.app_name) }
-      catch { showDialogModal({ title: 'Não foi possível abrir a loja', message: 'Verifique sua conexão e tente novamente.', buttons: [{ text: 'OK', onClick: () => {} }] }) }
+      try {
+        await window.api.openAccountGame(game.app_name)
+      } catch {
+        showDialogModal({
+          title: 'Não foi possível abrir a loja',
+          message: 'Verifique sua conexão e tente novamente.',
+          buttons: [{ text: 'OK', onClick: () => {} }]
+        })
+      }
       return
     }
     if (status !== 'playing' && isLaunching) return
@@ -300,14 +408,18 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       return
     }
 
-    if (status === 'playing' || status === 'updating' || status === 'installing') {
+    if (
+      status === 'playing' ||
+      status === 'updating' ||
+      status === 'installing'
+    ) {
       await sendKill(appName, runner)
       return
     }
 
     if (status === 'queued') {
       window.localStorage.removeItem(appName)
-      await window.api.removeFromDMQueue(appName)
+      window.api.removeFromDMQueue(appName)
       return
     }
 
@@ -335,7 +447,9 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
     if (onSettingsClick) {
       onSettingsClick()
     } else {
-      navigate(`/gamepage/${game.runner}/${game.app_name}`, { state: { gameInfo: game } })
+      navigate(`/gamepage/${game.runner}/${game.app_name}`, {
+        state: { gameInfo: game }
+      })
     }
   }
 
@@ -410,7 +524,9 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         ? `&installation=${encodeURIComponent(matchedInstallation.id)}`
         : ''
 
-      navigate(`/external-games?q=${encodeURIComponent(targetTitle)}${instParam}`)
+      navigate(
+        `/external-games?q=${encodeURIComponent(targetTitle)}${instParam}`
+      )
       return
     }
 
@@ -419,20 +535,29 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
     if (game.runner === 'nile') storeParam = 'amazon'
     if (game.runner === 'zoom') storeParam = 'zoom'
     if (game.runner === 'steam') {
-      window.api.openExternalUrl(game.store_url || `https://store.steampowered.com/app/${game.app_name}/`)
+      window.api.openExternalUrl(
+        game.store_url || `https://store.steampowered.com/app/${game.app_name}/`
+      )
       return
     }
     navigate(`/store/${storeParam}`)
   }
 
   const playButtonTitle = useMemo(() => {
-    if (game.accountProvider) return t('accounts.openStore', 'Abrir {{store}}', { store: accountProviderNames[game.accountProvider] })
+    if (game.accountProvider)
+      return t('accounts.openStore', 'Abrir {{store}}', {
+        store: accountProviderNames[game.accountProvider]
+      })
     if (status === 'playing') return t('label.playing.stop', 'Stop Game')
     if (isLaunching) return t('label.launching', 'Launching...')
-    if (status === 'installing' || status === 'updating') return t('button.cancel', 'Cancel')
-    if (status === 'queued') return t('button.queue.remove', 'Remove from Queue')
-    if (status === 'notAvailable') return t('gamepage:status.gameNotAvailable', 'Arquivos indisponíveis')
-    if (!isInstalled && game.runner !== 'sideload') return t('button.install', 'Install')
+    if (status === 'installing' || status === 'updating')
+      return t('button.cancel', 'Cancel')
+    if (status === 'queued')
+      return t('button.queue.remove', 'Remove from Queue')
+    if (status === 'notAvailable')
+      return t('gamepage:status.gameNotAvailable', 'Arquivos indisponíveis')
+    if (!isInstalled && game.runner !== 'sideload')
+      return t('button.install', 'Install')
     return t('label.playing.start', 'Play')
   }, [status, isLaunching, isInstalled, game.runner, game.accountProvider, t])
 
@@ -442,7 +567,9 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       return <FontAwesomeIcon icon={faStop} style={{ fontSize: '16px' }} />
     }
     if (isLaunching) {
-      return <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '16px' }} />
+      return (
+        <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '16px' }} />
+      )
     }
     if (status === 'installing' || status === 'updating') {
       return <FontAwesomeIcon icon={faTimes} style={{ fontSize: '16px' }} />
@@ -451,37 +578,49 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       return <FontAwesomeIcon icon={faTimes} style={{ fontSize: '16px' }} />
     }
     if (status === 'notAvailable') {
-      return <FontAwesomeIcon icon={faExclamationTriangle} style={{ fontSize: '16px' }} />
+      return (
+        <FontAwesomeIcon
+          icon={faExclamationTriangle}
+          style={{ fontSize: '16px' }}
+        />
+      )
     }
     if (!isInstalled && game.runner !== 'sideload') {
       return <FontAwesomeIcon icon={faDownload} style={{ fontSize: '16px' }} />
     }
-    return <FontAwesomeIcon icon={faPlay} style={{ fontSize: '16px', marginLeft: '2px' }} />
+    return (
+      <FontAwesomeIcon
+        icon={faPlay}
+        style={{ fontSize: '16px', marginLeft: '2px' }}
+      />
+    )
   }
 
   return (
-    <div style={{
-      width: '310px',
-      maxHeight: 'calc(100vh - 100px)',
-      overflowY: 'auto',
-      scrollbarWidth: 'none',
-      height: 'calc(100% - 4px)',
-      marginBottom: '4px',
-      boxSizing: 'border-box',
-      flexShrink: 0,
-      background: 'rgba(30, 34, 40, 0.4)',
-      backdropFilter: 'blur(10px)',
-      borderRadius: '16px',
-      padding: '15px 15px 10px 15px',
-      marginLeft: '15px',
-      marginRight: '15px',
-      marginTop: '0px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '4px',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
-      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)'
-    }}>
+    <div
+      style={{
+        width: '310px',
+        maxHeight: 'calc(100vh - 100px)',
+        overflowY: 'auto',
+        scrollbarWidth: 'none',
+        height: 'calc(100% - 4px)',
+        marginBottom: '4px',
+        boxSizing: 'border-box',
+        flexShrink: 0,
+        background: 'rgba(30, 34, 40, 0.4)',
+        backdropFilter: 'blur(10px)',
+        borderRadius: '16px',
+        padding: '15px 15px 10px 15px',
+        marginLeft: '15px',
+        marginRight: '15px',
+        marginTop: '0px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        border: '1px solid rgba(255, 255, 255, 0.1)',
+        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)'
+      }}
+    >
       {/* Imagem com a mesma proporção oficial (173/275) e a mesma capa do card da biblioteca */}
       <CachedImage
         src={getImageFormatting(panelSquare || panelCover, game.runner)}
@@ -500,70 +639,90 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           borderBottomRightRadius: '0px',
           boxShadow: '0 4px 15px rgba(0,0,0,0.5)',
           cursor: 'pointer',
-          filter: status === 'notAvailable' ? 'sepia(100%) opacity(0.7)' : !isInstalled ? 'grayscale(100%)' : 'none',
+          filter:
+            status === 'notAvailable'
+              ? 'sepia(100%) opacity(0.7)'
+              : !isInstalled
+                ? 'grayscale(100%)'
+                : 'none',
           transition: 'filter 0.25s ease'
         }}
         onClick={onClose}
       />
 
       {status === 'notAvailable' && (
-        <div style={{
-          position: 'absolute',
-          top: '20px',
-          right: '20px',
-          background: 'rgba(0, 0, 0, 0.75)',
-          border: '1px solid rgba(0, 255, 255, 0.3)',
-          borderRadius: '4px',
-          padding: '4px 8px',
-          color: '#00ffff',
-          fontWeight: 700,
-          fontSize: '11px',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          zIndex: 5
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: '20px',
+            right: '20px',
+            background: 'rgba(0, 0, 0, 0.75)',
+            border: '1px solid rgba(0, 255, 255, 0.3)',
+            borderRadius: '4px',
+            padding: '4px 8px',
+            color: '#00ffff',
+            fontWeight: 700,
+            fontSize: '11px',
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            zIndex: 5
+          }}
+        >
           {t('gamepage:status.gameNotAvailable', 'Arquivos indisponíveis')}
         </div>
       )}
 
       {/* Titulo */}
-      <h2 style={{
-        fontSize: '18px',
-        fontWeight: '700',
-        color: '#fff',
-        margin: '6px 0 2px 0',
-        textAlign: 'center'
-      }}>
+      <h2
+        style={{
+          fontSize: '18px',
+          fontWeight: '700',
+          color: '#fff',
+          margin: '6px 0 2px 0',
+          textAlign: 'center'
+        }}
+      >
         {panelTitle}
       </h2>
 
       {/* Selo de Atualização Disponível */}
       {hasUpdate && (
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          alignSelf: 'center',
-          background: 'linear-gradient(135deg, rgba(255, 153, 0, 0.25), rgba(255, 85, 0, 0.15))',
-          border: '1px solid rgba(255, 153, 0, 0.6)',
-          borderRadius: '20px',
-          padding: '4px 12px',
-          color: '#ffbb33',
-          fontSize: '11px',
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          boxShadow: '0 0 10px rgba(255, 153, 0, 0.3)',
-          marginTop: '2px',
-          marginBottom: '4px'
-        }}>
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            alignSelf: 'center',
+            background:
+              'linear-gradient(135deg, rgba(255, 153, 0, 0.25), rgba(255, 85, 0, 0.15))',
+            border: '1px solid rgba(255, 153, 0, 0.6)',
+            borderRadius: '20px',
+            padding: '4px 12px',
+            color: '#ffbb33',
+            fontSize: '11px',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            boxShadow: '0 0 10px rgba(255, 153, 0, 0.3)',
+            marginTop: '2px',
+            marginBottom: '4px'
+          }}
+        >
           <FontAwesomeIcon icon={faRepeat} style={{ fontSize: '11px' }} />
           <span>{t('status.hasUpdates', 'Atualização Disponível')}</span>
         </div>
       )}
 
       {/* Ações primárias (Botoes Redondos do Mockup) */}
-      <div style={{ display: 'flex', gap: '16px', alignItems: 'center', justifyContent: 'center', margin: '6px 0' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: '16px',
+          alignItems: 'center',
+          justifyContent: 'center',
+          margin: '6px 0'
+        }}
+      >
         {/* 1. Ícone da Loja (Badge informativo, sem link, sem zoom, tamanho ampliado) */}
         <div
           className="heroPanelStaticBadge"
@@ -587,14 +746,23 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
             transform: 'none'
           }}
           onMouseOver={(e) => {
-            e.currentTarget.style.filter = 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.45))'
+            e.currentTarget.style.filter =
+              'drop-shadow(0 0 6px rgba(255, 255, 255, 0.45))'
           }}
           onMouseOut={(e) => {
             e.currentTarget.style.filter = 'none'
           }}
           title={t('button.store', 'Store')}
         >
-          <div style={{ width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div
+            style={{
+              width: '38px',
+              height: '38px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
             <StoreLogos runner={game.runner} appName={game.app_name} />
           </div>
         </div>
@@ -623,7 +791,8 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
               transform: 'none'
             }}
             onMouseOver={(e) => {
-              e.currentTarget.style.filter = 'drop-shadow(0 0 6px rgba(0, 229, 255, 0.45))'
+              e.currentTarget.style.filter =
+                'drop-shadow(0 0 6px rgba(0, 229, 255, 0.45))'
             }}
             onMouseOut={(e) => {
               e.currentTarget.style.filter = 'none'
@@ -644,7 +813,9 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           tabIndex={0}
           className="heroPanelActionIcon"
           onClick={handleSettings}
-          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleSettings()}
+          onKeyDown={(e) =>
+            (e.key === 'Enter' || e.key === ' ') && handleSettings()
+          }
           style={{
             background: 'transparent',
             backgroundColor: 'transparent',
@@ -660,13 +831,15 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
             justifyContent: 'center',
             color: 'rgba(255, 255, 255, 0.85)',
             cursor: 'pointer',
-            transition: 'transform 0.2s ease, filter 0.2s ease, color 0.2s ease',
+            transition:
+              'transform 0.2s ease, filter 0.2s ease, color 0.2s ease',
             padding: '0'
           }}
           onMouseOver={(e) => {
             e.currentTarget.style.transform = 'scale(1.2)'
             e.currentTarget.style.color = '#00e5ff'
-            e.currentTarget.style.filter = 'drop-shadow(0 0 10px rgba(0, 229, 255, 0.9))'
+            e.currentTarget.style.filter =
+              'drop-shadow(0 0 10px rgba(0, 229, 255, 0.9))'
           }}
           onMouseOut={(e) => {
             e.currentTarget.style.transform = 'scale(1)'
@@ -682,7 +855,11 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         {hasUpdate && (
           <button
             onClick={() => {
-              void updateGame({ appName: game.app_name, runner: game.runner, gameInfo: game })
+              void updateGame({
+                appName: game.app_name,
+                runner: game.runner,
+                gameInfo: game
+              })
               navigate('/download-manager')
             }}
             style={{
@@ -701,11 +878,13 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
             }}
             onMouseOver={(e) => {
               e.currentTarget.style.transform = 'scale(1.08)'
-              e.currentTarget.style.boxShadow = '0 0 18px rgba(255, 100, 0, 0.8)'
+              e.currentTarget.style.boxShadow =
+                '0 0 18px rgba(255, 100, 0, 0.8)'
             }}
             onMouseOut={(e) => {
               e.currentTarget.style.transform = 'scale(1)'
-              e.currentTarget.style.boxShadow = '0 0 12px rgba(255, 100, 0, 0.6)'
+              e.currentTarget.style.boxShadow =
+                '0 0 12px rgba(255, 100, 0, 0.6)'
             }}
             title={t('button.update', 'Atualizar jogo')}
           >
@@ -718,7 +897,12 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           onClick={handlePlay}
           disabled={status !== 'playing' && isLaunching}
           style={{
-            background: status === 'playing' ? '#ff4d4f' : status === 'notAvailable' ? '#f59e0b' : '#00ffff',
+            background:
+              status === 'playing'
+                ? '#ff4d4f'
+                : status === 'notAvailable'
+                  ? '#f59e0b'
+                  : '#00ffff',
             border: 'none',
             borderRadius: '50%',
             width: '44px',
@@ -734,8 +918,8 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
               status === 'playing'
                 ? '0 0 12px rgba(255, 77, 79, 0.6)'
                 : status === 'notAvailable'
-                ? '0 0 12px rgba(245, 158, 11, 0.6)'
-                : '0 0 10px rgba(0, 255, 255, 0.4)'
+                  ? '0 0 12px rgba(245, 158, 11, 0.6)'
+                  : '0 0 10px rgba(0, 255, 255, 0.4)'
           }}
           onMouseOver={(e) => {
             if (status === 'playing' || !isLaunching) {
@@ -744,8 +928,8 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
                 status === 'playing'
                   ? '0 0 18px rgba(255, 77, 79, 0.8)'
                   : status === 'notAvailable'
-                  ? '0 0 18px rgba(245, 158, 11, 0.8)'
-                  : '0 0 15px rgba(0, 255, 255, 0.6)'
+                    ? '0 0 18px rgba(245, 158, 11, 0.8)'
+                    : '0 0 15px rgba(0, 255, 255, 0.6)'
             }
           }}
           onMouseOut={(e) => {
@@ -755,8 +939,8 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
                 status === 'playing'
                   ? '0 0 12px rgba(255, 77, 79, 0.6)'
                   : status === 'notAvailable'
-                  ? '0 0 12px rgba(245, 158, 11, 0.6)'
-                  : '0 0 10px rgba(0, 255, 255, 0.4)'
+                    ? '0 0 12px rgba(245, 158, 11, 0.6)'
+                    : '0 0 10px rgba(0, 255, 255, 0.4)'
             }
           }}
           title={playButtonTitle}
@@ -766,37 +950,91 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       </div>
 
       {/* Infos de tempo */}
-      <div style={{
-        color: 'rgba(255, 255, 255, 0.6)',
-        fontSize: '13px',
-        textAlign: 'center',
-        margin: '6px 0',
-        lineHeight: '1.4'
-      }}>
-        <div>{t('game.totalPlayed', 'Time Played')}: {playTimeStr}</div>
-        <div>{t('game.lastPlayed', 'Last Played')}: {lastPlayedStr}</div>
+      <div
+        style={{
+          color: 'rgba(255, 255, 255, 0.6)',
+          fontSize: '13px',
+          textAlign: 'center',
+          margin: '6px 0',
+          lineHeight: '1.4'
+        }}
+      >
+        <div>
+          {t('game.totalPlayed', 'Time Played')}: {playTimeStr}
+        </div>
+        <div>
+          {t('game.lastPlayed', 'Last Played')}: {lastPlayedStr}
+        </div>
       </div>
 
-      <div style={{ width: '100%', height: '1px', background: 'rgba(255,255,255,0.1)', margin: '2px 0' }} />
+      <div
+        style={{
+          width: '100%',
+          height: '1px',
+          background: 'rgba(255,255,255,0.1)',
+          margin: '2px 0'
+        }}
+      />
 
       {/* Links de Sistema (Novo Layout de 2 Colunas com Separador) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '2px'
+          }}
+        >
           {/* Coluna 1 */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', borderRight: '1px solid rgba(255, 255, 255, 0.1)', paddingRight: '4px' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2px',
+              borderRight: '1px solid rgba(255, 255, 255, 0.1)',
+              paddingRight: '4px'
+            }}
+          >
             <HeroLink
               icon={faStore}
               label="Loja"
               onClick={handleStore}
-              title={isPiratasOrExternalStore ? `Abrir página de ${panelTitle || game.title || 'jogo'} em Buscar Jogos` : 'Abrir Loja'}
+              title={
+                isPiratasOrExternalStore
+                  ? `Abrir página de ${panelTitle || game.title || 'jogo'} em Buscar Jogos`
+                  : 'Abrir Loja'
+              }
             />
-            <HeroLink icon={faDownload} label="Downloads" onClick={() => navigate('/download-manager')} />
+            <HeroLink
+              icon={faDownload}
+              label="Downloads"
+              onClick={() => navigate('/download-manager')}
+            />
             <HeroLink icon={faNewspaper} label="Notícias" onClick={() => {}} />
           </div>
           {/* Coluna 2 */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '4px' }}>
-            <HeroLink icon={faUsers} label="Comunidade" onClick={() => window.api.openExternalUrl('https://discord.gg/heroicgameslauncher')} />
-            <HeroLink icon={faUser} label="Perfil do Usuário" onClick={() => navigate('/login')} />
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2px',
+              paddingLeft: '4px'
+            }}
+          >
+            <HeroLink
+              icon={faUsers}
+              label="Comunidade"
+              onClick={() =>
+                window.api.openExternalUrl(
+                  'https://discord.gg/heroicgameslauncher'
+                )
+              }
+            />
+            <HeroLink
+              icon={faUser}
+              label="Perfil do Usuário"
+              onClick={() => navigate('/login')}
+            />
             <HeroLink icon={faNewspaper} label="Notícias" onClick={() => {}} />
           </div>
         </div>
@@ -805,7 +1043,19 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
   )
 }
 
-function HeroLink({ icon, label, onClick, center, title }: { icon: any, label: string, onClick: () => void, center?: boolean, title?: string }) {
+function HeroLink({
+  icon,
+  label,
+  onClick,
+  center,
+  title
+}: {
+  icon: any
+  label: string
+  onClick: () => void
+  center?: boolean
+  title?: string
+}) {
   return (
     <button
       onClick={onClick}
@@ -836,15 +1086,17 @@ function HeroLink({ icon, label, onClick, center, title }: { icon: any, label: s
         e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'
       }}
     >
-      <div style={{
-        fontSize: '14px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '24px',
-        height: '24px',
-        flexShrink: 0
-      }}>
+      <div
+        style={{
+          fontSize: '14px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '24px',
+          height: '24px',
+          flexShrink: 0
+        }}
+      >
         <FontAwesomeIcon icon={icon} />
       </div>
       <span>{label}</span>

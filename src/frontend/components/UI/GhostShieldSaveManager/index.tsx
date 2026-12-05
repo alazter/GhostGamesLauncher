@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faShieldAlt,
   faTimes,
   faFolderOpen,
-  faSyncAlt,
   faHistory,
   faUndo,
   faTrash,
@@ -16,16 +15,14 @@ import {
   faSpinner,
   faSearch,
   faBrain,
-  faCheck,
-  faDatabase
+  faCheck
 } from '@fortawesome/free-solid-svg-icons'
 import type { GameInfo } from 'common/types'
 import type {
   ExternalInstallation,
   ExternalSaveBackup,
   ExternalGamesState,
-  PiratasSaveSyncResult,
-  PiratasSaveSyncItem
+  PiratasSaveSyncResult
 } from 'common/types/plugins'
 import { ToggleSwitch } from 'frontend/components/UI'
 import './index.scss'
@@ -65,11 +62,16 @@ export default function GhostShieldSaveManager({
   onClose,
   game
 }: GhostShieldSaveManagerProps) {
-  const [installation, setInstallation] = useState<ExternalInstallation | null>(null)
+  const [installation, setInstallation] = useState<ExternalInstallation | null>(
+    null
+  )
   const [backups, setBackups] = useState<ExternalSaveBackup[]>([])
   const [loading, setLoading] = useState(true)
   const [busyAction, setBusyAction] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
+  const [toast, setToast] = useState<{
+    message: string
+    type: 'success' | 'error'
+  } | null>(null)
 
   // Estados da Varredura IA e Backup dos 48 Jogos da Loja Piratas
   const [piratasModalOpen, setPiratasModalOpen] = useState(false)
@@ -80,15 +82,21 @@ export default function GhostShieldSaveManager({
     gameTitle: string
     status: string
   } | null>(null)
-  const [piratasResult, setPiratasResult] = useState<PiratasSaveSyncResult | null>(null)
-  const [piratasFilter, setPiratasFilter] = useState<'all' | 'with-saves'>('all')
+  const [piratasResult, setPiratasResult] =
+    useState<PiratasSaveSyncResult | null>(null)
+  const [piratasFilter, setPiratasFilter] = useState<'all' | 'with-saves'>(
+    'all'
+  )
 
-  const showToast = useCallback((message: string, type: 'success' | 'error') => {
-    setToast({ message, type })
-    setTimeout(() => {
-      setToast(null)
-    }, 4500)
-  }, [])
+  const showToast = useCallback(
+    (message: string, type: 'success' | 'error') => {
+      setToast({ message, type })
+      setTimeout(() => {
+        setToast(null)
+      }, 4500)
+    },
+    []
+  )
 
   const reloadData = useCallback(async () => {
     if (!game?.app_name) return
@@ -96,13 +104,18 @@ export default function GhostShieldSaveManager({
       // 1. Obter ou criar instância de instalação
       let inst: ExternalInstallation | null = null
       if (window.api?.externalGamesGetOrCreateInstallation) {
-        inst = await window.api.externalGamesGetOrCreateInstallation(game.app_name, game)
+        inst = await window.api.externalGamesGetOrCreateInstallation(
+          game.app_name,
+          game
+        )
       }
       // 2. Buscar estado atual
       if (window.api?.externalGamesState) {
         const state: ExternalGamesState = await window.api.externalGamesState()
         if (state) {
-          const matched = state.installations?.find((i) => i.appName === game.app_name) || inst
+          const matched =
+            state.installations?.find((i) => i.appName === game.app_name) ||
+            inst
           if (matched) {
             if (matched.autoBackup === undefined) matched.autoBackup = true
             if (matched.autoUpdate === undefined) matched.autoUpdate = true
@@ -111,7 +124,11 @@ export default function GhostShieldSaveManager({
           if (matched) {
             const list = (state.backups || [])
               .filter((b) => b.installationId === matched.id)
-              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+              .sort(
+                (a, b) =>
+                  new Date(b.createdAt).getTime() -
+                  new Date(a.createdAt).getTime()
+              )
             setBackups(list)
           }
         }
@@ -155,9 +172,15 @@ export default function GhostShieldSaveManager({
       })
       if (res?.success) {
         await reloadData()
-        showToast('Pasta de saves detectada automaticamente com sucesso!', 'success')
+        showToast(
+          'Pasta de saves detectada automaticamente com sucesso!',
+          'success'
+        )
       } else {
-        showToast(res?.error || 'Nenhum save conhecido detectado automaticamente.', 'error')
+        showToast(
+          res?.error || 'Nenhum save conhecido detectado automaticamente.',
+          'error'
+        )
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
@@ -221,7 +244,10 @@ export default function GhostShieldSaveManager({
       })
       if (res?.success) {
         await reloadData()
-        showToast('Saves restaurados com sucesso a partir deste snapshot!', 'success')
+        showToast(
+          'Saves restaurados com sucesso a partir deste snapshot!',
+          'success'
+        )
       } else {
         showToast(res?.error || 'Falha ao restaurar saves.', 'error')
       }
@@ -271,7 +297,7 @@ export default function GhostShieldSaveManager({
           : 'Auto-Backup desativado.',
         'success'
       )
-    } catch (err) {
+    } catch {
       showToast('Não foi possível alterar a opção de Auto-Backup.', 'error')
     }
   }
@@ -280,7 +306,10 @@ export default function GhostShieldSaveManager({
     if (!installation?.id) return
     const currentVal = installation.autoUpdate !== false
     if (!installation.savePath && !currentVal) {
-      showToast('Configure a pasta de saves antes de habilitar auto-updates.', 'error')
+      showToast(
+        'Configure a pasta de saves antes de habilitar auto-updates.',
+        'error'
+      )
       return
     }
     const nextVal = !currentVal
@@ -297,7 +326,7 @@ export default function GhostShieldSaveManager({
           : 'Auto-Updates desativado.',
         'success'
       )
-    } catch (err) {
+    } catch {
       showToast('Não foi possível alterar a opção de Auto-Update.', 'error')
     }
   }
@@ -316,10 +345,13 @@ export default function GhostShieldSaveManager({
       current: 0,
       total: 48,
       gameTitle: 'Iniciando varredura...',
-      status: 'Conectando ao motor de IA e inspecionando jogos da loja Piratas...'
+      status:
+        'Conectando ao motor de IA e inspecionando jogos da loja Piratas...'
     })
     try {
-      const res = await window.api.externalGamesSyncPiratasSaves({ autoBackup: true })
+      const res = await window.api.externalGamesSyncPiratasSaves({
+        autoBackup: true
+      })
       setPiratasResult(res)
       await reloadData()
       showToast(
@@ -336,16 +368,21 @@ export default function GhostShieldSaveManager({
     }
   }
 
-  const filteredPiratasResults = (piratasResult?.results || []).filter((item) => {
-    if (piratasFilter === 'with-saves') {
-      return item.hasFiles
+  const filteredPiratasResults = (piratasResult?.results || []).filter(
+    (item) => {
+      if (piratasFilter === 'with-saves') {
+        return item.hasFiles
+      }
+      return true
     }
-    return true
-  })
+  )
 
   return (
     <div className="ghostSaveManagerOverlay" onClick={onClose}>
-      <div className="ghostSaveManagerCard" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="ghostSaveManagerCard"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Regra 12: Botão Fechar 100% transparente com hover neon ciano */}
         <button
           className="ghostSaveManagerCloseBtn"
@@ -365,7 +402,8 @@ export default function GhostShieldSaveManager({
               GhostShield Saves: <span>{game.title}</span>
             </h3>
             <p>
-              Auto-Backup ao sair do jogo, snapshots manuais e inteligência de saves (SteamRIP, AnkerGames, Online-Fix & Sideload)
+              Auto-Backup ao sair do jogo, snapshots manuais e inteligência de
+              saves (SteamRIP, AnkerGames, Online-Fix & Sideload)
             </p>
           </div>
         </div>
@@ -376,7 +414,10 @@ export default function GhostShieldSaveManager({
             <FontAwesomeIcon icon={faBrain} className="ghostBrainIconPulse" />
             <div>
               <strong>Motor GhostShield IA (48 Jogos da Loja Piratas)</strong>
-              <span>Descoberta exata de saves em 7 camadas (Unity, Steam AppID, RUNE, CODEX, Online-Fix)</span>
+              <span>
+                Descoberta exata de saves em 7 camadas (Unity, Steam AppID,
+                RUNE, CODEX, Online-Fix)
+              </span>
             </div>
           </div>
           <button
@@ -385,8 +426,13 @@ export default function GhostShieldSaveManager({
             disabled={piratasSyncing}
             title="Realiza varredura completa com IA e backup de todos os 48 jogos da loja Piratas"
           >
-            <FontAwesomeIcon icon={piratasSyncing ? faSpinner : faBrain} spin={piratasSyncing} />
-            {piratasSyncing ? 'Varrendo Loja Piratas...' : 'Varredura IA & Backup (48 Jogos)'}
+            <FontAwesomeIcon
+              icon={piratasSyncing ? faSpinner : faBrain}
+              spin={piratasSyncing}
+            />
+            {piratasSyncing
+              ? 'Varrendo Loja Piratas...'
+              : 'Varredura IA & Backup (48 Jogos)'}
           </button>
         </div>
 
@@ -398,7 +444,9 @@ export default function GhostShieldSaveManager({
             }`}
           >
             <FontAwesomeIcon
-              icon={toast.type === 'success' ? faCheckCircle : faExclamationTriangle}
+              icon={
+                toast.type === 'success' ? faCheckCircle : faExclamationTriangle
+              }
             />
             <span>{toast.message}</span>
           </div>
@@ -407,9 +455,17 @@ export default function GhostShieldSaveManager({
         {/* Corpo */}
         <div className="ghostSaveManagerBody">
           {loading ? (
-            <div style={{ padding: '30px', textAlign: 'center', color: '#94a3b8' }}>
-              <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '24px', color: '#00ffff' }} />
-              <p style={{ marginTop: '10px' }}>Carregando dados de saves do jogo...</p>
+            <div
+              style={{ padding: '30px', textAlign: 'center', color: '#94a3b8' }}
+            >
+              <FontAwesomeIcon
+                icon={faSpinner}
+                spin
+                style={{ fontSize: '24px', color: '#00ffff' }}
+              />
+              <p style={{ marginTop: '10px' }}>
+                Carregando dados de saves do jogo...
+              </p>
             </div>
           ) : (
             <>
@@ -421,13 +477,18 @@ export default function GhostShieldSaveManager({
                     Local dos Saves no Computador
                   </div>
                   {/* Badge de Detecção IA / Heurística */}
-                  {(installation?.saveDetectionDetails || installation?.saveDetectionType) && (
+                  {(installation?.saveDetectionDetails ||
+                    installation?.saveDetectionType) && (
                     <span
                       className="ghostDetectionBadge"
-                      title={installation.saveDetectionDetails || installation.saveDetectionType}
+                      title={
+                        installation.saveDetectionDetails ||
+                        installation.saveDetectionType
+                      }
                     >
                       <FontAwesomeIcon icon={faBrain} />
-                      {installation.saveDetectionDetails || installation.saveDetectionType}
+                      {installation.saveDetectionDetails ||
+                        installation.saveDetectionType}
                     </span>
                   )}
                 </div>
@@ -437,9 +498,12 @@ export default function GhostShieldSaveManager({
                     className={`ghostSavePathText ${
                       !installation?.savePath ? 'ghostPathNotFound' : ''
                     }`}
-                    title={installation?.savePath || 'Nenhuma pasta configurada'}
+                    title={
+                      installation?.savePath || 'Nenhuma pasta configurada'
+                    }
                   >
-                    {installation?.savePath || 'Nenhuma pasta de saves vinculada ainda.'}
+                    {installation?.savePath ||
+                      'Nenhuma pasta de saves vinculada ainda.'}
                   </span>
                   {installation?.savePath && (
                     <button
@@ -455,10 +519,13 @@ export default function GhostShieldSaveManager({
                 {/* Status dos arquivos de save */}
                 {installation?.savePath && (
                   <div className="ghostSaveMetaRow">
-                    {typeof installation?.saveFilesCount === 'number' && installation.saveFilesCount > 0 ? (
+                    {typeof installation?.saveFilesCount === 'number' &&
+                    installation.saveFilesCount > 0 ? (
                       <span className="ghostSaveMetaBadge active">
                         <FontAwesomeIcon icon={faCheckCircle} />
-                        {installation.saveFilesCount} arquivos de save detectados ({formatBytes(installation.saveTotalBytes || 0)})
+                        {installation.saveFilesCount} arquivos de save
+                        detectados (
+                        {formatBytes(installation.saveTotalBytes || 0)})
                       </span>
                     ) : (
                       <span className="ghostSaveMetaBadge pending">
@@ -512,7 +579,9 @@ export default function GhostShieldSaveManager({
               <div className="ghostSaveOptionsGrid">
                 <div className="ghostOptionCard">
                   <div className="ghostOptionInfo">
-                    <span className="ghostOptionTitle">Auto-Backup ao Fechar</span>
+                    <span className="ghostOptionTitle">
+                      Auto-Backup ao Fechar
+                    </span>
                     <span className="ghostOptionDesc">
                       Cria snapshot automático toda vez que você fecha o jogo
                     </span>
@@ -520,7 +589,9 @@ export default function GhostShieldSaveManager({
                   <ToggleSwitch
                     htmlId="ghost-auto-backup"
                     title="Auto-Backup ao Fechar"
-                    value={Boolean(installation ? installation.autoBackup !== false : true)}
+                    value={Boolean(
+                      installation ? installation.autoBackup !== false : true
+                    )}
                     handleChange={handleToggleAutoBackup}
                     disabled={!installation?.savePath}
                   />
@@ -528,7 +599,9 @@ export default function GhostShieldSaveManager({
 
                 <div className="ghostOptionCard">
                   <div className="ghostOptionInfo">
-                    <span className="ghostOptionTitle">Proteção de Updates</span>
+                    <span className="ghostOptionTitle">
+                      Proteção de Updates
+                    </span>
                     <span className="ghostOptionDesc">
                       Backup preventivo antes de qualquer atualização de jogo
                     </span>
@@ -536,7 +609,9 @@ export default function GhostShieldSaveManager({
                   <ToggleSwitch
                     htmlId="ghost-auto-update"
                     title="Proteção de Updates"
-                    value={Boolean(installation ? installation.autoUpdate !== false : true)}
+                    value={Boolean(
+                      installation ? installation.autoUpdate !== false : true
+                    )}
                     handleChange={handleToggleAutoUpdate}
                     disabled={!installation?.savePath}
                   />
@@ -557,7 +632,8 @@ export default function GhostShieldSaveManager({
                     <FontAwesomeIcon icon={faSave} className="emptyIcon" />
                     <p>Nenhum snapshot de save salvo ainda para este jogo.</p>
                     <p style={{ fontSize: '11px', color: '#475569' }}>
-                      Clique em <strong>[Criar Snapshot Agora]</strong> ou ative o Auto-Backup para proteger o progresso da sua campanha.
+                      Clique em <strong>[Criar Snapshot Agora]</strong> ou ative
+                      o Auto-Backup para proteger o progresso da sua campanha.
                     </p>
                   </div>
                 ) : (
@@ -566,7 +642,10 @@ export default function GhostShieldSaveManager({
                       <div key={b.id} className="ghostSnapshotItem">
                         <div className="ghostSnapshotDetails">
                           <div className="ghostSnapshotDate">
-                            <FontAwesomeIcon icon={faClock} style={{ color: '#00ffff' }} />
+                            <FontAwesomeIcon
+                              icon={faClock}
+                              style={{ color: '#00ffff' }}
+                            />
                             <span>{formatDate(b.createdAt)}</span>
                             {b.version && (
                               <span className="ghostSnapshotVersionBadge">
@@ -576,7 +655,8 @@ export default function GhostShieldSaveManager({
                           </div>
                           <div className="ghostSnapshotMeta">
                             <span>
-                              <FontAwesomeIcon icon={faFileAlt} /> {b.files} arquivos
+                              <FontAwesomeIcon icon={faFileAlt} /> {b.files}{' '}
+                              arquivos
                             </span>
                             <span>{formatBytes(b.bytes)}</span>
                           </div>
@@ -590,7 +670,11 @@ export default function GhostShieldSaveManager({
                             title="Restaura os saves para o estado deste snapshot com 1 clique"
                           >
                             <FontAwesomeIcon
-                              icon={busyAction === `restore-${b.id}` ? faSpinner : faUndo}
+                              icon={
+                                busyAction === `restore-${b.id}`
+                                  ? faSpinner
+                                  : faUndo
+                              }
                               spin={busyAction === `restore-${b.id}`}
                             />
                             Restaurar
@@ -603,7 +687,11 @@ export default function GhostShieldSaveManager({
                             title="Excluir este snapshot do disco"
                           >
                             <FontAwesomeIcon
-                              icon={busyAction === `delete-${b.id}` ? faSpinner : faTrash}
+                              icon={
+                                busyAction === `delete-${b.id}`
+                                  ? faSpinner
+                                  : faTrash
+                              }
                               spin={busyAction === `delete-${b.id}`}
                             />
                           </button>
@@ -619,8 +707,14 @@ export default function GhostShieldSaveManager({
 
         {/* Modal / Overlay da Varredura IA e Backup da Loja Piratas (48 Jogos) */}
         {piratasModalOpen && (
-          <div className="ghostPiratasSyncModalOverlay" onClick={() => setPiratasModalOpen(false)}>
-            <div className="ghostPiratasSyncModalCard" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="ghostPiratasSyncModalOverlay"
+            onClick={() => setPiratasModalOpen(false)}
+          >
+            <div
+              className="ghostPiratasSyncModalCard"
+              onClick={(e) => e.stopPropagation()}
+            >
               {/* Regra 12: Fechar com ícone sem moldura e hover ciano */}
               <button
                 className="ghostSaveManagerCloseBtn"
@@ -636,7 +730,10 @@ export default function GhostShieldSaveManager({
                 </div>
                 <div>
                   <h3>GhostShield: Varredura IA dos 48 Jogos (Loja Piratas)</h3>
-                  <p>Mapeamento em tempo real com heurísticas de IA, validação em disco e criação de snapshots preventivos</p>
+                  <p>
+                    Mapeamento em tempo real com heurísticas de IA, validação em
+                    disco e criação de snapshots preventivos
+                  </p>
                 </div>
               </div>
 
@@ -649,7 +746,11 @@ export default function GhostShieldSaveManager({
                       style={{
                         width: `${
                           piratasProgress?.total
-                            ? Math.round((piratasProgress.current / piratasProgress.total) * 100)
+                            ? Math.round(
+                                (piratasProgress.current /
+                                  piratasProgress.total) *
+                                  100
+                              )
                             : 0
                         }%`
                       }}
@@ -658,9 +759,13 @@ export default function GhostShieldSaveManager({
                   <div className="ghostPiratasProgressDetails">
                     <span className="ghostPiratasProgressCounter">
                       <FontAwesomeIcon icon={faSpinner} spin />
-                      Progresso: {piratasProgress?.current || 0} de {piratasProgress?.total || 48} jogos (
+                      Progresso: {piratasProgress?.current || 0} de{' '}
+                      {piratasProgress?.total || 48} jogos (
                       {piratasProgress?.total
-                        ? Math.round((piratasProgress.current / piratasProgress.total) * 100)
+                        ? Math.round(
+                            (piratasProgress.current / piratasProgress.total) *
+                              100
+                          )
                         : 0}
                       %)
                     </span>
@@ -668,7 +773,9 @@ export default function GhostShieldSaveManager({
                       {piratasProgress?.gameTitle || 'Iniciando...'}
                     </span>
                   </div>
-                  <div className="ghostPiratasStatusText">{piratasProgress?.status}</div>
+                  <div className="ghostPiratasStatusText">
+                    {piratasProgress?.status}
+                  </div>
                 </div>
               )}
 
@@ -681,15 +788,23 @@ export default function GhostShieldSaveManager({
                       <span className="statLabel">Jogos na Loja Piratas</span>
                     </div>
                     <div className="ghostPiratasStatCard highlightGreen">
-                      <span className="statValue">{piratasResult.mapped} (100%)</span>
+                      <span className="statValue">
+                        {piratasResult.mapped} (100%)
+                      </span>
                       <span className="statLabel">Mapeados pela IA</span>
                     </div>
                     <div className="ghostPiratasStatCard highlightCyan">
-                      <span className="statValue">{piratasResult.existingOnDisk}</span>
-                      <span className="statLabel">Com Saves no Disco (~2 GB)</span>
+                      <span className="statValue">
+                        {piratasResult.existingOnDisk}
+                      </span>
+                      <span className="statLabel">
+                        Com Saves no Disco (~2 GB)
+                      </span>
                     </div>
                     <div className="ghostPiratasStatCard highlightGold">
-                      <span className="statValue">{piratasResult.backedUp}</span>
+                      <span className="statValue">
+                        {piratasResult.backedUp}
+                      </span>
                       <span className="statLabel">Snapshots Gerados</span>
                     </div>
                   </div>
@@ -706,24 +821,32 @@ export default function GhostShieldSaveManager({
                         className={`ghostFilterTab ${piratasFilter === 'with-saves' ? 'active' : ''}`}
                         onClick={() => setPiratasFilter('with-saves')}
                       >
-                        Apenas com Saves no Disco ({piratasResult.existingOnDisk})
+                        Apenas com Saves no Disco (
+                        {piratasResult.existingOnDisk})
                       </button>
                     </div>
                     <span className="ghostPiratasNotice">
-                      * 15 jogos sem saves atuais estão com Auto-Backup armado para salvar ao jogar
+                      * 15 jogos sem saves atuais estão com Auto-Backup armado
+                      para salvar ao jogar
                     </span>
                   </div>
 
                   <div className="ghostPiratasResultsList">
                     {filteredPiratasResults.map((item) => (
-                      <div key={item.appName} className="ghostPiratasResultItem">
+                      <div
+                        key={item.appName}
+                        className="ghostPiratasResultItem"
+                      >
                         <div className="ghostPiratasResultLeft">
                           <div className="gameTitleRow">
                             <span className="gameTitle">{item.title}</span>
-                            <span className="detectionTag">{item.detectionType}</span>
+                            <span className="detectionTag">
+                              {item.detectionType}
+                            </span>
                           </div>
                           <span className="savePathText" title={item.savePath}>
-                            {item.savePath || 'Caminho reservado para o primeiro save'}
+                            {item.savePath ||
+                              'Caminho reservado para o primeiro save'}
                           </span>
                         </div>
                         <div className="ghostPiratasResultRight">
@@ -731,7 +854,8 @@ export default function GhostShieldSaveManager({
                             <div className="statusBadge success">
                               <FontAwesomeIcon icon={faCheck} />
                               <span>
-                                {item.files} arquivos ({formatBytes(item.bytes || 0)})
+                                {item.files} arquivos (
+                                {formatBytes(item.bytes || 0)})
                               </span>
                             </div>
                           ) : (

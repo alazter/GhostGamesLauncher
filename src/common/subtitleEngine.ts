@@ -15,7 +15,7 @@ export function parseVttContent(rawText: string): ParsedSubtitleCue[] {
   const blocks = normalized.split(/\n\s*\n/)
 
   const timeRegex =
-    /((?:(?:\d{1,2}:)?\d{1,2}:\d{2}[\.,]\d{1,3}))\s*-->\s*((?:(?:\d{1,2}:)?\d{1,2}:\d{2}[\.,]\d{1,3}))/
+    /((?:(?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}))\s*-->\s*((?:(?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}))/
 
   function parseSeconds(timeStr: string): number {
     const parts = timeStr.trim().replace(',', '.').split(':')
@@ -108,7 +108,6 @@ export function sanitizeSubtitleHtml(rawText: string): string {
   html = html.replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
   return html
 }
-
 
 /**
  * Localiza a fala mais próxima ao timestamp atual (janela de busca de até 30 segundos).

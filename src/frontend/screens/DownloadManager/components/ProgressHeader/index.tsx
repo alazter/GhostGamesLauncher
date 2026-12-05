@@ -52,8 +52,10 @@ function generateWavePoints(
   for (let i = 0; i <= samples; i++) {
     const x = i * dx
     const wave =
-      (1 - harmRatio) * Math.sin((2 * Math.PI * x) / freq1 - time + phaseOffset) +
-      harmRatio * Math.sin((2 * Math.PI * x) / freq2 - 1.55 * time + phaseOffset + 0.8)
+      (1 - harmRatio) *
+        Math.sin((2 * Math.PI * x) / freq1 - time + phaseOffset) +
+      harmRatio *
+        Math.sin((2 * Math.PI * x) / freq2 - 1.55 * time + phaseOffset + 0.8)
 
     const y = baseY - amplitude * wave
     points.push({ x, y: Math.max(6, Math.min(82, y)) })
@@ -80,10 +82,11 @@ export default function ProgressHeader(props: {
   const hasOverride = props.overrideDownloadSpeed !== undefined
 
   const isIdle = hasOverride
-    ? (props.overrideDownloadSpeed === 0 && (!props.overrideDiskSpeed || props.overrideDiskSpeed === 0))
-    : (props.state === 'idle' ||
-       props.state === 'paused' ||
-       (!props.appName && !progress.downSpeed))
+    ? props.overrideDownloadSpeed === 0 &&
+      (!props.overrideDiskSpeed || props.overrideDiskSpeed === 0)
+    : props.state === 'idle' ||
+      props.state === 'paused' ||
+      (!props.appName && !progress.downSpeed)
 
   const currentDownloadSpeed = isIdle
     ? 0
@@ -92,7 +95,9 @@ export default function ProgressHeader(props: {
       : roundToNearestHundredth(progress.downSpeed) || 0
 
   let rawDisk = hasOverride
-    ? (props.overrideDiskSpeed !== undefined ? props.overrideDiskSpeed : (props.overrideDownloadSpeed || 0) * 1.25)
+    ? props.overrideDiskSpeed !== undefined
+      ? props.overrideDiskSpeed
+      : (props.overrideDownloadSpeed || 0) * 1.25
     : progress.diskSpeed
 
   if (isIdle || (!rawDisk && !currentDownloadSpeed)) {
@@ -159,10 +164,14 @@ export default function ProgressHeader(props: {
         anim.currentAmp2 = 0
         anim.currentBase2 = restY
 
-        if (downStrokeRef.current) downStrokeRef.current.setAttribute('d', flatStrokePath)
-        if (downFillRef.current) downFillRef.current.setAttribute('d', flatFillPath)
-        if (diskStrokeRef.current) diskStrokeRef.current.setAttribute('d', flatStrokePath)
-        if (diskFillRef.current) diskFillRef.current.setAttribute('d', flatFillPath)
+        if (downStrokeRef.current)
+          downStrokeRef.current.setAttribute('d', flatStrokePath)
+        if (downFillRef.current)
+          downFillRef.current.setAttribute('d', flatFillPath)
+        if (diskStrokeRef.current)
+          diskStrokeRef.current.setAttribute('d', flatStrokePath)
+        if (diskFillRef.current)
+          diskFillRef.current.setAttribute('d', flatFillPath)
 
         anim.isRunning = false
         return
@@ -183,7 +192,8 @@ export default function ProgressHeader(props: {
       const stroke1 = pointsToBezierPath(points1)
       const fill1 = `${stroke1} L ${width} 85 L 0 85 Z`
 
-      if (downStrokeRef.current) downStrokeRef.current.setAttribute('d', stroke1)
+      if (downStrokeRef.current)
+        downStrokeRef.current.setAttribute('d', stroke1)
       if (downFillRef.current) downFillRef.current.setAttribute('d', fill1)
 
       // 2. Gera onda de Disco SSD (Violeta #a78bfa) com frequência e fase defasadas
@@ -196,12 +206,13 @@ export default function ProgressHeader(props: {
         330,
         170,
         2.2,
-        0.30
+        0.3
       )
       const stroke2 = pointsToBezierPath(points2)
       const fill2 = `${stroke2} L ${width} 85 L 0 85 Z`
 
-      if (diskStrokeRef.current) diskStrokeRef.current.setAttribute('d', stroke2)
+      if (diskStrokeRef.current)
+        diskStrokeRef.current.setAttribute('d', stroke2)
       if (diskFillRef.current) diskFillRef.current.setAttribute('d', fill2)
 
       anim.rafId = requestAnimationFrame(step)
@@ -247,21 +258,39 @@ export default function ProgressHeader(props: {
                 <stop offset="0%" stopColor="#00ffff" stopOpacity={0.25} />
                 <stop offset="100%" stopColor="#00ffff" stopOpacity={0.0} />
               </linearGradient>
-              <linearGradient
-                id="diskWaveGradient"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
+              <linearGradient id="diskWaveGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.2} />
                 <stop offset="100%" stopColor="#a78bfa" stopOpacity={0.0} />
               </linearGradient>
-              <filter id="cyanWaveGlow" x="-10%" y="-30%" width="120%" height="160%">
-                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#00ffff" floodOpacity="0.8" />
+              <filter
+                id="cyanWaveGlow"
+                x="-10%"
+                y="-30%"
+                width="120%"
+                height="160%"
+              >
+                <feDropShadow
+                  dx="0"
+                  dy="0"
+                  stdDeviation="3"
+                  floodColor="#00ffff"
+                  floodOpacity="0.8"
+                />
               </filter>
-              <filter id="purpleWaveGlow" x="-10%" y="-30%" width="120%" height="160%">
-                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#a78bfa" floodOpacity="0.75" />
+              <filter
+                id="purpleWaveGlow"
+                x="-10%"
+                y="-30%"
+                width="120%"
+                height="160%"
+              >
+                <feDropShadow
+                  dx="0"
+                  dy="0"
+                  stdDeviation="3"
+                  floodColor="#a78bfa"
+                  floodOpacity="0.75"
+                />
               </filter>
             </defs>
 
@@ -302,9 +331,7 @@ export default function ProgressHeader(props: {
           <h5 className="realtimeDownloadStat diskStat">
             {currentDiskSpeed} MB/s
           </h5>
-          <div className="realtimeDownloadStatLabel">
-            Disco SSD
-          </div>
+          <div className="realtimeDownloadStatLabel">Disco SSD</div>
         </div>
       </div>
     </div>

@@ -22,9 +22,20 @@
   padding: 0px 12px;
   -ms-overflow-style: none;
   scrollbar-width: none;
-  background-color: rgba(var(--alphabet-filter-base-r, 255), var(--alphabet-filter-base-g, 255), var(--alphabet-filter-base-b, 255), var(--alphabet-filter-container-bg-opacity, 0.08));
+  background-color: rgba(
+    var(--alphabet-filter-base-r, 255),
+    var(--alphabet-filter-base-g, 255),
+    var(--alphabet-filter-base-b, 255),
+    var(--alphabet-filter-container-bg-opacity, 0.08)
+  );
   border-radius: 20px;
-  border: 1px solid rgba(var(--alphabet-filter-base-r, 255), var(--alphabet-filter-base-g, 255), var(--alphabet-filter-base-b, 255), calc(var(--alphabet-filter-container-bg-opacity, 0.08) * 0.8));
+  border: 1px solid
+    rgba(
+      var(--alphabet-filter-base-r, 255),
+      var(--alphabet-filter-base-g, 255),
+      var(--alphabet-filter-base-b, 255),
+      calc(var(--alphabet-filter-container-bg-opacity, 0.08) * 0.8)
+    );
   backdrop-filter: var(--alphabet-backdrop-filter, none);
   -webkit-backdrop-filter: var(--alphabet-backdrop-filter, none);
   transition: all var(--alphabet-filter-transition-speed);
@@ -36,8 +47,11 @@
 
 .alphabet-filter-button {
   box-sizing: border-box !important;
-  background: var(--alphabet-btn-bg, rgba(255, 255, 255, 0.03)) padding-box, transparent border-box !important;
-  border: var(--alphabet-btn-border-width, 1px) solid var(--alphabet-btn-border-color, rgba(255, 255, 255, 0.08)) !important;
+  background:
+    var(--alphabet-btn-bg, rgba(255, 255, 255, 0.03)) padding-box,
+    transparent border-box !important;
+  border: var(--alphabet-btn-border-width, 1px) solid
+    var(--alphabet-btn-border-color, rgba(255, 255, 255, 0.08)) !important;
   background-clip: padding-box, border-box !important;
   background-origin: padding-box, border-box !important;
   color: var(--alphabet-filter-button-text-color, #ffffff) !important;
@@ -59,7 +73,10 @@
   justify-content: center;
 
   border-radius: var(--alphabet-btn-border-radius, 50%) !important;
-  transition: transform 0.2s ease-in-out, border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  transition:
+    transform 0.2s ease-in-out,
+    border-color 0.2s ease-in-out,
+    box-shadow 0.2s ease-in-out;
   user-select: none;
   outline: none;
   position: relative !important;
@@ -101,10 +118,12 @@
 }
 
 .alphabet-filter-button:not(.alphabet-filter-button--zero-bg)::before {
-  content: "" !important;
+  content: '' !important;
   position: absolute !important;
   inset: 0 !important;
-  background: var(--alphabet-btn-hover-bg, rgba(255, 255, 255, 0.06)) padding-box, transparent border-box !important;
+  background:
+    var(--alphabet-btn-hover-bg, rgba(255, 255, 255, 0.06)) padding-box,
+    transparent border-box !important;
   background-clip: padding-box, border-box !important;
   background-origin: padding-box, border-box !important;
   opacity: 0 !important;
@@ -113,11 +132,15 @@
   pointer-events: none !important;
 }
 
-.alphabet-filter-button:not(.alphabet-filter-button--zero-bg):not(.alphabet-filter-button--active):hover::before {
+.alphabet-filter-button:not(.alphabet-filter-button--zero-bg):not(
+    .alphabet-filter-button--active
+  ):hover::before {
   opacity: 1 !important;
 }
 
-.alphabet-filter-button:not(.alphabet-filter-button--zero-bg):not(.alphabet-filter-button--active):hover {
+.alphabet-filter-button:not(.alphabet-filter-button--zero-bg):not(
+    .alphabet-filter-button--active
+  ):hover {
   color: var(--alphabet-filter-button-hover-text-color, #ffffff) !important;
 }
 
@@ -126,7 +149,19 @@
 }
 
 .alphabet-filter-button--active:not(.alphabet-filter-button--zero-bg) {
-  background: linear-gradient(135deg, var(--alphabet-btn-active-bg-start, rgba(20, 24, 30, 0.6)) 0%, var(--alphabet-btn-active-bg-end, rgba(230, 126, 34, 0.06)) 100%) padding-box, linear-gradient(135deg, var(--alphabet-btn-active-border-start, rgba(255, 255, 255, 0.2)) 0%, var(--alphabet-btn-active-border-end, rgba(230, 126, 34, 0.95)) 100%) border-box !important;
+  background:
+    linear-gradient(
+        135deg,
+        var(--alphabet-btn-active-bg-start, rgba(20, 24, 30, 0.6)) 0%,
+        var(--alphabet-btn-active-bg-end, rgba(230, 126, 34, 0.06)) 100%
+      )
+      padding-box,
+    linear-gradient(
+        135deg,
+        var(--alphabet-btn-active-border-start, rgba(255, 255, 255, 0.2)) 0%,
+        var(--alphabet-btn-active-border-end, rgba(230, 126, 34, 0.95)) 100%
+      )
+      border-box !important;
   border: 2px solid transparent !important;
   background-clip: padding-box, border-box !important;
   background-origin: padding-box, border-box !important;
@@ -145,9 +180,15 @@
 }
 
 .alphabet-filter-button--disabled {
-  color: var(--alphabet-filter-button-disabled-text-color, rgba(255, 255, 255, 0.18)) !important;
-  background: var(--alphabet-btn-bg, rgba(255, 255, 255, 0.03)) padding-box, transparent border-box !important;
-  border: var(--alphabet-btn-border-width, 1px) solid var(--alphabet-btn-border-color, rgba(255, 255, 255, 0.08)) !important;
+  color: var(
+    --alphabet-filter-button-disabled-text-color,
+    rgba(255, 255, 255, 0.18)
+  ) !important;
+  background:
+    var(--alphabet-btn-bg, rgba(255, 255, 255, 0.03)) padding-box,
+    transparent border-box !important;
+  border: var(--alphabet-btn-border-width, 1px) solid
+    var(--alphabet-btn-border-color, rgba(255, 255, 255, 0.08)) !important;
   background-clip: padding-box, border-box !important;
   background-origin: padding-box, border-box !important;
   cursor: default;

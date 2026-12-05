@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync, cpSync } from 'fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+  cpSync
+} from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
 import type {
@@ -10,7 +17,8 @@ import { secureFetch } from './secureDns'
 
 export const NUVIO_GITHUB_REPO = 'NuvioMedia/NuvioDesktop'
 export const NUVIO_GITHUB_URL = 'https://github.com/NuvioMedia/NuvioDesktop'
-const NUVIO_RELEASES_API = 'https://api.github.com/repos/NuvioMedia/NuvioDesktop/releases?per_page=5'
+const NUVIO_RELEASES_API =
+  'https://api.github.com/repos/NuvioMedia/NuvioDesktop/releases?per_page=5'
 
 interface StoredNuvioState {
   installed: string
@@ -42,7 +50,11 @@ function getStateFilePath(): string {
 
 function getBackupDirPath(): string {
   const dir = storageDir || app.getPath('userData')
-  return join(dir, 'plugin_installation_backups', 'com.nuvio.player.addon-backup')
+  return join(
+    dir,
+    'plugin_installation_backups',
+    'com.nuvio.player.addon-backup'
+  )
 }
 
 function getActivePluginDirs(): string[] {
@@ -113,9 +125,12 @@ export function initializeNuvioAddonUpdate(userDataPath: string): void {
   timer.unref()
 
   if (!checkInterval) {
-    checkInterval = setInterval(() => {
-      void checkNuvioUpdates(Boolean(state.automatic)).catch(() => {})
-    }, 2 * 3600 * 1000)
+    checkInterval = setInterval(
+      () => {
+        void checkNuvioUpdates(Boolean(state.automatic)).catch(() => {})
+      },
+      2 * 3600 * 1000
+    )
     checkInterval.unref()
   }
 }
@@ -128,16 +143,16 @@ export function nuvioAddonState(): NuvioAddonUpdateState {
 
   const hasNewerUpstream = Boolean(
     upstream &&
-      installed &&
-      (engineVersionGt(upstream, installed) ||
-        (normUpstream !== normInstalled && upstream !== installed))
+    installed &&
+    (engineVersionGt(upstream, installed) ||
+      (normUpstream !== normInstalled && upstream !== installed))
   )
 
   const updateAvailable = Boolean(
     hasNewerUpstream ||
-      (state.available &&
-        state.available !== installed &&
-        engineVersionGt(state.available, installed))
+    (state.available &&
+      state.available !== installed &&
+      engineVersionGt(state.available, installed))
   )
 
   return {
@@ -276,10 +291,13 @@ async function performNuvioInstall(
   }
 }
 
-export async function checkNuvioUpdates(force = false): Promise<NuvioAddonUpdateState> {
+export async function checkNuvioUpdates(
+  force = false
+): Promise<NuvioAddonUpdateState> {
   // If auto-update is enabled and a newer version was already discovered, auto-install immediately!
   if (!isBusy && state.automatic) {
-    const currentInstalled = state.installed || readInstalledVersionFromManifest()
+    const currentInstalled =
+      state.installed || readInstalledVersionFromManifest()
     const pendingTarget = state.upstream || state.available
     if (
       pendingTarget &&
@@ -291,7 +309,8 @@ export async function checkNuvioUpdates(force = false): Promise<NuvioAddonUpdate
       isBusy = true
       try {
         await performNuvioInstall(pendingTarget, currentInstalled)
-      } catch {} finally {
+      } catch {
+      } finally {
         isBusy = false
       }
       return nuvioAddonState()
@@ -342,13 +361,15 @@ export async function checkNuvioUpdates(force = false): Promise<NuvioAddonUpdate
       state.upstream = cleanTag || state.upstream
       state.available = cleanTag || state.available
       state.upstreamPublishedAt = latest.published_at || latest.created_at
-      state.upstreamUrl = latest.html_url || `${NUVIO_GITHUB_URL}/releases/tag/${rawTag}`
+      state.upstreamUrl =
+        latest.html_url || `${NUVIO_GITHUB_URL}/releases/tag/${rawTag}`
       if (typeof latest.body === 'string' && latest.body.trim()) {
         state.upstreamChangelog = latest.body.slice(0, 1200)
       }
       state.checkedAt = Date.now()
 
-      const currentInstalled = state.installed || readInstalledVersionFromManifest()
+      const currentInstalled =
+        state.installed || readInstalledVersionFromManifest()
       if (
         engineVersionGt(cleanTag, currentInstalled) ||
         (cleanTag !== currentInstalled && !state.installed)
@@ -362,7 +383,8 @@ export async function checkNuvioUpdates(force = false): Promise<NuvioAddonUpdate
           }
         }
       } else {
-        state.message = 'O Nuvio Addon está sincronizado com a versão oficial mais recente.'
+        state.message =
+          'O Nuvio Addon está sincronizado com a versão oficial mais recente.'
       }
     } else {
       state.checkedAt = Date.now()
@@ -445,7 +467,9 @@ export function verifyNuvioAddon(): NuvioAddonUpdateState {
   return nuvioAddonState()
 }
 
-export async function nuvioAddonAction(action: NuvioAddonAction): Promise<NuvioAddonUpdateState> {
+export async function nuvioAddonAction(
+  action: NuvioAddonAction
+): Promise<NuvioAddonUpdateState> {
   if (action.type === 'automatic') {
     state.automatic = Boolean(action.enabled)
     persistState()
