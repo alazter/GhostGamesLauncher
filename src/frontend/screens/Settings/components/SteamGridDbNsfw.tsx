@@ -16,7 +16,7 @@ const SteamGridDbNsfw = () => {
       handleChange={() => setSteamGridDbNsfw(!steamGridDbNsfw)}
       title={t('setting.steamGridDbNsfw', 'Habilitar capas adultas (NSFW)')}
       description={t(
-        'setting.steamGridDbNsfw.description',
+        'setting.steamGridDbNsfw-description',
         'Permitir que capas adultas/NSFW sejam exibidas no seletor de capas do SteamGridDB'
       )}
     />

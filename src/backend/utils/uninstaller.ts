@@ -127,7 +127,7 @@ export const uninstallGameCallback = async (
   } catch (error) {
     notify({
       title,
-      body: i18next.t('notify.uninstalled.error', 'Error uninstalling')
+      body: i18next.t('notify.uninstall-failed', 'Error uninstalling')
     })
     logError(error, LogPrefix.Backend)
   }
@@ -247,10 +247,10 @@ export const bulkUninstallCallback = async (
 
   notify({
     title: i18next.t(
-      'notify.uninstalled.bulk.title',
+      'notify.uninstalled-bulk.title',
       'Bulk Uninstall Finished'
     ),
-    body: i18next.t('notify.uninstalled.bulk.body', {
+    body: i18next.t('notify.uninstalled-bulk.body', {
       count: apps.length,
       defaultValue: '{{count}} game(s) uninstalled successfully.'
     })

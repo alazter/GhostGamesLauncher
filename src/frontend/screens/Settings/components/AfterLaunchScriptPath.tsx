@@ -25,7 +25,7 @@ const AfterLaunchScriptPath = () => {
       )}
       pathDialogDefaultPath={gameInfo?.install.install_path}
       placeholder={t(
-        'box.select.script.store',
+        'box.select.script-store',
         'Selecionar software (.exe) da Loja Softwares ou procurar no PC...'
       )}
       label={t(

@@ -32,7 +32,7 @@ const SteamGridDbDownload = () => {
             'Baixar capas localmente'
           )}
           description={t(
-            'setting.steamGridDbDownloadCovers.description',
+            'setting.steamGridDbDownloadCovers-description',
             'Salvar capas do SteamGridDB permanentemente no computador para carregamento instantâneo e offline'
           )}
         />
@@ -47,7 +47,7 @@ const SteamGridDbDownload = () => {
           }}
         >
           {t(
-            'setting.steamGridDbDownloadCovers.info',
+            'setting.steamGridDbDownloadCovers-info',
             'Quando ativo, o launcher fará o download e guardará a capa no seu computador de forma permanente. Isso evita que mídias animadas pesadas quebrem devido a bloqueios ou oscilações de rede e acelera a inicialização da biblioteca.'
           )}
         </div>
