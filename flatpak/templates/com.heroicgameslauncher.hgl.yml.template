@@ -172,8 +172,8 @@ modules:
   - name: heroic
     buildsystem: simple
     build-commands:
-      - chmod +x Heroic-*.AppImage
-      - ./Heroic-*.AppImage --appimage-extract
+      - chmod +x Ghost.AppImage
+      - ./Ghost.AppImage --appimage-extract
       - mv squashfs-root /app/bin/heroic
       - install -D heroic-run -t /app/bin
       - patch-electron-desktop-filename ${FLATPAK_DEST}/bin/heroic/resources/app.asar
@@ -185,7 +185,7 @@ modules:
           - test -S $XDG_RUNTIME_DIR/discord-ipc-$i || ln -sf {app/com.discordapp.Discord,$XDG_RUNTIME_DIR}/discord-ipc-$i;
           - done
           - export TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"
-          - zypak-wrapper /app/bin/heroic/heroic "$@"
+          - zypak-wrapper /app/bin/heroic/ghost "$@"
 
       - ${heroic-app-image}
   - name: platform-bootstrap
