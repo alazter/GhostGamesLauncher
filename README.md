@@ -15,6 +15,7 @@ Baixe o arquivo `Ghost Games Launcher-<versão>-Portable-x64.exe` na página de 
 ## Funcionalidades
 
 ### Biblioteca e lojas
+
 - Login com contas **Epic Games**, **GOG**, **Amazon Games** e **Steam** (biblioteca, horas jogadas, downloads da Steam acompanhados em tempo real)
 - Instalar, desinstalar, atualizar, reparar e mover jogos, inclusive o modal **"Mover Jogo de HD"** com uso de disco por unidade
 - Adicionar jogos e programas de fora das lojas (sideload), com scanner automático de jogos locais e limpeza de nomes
@@ -25,6 +26,7 @@ Baixe o arquivo `Ghost Games Launcher-<versão>-Portable-x64.exe` na página de 
 - Capas automáticas via SteamGridDB, com escolha manual de capa e congelamento de capas animadas quando o Ghost está em segundo plano
 
 ### Buscar Jogos (fontes externas por plugins)
+
 - Sistema de **plugins de fontes** em sandbox, instaláveis e compartilháveis em pacotes `.ghost`
 - Fontes PC e Switch como SteamRIP, AnkerGames, Online-Fix, GameBounty, ZeiGames, Kryoto, AstralGames, SteamUnderground, NXBrew, NSWGF e RomsLab
 - Integração com **TorBox** (torrents, magnets e espelhos web) e downloads diretos segmentados que retomam de onde pararam
@@ -32,19 +34,23 @@ Baixe o arquivo `Ghost Games Launcher-<versão>-Portable-x64.exe` na página de 
 - Motores de coleta **Scrapling** e **Obscura** para sites protegidos, com atualização automática
 
 ### Lançamentos
+
 - Calendário de lançamentos (Releases.com) com histórico, trailers e notificações dos jogos do dia
 - **Checagem de DRM** (Denuvo, quebras) a partir de várias fontes, como r/CrackWatch, SkidrowReloaded e IsItCracked, com status manual definido pelo usuário
 - Busca direta do lançamento nas fontes do "Buscar Jogos" com 1 clique
 
 ### Alazterflix e Ghost IPTV
+
 - **Alazterflix**: central de filmes e séries com catálogo, "Continuar Assistindo", player Nuvio e integração com a biblioteca e o calendário do **Stremio**
 - **Ghost IPTV**: TV ao vivo com listas M3U e EPG, como addon do Alazterflix
 
 ### Saves e backup
+
 - **GhostShield**: detecção e snapshot automático de saves de jogos de fontes externas, com restauração em 1 clique
 - Backup completo em arquivo `.GhostBackup` e **backup na nuvem (Google Drive)**, com indicador de status no rodapé da biblioteca
 
 ### Visual e uso
+
 - Visual **Cyber Neon** com tela de **Personalização** completa (cores, degradês, opacidades, barra de lojas, espaçamentos) e preview ao vivo
 - Navegação por controle (gamepad) e modo console
 - Atalhos na Área de Trabalho, Menu Iniciar e Steam

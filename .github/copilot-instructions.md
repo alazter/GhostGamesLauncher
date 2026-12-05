@@ -8,11 +8,11 @@ Ainda existem no código partes herdadas do Heroic para Linux e macOS (Wine/Prot
 
 O código tem quatro camadas. Nunca importe entre elas fora da ponte de IPC:
 
-| Camada       | Caminho         | Roda em                                              |
-| ------------ | --------------- | ---------------------------------------------------- |
-| **Backend**  | `src/backend/`  | Processo principal (Node.js)                         |
-| **Preload**  | `src/preload/`  | Scripts de preload, ponte main ↔ renderer            |
-| **Frontend** | `src/frontend/` | Processo de renderização (React)                     |
+| Camada       | Caminho         | Roda em                                                    |
+| ------------ | --------------- | ---------------------------------------------------------- |
+| **Backend**  | `src/backend/`  | Processo principal (Node.js)                               |
+| **Preload**  | `src/preload/`  | Scripts de preload, ponte main ↔ renderer                  |
+| **Frontend** | `src/frontend/` | Processo de renderização (React)                           |
 | **Common**   | `src/common/`   | Tipos e utilitários compartilhados, sem código de processo |
 
 ## Regras do projeto (leia antes de mexer)
