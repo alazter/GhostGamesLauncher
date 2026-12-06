@@ -16,6 +16,24 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [05/12/2026 às 22:59] — Correção Definitiva do Auto-Update (Relançamento Pós-Encerramento) e Blindagem Contra `"Object has been destroyed"` no Tray Icon / Encerramento (`main.ts`, `utils.ts`, `tray_icon.ts`, `tray_icon.test.ts`, `electron.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 05/12/2026 às 22:59
+- **🎯 Título / Funcionalidade**: Lançamento Seguro da Nova Versão ao Final do Encerramento no Auto-Update (`setLaunchAfterExit`) + Destruição Limpa do Ícone da Bandeja (`destroyTrayIcon`) e Proteção Contra `"Object has been destroyed"` (`v0.4.9-beta`)
+- **💡 Motivação**: Durante a atualização automática do launcher, abrir o novo executável *antes* de finalizar o encerramento fazia duas instâncias disputarem a trava de instância única (`singleInstanceLock`) e a pasta de dados enquanto o backup em nuvem de saída ainda rodava — fazendo a nova versão não abrir; além disso, clicar no ícone da bandeja durante o fechamento podia lançar `"Object has been destroyed"` e abrir uma caixa modal bloqueante (`showErrorBox`) travando o encerramento.
+- **🛠️ O que foi feito**:
+  1. **Relançamento Coordenado no Fim do `handleExit` (`src/backend/main.ts`, `src/backend/utils.ts`)**: Adicionado `setLaunchAfterExit(destPath)` em `utils.ts`, chamado em `downloadLauncherUpdate` antes de `handleExit()`. Somente no callback final `exit` (após backup em nuvem e limpeza concluídos) o `singleInstanceLock` é liberado e o novo executável é iniciado via `spawn(target, [], { cwd: dirname(target), detached: true, stdio: 'ignore' }).unref()`.
+  2. **Remoção do Ícone da Bandeja e Guards contra Janela Destruída (`src/backend/tray_icon/tray_icon.ts`, `src/backend/utils.ts`, `src/backend/main.ts`)**: Criado `destroyTrayIcon()` invocado em `handleExit.hide`, adicionado helper `aliveWindow(mainWindow)` e verificações `isDestroyed()` nos cliques, menu de contexto e troca de cor da bandeja, e ignorado erro `"Object has been destroyed"` no `uncaughtException` para impedir diálogo bloqueante no fechamento.
+  3. **Testes Unitários & Bump para `0.4.9-beta` (`tray_icon.test.ts`, `__mocks__/electron.ts`, `package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)**: Adicionados testes cobrindo janela destruída e `destroyTrayIcon()` (11/11 aprovados) e atualizados versão e documentação para `v0.4.9-beta`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/main.ts`, `src/backend/utils.ts`, `src/backend/tray_icon/tray_icon.ts`
+  - `src/backend/tray_icon/__tests__/tray_icon.test.ts`, `src/backend/__mocks__/electron.ts`
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - A atualização automática dentro do Ghost Games Launcher agora encerra a instância antiga de forma limpa (concluindo o backup de saída) e abre a nova versão de maneira confiável, sem travamentos nem caixas de erro `"Object has been destroyed"`.
+
+---
+
 ### [05/12/2026 às 10:00] — Compactação do Painel de Detalhes em Buscar Jogos, Correção do Debounce do Backup de `localStorage`, Atualização da Documentação e Release `v0.4.8-beta` (`gameDetails.css`, `StoreSourceCards.tsx`, `localStorageBackup.ts`, `tracking.test.ts`, `.github/workflows/test.yml`, `README.md`, `CHANGELOG.md`, `TODO.md`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 05/12/2026 às 10:00

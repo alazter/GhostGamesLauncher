@@ -55,6 +55,12 @@ class BrowserWindow {
   public getOptions() {
     return this.options
   }
+
+  destroyed = false
+
+  isDestroyed() {
+    return this.destroyed
+  }
 }
 
 const Menu = {
@@ -100,6 +106,16 @@ class Tray {
 
   setToolTip(tooltip: string) {
     this.tooltip = tooltip
+  }
+
+  destroyed = false
+
+  isDestroyed() {
+    return this.destroyed
+  }
+
+  destroy() {
+    this.destroyed = true
   }
 }
 

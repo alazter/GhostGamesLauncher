@@ -252,6 +252,11 @@ const handleExit = createExitHandler({
   },
   hide: () => {
     getMainWindow()?.hide()
+    // Sem ícone na bandeja durante o encerramento: um clique nele enquanto a
+    // janela é destruída gerava "Object has been destroyed".
+    import('./tray_icon/tray_icon')
+      .then(({ destroyTrayIcon }) => destroyTrayIcon())
+      .catch(() => {})
     import('./plugins/ghostIptvServer')
       .then(({ stopGhostIptvServer }) => stopGhostIptvServer())
       .catch(() => {})
@@ -281,8 +286,34 @@ const handleExit = createExitHandler({
   },
   report: (task, error) =>
     logError(`${task} on exit failed: ${String(error)}`, LogPrefix.Backend),
-  exit: () => app.exit()
+  exit: () => {
+    const target = launchAfterExitPath
+    if (target) {
+      // Só abre a nova versão depois que esta instância terminou a limpeza
+      // (backup em nuvem, presença GOG), para as duas não disputarem a trava
+      // de instância única nem a pasta de dados.
+      try {
+        app.releaseSingleInstanceLock()
+        spawn(target, [], {
+          cwd: dirname(target),
+          detached: true,
+          stdio: 'ignore'
+        }).unref()
+        logInfo(`Launching updated launcher: ${target}`, LogPrefix.Backend)
+      } catch (error) {
+        logError(['Failed to launch update file:', error], LogPrefix.Backend)
+      }
+    }
+    app.exit()
+  }
 })
+
+let launchAfterExitPath: string | undefined
+
+/** Executável a abrir assim que o app terminar de encerrar (auto-update). */
+function setLaunchAfterExit(path: string | undefined) {
+  launchAfterExitPath = path
+}
 
 export async function askForceUninstall(game: Game) {
   const { title } = game.getGameInfo()
@@ -1776,6 +1807,7 @@ export {
   execAsync,
   getCurrentChangelog,
   handleExit,
+  setLaunchAfterExit,
   isEpicServiceOffline,
   openUrlOrFile,
   showAboutWindow,

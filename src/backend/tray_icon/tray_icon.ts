@@ -17,16 +17,33 @@ import { configStore } from '../constants/key_value_stores'
 const iconDark = fixAsarPath(join(publicDir, 'icon-dark.png'))
 const iconLight = fixAsarPath(join(publicDir, 'icon-light.png'))
 
+let currentTrayIcon: Tray | null = null
+
+/** Remove o ícone da bandeja (usado ao encerrar o app). */
+export const destroyTrayIcon = () => {
+  if (currentTrayIcon && !currentTrayIcon.isDestroyed()) {
+    currentTrayIcon.destroy()
+  }
+  currentTrayIcon = null
+}
+
+// A janela pode já ter sido destruída (ex.: app encerrando para atualizar);
+// nesse caso os cliques do tray não devem tocar nela.
+const aliveWindow = (mainWindow: BrowserWindow) =>
+  mainWindow.isDestroyed() ? null : mainWindow
+
 export const initTrayIcon = async (mainWindow: BrowserWindow) => {
   const { noTrayIcon } = GlobalConfig.get().getSettings()
   if (noTrayIcon) return null
 
   // create icon
   const appIcon = new Tray(getIcon(process.platform))
+  currentTrayIcon = appIcon
 
   // helper function to set/update the context menu and on macOS the dock menu
   const loadContextMenu = async (recentGames?: RecentGame[]) => {
     recentGames ??= await getRecentGames({ limited: true })
+    if (appIcon.isDestroyed()) return
     const newContextMenu = contextMenu(mainWindow, recentGames)
     appIcon.setContextMenu(newContextMenu)
     if (isMac) app.dock?.setMenu(newContextMenu)
@@ -37,10 +54,12 @@ export const initTrayIcon = async (mainWindow: BrowserWindow) => {
 
   // event listeners
   appIcon.on('click', () => {
+    const win = aliveWindow(mainWindow)
+    if (!win) return
     const { exitToTray } = GlobalConfig.get().getSettings()
 
-    if (exitToTray && mainWindow.isVisible()) {
-      mainWindow.hide()
+    if (exitToTray && win.isVisible()) {
+      win.hide()
     } else {
       const windowProps = configStore.get('window-props', {
         height: 690,
@@ -49,14 +68,14 @@ export const initTrayIcon = async (mainWindow: BrowserWindow) => {
         y: 0,
         maximized: false
       }) as WindowProps
-      if (windowProps?.maximized && !mainWindow.isMaximized()) {
-        mainWindow.maximize()
+      if (windowProps?.maximized && !win.isMaximized()) {
+        win.maximize()
       }
-      if (mainWindow.isMinimized()) {
-        mainWindow.restore()
+      if (win.isMinimized()) {
+        win.restore()
       }
-      mainWindow.show()
-      mainWindow.focus()
+      win.show()
+      win.focus()
     }
   })
 
@@ -67,6 +86,7 @@ export const initTrayIcon = async (mainWindow: BrowserWindow) => {
   addListener('changeTrayColor', () => {
     logInfo('Changing Tray icon Color...', LogPrefix.Backend)
     setTimeout(async () => {
+      if (appIcon.isDestroyed()) return
       appIcon.setImage(getIcon(process.platform))
       await loadContextMenu()
     }, 500)
@@ -129,7 +149,7 @@ const contextMenu = (
     { type: 'separator' },
     {
       click: function () {
-        mainWindow.show()
+        aliveWindow(mainWindow)?.show()
       },
       label: i18next.t('tray.show')
     },
@@ -142,7 +162,7 @@ const contextMenu = (
     {
       accelerator: platform === 'darwin' ? 'Cmd+R' : 'Ctrl+R',
       click: function () {
-        mainWindow.reload()
+        aliveWindow(mainWindow)?.reload()
       },
       label: i18next.t('tray.reload', 'Reload')
     },
@@ -150,7 +170,7 @@ const contextMenu = (
       label: 'Debug',
       accelerator: platform === 'darwin' ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
       click: () => {
-        mainWindow.webContents.openDevTools()
+        aliveWindow(mainWindow)?.webContents.openDevTools()
       }
     },
     {

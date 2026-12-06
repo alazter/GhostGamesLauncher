@@ -4,6 +4,11 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.4.9-beta — 05/12/2026
+
+- 🔄 Correção definitiva na abertura automática da nova versão após o auto-update (`setLaunchAfterExit`), iniciando o novo executável somente depois do encerramento limpo da instância anterior (sem disputa de instância única ou pasta de dados).
+- 🛡️ Remoção imediata do ícone da bandeja (`destroyTrayIcon`) e proteção contra o erro bloqueante `"Object has been destroyed"` durante o encerramento do launcher.
+
 ## 0.4.8-beta — 05/12/2026
 
 - 📐 Painel de detalhes em Buscar Jogos mais compacto e ergonômico, com barra de busca fixa (`sticky`) ao rolar.

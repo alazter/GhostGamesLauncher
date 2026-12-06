@@ -1,5 +1,9 @@
-import { BrowserWindow } from 'electron'
-import { initTrayIcon, testingExportsTrayIcon } from '../tray_icon'
+import { BrowserWindow, Tray } from 'electron'
+import {
+  destroyTrayIcon,
+  initTrayIcon,
+  testingExportsTrayIcon
+} from '../tray_icon'
 import { backendEvents } from '../../backend_events'
 import { GlobalConfig } from '../../config'
 import { RecentGame } from 'common/types'
@@ -245,6 +249,56 @@ describe('TrayIcon', () => {
       expect(items[5]).toEqual({
         type: 'separator'
       })
+    })
+  })
+
+  describe('when the main window was destroyed (app exiting)', () => {
+    it('ignores tray clicks and menu actions instead of throwing', async () => {
+      setRecentGames([])
+      const deadWindow = new BrowserWindow({}) as BrowserWindow & {
+        destroyed: boolean
+      }
+      deadWindow.destroyed = true
+      deadWindow.isVisible = () => {
+        throw new TypeError('Object has been destroyed')
+      }
+      deadWindow.show = () => {
+        throw new TypeError('Object has been destroyed')
+      }
+
+      const handlers: Record<string, () => void> = {}
+      const onSpy = jest
+        .spyOn(Tray.prototype, 'on')
+        .mockImplementation(function (
+          this: Electron.CrossProcessExports.Tray,
+          event: string,
+          cb: () => void
+        ) {
+          handlers[event] = cb
+          return this
+        } as never)
+
+      await initTrayIcon(deadWindow)
+      expect(handlers.click).toBeDefined()
+      expect(() => handlers.click()).not.toThrow()
+      onSpy.mockRestore()
+
+      const menu = testingExportsTrayIcon.contextMenu(
+        deadWindow,
+        []
+      ) as unknown as Array<{ label?: string; click?: () => void }>
+      const show = menu.find((item) => item.label === 'tray.show')
+      expect(() => show?.click?.()).not.toThrow()
+    })
+
+    it('destroyTrayIcon removes the current icon', async () => {
+      setRecentGames([])
+      const appIcon = (await initTrayIcon(
+        mainWindow
+      )) as Electron.CrossProcessExports.Tray
+      destroyTrayIcon()
+      expect(appIcon.isDestroyed()).toBe(true)
+      expect(() => destroyTrayIcon()).not.toThrow()
     })
   })
 
