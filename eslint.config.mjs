@@ -101,7 +101,8 @@ export default tseslint.config(
       '**/*.mjs',
       'eslint.config.mjs',
       '.github/scripts/',
-      '.system_generated/'
+      '.system_generated/',
+      'scratch/'
     ]
   }
 )
