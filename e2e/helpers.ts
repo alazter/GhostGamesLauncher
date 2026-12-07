@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
 import { join } from 'path'
 import {
   test,
@@ -18,8 +20,19 @@ function electronTest(
   func: (app: ElectronApplication, page: Page) => void | Promise<void>
 ) {
   test(name, async () => {
+    // Give every launch its own profile folder (Electron's userData lives
+    // under XDG_CONFIG_HOME on Linux), so settings such as the language picked
+    // in one test don't leak into the next. A fresh profile takes its language
+    // from the system locale, so pin it to English, which the tests expect.
+    const configHome = mkdtempSync(join(tmpdir(), 'ghost-e2e-'))
     const electronApp = await electron.launch({
-      args: [main_js]
+      args: [main_js],
+      env: {
+        ...process.env,
+        XDG_CONFIG_HOME: configHome,
+        LANG: 'en_US.UTF-8',
+        LANGUAGE: 'en_US'
+      }
     })
 
     // uncomment these lines to print electron's output
@@ -43,7 +56,12 @@ function electronTest(
       // running. Quit the app explicitly instead, even when the test failed.
       const closed = electronApp.waitForEvent('close').catch(() => undefined)
       await electronApp
-        .evaluate(({ app }) => app.exit(0))
+        .evaluate(({ app, session }) => {
+          // app.exit() skips the normal shutdown, so write localStorage
+          // (e.g. the language chosen in a test) to disk first
+          session.defaultSession.flushStorageData()
+          app.exit(0)
+        })
         .catch(() => undefined)
       const exited = await Promise.race([
         closed.then(() => true),
@@ -52,6 +70,7 @@ function electronTest(
         )
       ])
       if (!exited) electronApp.process().kill('SIGKILL')
+      rmSync(configHome, { recursive: true, force: true })
     }
   })
 }

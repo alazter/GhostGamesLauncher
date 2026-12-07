@@ -269,6 +269,7 @@ test('real library cards remain bounded through scroll, filters, focus and menus
           )
       )
       .toBe(3)
+    await expect(page.locator('[data-app-name="game-0"]')).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(page.locator('[data-app-name="game-3"]')).toBeFocused()
     await page.locator('.gameList').evaluate((list: HTMLElement) => {
@@ -285,6 +286,8 @@ test('real library cards remain bounded through scroll, filters, focus and menus
       )
       .toBe(2)
     await control('goToStart')
+    // wait for the start card to take focus before moving from it
+    await expect(page.locator('[data-app-name="game-0"]')).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(page.locator('[data-app-name="game-2"]')).toBeFocused()
     expect(await cards.count()).toBeLessThan(80)
