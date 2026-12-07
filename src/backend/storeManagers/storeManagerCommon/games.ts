@@ -178,6 +178,21 @@ export async function launchGame(
       return false
     }
   }
+  let recompEnv: Record<string, string> = {}
+  if (gameInfo.install.recompId) {
+    try {
+      const { RecompManager } = await import('backend/recomp/manager')
+      const launch = await RecompManager.get().launchCommand(gameInfo.install.recompId)
+      executable = launch.executable
+      extraArgs.unshift(...launch.args)
+      recompEnv = launch.env
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Não foi possível iniciar o recomp.'
+      logWriter.logError([message])
+      showDialogBoxModalAuto({ title: 'Recomp', message, type: 'ERROR' })
+      return false
+    }
+  }
   const extraArgsJoined = extraArgs.join(' ')
 
   if (executable) {
@@ -244,7 +259,8 @@ export async function launchGame(
       const env = {
         ...setupWrapperEnvVars({ appName, appRunner: runner }),
         ...setupEnvVars(gameSettings, gameInfo.install.install_path),
-        ...getKnownFixesEnvVariables(appName, runner)
+        ...getKnownFixesEnvVariables(appName, runner),
+        ...recompEnv
       }
 
       if (wrappers.length > 0) {

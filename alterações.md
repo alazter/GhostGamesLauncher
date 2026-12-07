@@ -16,6 +16,62 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [07/12/2026 às 04:22] — Segmento "Recomp" na Busca: Catálogo do RecompLauncher, Primeira Configuração, Associação Automática de ROM e Instalação/Atualização Automática (`backend/recomp/*`, `ExternalGames/Recomp/*`)
+
+- **📅 Data e Hora**: 07/12/2026 às 04:22
+- **🎯 Título / Funcionalidade**: Recomps (ports nativos para PC de jogos de console) direto na página Buscar Jogos, usando o catálogo público do RecompLauncher e as pastas definidas no Ghost.
+- **💡 Motivação**: Pedido do Anderson: aproveitar a organização do [RecompLauncher](https://github.com/elripalda/RecompLauncher) (GPL-3.0, mesma licença do Ghost) para ter um segmento de recomps na busca, com setup de primeira configuração (pasta de instalação e pasta de ROMs), associação automática do recomp com a ROM/imagem do jogo, instalação automática e atualização automática sempre que o RecompLauncher publicar versão nova, usando só o que foi definido no Ghost.
+- **🛠️ O que foi feito**:
+  1. **Catálogo (`src/backend/recomp/catalog.ts`)**: baixa `https://recomplauncher.com/pc-catalog.json` (regerado a cada release dos recomps), usa `ETag`, guarda em `%APPDATA%/ghost/recomp/catalog.json` e renova a cada 6h. Normaliza só recomps de console com build Windows (ignora `pc`, `mobile`, `other`, `soon`, `archived`, `not-a-game`), lendo o `recomplauncher.json` de cada jogo (`inputs`/`game` legado, `start`, `prepare`, `check.ids`, `dumps`) ou o resumo `boot` (`flag`, `folder`, `self`). Bloqueia arquivos com `scan: red` e recomps que pedem arquivos extras (discos 2+, chaves, updates obrigatórios).
+  2. **Associação de ROM (`src/backend/recomp/roms.ts`)**: varre a pasta de ROMs (até 6 níveis) e casa por dump conhecido (tamanho + CRC32), ID do cabeçalho (N64 em qualquer ordem de bytes, GameCube/Wii ISO/RVZ/WIA/WBFS/CISO, GBA, DS, serial PS1/PS2 no início do disco) e, por último, nome do arquivo (ignorando região, artigos e tags). Escolha manual por recomp sobrepõe a automática.
+  3. **Instalação e atualização (`src/backend/recomp/manager.ts`)**: fila única; baixa o zip do GitHub do recomp (URL direta da tag ou API de releases pelo padrão do arquivo), confere SHA-256, extrai com `extractGame`, copia **por cima** da pasta do recomp (saves e `recompdata` preservados), grava `.ghost-recomp.json`, coloca a ROM onde o jogo espera (link físico ou cópia), roda o `prepare` sem janela com `progress`/`wrong-input` e registra na Biblioteca como `recomp-<id>` (runner `sideload`, `install.recompId`). Verificação de atualizações 45s após abrir e a cada 6h, instalando a tag nova automaticamente quando a opção está ligada.
+  4. **Lançamento (`storeManagerCommon/games.ts`)**: jogos com `install.recompId` resolvem executável, argumentos (`{install}`, `{data}`, `{input:game}`/`{game}`, flag de ROM) e variáveis `RECOMPLAUNCHER=1`/`RECOMPLAUNCHER_DATA` no momento do Play, sempre a partir da configuração do Ghost.
+  5. **Interface (`ExternalGames/index.tsx`, `ExternalGames/Recomp/RecompPanel.tsx`, `recomp.css`)**: pílula **Recomp** ao lado de "Todos"; primeira configuração com as duas pastas e o interruptor de atualização automática; grade com capa, console, versão, status da ROM, progresso, botões Instalar/Atualizar/Preparar, escolher ROM, GitHub e desinstalar; filtros por console, "Só com ROM encontrada" e "Só instalados"; a barra de busca filtra o catálogo; crédito ao RecompLauncher.
+- **📝 O que foi alterado**: novos IPCs `recomp*` e evento `recomp-updated`; campo `InstalledInfo.recompId`; `registerRecompIPC()` no `main.ts`.
+- **📂 Arquivos Alterados**:
+  - `src/common/types/recomp.ts` (novo)
+  - `src/backend/recomp/catalog.ts` (novo)
+  - `src/backend/recomp/roms.ts` (novo)
+  - `src/backend/recomp/manager.ts` (novo)
+  - `src/backend/recomp/ipc.ts` (novo)
+  - `src/backend/recomp/__tests__/recomp.test.ts` (novo)
+  - `src/preload/api/recomp.ts` (novo)
+  - `src/frontend/screens/ExternalGames/Recomp/RecompPanel.tsx` (novo)
+  - `src/frontend/screens/ExternalGames/Recomp/recomp.css` (novo)
+  - `src/frontend/screens/ExternalGames/index.tsx`
+  - `src/backend/storeManagers/storeManagerCommon/games.ts`
+  - `src/backend/main.ts`
+  - `src/common/types.ts`
+  - `src/common/types/ipc.ts`
+  - `src/preload/api/index.ts`
+- **🚀 Benefício & Impacto**: ~1.400 recomps instaláveis em um clique com a ROM do próprio usuário, sempre na versão mais nova publicada, sem depender do RecompLauncher instalado.
+
+---
+
+### [07/12/2026 às 03:22] — Janela Visível de Verificação de Acesso ao Releases.com e Botão "Confirmar verificação" na Tela de Lançamentos (`catalog.ts`, `ipc.ts`, `preload/api/releases.ts`, `common/types/ipc.ts`, `NativeReleases.tsx`)
+
+- **📅 Data e Hora**: 07/12/2026 às 03:22
+- **🎯 Título / Funcionalidade**: Abertura Automática e Manual de Janela Visível de Verificação do Releases.com Quando a Fonte Exige Verificação de Acesso
+- **💡 Motivação**: Ao pesquisar um jogo em Lançamentos (`Prison Architect 2`), o banner exibia `"A fonte exige verificação de acesso. Exibindo lançamentos salvos anteriormente."`, mas o Ghost nunca abria uma janela visível para o usuário concluir a verificação e tampouco oferecia um botão no aviso para abri-la (além de exibir um calendário antigo não relacionado à busca).
+- **🛠️ O que foi feito**:
+  1. **`verifyReleaseSourceAccess(region)` no Backend (`src/backend/releases/catalog.ts`, `src/backend/releases/ipc.ts`, `src/preload/api/releases.ts`, `src/common/types/ipc.ts`)**:
+     - Adicionado handler IPC `releasesVerifyAccess` que abre uma `BrowserWindow` visível e centralizada (`showDrmAccessWindow`, título `"Ghost · Verificação de acesso ao Releases.com"`) usando exatamente a mesma sessão persistente da região (`persist:ghost-release-catalog-${region}`) para o próprio usuário concluir a verificação.
+     - Assim que a página real do Releases.com carrega, sincroniza e grava os cookies (`syncReleaseCookiesToDefaultSession` + `flushStore`), fecha a janela e retorna `true`.
+     - Higienizado o User-Agent da sessão (`getSourceSession`) removendo assinaturas `Electron`/`GhostGamesLauncher` (igual a `drmManual.ts`), liberados os protocolos `about:`/`blob:`/`data:` (necessários aos workers e iframes da verificação do Releases.com, que antes eram cancelados por `onBeforeRequest` causando tela branca), preservados os cabeçalhos nativos durante a verificação interativa (`interactiveVerificationRegions`) e adicionada detecção explícita de quedas/timeouts do servidor de origem (`detectSourceOutage`: erros Cloudflare `520–526` e `502–504`, como **Error 524: A timeout occurred**), diferenciando queda do servidor de exigência real de verificação de acesso para não exibir falso aviso de verificação nem abrir janela desnecessária quando o Releases.com estiver fora do ar.
+  2. **Abertura Automática em Primeiro Plano + Botão `[Confirmar verificação]` (`src/frontend/screens/Releases/NativeReleases.tsx`)**:
+     - Quando a tela de Lançamentos recebe aviso ou erro indicando verificação da fonte, abre automaticamente a janela visível de verificação uma vez (com trava `sourceVerifyAutoAttempted` anti-loop) e exibe permanentemente o botão **`Confirmar verificação`** dentro do aviso `.nr-notice` e do alerta `.nr-error`.
+     - Ao concluir a verificação, recarrega automaticamente o catálogo ou a busca em andamento.
+- **📂 Arquivos Alterados**:
+  - `src/backend/releases/catalog.ts`
+  - `src/backend/releases/ipc.ts`
+  - `src/preload/api/releases.ts`
+  - `src/common/types/ipc.ts`
+  - `src/frontend/screens/Releases/NativeReleases.tsx`
+- **🚀 Benefício & Impacto**:
+  - Elimina o beco sem saída da mensagem `"A fonte exige verificação de acesso"`, abrindo a janela visível para o usuário concluir a verificação e recarregando imediatamente a busca ou calendário assim que concluída.
+
+---
+
 ### [05/12/2026 às 22:59] — Correção Definitiva do Auto-Update (Relançamento Pós-Encerramento) e Blindagem Contra `"Object has been destroyed"` no Tray Icon / Encerramento (`main.ts`, `utils.ts`, `tray_icon.ts`, `tray_icon.test.ts`, `electron.ts`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 05/12/2026 às 22:59

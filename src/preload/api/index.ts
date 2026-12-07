@@ -9,6 +9,7 @@ import * as Zoom from './zoom'
 import * as Steam from './steam'
 import * as Plugins from './plugins'
 import * as Releases from './releases'
+import * as Recomp from './recomp'
 
 export default {
   ...Misc,
@@ -21,5 +22,6 @@ export default {
   ...Zoom,
   ...Steam,
   ...Plugins,
-  ...Releases
+  ...Releases,
+  ...Recomp
 }

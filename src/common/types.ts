@@ -367,6 +367,8 @@ export interface InstalledInfo {
   is_dlc: boolean
   isDosbox?: boolean
   romPlatform?: 'switch'
+  /** Recomp instalado pelo segmento Recomp (catálogo do RecompLauncher). */
+  recompId?: string
   dosboxConf?: string[]
   version: string
   platform: InstallPlatform

@@ -8,6 +8,12 @@ import type {
 } from './releases'
 import type { ReleaseDrmReport } from '../releaseDrm'
 import type {
+  RecompListQuery,
+  RecompListResult,
+  RecompSettings,
+  RecompState
+} from './recomp'
+import type {
   AccountProvider,
   AccountResult,
   ConnectedAccountStatus
@@ -278,7 +284,21 @@ interface AsyncIPCFunctions {
     assets: any[]
   ) => Promise<{ success: boolean; destPath?: string; error?: string }>
   checkTodayTrackedReleases: () => Promise<{ count: number; titles: string[] }>
+  recompGetState: () => RecompState
+  recompList: (query: RecompListQuery) => Promise<RecompListResult>
+  recompSaveSettings: (settings: Partial<RecompSettings>) => Promise<RecompState>
+  recompPickFolder: (kind: 'install' | 'roms') => Promise<string | undefined>
+  recompRefreshCatalog: () => Promise<RecompState>
+  recompRescanRoms: () => RecompState
+  recompCheckUpdates: () => Promise<RecompState>
+  recompInstall: (id: string) => RecompState
+  recompReapply: (id: string) => RecompState
+  recompCancel: (id: string) => RecompState
+  recompDismissJob: (id: string) => RecompState
+  recompUninstall: (id: string) => Promise<RecompState>
+  recompSetRom: (id: string, path?: string) => Promise<RecompState>
   releasesCatalog: (query: ReleaseQuery) => Promise<ReleaseCatalog>
+  releasesVerifyAccess: (region?: ReleaseRegion) => Promise<boolean>
   releasesProduct: (
     id: string,
     region: ReleaseRegion,
@@ -1040,6 +1060,7 @@ interface FrontendMessages {
   ) => void
   'plugins-updated': (plugins: PluginInfo[]) => void
   'external-games-updated': (state: ExternalGamesState) => void
+  'recomp-updated': (state: RecompState) => void
   'external-games-assign-piratas': (data: { appName: string }) => void
   'external-games-piratas-sync-progress': (progress: {
     current: number

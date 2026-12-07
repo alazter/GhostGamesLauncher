@@ -82,6 +82,7 @@ import SearchStatus from './SearchStatus'
 import GameDetailsPanel from './GameDetailsPanel'
 import InstallDestination from './InstallDestination'
 import { detailsVersion } from './gameDetailsMetadata'
+import RecompPanel from './Recomp/RecompPanel'
 
 export function normalizeAcronymTitle(title: string): string {
   return title
@@ -805,6 +806,7 @@ export default function ExternalGamesScreen() {
   const [plugins, setPlugins] = useState<PluginInfo[]>([])
   const [query, setQuery] = useState(() => params.get('q') || params.get('search') || '')
   const [provider, setProvider] = useState('')
+  const [recompMode, setRecompMode] = useState(() => params.get('segment') === 'recomp')
   const [search, setSearch] = useState<SourceSearchResponse>({
     games: [],
     errors: []
@@ -1105,6 +1107,7 @@ export default function ExternalGamesScreen() {
   }
 
   const handleResetToHome = () => {
+    setRecompMode(false)
     searchRequest.current = ''
     requestNumber.current++
     setSearchLoading(false)
@@ -1685,6 +1688,7 @@ export default function ExternalGamesScreen() {
   }
 
   const selectSearchProvider = (nextProvider: string) => {
+    setRecompMode(false)
     requestNumber.current++
     setProvider(nextProvider)
     const sameGame = nextProvider ? storeSearchResults.find(game =>
@@ -1982,7 +1986,7 @@ export default function ExternalGamesScreen() {
                 type="button"
                 className="externalSearchIconBtn"
                 onClick={() => {
-                  if (query.trim()) {
+                  if (query.trim() && !recompMode) {
                     setShowSuggestions(false)
                     executeSearch(query)
                   }
@@ -2005,10 +2009,10 @@ export default function ExternalGamesScreen() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     setShowSuggestions(false)
-                    executeSearch(query)
+                    if (!recompMode) executeSearch(query)
                   }
                 }}
-                placeholder="Buscar Jogos (Ex: Marvel Tokon, inZOI, Dragon Ball, Elden Ring...)"
+                placeholder={recompMode ? 'Filtrar recomps (Ex: Zelda, Mario, Banjo, Twilight Princess...)' : 'Buscar Jogos (Ex: Marvel Tokon, inZOI, Dragon Ball, Elden Ring...)'}
               />
               {query && (
                 <button
@@ -2044,7 +2048,7 @@ export default function ExternalGamesScreen() {
             >
               <button
                 type="button"
-                className={`externalPill ${!provider ? 'active' : ''}`}
+                className={`externalPill ${!provider && !recompMode ? 'active' : ''}`}
                 onClick={() => selectSearchProvider('')}
               >
                 <FontAwesomeIcon icon={faLayerGroup} style={{ fontSize: '13px' }} />
@@ -2053,9 +2057,21 @@ export default function ExternalGamesScreen() {
                   <span className="pillCountBadge">{storeSearchResults.length}</span>
                 )}
               </button>
+              <button
+                type="button"
+                className={`externalPill recompPill ${recompMode ? 'active' : ''}`}
+                onClick={() => {
+                  setShowSuggestions(false)
+                  setRecompMode(!recompMode)
+                }}
+                title="Recomps: ports nativos para PC de jogos de console, usando a sua ROM"
+              >
+                <FontAwesomeIcon icon={faGamepad} style={{ fontSize: '13px' }} />
+                <span>Recomp</span>
+              </button>
               {plugins.map((plugin) => {
                 const storeCount = storeSearchResults.filter((g) => isMatchingProvider(g.providerId, plugin.id)).length
-                const isActive = provider === plugin.id || isMatchingProvider(provider, plugin.id)
+                const isActive = !recompMode && (provider === plugin.id || isMatchingProvider(provider, plugin.id))
                 return (
                   <button
                     key={plugin.id}
@@ -2089,7 +2105,7 @@ export default function ExternalGamesScreen() {
           </div>
 
           {/* AUTOCOMPLETE DROPDOWN */}
-          {showSuggestions && suggestions.length > 0 && (
+          {showSuggestions && !recompMode && suggestions.length > 0 && (
             <div className="searchSuggestionsDropdown">
               <div className="suggestionHeader">
                 <FontAwesomeIcon icon={faLightbulb} style={{ color: '#00ffff' }} />
@@ -2123,7 +2139,9 @@ export default function ExternalGamesScreen() {
           </div>
         )}
 
-        {!plugins.length ? (
+        {recompMode ? (
+          <RecompPanel query={query} />
+        ) : !plugins.length ? (
           <section className="externalPanel">
             <FontAwesomeIcon icon={faPuzzlePiece} />
             <h2>Ative uma fonte de jogos</h2>

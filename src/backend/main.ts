@@ -32,6 +32,7 @@ import { existsSync, watch, readdirSync, readFileSync, writeFileSync, mkdirSync 
 import 'source-map-support/register'
 import { registerPluginsIPC } from './plugins/ipcHandler'
 import { registerReleasesIPC } from './releases/ipc'
+import { registerRecompIPC } from './recomp/ipc'
 import {
   installRendererRequestHeaders,
   isYouTubeOrVideoEmbedDomain
@@ -464,6 +465,7 @@ if (!gotTheLock) {
     initImagesCache()
     registerPluginsIPC()
     registerReleasesIPC()
+    registerRecompIPC()
     try {
       await PluginManager.getInstance().init()
     } catch (err) {

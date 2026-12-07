@@ -2,13 +2,21 @@ import { Notification } from 'electron'
 import { addHandler, sendFrontendMessage } from 'backend/ipc'
 import { getMainWindow } from 'backend/main_window'
 import { ensurePermanentAppIcon } from 'backend/constants/paths'
-import { getReleaseCatalog, getReleaseDetails, syncReleaseCookiesToDefaultSession } from './catalog'
+import {
+  getReleaseCatalog,
+  getReleaseDetails,
+  syncReleaseCookiesToDefaultSession,
+  verifyReleaseSourceAccess
+} from './catalog'
 import { getReleaseDrm, setReleaseDrmManual, openReleaseDrmSource } from './drm'
 
 export function registerReleasesIPC() {
   syncReleaseCookiesToDefaultSession('us').catch(() => {})
   syncReleaseCookiesToDefaultSession('uk').catch(() => {})
   addHandler('releasesCatalog', (_event, query) => getReleaseCatalog(query))
+  addHandler('releasesVerifyAccess', (_event, region) =>
+    verifyReleaseSourceAccess(region === 'uk' ? 'uk' : 'us')
+  )
   addHandler('releasesDrm', (_event, query) => getReleaseDrm(query))
   addHandler('releasesDrmOpenSource', (_event, query) =>
     openReleaseDrmSource(query)

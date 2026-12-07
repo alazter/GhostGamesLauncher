@@ -1,0 +1,16 @@
+import { frontendListenerSlot, makeHandlerInvoker } from '../ipc'
+
+export const recompGetState = makeHandlerInvoker('recompGetState')
+export const recompList = makeHandlerInvoker('recompList')
+export const recompSaveSettings = makeHandlerInvoker('recompSaveSettings')
+export const recompPickFolder = makeHandlerInvoker('recompPickFolder')
+export const recompRefreshCatalog = makeHandlerInvoker('recompRefreshCatalog')
+export const recompRescanRoms = makeHandlerInvoker('recompRescanRoms')
+export const recompCheckUpdates = makeHandlerInvoker('recompCheckUpdates')
+export const recompInstall = makeHandlerInvoker('recompInstall')
+export const recompReapply = makeHandlerInvoker('recompReapply')
+export const recompCancel = makeHandlerInvoker('recompCancel')
+export const recompDismissJob = makeHandlerInvoker('recompDismissJob')
+export const recompUninstall = makeHandlerInvoker('recompUninstall')
+export const recompSetRom = makeHandlerInvoker('recompSetRom')
+export const onRecompUpdated = frontendListenerSlot('recomp-updated')

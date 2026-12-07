@@ -26,6 +26,7 @@ import {
   sourceAccessBlocked,
   validateReleaseCollector
 } from './collector'
+import { showDrmAccessWindow } from './drmAccessWindow'
 
 const ORIGIN = 'https://www.releases.com'
 const ALLOWED_HOSTS = [
@@ -60,6 +61,24 @@ function checkChallengeHtml(html: unknown): boolean {
   return !hasRealContent
 }
 
+function detectSourceOutage(html: unknown): string | undefined {
+  if (typeof html !== 'string' || !html) return undefined
+  const head = html.slice(0, 40000)
+  const codeMatch = head.match(
+    /(?:Error code|Erro|releases\.com\s*\|\s*)(52[0-6]|50[234])\b/i
+  )
+  if (
+    codeMatch ||
+    /A timeout occurred|Web server is down|Origin is unreachable|Bad gateway|Service temporarily unavailable/i.test(
+      head
+    )
+  ) {
+    const code = codeMatch?.[1] || '524'
+    return `O servidor do Releases.com está instável ou fora do ar no momento (Erro ${code}). Tente novamente em alguns minutos.`
+  }
+  return undefined
+}
+
 function isAllowedHost(hostname: string): boolean {
   return ALLOWED_HOSTS.some(
     (domain) => hostname === domain || hostname.endsWith('.' + domain)
@@ -81,11 +100,25 @@ const months = [
 ]
 let queue: Promise<unknown> = Promise.resolve()
 const sourceSessionsReady = new Set<ReleaseRegion>()
+const interactiveVerificationRegions = new Set<ReleaseRegion>()
 export function getSourceSession(region: ReleaseRegion = 'us') {
   const result = session.fromPartition(
     `persist:ghost-release-catalog-${region}`
   )
   if (!sourceSessionsReady.has(region)) {
+    if (
+      typeof result.getUserAgent === 'function' &&
+      typeof result.setUserAgent === 'function'
+    ) {
+      result.setUserAgent(
+        result
+          .getUserAgent()
+          .replace(
+            /\s*(?:HeroicGamesLauncher|GhostGamesLauncher|Electron)\/[^\s]+/gi,
+            ''
+          )
+      )
+    }
     // This partition only reads catalogue documents; ads, media playback, popups
     // and device permissions have no purpose in a data collector.
     result.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -94,6 +127,11 @@ export function getSourceSession(region: ReleaseRegion = 'us') {
     result.webRequest.onBeforeRequest((details, callback) => {
       try {
         const url = new URL(details.url)
+        // Workers, subframes e recursos internos de verificação dependem de blob:/data:/about:
+        if (['about:', 'blob:', 'data:'].includes(url.protocol)) {
+          callback({ cancel: false })
+          return
+        }
         const isCloudflare = [
           'challenges.cloudflare.com',
           'cloudflare.com',
@@ -103,16 +141,30 @@ export function getSourceSession(region: ReleaseRegion = 'us') {
             url.hostname === domain || url.hostname.endsWith('.' + domain)
         )
         const source = isAllowedHost(url.hostname)
+        const isChallengePath = url.pathname.includes('/cdn-cgi/') || url.pathname.includes('/challenge-platform/')
+        if (interactiveVerificationRegions.has(region)) {
+          const allowedInteractive =
+            source ||
+            isCloudflare ||
+            url.hostname === 'ajax.aspnetcdn.com' ||
+            url.hostname === 'fonts.googleapis.com' ||
+            url.hostname === 'fonts.gstatic.com'
+          callback({ cancel: !allowedInteractive })
+          return
+        }
         const jquery =
           url.origin === 'https://ajax.aspnetcdn.com' &&
           url.pathname === '/ajax/jQuery/jquery-3.7.1.min.js' &&
           details.resourceType === 'script'
-        const isMediaOrFont = ['media', 'font'].includes(details.resourceType)
+        const isMediaOrFont =
+          !isCloudflare &&
+          !isChallengePath &&
+          ['media', 'font'].includes(details.resourceType)
         const isBlockedImage =
           !isCloudflare &&
+          !isChallengePath &&
           details.resourceType === 'image' &&
-          !url.hostname.includes('cdn.releases.com') &&
-          !url.pathname.includes('/challenge-platform/')
+          !url.hostname.includes('cdn.releases.com')
         callback({
           cancel: (!source && !jquery) || isMediaOrFont || isBlockedImage
         })
@@ -123,16 +175,21 @@ export function getSourceSession(region: ReleaseRegion = 'us') {
 
     result.webRequest?.onBeforeSendHeaders?.((details, callback) => {
       try {
-        const requestHeaders = { ...details.requestHeaders }
         const url = new URL(details.url)
+        if (
+          interactiveVerificationRegions.has(region) ||
+          url.pathname.includes('/cdn-cgi/') ||
+          url.pathname.includes('/challenge-platform/')
+        ) {
+          callback({ requestHeaders: details.requestHeaders })
+          return
+        }
+        const requestHeaders = { ...details.requestHeaders }
         if (
           url.hostname === 'releases.com' ||
           url.hostname.endsWith('.releases.com')
         ) {
-          if (
-            details.method !== 'POST' &&
-            !url.pathname.includes('/challenge-platform/')
-          ) {
+          if (details.method !== 'POST') {
             delete requestHeaders['Origin']
             delete requestHeaders['origin']
           } else if (!requestHeaders['Origin'] && !requestHeaders['origin']) {
@@ -405,6 +462,16 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
         }
       }
       if (query?.search) {
+        const preSearchHtml = (await sourceWindow.webContents
+          .executeJavaScript('document.documentElement.outerHTML')
+          .catch(() => '')) as string
+        const outage = detectSourceOutage(preSearchHtml)
+        if (outage) throw new Error(outage)
+        if (checkChallengeHtml(preSearchHtml)) {
+          throw new Error(
+            'O Releases.com está exigindo verificação de acesso no site. Conclua a verificação na janela do Ghost.'
+          )
+        }
         const term = query.search.trim().slice(0, 200)
         await sourceWindow.webContents.executeJavaScript(`(() => {
           const field = document.querySelector('.RWP-Search-SearchFieldView-Input');
@@ -431,6 +498,8 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
       )) as string
       if (html.length > 8 * 1024 * 1024)
         throw new Error('A resposta da fonte excedeu o tamanho permitido.')
+      const outage = detectSourceOutage(html)
+      if (outage) throw new Error(outage)
       if (checkChallengeHtml(html))
         throw new Error(
           'O Releases.com está exigindo verificação no site. Seus monitorados continuam disponíveis.'
@@ -445,6 +514,107 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
   const result = queue.catch(() => undefined).then(run)
   queue = result.catch(() => undefined)
   return result
+}
+
+let sourceVerificationInFlight: Promise<boolean> | null = null
+
+/**
+ * Abre uma janela visível do Releases.com usando a sessão isolada da região
+ * para que o próprio usuário conclua a verificação de acesso exigida pela fonte.
+ */
+export function verifyReleaseSourceAccess(
+  region: ReleaseRegion = 'us'
+): Promise<boolean> {
+  if (sourceVerificationInFlight) return sourceVerificationInFlight
+  const task = (async () => {
+    interactiveVerificationRegions.add(region)
+    const sourceSession = getSourceSession(region)
+    const verifyWindow = new BrowserWindow({
+      width: 1050,
+      height: 760,
+      show: false,
+      backgroundColor: '#0d0b22',
+      title: 'Ghost · Verificação de acesso ao Releases.com',
+      autoHideMenuBar: true,
+      webPreferences: {
+        session: sourceSession,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        webSecurity: true,
+        backgroundThrottling: false
+      }
+    })
+    verifyWindow.webContents.setAudioMuted(true)
+    verifyWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    verifyWindow.webContents.on('will-attach-webview', (event) =>
+      event.preventDefault()
+    )
+    verifyWindow.webContents.on('will-navigate', (event, target) => {
+      try {
+        const targetUrl = new URL(target)
+        if (
+          !['about:', 'blob:', 'data:'].includes(targetUrl.protocol) &&
+          !isAllowedHost(targetUrl.hostname)
+        ) {
+          event.preventDefault()
+        }
+      } catch {
+        event.preventDefault()
+      }
+    })
+
+    showDrmAccessWindow(
+      verifyWindow,
+      'Ghost · Verificação de acesso ao Releases.com'
+    )
+
+    try {
+      await verifyWindow.loadURL(`${ORIGIN}/calendar`).catch((err) => {
+        console.warn('[Releases] Interactive verification loadURL:', err)
+      })
+      const deadline = Date.now() + 3 * 60_000
+      while (!verifyWindow.isDestroyed() && Date.now() < deadline) {
+        const status = (await verifyWindow.webContents
+          .executeJavaScript(
+            '(() => {' +
+              'const title = document.title || "";' +
+              'const html = document.documentElement?.outerHTML?.slice(0, 40000) || "";' +
+              'const hasRealContent = Boolean(document.querySelector(".RWP-Calendar-Group, .RWPC-CalendarItems-CardControl, .RWPC-Nav-MainMenuView, .RWP-Search-SearchResultView, .RWP-Hot-Group, .RWPC-ProductDetail-Header"));' +
+              'const isChallenge = /Just a moment|Um momento|Verify you are human|Verifique se voc|Checking your browser|cf-chl|challenges\\.cloudflare\\.com|challenge-platform/i.test(title + " " + html);' +
+              'return { hasRealContent, isChallenge };' +
+            '})()'
+          )
+          .catch(() => null)) as {
+          hasRealContent?: boolean
+          isChallenge?: boolean
+        } | null
+
+        if (status?.hasRealContent && !status?.isChallenge) {
+          await syncReleaseCookiesToDefaultSession(region).catch(() => {})
+          await sourceSession.cookies?.flushStore?.().catch(() => {})
+          if (!verifyWindow.isDestroyed()) verifyWindow.destroy()
+          return true
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      }
+      if (!verifyWindow.isDestroyed()) verifyWindow.destroy()
+      return false
+    } catch {
+      if (!verifyWindow.isDestroyed()) verifyWindow.destroy()
+      return false
+    } finally {
+      interactiveVerificationRegions.delete(region)
+    }
+  })()
+
+  sourceVerificationInFlight = task
+  void task
+    .finally(() => {
+      sourceVerificationInFlight = null
+    })
+    .catch(() => undefined)
+  return task
 }
 
 function savedWarning(at: number, error: unknown): string {
@@ -583,41 +753,45 @@ export async function getReleaseCatalog(
         stale: true,
         warning: savedWarning(saved.at, error)
       }
-    const fallbackSaved =
-      (await archive.get<ReleaseCatalog>(
-        'catalog',
-        JSON.stringify([ORIGIN + '/calendar', '', query.region || 'us'])
-      )) ||
-      (await archive.get<ReleaseCatalog>(
-        'catalog',
-        JSON.stringify([
-          catalogUrl({ ...query, search: undefined }),
-          '',
-          query.region || 'us'
-        ])
-      ))
-    if (fallbackSaved) {
-      return {
-        ...fallbackSaved.value,
-        stale: true,
-        warning:
-          'Não foi possível atualizar a fonte em tempo real. Exibindo lançamentos salvos anteriormente.'
-      }
-    }
-    try {
-      const anyCatalog = (await archive.export()).records
-        .filter((r) => r.kind === 'catalog' && r.revisions?.length)
-        .sort((a, b) => b.revisions[0].at - a.revisions[0].at)[0]
-      if (anyCatalog) {
-        const fallback = anyCatalog.revisions[0]
+    if (!query.search) {
+      const requiresVerification = sourceAccessBlocked(error)
+      const fallbackWarning = requiresVerification
+        ? 'A fonte exige verificação de acesso. Exibindo lançamentos salvos anteriormente.'
+        : 'Não foi possível conectar ao Releases.com no momento (servidor instável ou fora do ar). Exibindo lançamentos salvos anteriormente.'
+      const fallbackSaved =
+        (await archive.get<ReleaseCatalog>(
+          'catalog',
+          JSON.stringify([ORIGIN + '/calendar', '', query.region || 'us'])
+        )) ||
+        (await archive.get<ReleaseCatalog>(
+          'catalog',
+          JSON.stringify([
+            catalogUrl({ ...query, search: undefined }),
+            '',
+            query.region || 'us'
+          ])
+        ))
+      if (fallbackSaved) {
         return {
-          ...(fallback.value as ReleaseCatalog),
+          ...fallbackSaved.value,
           stale: true,
-          warning:
-            'A fonte exige verificação de acesso. Exibindo lançamentos salvos anteriormente.'
+          warning: fallbackWarning
         }
       }
-    } catch {}
+      try {
+        const anyCatalog = (await archive.export()).records
+          .filter((r) => r.kind === 'catalog' && r.revisions?.length)
+          .sort((a, b) => b.revisions[0].at - a.revisions[0].at)[0]
+        if (anyCatalog) {
+          const fallback = anyCatalog.revisions[0]
+          return {
+            ...(fallback.value as ReleaseCatalog),
+            stale: true,
+            warning: fallbackWarning
+          }
+        }
+      } catch {}
+    }
     const cleanError =
       error instanceof Error
         ? error.message

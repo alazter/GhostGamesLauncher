@@ -301,6 +301,9 @@ export default function NativeReleases() {
   const [drmMessage, setDrmMessage] = useState('')
   const [hizRequired, setHizRequired] = useState(false)
   const [hizVerifying, setHizVerifying] = useState(false)
+  const [sourceVerifying, setSourceVerifying] = useState(false)
+  const sourceVerifyingRef = useRef(false)
+  const sourceVerifyAutoAttempted = useRef(false)
   const drmSnapshot = useRef<ReturnType<typeof drmBatchGames>>([])
   const hizRetry = useRef(false)
   const hizUnlocking = useRef(false)
@@ -453,6 +456,56 @@ export default function NativeReleases() {
       if (drmMounted.current) setHizVerifying(false)
     }
   }
+
+  const isSourceVerificationNotice = (message?: string) =>
+    /verificação|verification|captcha/i.test(message || '')
+
+  const verifySourceAccess = useCallback(async () => {
+    if (sourceVerifyingRef.current) return
+    sourceVerifyingRef.current = true
+    setSourceVerifying(true)
+    try {
+      const verified = await window.api.releasesVerifyAccess(prefs.region)
+      if (!drmMounted.current) return
+      if (verified) {
+        sourceVerifyAutoAttempted.current = false
+        setSyncMessage('Verificação concluída! Atualizando lançamentos...')
+        setReload((value) => value + 1)
+      } else {
+        setSyncMessage(
+          'A verificação no Releases.com não foi concluída. Clique em "Confirmar verificação" para tentar novamente.'
+        )
+      }
+    } catch {
+      if (drmMounted.current) {
+        setSyncMessage(
+          'Não foi possível abrir a janela de verificação do Releases.com. Tente novamente.'
+        )
+      }
+    } finally {
+      sourceVerifyingRef.current = false
+      if (drmMounted.current) setSourceVerifying(false)
+    }
+  }, [prefs.region])
+
+  useEffect(() => {
+    sourceVerifyAutoAttempted.current = false
+  }, [term, prefs.region])
+
+  useEffect(() => {
+    if (view === 'tracking' || busy) return
+    const needsVerification =
+      isSourceVerificationNotice(catalog?.warning) ||
+      isSourceVerificationNotice(error)
+    if (
+      needsVerification &&
+      !sourceVerifyAutoAttempted.current &&
+      !sourceVerifyingRef.current
+    ) {
+      sourceVerifyAutoAttempted.current = true
+      void verifySourceAccess()
+    }
+  }, [view, busy, catalog?.warning, error, verifySourceAccess])
 
   useEffect(() => {
     initializeReleaseTracking()
@@ -1209,17 +1262,52 @@ export default function NativeReleases() {
           </div>
         )}
         {catalog?.warning && (
-          <p className="nr-notice" role="status">
-            {catalog.warning}
-          </p>
+          <div
+            className="nr-notice"
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap'
+            }}
+          >
+            <span>{catalog.warning}</span>
+            {isSourceVerificationNotice(catalog.warning) && (
+              <button
+                type="button"
+                className="nr-primary"
+                disabled={sourceVerifying}
+                onClick={() => void verifySourceAccess()}
+              >
+                {sourceVerifying
+                  ? 'Aguardando verificação...'
+                  : 'Confirmar verificação'}
+              </button>
+            )}
+          </div>
         )}
         {error && (
           <div className="nr-error" role="alert">
             <strong>Não foi possível consultar a fonte</strong>
             <p>{error}</p>
+            {isSourceVerificationNotice(error) && (
+              <button
+                type="button"
+                className="nr-primary"
+                disabled={sourceVerifying}
+                onClick={() => void verifySourceAccess()}
+              >
+                {sourceVerifying
+                  ? 'Aguardando verificação...'
+                  : 'Confirmar verificação'}
+              </button>
+            )}
             <button
               disabled={busy}
               onClick={() => {
+                sourceVerifyAutoAttempted.current = false
                 if (failedPageDirection)
                   void loadMore(failedPageDirection, true)
                 else setReload((value) => value + 1)

@@ -1,6 +1,7 @@
 import { makeHandlerInvoker } from '../ipc'
 
 export const releasesCatalog = makeHandlerInvoker('releasesCatalog')
+export const releasesVerifyAccess = makeHandlerInvoker('releasesVerifyAccess')
 export const releasesProduct = makeHandlerInvoker('releasesProduct')
 export const releasesDrm = makeHandlerInvoker('releasesDrm')
 export const releasesDrmSetManual = makeHandlerInvoker('releasesDrmSetManual')
