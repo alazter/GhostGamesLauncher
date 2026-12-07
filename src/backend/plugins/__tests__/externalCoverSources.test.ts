@@ -25,6 +25,8 @@ jest.mock('electron', () => {
   }
   return {
     BrowserWindow: Window,
+    // Covers are fetched over plain HTTP; beforeEach sets the responses
+    net: { fetch: jest.fn() },
     session: {
       fromPartition: jest.fn(() => ({
         setPermissionRequestHandler: jest.fn(),
@@ -44,13 +46,25 @@ jest.mock('backend/steamgrid/utils', () => ({
 import { resolveExternalGameCover } from '../externalCoverSources'
 import { getApiKey } from 'backend/storeManagers/sideload/steamgridHelper'
 import * as SteamGridDB from 'backend/steamgrid/utils'
-import { session } from 'electron'
+import { net, session } from 'electron'
 
 let mockHtml = ''
 const mockWindows: Array<{ dead: boolean }> = []
 const mockOptions: Array<unknown> = []
 const anker = jest.fn()
 beforeEach(() => {
+  // Steam store search finds nothing, so the lookup falls through to Google
+  jest.mocked(net.fetch).mockImplementation((url) =>
+    Promise.resolve(
+      (String(url).startsWith('https://store.steampowered.com/')
+        ? { ok: true, status: 200, json: () => Promise.resolve({}) }
+        : {
+            ok: true,
+            status: 200,
+            text: () => Promise.resolve(mockHtml)
+          }) as unknown as Response
+    )
+  )
   jest.mocked(session.fromPartition).mockReturnValue({
     setPermissionRequestHandler: jest.fn(),
     webRequest: { onBeforeRequest: jest.fn() }
@@ -61,20 +75,19 @@ beforeEach(() => {
   jest.mocked(SteamGridDB.getGrids).mockResolvedValue([])
 })
 
-it('loads Google in a hidden sandbox without account sessions and closes it after reading candidates', async () => {
+it('loads Google covers over plain HTTP without opening any browser window', async () => {
   mockHtml = '[["https://example.com/portrait.jpg",900,600]]'
   expect(
     await resolveExternalGameCover({ title: 'Google cover example' }, anker)
   ).toEqual({ provider: 'google', url: 'https://example.com/portrait.jpg' })
-  expect(mockOptions[0]).toMatchObject({
-    show: false,
-    webPreferences: {
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false
-    }
-  })
-  expect(mockWindows.every((window) => window.dead)).toBe(true)
+  expect(jest.mocked(net.fetch).mock.calls.map(([url]) => String(url))).toEqual(
+    [
+      expect.stringContaining('https://store.steampowered.com/api/storesearch/'),
+      expect.stringContaining('https://www.google.com/search')
+    ]
+  )
+  expect(mockWindows).toHaveLength(0)
+  expect(mockOptions).toHaveLength(0)
   expect(SteamGridDB.searchGame).not.toHaveBeenCalled()
 })
 
@@ -87,7 +100,7 @@ it('reuses lookup results when another component rejects a broken cover, trying 
     .mockResolvedValue([
       { id: 1, url: 'https://cdn2.steamgriddb.com/grid/portrait.jpg' }
     ] as Awaited<ReturnType<typeof SteamGridDB.getGrids>>)
-  const count = mockWindows.length
+  const count = jest.mocked(net.fetch).mock.calls.length
   expect(
     await resolveExternalGameCover(
       {
@@ -97,7 +110,8 @@ it('reuses lookup results when another component rejects a broken cover, trying 
       anker
     )
   ).toMatchObject({ provider: 'steamgriddb' })
-  expect(mockWindows).toHaveLength(count)
+  // The earlier Google lookup is reused instead of searching again
+  expect(jest.mocked(net.fetch).mock.calls).toHaveLength(count)
   expect(anker).not.toHaveBeenCalled()
   expect(SteamGridDB.getGrids).toHaveBeenCalledWith(
     'test-only',
@@ -112,15 +126,23 @@ it('treats a challenge as unavailable and refuses a different sequel from SteamG
     .mockResolvedValue([{ id: 2, name: 'Sequel 2' }])
   expect(await resolveExternalGameCover({ title: 'Sequel' }, anker)).toBeNull()
   expect(SteamGridDB.getGrids).not.toHaveBeenCalled()
-  expect(mockWindows.every((window) => window.dead)).toBe(true)
+  expect(mockWindows).toHaveLength(0)
 })
 
 it('skips blocked Google temporarily and does not request SteamGridDB without a saved key', async () => {
-  const count = mockWindows.length
+  const count = jest.mocked(net.fetch).mock.calls.length
   jest.mocked(getApiKey).mockReturnValue('')
   expect(
     await resolveExternalGameCover({ title: 'No configured source' }, anker)
   ).toBeNull()
-  expect(mockWindows).toHaveLength(count)
+  // Only the Steam store search runs while Google is marked unavailable
+  expect(
+    jest
+      .mocked(net.fetch)
+      .mock.calls.slice(count)
+      .map(([url]) => String(url))
+  ).toEqual([
+    expect.stringContaining('https://store.steampowered.com/api/storesearch/')
+  ])
   expect(SteamGridDB.searchGame).not.toHaveBeenCalled()
 })

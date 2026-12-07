@@ -192,8 +192,13 @@ describe('XMLTV (EPG) Guide Parser & Matcher Engine', () => {
       )
 
       expect(result.currentProgram?.title).toBe('Bom Dia Brasil')
-      expect(result.currentProgram?.startFormatted).toBe('08:30')
-      expect(result.currentProgram?.stopFormatted).toBe('12:00')
+      // Times are shown in the machine's local time zone
+      expect(result.currentProgram?.startFormatted).toBe(
+        formatTime(parseXmltvDate('20261027083000 -0300'))
+      )
+      expect(result.currentProgram?.stopFormatted).toBe(
+        formatTime(parseXmltvDate('20261027120000 -0300'))
+      )
       expect(result.currentProgram?.progressPercent).toBeGreaterThan(0)
       expect(result.nextProgram?.title).toBe('Globo Esporte')
       expect(result.schedule).toHaveLength(3)
