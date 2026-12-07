@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlay } from '@fortawesome/free-solid-svg-icons'
@@ -106,8 +106,10 @@ export default function ExternalFinishedCard({
             <span className="dmFinishedTime">
               {errorMsg ? (
                 <span style={{ color: '#ff4d6d' }}>{errorMsg}</span>
+              ) : job.game.platform === 'switch' ? (
+                'ROM instalada · Jogar abre o emulador configurado'
               ) : (
-                job.game.platform === 'switch' ? 'ROM instalada · Jogar abre o emulador configurado' : 'Instalado com sucesso! · Proteção GhostShield ativa'
+                'Instalado com sucesso! · Proteção GhostShield ativa'
               )}
             </span>
             <span className="dmCompletedBadge">Concluído</span>
@@ -132,9 +134,32 @@ export default function ExternalFinishedCard({
               title="Remover do Histórico"
             >
               <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-                <circle cx="19" cy="19" r="16.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-                <line x1="13.5" y1="13.5" x2="24.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                <line x1="24.5" y1="13.5" x2="13.5" y2="24.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                <circle
+                  cx="19"
+                  cy="19"
+                  r="16.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                />
+                <line
+                  x1="13.5"
+                  y1="13.5"
+                  x2="24.5"
+                  y2="24.5"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="24.5"
+                  y1="13.5"
+                  x2="13.5"
+                  y2="24.5"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
               </svg>
             </button>
 
@@ -146,7 +171,10 @@ export default function ExternalFinishedCard({
               disabled={busy}
               title="Jogar Agora"
             >
-              <FontAwesomeIcon icon={faPlay} style={{ marginRight: '6px', fontSize: '11px' }} />
+              <FontAwesomeIcon
+                icon={faPlay}
+                style={{ marginRight: '6px', fontSize: '11px' }}
+              />
               <span>Jogar</span>
             </button>
           </div>

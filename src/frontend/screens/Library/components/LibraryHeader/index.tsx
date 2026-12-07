@@ -5,7 +5,11 @@ import { CustomStore } from 'frontend/types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faDownload } from '@fortawesome/free-solid-svg-icons'
 import ContextProvider from 'frontend/state/ContextProvider'
-import { isGameRecentlyAdded, getNewGamesMap, NewGamesMap } from 'frontend/helpers/newGamesTracker'
+import {
+  isGameRecentlyAdded,
+  getNewGamesMap,
+  NewGamesMap
+} from 'frontend/helpers/newGamesTracker'
 import LibraryContext from '../../LibraryContext'
 import AlphabetFilter from '../AlphabetFilter'
 import useSetting from 'frontend/hooks/useSetting'
@@ -28,7 +32,7 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
     showFavourites,
     showAlphabetFilter,
     showUnclassifiedOnly,
-    sortByNewlyAdded,
+    sortByNewlyAdded: _sortByNewlyAdded,
     showNewlyAddedOnly,
     setShowNewlyAddedOnly,
     showUpdatesOnly,
@@ -44,20 +48,28 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
 
   const { gameUpdates } = useContext(ContextProvider)
 
-  const [newGamesMap, setNewGamesMap] = useState<NewGamesMap>(() => getNewGamesMap())
+  const [newGamesMap, setNewGamesMap] = useState<NewGamesMap>(() =>
+    getNewGamesMap()
+  )
   useEffect(() => {
     const handler = (e: CustomEvent<NewGamesMap>) => {
       if (e.detail) setNewGamesMap(e.detail)
     }
     window.addEventListener('heroicNewGamesChanged', handler as EventListener)
-    return () => window.removeEventListener('heroicNewGamesChanged', handler as EventListener)
+    return () =>
+      window.removeEventListener(
+        'heroicNewGamesChanged',
+        handler as EventListener
+      )
   }, [])
 
   const candidateGames = fullList || list
 
   // Jogos adicionados nas últimas 24h e ainda não jogados
   const recentNewGames = useMemo(() => {
-    return candidateGames.filter((g) => isGameRecentlyAdded(g.app_name, g.runner, newGamesMap))
+    return candidateGames.filter((g) =>
+      isGameRecentlyAdded(g.app_name, g.runner, newGamesMap)
+    )
   }, [candidateGames, newGamesMap])
 
   // Jogos instalados (e com arquivos disponíveis no disco) com atualização pendente
@@ -93,7 +105,9 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
   })
   const [customStores, setCustomStores] = useState<CustomStore[]>(() => {
     const saved = localStorage.getItem('heroic_custom_stores')
-    return saved ? (JSON.parse(saved) as CustomStore[]) : DEFAULT_GHOST_CUSTOM_STORES
+    return saved
+      ? (JSON.parse(saved) as CustomStore[])
+      : DEFAULT_GHOST_CUSTOM_STORES
   })
 
   const [alignment, setAlignment] = useState<string>(() => {
@@ -102,22 +116,30 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
 
   // Alphabet styling synchronization
   const [btnBgOpacity, setBtnBgOpacity] = useState<number>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_opacity') ?? localStorage.getItem('heroic_alphabet_btn_opacity')
+    const saved =
+      localStorage.getItem('heroic_alphabet_btn_default_bg_opacity') ??
+      localStorage.getItem('heroic_alphabet_btn_opacity')
     return saved !== null ? Number(saved) : 0.05
   })
 
   const [btnBgColor, setBtnBgColor] = useState<string>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_color_1') || localStorage.getItem('heroic_alphabet_color')
+    const saved =
+      localStorage.getItem('heroic_alphabet_btn_default_bg_color_1') ||
+      localStorage.getItem('heroic_alphabet_color')
     return saved !== null ? saved : '#ffffff'
   })
 
   const [btnBgColor2, setBtnBgColor2] = useState<string>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_color_2') || localStorage.getItem('heroic_alphabet_btn_bg_color_2')
+    const saved =
+      localStorage.getItem('heroic_alphabet_btn_default_bg_color_2') ||
+      localStorage.getItem('heroic_alphabet_btn_bg_color_2')
     return saved !== null ? saved : '#00e5ff'
   })
 
   const [btnGradientEnabled, setBtnGradientEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('heroic_alphabet_btn_default_bg_gradient') ?? localStorage.getItem('heroic_alphabet_btn_gradient_enabled')
+    const saved =
+      localStorage.getItem('heroic_alphabet_btn_default_bg_gradient') ??
+      localStorage.getItem('heroic_alphabet_btn_gradient_enabled')
     return saved !== null ? saved === 'true' || saved === '1' : false
   })
 
@@ -136,24 +158,34 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
   })
 
   const [alphabetColor1, setAlphabetColor1] = useState<string>(() => {
-    return localStorage.getItem('heroic_alphabet_color_1') || localStorage.getItem('heroic_alphabet_color') || '#00ffff'
+    return (
+      localStorage.getItem('heroic_alphabet_color_1') ||
+      localStorage.getItem('heroic_alphabet_color') ||
+      '#00ffff'
+    )
   })
 
   const [alphabetColor2, setAlphabetColor2] = useState<string>(() => {
     return localStorage.getItem('heroic_alphabet_color_2') || '#38d9e6'
   })
 
-  const [alphabetGradEnabled, setAlphabetGradEnabled] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_alphabet_gradient') === 'true'
-  })
+  const [alphabetGradEnabled, setAlphabetGradEnabled] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_alphabet_gradient') === 'true'
+    }
+  )
 
   const [alphabetGlowColor1, setAlphabetGlowColor1] = useState<string>(() => {
     return localStorage.getItem('heroic_alphabet_glow_color_1') || '#00ffff'
   })
 
-  const [alphabetGlowStrength, setAlphabetGlowStrength] = useState<number>(() => {
-    return Number(localStorage.getItem('heroic_alphabet_glow_strength') || '8')
-  })
+  const [alphabetGlowStrength, setAlphabetGlowStrength] = useState<number>(
+    () => {
+      return Number(
+        localStorage.getItem('heroic_alphabet_glow_strength') || '8'
+      )
+    }
+  )
 
   const [alphabetToCoversGap, setAlphabetToCoversGap] = useState<number>(() => {
     const saved = localStorage.getItem('heroic_alphabet_to_covers_gap')
@@ -162,34 +194,70 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
 
   useEffect(() => {
     const handleSettingsChange = () => {
-      setAlignment(localStorage.getItem('heroic_alphabet_alignment') || 'center')
-      const savedCoversGap = localStorage.getItem('heroic_alphabet_to_covers_gap')
-      setAlphabetToCoversGap(savedCoversGap !== null ? Number(savedCoversGap) : 0)
+      setAlignment(
+        localStorage.getItem('heroic_alphabet_alignment') || 'center'
+      )
+      const savedCoversGap = localStorage.getItem(
+        'heroic_alphabet_to_covers_gap'
+      )
+      setAlphabetToCoversGap(
+        savedCoversGap !== null ? Number(savedCoversGap) : 0
+      )
 
-      const savedBtn = localStorage.getItem('heroic_alphabet_btn_default_bg_opacity') ?? localStorage.getItem('heroic_alphabet_btn_opacity')
+      const savedBtn =
+        localStorage.getItem('heroic_alphabet_btn_default_bg_opacity') ??
+        localStorage.getItem('heroic_alphabet_btn_opacity')
       setBtnBgOpacity(savedBtn !== null ? Number(savedBtn) : 0.05)
 
-      const savedColor = localStorage.getItem('heroic_alphabet_btn_default_bg_color_1') || localStorage.getItem('heroic_alphabet_color')
+      const savedColor =
+        localStorage.getItem('heroic_alphabet_btn_default_bg_color_1') ||
+        localStorage.getItem('heroic_alphabet_color')
       setBtnBgColor(savedColor !== null ? savedColor : '#ffffff')
 
-      const savedColor2 = localStorage.getItem('heroic_alphabet_btn_default_bg_color_2') || localStorage.getItem('heroic_alphabet_btn_bg_color_2')
+      const savedColor2 =
+        localStorage.getItem('heroic_alphabet_btn_default_bg_color_2') ||
+        localStorage.getItem('heroic_alphabet_btn_bg_color_2')
       setBtnBgColor2(savedColor2 !== null ? savedColor2 : '#00e5ff')
 
-      const savedGrad = localStorage.getItem('heroic_alphabet_btn_default_bg_gradient') ?? localStorage.getItem('heroic_alphabet_btn_gradient_enabled')
-      setBtnGradientEnabled(savedGrad !== null ? savedGrad === 'true' || savedGrad === '1' : false)
+      const savedGrad =
+        localStorage.getItem('heroic_alphabet_btn_default_bg_gradient') ??
+        localStorage.getItem('heroic_alphabet_btn_gradient_enabled')
+      setBtnGradientEnabled(
+        savedGrad !== null ? savedGrad === 'true' || savedGrad === '1' : false
+      )
 
-      const savedBrd = localStorage.getItem('heroic_alphabet_btn_border_enabled')
-      setBtnBorderEnabled(savedBrd !== null ? (JSON.parse(savedBrd) as boolean) : false)
+      const savedBrd = localStorage.getItem(
+        'heroic_alphabet_btn_border_enabled'
+      )
+      setBtnBorderEnabled(
+        savedBrd !== null ? (JSON.parse(savedBrd) as boolean) : false
+      )
 
-      const savedRadius = localStorage.getItem('heroic_alphabet_btn_border_radius')
+      const savedRadius = localStorage.getItem(
+        'heroic_alphabet_btn_border_radius'
+      )
       setBtnBorderRadius(savedRadius !== null ? Number(savedRadius) : 18)
 
-      setAlphabetGlowMode(localStorage.getItem('heroic_alphabet_glow_mode') || 'disabled')
-      setAlphabetColor1(localStorage.getItem('heroic_alphabet_color_1') || localStorage.getItem('heroic_alphabet_color') || '#00ffff')
-      setAlphabetColor2(localStorage.getItem('heroic_alphabet_color_2') || '#38d9e6')
-      setAlphabetGradEnabled(localStorage.getItem('heroic_alphabet_gradient') === 'true')
-      setAlphabetGlowColor1(localStorage.getItem('heroic_alphabet_glow_color_1') || '#00ffff')
-      setAlphabetGlowStrength(Number(localStorage.getItem('heroic_alphabet_glow_strength') || '8'))
+      setAlphabetGlowMode(
+        localStorage.getItem('heroic_alphabet_glow_mode') || 'disabled'
+      )
+      setAlphabetColor1(
+        localStorage.getItem('heroic_alphabet_color_1') ||
+          localStorage.getItem('heroic_alphabet_color') ||
+          '#00ffff'
+      )
+      setAlphabetColor2(
+        localStorage.getItem('heroic_alphabet_color_2') || '#38d9e6'
+      )
+      setAlphabetGradEnabled(
+        localStorage.getItem('heroic_alphabet_gradient') === 'true'
+      )
+      setAlphabetGlowColor1(
+        localStorage.getItem('heroic_alphabet_glow_color_1') || '#00ffff'
+      )
+      setAlphabetGlowStrength(
+        Number(localStorage.getItem('heroic_alphabet_glow_strength') || '8')
+      )
     }
 
     const handleFilterChange = () =>
@@ -227,7 +295,7 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
   )
 
   const numberOfGames = useMemo(() => {
-    const targetList = (includeHiddenInGameCount && fullList) ? fullList : list
+    const targetList = includeHiddenInGameCount && fullList ? fullList : list
     if (!targetList) return 0
     let effectiveList = targetList.filter(
       (lib) => lib.runner === 'sideload' || !lib.install?.is_dlc
@@ -276,7 +344,10 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
 
   const hexToRgb = (hex: string) => {
     const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
-    const fullHex = hex.replace(shorthandRegex, (_, r: string, g: string, b: string) => r + r + g + g + b + b)
+    const fullHex = hex.replace(
+      shorthandRegex,
+      (_, r: string, g: string, b: string) => r + r + g + g + b + b
+    )
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex)
     return result
       ? {
@@ -295,21 +366,23 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
   const isLightColor = luminance > 140
   const useDarkText = isLightColor && btnBgOpacity > 0.4
 
-  const btnTextColor = useDarkText ? 'rgba(0, 0, 0, 0.85)' : 'rgba(255, 255, 255, 0.7)'
+  const btnTextColor = useDarkText
+    ? 'rgba(0, 0, 0, 0.85)'
+    : 'rgba(255, 255, 255, 0.7)'
 
   const isZeroBg = btnBgOpacity <= 0.001
 
   const badgeBg = isZeroBg
     ? 'transparent'
     : btnGradientEnabled
-    ? `linear-gradient(135deg, rgba(${alphabetRgb.r}, ${alphabetRgb.g}, ${alphabetRgb.b}, ${btnBgOpacity}) 0%, rgba(${alphabetRgb2.r}, ${alphabetRgb2.g}, ${alphabetRgb2.b}, ${btnBgOpacity}) 100%)`
-    : `rgba(${alphabetRgb.r}, ${alphabetRgb.g}, ${alphabetRgb.b}, ${btnBgOpacity})`
+      ? `linear-gradient(135deg, rgba(${alphabetRgb.r}, ${alphabetRgb.g}, ${alphabetRgb.b}, ${btnBgOpacity}) 0%, rgba(${alphabetRgb2.r}, ${alphabetRgb2.g}, ${alphabetRgb2.b}, ${btnBgOpacity}) 100%)`
+      : `rgba(${alphabetRgb.r}, ${alphabetRgb.g}, ${alphabetRgb.b}, ${btnBgOpacity})`
 
   const badgeBorder = isZeroBg
     ? 'none'
     : btnBorderEnabled
-    ? `1px solid rgba(${alphabetRgb.r}, ${alphabetRgb.g}, ${alphabetRgb.b}, ${Math.min(1, btnBgOpacity * 2.5)})`
-    : 'none'
+      ? `1px solid rgba(${alphabetRgb.r}, ${alphabetRgb.g}, ${alphabetRgb.b}, ${Math.min(1, btnBgOpacity * 2.5)})`
+      : 'none'
 
   return (
     <div
@@ -378,7 +451,14 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
                 }}
               >
                 <span style={{ fontSize: '15px', lineHeight: 1 }}>✨</span>
-                <span style={{ color: '#ffd700', fontSize: '13px', fontWeight: 700, lineHeight: 1 }}>
+                <span
+                  style={{
+                    color: '#ffd700',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    lineHeight: 1
+                  }}
+                >
                   {recentNewGames.length}
                 </span>
               </div>
@@ -408,8 +488,18 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
                   borderRadius: '18px'
                 }}
               >
-                <FontAwesomeIcon icon={faDownload} style={{ fontSize: '13px', color: '#00e5ff' }} />
-                <span style={{ color: '#00e5ff', fontSize: '13px', fontWeight: 700, lineHeight: 1 }}>
+                <FontAwesomeIcon
+                  icon={faDownload}
+                  style={{ fontSize: '13px', color: '#00e5ff' }}
+                />
+                <span
+                  style={{
+                    color: '#00e5ff',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    lineHeight: 1
+                  }}
+                >
                   {pendingUpdatesGames.length}
                 </span>
               </div>
@@ -459,8 +549,8 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
             {showFavourites
               ? t('favourites', 'Favourites')
               : sortByMostPlayed
-              ? '⏱️ Mais Jogados'
-              : t('title.allGames', 'All Games')}
+                ? '⏱️ Mais Jogados'
+                : t('title.allGames', 'All Games')}
             <span
               className={`numberOfgames ${alphabetGlowMode === 'neon' ? 'numberOfgames--neon' : ''} ${isZeroBg ? 'numberOfgames--zero-bg' : ''}`}
               style={{
@@ -474,23 +564,26 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
                 padding: '0 8px',
                 boxSizing: 'border-box',
                 borderRadius: `${btnBorderRadius}px`,
-                background: alphabetGlowMode === 'neon' && alphabetGradEnabled
-                  ? `linear-gradient(135deg, ${alphabetColor1} 0%, ${alphabetColor2} 100%)`
-                  : badgeBg,
+                background:
+                  alphabetGlowMode === 'neon' && alphabetGradEnabled
+                    ? `linear-gradient(135deg, ${alphabetColor1} 0%, ${alphabetColor2} 100%)`
+                    : badgeBg,
                 border: badgeBorder,
-                ...(alphabetGlowMode === 'neon' ? (
-                  alphabetGradEnabled ? {
-                    WebkitBackgroundClip: 'text',
-                    backgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${alphabetGlowColor1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${alphabetColor2})`
-                  } : {
-                    color: alphabetColor1,
-                    textShadow: `0 0 2px ${alphabetGlowColor1}, 0 0 ${alphabetGlowStrength}px ${alphabetGlowColor1}`
-                  }
-                ) : {
-                  color: btnTextColor
-                }),
+                ...(alphabetGlowMode === 'neon'
+                  ? alphabetGradEnabled
+                    ? {
+                        WebkitBackgroundClip: 'text',
+                        backgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        filter: `drop-shadow(-1.5px -1.5px calc(${alphabetGlowStrength}px * 0.35) ${alphabetGlowColor1}) drop-shadow(1.5px 1.5px calc(${alphabetGlowStrength}px * 0.35) ${alphabetColor2})`
+                      }
+                    : {
+                        color: alphabetColor1,
+                        textShadow: `0 0 2px ${alphabetGlowColor1}, 0 0 ${alphabetGlowStrength}px ${alphabetGlowColor1}`
+                      }
+                  : {
+                      color: btnTextColor
+                    }),
                 backdropFilter: isZeroBg ? 'none' : 'blur(12px)',
                 WebkitBackdropFilter: isZeroBg ? 'none' : 'blur(12px)',
                 fontFamily: 'inherit',
@@ -508,16 +601,27 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
       {/* 2. ALFABETO (Agora esticado por todo o resto do espaço) */}
       <div
         className="custom-alphabet-wrapper"
-        style={{
-          flexGrow: 1,
-          paddingTop: '0px',
-          paddingBottom: '0px',
-          paddingLeft: alignment === 'left' ? '6px' : '10px',
-          paddingRight: '10px',
-          '--alphabet-alignment': alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : alignment === 'fill' ? 'space-between' : 'center',
-          '--alphabet-padding-left': alignment === 'left' ? '8px' : '12px',
-          ...(showUnclassifiedOnly ? { pointerEvents: 'none', opacity: 0.4 } : {})
-        } as React.CSSProperties}
+        style={
+          {
+            flexGrow: 1,
+            paddingTop: '0px',
+            paddingBottom: '0px',
+            paddingLeft: alignment === 'left' ? '6px' : '10px',
+            paddingRight: '10px',
+            '--alphabet-alignment':
+              alignment === 'left'
+                ? 'flex-start'
+                : alignment === 'right'
+                  ? 'flex-end'
+                  : alignment === 'fill'
+                    ? 'space-between'
+                    : 'center',
+            '--alphabet-padding-left': alignment === 'left' ? '8px' : '12px',
+            ...(showUnclassifiedOnly
+              ? { pointerEvents: 'none', opacity: 0.4 }
+              : {})
+          } as React.CSSProperties
+        }
       >
         {showAlphabetFilter && <AlphabetFilter />}
       </div>

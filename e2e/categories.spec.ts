@@ -8,7 +8,8 @@ electronTest('categories', async (app) => {
 
   await test.step('add/rename/remove categories', async () => {
     // open categories manager
-    await page.getByText('Categories', { exact: true }).click()
+    // the categories filter is a hover dropdown behind a tag icon
+    await page.locator('.categoriesFilter .Header__dropdownTrigger').hover()
     await page.getByText('Manage categories').click()
 
     const dialog = page.getByRole('dialog')

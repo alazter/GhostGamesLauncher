@@ -5,7 +5,7 @@ export function externalTitleKey(title: string): string {
       /\b(?:v|ver|version|versão|build)\s*[.:_-]?\s*\d+(?:\.\d+)*\b/gi,
       ' '
     )
-    .replace(/[\[(].*?[\])]/g, ' ')
+    .replace(/[[(].*?[\])]/g, ' ')
     .replace(/\b\d+(?:\.\d+)+\b/g, ' ')
     .replace(/\b\d{5,}\b/g, ' ')
     .replace(

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CardPreferences, normalizeCardPreferences } from './cardPreferences'
 
-export const cardPreferencesKey = 'ghost_alazterflix_card_preferences'
+const cardPreferencesKey = 'ghost_alazterflix_card_preferences'
 const changedEvent = 'ghostCinemaCardPreferencesChanged'
 
 function loadPreferences(): CardPreferences {

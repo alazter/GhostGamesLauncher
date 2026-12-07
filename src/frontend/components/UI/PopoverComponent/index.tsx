@@ -63,14 +63,16 @@ const PopoverComponent: React.FC<PopoverComponentProps> = ({
             lineHeight: '1.5',
             whiteSpace: 'normal',
             zIndex: 100,
-            ...(align === 'right' ? {
-              right: 'calc(100% + 12px)',
-              top: '50%',
-              transform: 'translateY(-50%)'
-            } : {
-              left: 0,
-              top: 'calc(100% + 8px)'
-            })
+            ...(align === 'right'
+              ? {
+                  right: 'calc(100% + 12px)',
+                  top: '50%',
+                  transform: 'translateY(-50%)'
+                }
+              : {
+                  left: 0,
+                  top: 'calc(100% + 8px)'
+                })
           }}
         >
           {children}

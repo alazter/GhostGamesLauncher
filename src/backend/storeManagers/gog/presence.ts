@@ -91,7 +91,10 @@ async function deletePresence(force = false, signal?: AbortSignal) {
     }
     const response = await axiosClient.delete(
       `https://presence.gog.com/users/${credentials.user_id}/status`,
-      { headers: { Authorization: `Bearer ${credentials.access_token}` }, signal }
+      {
+        headers: { Authorization: `Bearer ${credentials.access_token}` },
+        signal
+      }
     )
     if (response.status === 204) {
       logInfo('GOG presence deleted', LogPrefix.Gog)

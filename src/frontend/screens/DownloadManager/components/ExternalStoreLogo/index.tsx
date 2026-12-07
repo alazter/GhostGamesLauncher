@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faStore } from '@fortawesome/free-solid-svg-icons'
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
@@ -29,8 +29,15 @@ const KNOWN_STORE_ICONS: Record<string, string> = {
 }
 
 function resolveStoreIcon(icon?: string, name?: string): string | undefined {
-  if (icon === onlineFixLogo || icon === ankerLogo || icon === steamripLogo || icon === kryotoLogo ||
-    icon === astralGamesLogo || icon === zeiGamesLogo || icon === steamUndergroundLogo) {
+  if (
+    icon === onlineFixLogo ||
+    icon === ankerLogo ||
+    icon === steamripLogo ||
+    icon === kryotoLogo ||
+    icon === astralGamesLogo ||
+    icon === zeiGamesLogo ||
+    icon === steamUndergroundLogo
+  ) {
     return icon
   }
   const lowerName = name?.toLowerCase() || ''
@@ -46,7 +53,11 @@ function resolveStoreIcon(icon?: string, name?: string): string | undefined {
   if (lowerName.includes('kryo') || lowerIcon.includes('kryo')) {
     return kryotoLogo
   }
-  for (const [key, logo] of [['astralgames', astralGamesLogo], ['zeigames', zeiGamesLogo], ['steamunderground', steamUndergroundLogo]] as const) {
+  for (const [key, logo] of [
+    ['astralgames', astralGamesLogo],
+    ['zeigames', zeiGamesLogo],
+    ['steamunderground', steamUndergroundLogo]
+  ] as const) {
     if (lowerName.includes(key) || lowerIcon.includes(key)) return logo
   }
   if (

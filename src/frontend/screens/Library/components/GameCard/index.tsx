@@ -1,6 +1,6 @@
 import './index.css'
 
-import { useContext, CSSProperties, useMemo, useState, useEffect, memo } from 'react'
+import { useContext, CSSProperties, useMemo, useState, memo } from 'react'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faRepeat, faBan, faTrashAlt } from '@fortawesome/free-solid-svg-icons'
@@ -14,7 +14,6 @@ import SettingsIcon from 'frontend/assets/settings_icon_alt.svg?react'
 import StopIcon from 'frontend/assets/stop-icon.svg?react'
 import StopIconAlt from 'frontend/assets/stop-icon-alt.svg?react'
 import {
-  getGameInfo,
   getProgress,
   getStoreName,
   install,
@@ -28,7 +27,7 @@ import { CachedImage } from 'frontend/components/UI'
 import ContextMenu, { Item } from '../ContextMenu'
 import { hasProgress } from 'frontend/hooks/hasProgress'
 import RemoveCircleIcon from '@mui/icons-material/RemoveCircle'
-import { isGameNew, markGameAsPlayed, getNewGamesMap } from 'frontend/helpers/newGamesTracker'
+import { isGameNew, markGameAsPlayed } from 'frontend/helpers/newGamesTracker'
 
 import classNames from 'classnames'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
@@ -87,7 +86,7 @@ const NonFocusableButton = ({
   className,
   title,
   disabled,
-  activeController
+  activeController: _activeController
 }: {
   children: React.ReactNode
   onClick?: React.MouseEventHandler<HTMLDivElement>
@@ -153,7 +152,10 @@ const GameCard = ({
 
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
   const gameOverride = gameOverrides?.[appName]
-  const title = gameOverride?.title || gameInfoFromProps.overrides?.title || gameInfoFromProps.title
+  const title =
+    gameOverride?.title ||
+    gameInfoFromProps.overrides?.title ||
+    gameInfoFromProps.title
 
   const {
     art_logo: logo = undefined,
@@ -173,11 +175,12 @@ const GameCard = ({
   const art_cover =
     gameOverride?.art_cover !== undefined
       ? gameOverride.art_cover
-      : gameInfoFromProps.overrides?.art_cover ?? gameInfoFromProps.art_cover
+      : (gameInfoFromProps.overrides?.art_cover ?? gameInfoFromProps.art_cover)
   const cover =
     gameOverride?.art_square !== undefined
       ? gameOverride.art_square
-      : gameInfoFromProps.overrides?.art_square ?? gameInfoFromProps.art_square
+      : (gameInfoFromProps.overrides?.art_square ??
+        gameInfoFromProps.art_square)
 
   const isInstallable =
     gameInfoFromProps.installable === undefined || gameInfoFromProps.installable
@@ -231,7 +234,9 @@ const GameCard = ({
         )
 
       default:
-        return <StoreLogos runner={storeOrCategory as Runner} appName={appName} />
+        return (
+          <StoreLogos runner={storeOrCategory as Runner} appName={appName} />
+        )
     }
   }
 
@@ -268,11 +273,19 @@ const GameCard = ({
 
   const renderIcon = () => {
     if (gameInfo.accountProvider) {
-      return <NonFocusableButton className="playIcon" activeController={activeController}
-        title={t('accounts.openOfficialStore', 'Abrir página oficial')}
-        onClick={(event: React.MouseEvent) => { event.stopPropagation(); void handlePlay(runner) }}>
-        <OpenInNew />
-      </NonFocusableButton>
+      return (
+        <NonFocusableButton
+          className="playIcon"
+          activeController={activeController}
+          title={t('accounts.openOfficialStore', 'Abrir página oficial')}
+          onClick={(event: React.MouseEvent) => {
+            event.stopPropagation()
+            void handlePlay(runner)
+          }}
+        >
+          <OpenInNew />
+        </NonFocusableButton>
+      )
     }
     if (!isInstallable) {
       return (
@@ -388,8 +401,7 @@ const GameCard = ({
 
   const isHiddenGame = useMemo(() => {
     return !!hiddenGames.list.find(
-      (hiddenGame: HiddenGame) =>
-        String(hiddenGame.appName) === String(appName)
+      (hiddenGame: HiddenGame) => String(hiddenGame.appName) === String(appName)
     )
   }, [hiddenGames, appName])
 
@@ -438,9 +450,13 @@ const GameCard = ({
       icon: <Cancel />
     },
     {
-      label: gameInfo.accountProvider ? t('accounts.openOfficialStore', 'Abrir página oficial') : t('label.playing.start'),
+      label: gameInfo.accountProvider
+        ? t('accounts.openOfficialStore', 'Abrir página oficial')
+        : t('label.playing.start'),
       onclick: () => void handlePlay(runner),
-      show: Boolean(gameInfo.accountProvider) || (isInstalled && !isPlaying && !isUpdating && !isQueued),
+      show:
+        Boolean(gameInfo.accountProvider) ||
+        (isInstalled && !isPlaying && !isUpdating && !isQueued),
       icon: <PlayArrow />
     },
     {
@@ -513,7 +529,8 @@ const GameCard = ({
     },
     {
       label: t('submenu.categories', 'Categories'),
-      onclick: () => useGlobalState.getState().openGameCategoriesModal(gameInfo),
+      onclick: () =>
+        useGlobalState.getState().openGameCategoriesModal(gameInfo),
       show: true,
       icon: <List />
     },
@@ -597,12 +614,15 @@ const GameCard = ({
                 e.preventDefault()
                 return
               }
-              const active = localStorage.getItem('heroic_use_inline_panel') !== 'false'
+              const active =
+                localStorage.getItem('heroic_use_inline_panel') !== 'false'
               if (active) {
                 e.preventDefault()
-                window.dispatchEvent(new CustomEvent('heroicSelectGameInline', {
-                  detail: { gameInfo }
-                }))
+                window.dispatchEvent(
+                  new CustomEvent('heroicSelectGameInline', {
+                    detail: { gameInfo }
+                  })
+                )
               } else if (activeController) {
                 e.preventDefault()
                 navigate(`/gamepage/${runner}/${appName}`, {
@@ -624,13 +644,13 @@ const GameCard = ({
             </span>
           )}
           {isNew && grid && (
-            <div className="cornerRibbonNew">
-              {t('badge.new', 'NOVO')}
-            </div>
+            <div className="cornerRibbonNew">{t('badge.new', 'NOVO')}</div>
           )}
 
           {isBeingRemoved && (
-            <div className={`gameCardRemovalOverlay ${isDeletingFromDisk ? 'deleting' : 'removing'}`}>
+            <div
+              className={`gameCardRemovalOverlay ${isDeletingFromDisk ? 'deleting' : 'removing'}`}
+            >
               <div className="removalHeader">
                 <span className="removalBadge">
                   {isDeletingFromDisk ? 'DELETANDO' : 'REMOVENDO'}
@@ -677,12 +697,15 @@ const GameCard = ({
                 e.preventDefault()
                 return
               }
-              const active = localStorage.getItem('heroic_use_inline_panel') !== 'false'
+              const active =
+                localStorage.getItem('heroic_use_inline_panel') !== 'false'
               if (active) {
                 e.preventDefault()
-                window.dispatchEvent(new CustomEvent('heroicSelectGameInline', {
-                  detail: { gameInfo }
-                }))
+                window.dispatchEvent(
+                  new CustomEvent('heroicSelectGameInline', {
+                    detail: { gameInfo }
+                  })
+                )
               }
             }}
           >
@@ -709,16 +732,21 @@ const GameCard = ({
                 alt=""
               />
             )}
-            {(justPlayed || (runner !== 'nile' && runner !== 'steam')) && logo && (
-              <CachedImage
-                priority={priority}
-                decoding="async"
-                alt=""
-                src={logo.startsWith('http') ? `${logo}?h=400&resize=1&w=300` : logo}
-                className={logoClasses}
-                hideOnError
-              />
-            )}
+            {(justPlayed || (runner !== 'nile' && runner !== 'steam')) &&
+              logo && (
+                <CachedImage
+                  priority={priority}
+                  decoding="async"
+                  alt=""
+                  src={
+                    logo.startsWith('http')
+                      ? `${logo}?h=400&resize=1&w=300`
+                      : logo
+                  }
+                  className={logoClasses}
+                  hideOnError
+                />
+              )}
             {haveStatus && (
               <span
                 className={classNames('gameListInfo', {
@@ -819,7 +847,6 @@ const GameCard = ({
               </div>
             </span>
           )}
-
         </div>
       </ContextMenu>
     </div>
@@ -827,8 +854,15 @@ const GameCard = ({
 
   async function handlePlay(runner: Runner) {
     if (gameInfo.accountProvider) {
-      try { await window.api.openAccountGame(appName) }
-      catch { showDialogModal({ title: 'Não foi possível abrir a loja', message: 'Verifique sua conexão e tente novamente.', buttons: [{ text: 'OK', onClick: () => {} }] }) }
+      try {
+        await window.api.openAccountGame(appName)
+      } catch {
+        showDialogModal({
+          title: 'Não foi possível abrir a loja',
+          message: 'Verifique sua conexão e tente novamente.',
+          buttons: [{ text: 'OK', onClick: () => {} }]
+        })
+      }
       return
     }
     if (!isInstalled && !isQueued && gameInfo.runner !== 'sideload') {

@@ -9,7 +9,7 @@ import { killPattern } from 'backend/utils'
 
 const execAsync = promisify(exec)
 
-export interface ActiveProcess {
+interface ActiveProcess {
   pid: number
   exe: string
 }
@@ -18,7 +18,7 @@ export interface ActiveProcess {
  * Reads Steam's RunningAppID on Windows via registry query.
  * Runs in ~20ms and has negligible CPU overhead.
  */
-export async function getSteamRunningAppId(): Promise<string | null> {
+async function getSteamRunningAppId(): Promise<string | null> {
   if (!isWindows) {
     return null
   }
@@ -87,7 +87,7 @@ export function findGameExecutables(installDir: string): string[] {
 /**
  * Scans currently running processes matching the game executables on Windows.
  */
-export async function findActiveGameProcesses(
+async function findActiveGameProcesses(
   executables: string[]
 ): Promise<ActiveProcess[]> {
   if (!isWindows || !executables.length) {
@@ -106,9 +106,7 @@ export async function findActiveGameProcesses(
     if (stdout && !stdout.includes('No tasks are running')) {
       const lines = stdout.trim().split('\n')
       for (const line of lines) {
-        const parts = line
-          .split('","')
-          .map((p) => p.replace(/"/g, '').trim())
+        const parts = line.split('","').map((p) => p.replace(/"/g, '').trim())
         if (parts.length >= 2) {
           const exeName = parts[0]
           const pid = parseInt(parts[1], 10)
@@ -164,8 +162,14 @@ export async function watchSteamGameSession(options: {
   isStoppingRequested: () => boolean
   onProcessDetected?: (pids: number[]) => void
 }): Promise<boolean> {
-  const { appId, gameTitle, installDir, logWriter, isStoppingRequested, onProcessDetected } =
-    options
+  const {
+    appId,
+    gameTitle,
+    installDir,
+    logWriter,
+    isStoppingRequested,
+    onProcessDetected
+  } = options
 
   const startTime = new Date()
   const header = [

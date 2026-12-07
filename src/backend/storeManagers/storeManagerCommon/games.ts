@@ -4,11 +4,7 @@ import { GlobalConfig } from 'backend/config'
 import { prepareRomLaunch } from 'backend/plugins/romLauncher'
 import { logInfo, LogPrefix, logWarning } from 'backend/logger'
 import { basename, dirname, join } from 'path'
-import {
-  constants as FS_CONSTANTS,
-  existsSync,
-  readdirSync
-} from 'graceful-fs'
+import { constants as FS_CONSTANTS, existsSync, readdirSync } from 'graceful-fs'
 import i18next from 'i18next'
 import {
   callRunner,
@@ -168,13 +164,22 @@ export async function launchGame(
   if (gameInfo.install.romPlatform === 'switch') {
     try {
       const settings = GlobalConfig.get().getSettings()
-      const launch = await prepareRomLaunch(gameInfo.install.executable!, settings.switchEmulatorPath || '', settings.switchEmulatorArgs)
+      const launch = await prepareRomLaunch(
+        gameInfo.install.executable!,
+        settings.switchEmulatorPath || '',
+        settings.switchEmulatorArgs
+      )
       executable = launch.executable
       extraArgs.splice(0, extraArgs.length, ...launch.args, ...args)
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Não foi possível abrir a ROM.'
+      const message =
+        error instanceof Error ? error.message : 'Não foi possível abrir a ROM.'
       logWriter.logError([message])
-      showDialogBoxModalAuto({ title: 'Emulador de Nintendo Switch', message, type: 'ERROR' })
+      showDialogBoxModalAuto({
+        title: 'Emulador de Nintendo Switch',
+        message,
+        type: 'ERROR'
+      })
       return false
     }
   }
@@ -371,10 +376,7 @@ export function findCandidateGameExesInFolder(
     for (const entry of entries) {
       if (entry.isDirectory()) {
         walk(join(dir, entry.name), depth + 1)
-      } else if (
-        entry.isFile() &&
-        entry.name.toLowerCase().endsWith('.exe')
-      ) {
+      } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.exe')) {
         const lowerName = entry.name.toLowerCase()
         if (excludeNames.has(lowerName)) continue
         if (IGNORED_HELPER_EXE_PATTERNS.some((re) => re.test(lowerName))) {
@@ -406,7 +408,9 @@ async function waitForChildGameProcessInFolder(
 
   const excludeNames = new Set<string>([basename(launchedExe).toLowerCase()])
   if (gameSettings.beforeLaunchScriptPath) {
-    excludeNames.add(basename(gameSettings.beforeLaunchScriptPath).toLowerCase())
+    excludeNames.add(
+      basename(gameSettings.beforeLaunchScriptPath).toLowerCase()
+    )
   }
   if (gameSettings.afterLaunchScriptPath) {
     excludeNames.add(basename(gameSettings.afterLaunchScriptPath).toLowerCase())
@@ -447,13 +451,15 @@ async function isProcessRunning(processName: string): Promise<boolean> {
   }
   try {
     if (process.platform === 'win32') {
-      const { stdout } = await execAsync(`tasklist /FI "IMAGENAME eq ${name}" /NH`)
+      const { stdout } = await execAsync(
+        `tasklist /FI "IMAGENAME eq ${name}" /NH`
+      )
       return stdout.toLowerCase().includes(name.toLowerCase())
     } else {
       const { stdout } = await execAsync(`pgrep -f "${name}"`)
       return stdout.trim().length > 0
     }
-  } catch (err) {
+  } catch {
     return false
   }
 }
@@ -463,8 +469,13 @@ async function waitForProcessToExit(targetExe: string, logWriter: LogWriter) {
   if (process.platform === 'win32' && !name.toLowerCase().endsWith('.exe')) {
     name += '.exe'
   }
-  logInfo(`Game launch with monitor: waiting for process ${name} to start...`, LogPrefix.Backend)
-  logWriter.logInfo(`Game launch with monitor: waiting for process ${name} to start...`)
+  logInfo(
+    `Game launch with monitor: waiting for process ${name} to start...`,
+    LogPrefix.Backend
+  )
+  logWriter.logInfo(
+    `Game launch with monitor: waiting for process ${name} to start...`
+  )
 
   // 1. Wait for the process to start (up to 300 seconds, polling every 2 seconds)
   let started = false
@@ -478,13 +489,23 @@ async function waitForProcessToExit(targetExe: string, logWriter: LogWriter) {
   }
 
   if (!started) {
-    logWarning(`Game launch with monitor: process ${name} did not start within 300 seconds.`, LogPrefix.Backend)
-    logWriter.logWarning(`Game launch with monitor: process ${name} did not start within 300 seconds.`)
+    logWarning(
+      `Game launch with monitor: process ${name} did not start within 300 seconds.`,
+      LogPrefix.Backend
+    )
+    logWriter.logWarning(
+      `Game launch with monitor: process ${name} did not start within 300 seconds.`
+    )
     return
   }
 
-  logInfo(`Game launch with monitor: process ${name} detected. Monitoring...`, LogPrefix.Backend)
-  logWriter.logInfo(`Game launch with monitor: process ${name} detected. Monitoring...`)
+  logInfo(
+    `Game launch with monitor: process ${name} detected. Monitoring...`,
+    LogPrefix.Backend
+  )
+  logWriter.logInfo(
+    `Game launch with monitor: process ${name} detected. Monitoring...`
+  )
 
   // 2. Poll every 2 seconds until the process is no longer running
   while (true) {
@@ -494,6 +515,9 @@ async function waitForProcessToExit(targetExe: string, logWriter: LogWriter) {
     }
   }
 
-  logInfo(`Game launch with monitor: process ${name} has exited.`, LogPrefix.Backend)
+  logInfo(
+    `Game launch with monitor: process ${name} has exited.`,
+    LogPrefix.Backend
+  )
   logWriter.logInfo(`Game launch with monitor: process ${name} has exited.`)
 }

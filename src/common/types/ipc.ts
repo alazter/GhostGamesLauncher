@@ -403,7 +403,9 @@ interface AsyncIPCFunctions {
   moveInstall: (
     args: MoveGameArgs
   ) => Promise<
-    { status: 'done'; installPath?: string } | { status: 'error'; error?: string } | void
+    | { status: 'done'; installPath?: string }
+    | { status: 'error'; error?: string }
+    | void
   >
   importGame: (args: ImportGameArgs) => StatusPromise
   updateGame: (args: UpdateParams) => Promise<void>
@@ -758,13 +760,17 @@ interface AsyncIPCFunctions {
   ) => Promise<{ success: boolean; error?: string }>
   pluginsLoadUnpacked: (dirPath?: string) => Promise<PluginInstallResult>
   pluginsShare: (pluginId: string) => Promise<PluginPackResult>
-  pluginsShareSourceEngine: (id: import('./sourceEngines').SourceEngineId) => Promise<PluginPackResult>
+  pluginsShareSourceEngine: (
+    id: import('./sourceEngines').SourceEngineId
+  ) => Promise<PluginPackResult>
   pluginsPack: (
     sourceDir?: string,
     outputDir?: string
   ) => Promise<PluginPackResult>
   pluginsSearchSources: (query: string) => Promise<GhostSearchResult[]>
-  pluginsResolveGameCover: (request: import('common/externalGameCover').ExternalCoverRequest) => Promise<import('common/externalGameCover').ExternalCoverResult | null>
+  pluginsResolveGameCover: (
+    request: import('common/externalGameCover').ExternalCoverRequest
+  ) => Promise<import('common/externalGameCover').ExternalCoverResult | null>
   pluginsGetDownloadSources: (
     providerId: string,
     gameId: string
@@ -790,7 +796,10 @@ interface AsyncIPCFunctions {
   cinemaPickFolder: () => Promise<string | null>
   cinemaAddFolder: (folderPath: string) => Promise<CinemaLibraryState>
   cinemaRemoveFolder: (folderPath: string) => Promise<CinemaLibraryState>
-  cinemaScanFolders: (folders?: string[], options?: { skipMetadata?: boolean; fullScan?: boolean }) => Promise<GhostMovie[]>
+  cinemaScanFolders: (
+    folders?: string[],
+    options?: { skipMetadata?: boolean; fullScan?: boolean }
+  ) => Promise<GhostMovie[]>
   cinemaRevalidatePaths: (folders?: string[]) => Promise<GhostMovie[]>
   cinemaRevalidateWithStremio: (
     movieId?: string
@@ -871,7 +880,12 @@ interface AsyncIPCFunctions {
     skip?: number,
     search?: string,
     extra?: Record<string, string>
-  ) => Promise<{ metas: StremioMetaPreview[]; hasMore?: boolean; addonId?: string; addonName?: string }>
+  ) => Promise<{
+    metas: StremioMetaPreview[]
+    hasMore?: boolean
+    addonId?: string
+    addonName?: string
+  }>
   cinemaStremioGetMeta: (
     addonId: string,
     type: string,
@@ -883,7 +897,11 @@ interface AsyncIPCFunctions {
   ) => Promise<StremioStreamItem[]>
   cinemaStremioGetLibrary: () => Promise<StremioLibraryItem[]>
   cinemaStremioUpsertLibraryItem: (
-    item: Partial<StremioLibraryItem> & { id: string; type: string; name: string }
+    item: Partial<StremioLibraryItem> & {
+      id: string
+      type: string
+      name: string
+    }
   ) => Promise<StremioLibraryItem[]>
   cinemaStremioRemoveLibraryItem: (id: string) => Promise<StremioLibraryItem[]>
   cinemaStremioToggleWatched: (
@@ -1010,12 +1028,8 @@ interface AsyncIPCFunctions {
     }
   ) => Promise<CinemaMetadataSettings>
   cinemaTvPickM3uFile: () => Promise<string | null>
-  cinemaTvReadM3uFile: (
-    filePath: string
-  ) => Promise<any>
-  cinemaTvFetchM3u: (
-    url: string
-  ) => Promise<any>
+  cinemaTvReadM3uFile: (filePath: string) => Promise<any>
+  cinemaTvFetchM3u: (url: string) => Promise<any>
   cinemaTvGetPlaylists: () => Promise<GhostTvPlaylist[]>
   cinemaTvSavePlaylists: (playlists: GhostTvPlaylist[]) => Promise<boolean>
   cinemaTvGetChannels: () => Promise<GhostTvChannel[]>
@@ -1032,8 +1046,13 @@ interface AsyncIPCFunctions {
   }>
   cinemaTvSaveEpgData: (data: any) => Promise<boolean>
   cinemaTvGetEpgAssignments: () => Promise<Record<string, string>>
-  cinemaTvSaveEpgAssignments: (assignments: Record<string, string>) => Promise<boolean>
-  cinemaSetStreamHeaders: (url: string, headers: Record<string, string>) => Promise<boolean>
+  cinemaTvSaveEpgAssignments: (
+    assignments: Record<string, string>
+  ) => Promise<boolean>
+  cinemaSetStreamHeaders: (
+    url: string,
+    headers: Record<string, string>
+  ) => Promise<boolean>
 }
 
 export interface DetectedVersionResult {

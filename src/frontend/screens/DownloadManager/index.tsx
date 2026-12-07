@@ -9,8 +9,6 @@ import { downloadManagerStore } from 'frontend/helpers/electronStores'
 import { DMQueue } from 'frontend/types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
-  faTrash,
-  faSyncAlt,
   faChevronDown,
   faChevronRight,
   faChevronLeft,
@@ -40,11 +38,12 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
       return localStorage.getItem('ghost_dm_completed_collapsed') === 'true'
     }
   )
-  const [isOverflowQueueCollapsed, setIsOverflowQueueCollapsed] = useState<
-    boolean
-  >(() => {
-    return localStorage.getItem('ghost_dm_overflow_queue_collapsed') === 'true'
-  })
+  const [isOverflowQueueCollapsed, setIsOverflowQueueCollapsed] =
+    useState<boolean>(() => {
+      return (
+        localStorage.getItem('ghost_dm_overflow_queue_collapsed') === 'true'
+      )
+    })
 
   const toggleCompletedCollapse = () => {
     setIsCompletedCollapsed((prev) => {
@@ -100,22 +99,24 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
   useEffect(() => {
     setRefreshing(true)
     const updateQueue = () => {
-      window.api.getDMQueueInformation().then(({ elements, state, finished }: DMQueue) => {
-        if (elements) {
-          if (state === 'idle') {
-            setCurrentElement(undefined)
-            setPlannendElements(elements)
-          } else {
-            setCurrentElement(elements[0] || undefined)
-            setPlannendElements([...elements.slice(1)])
+      window.api
+        .getDMQueueInformation()
+        .then(({ elements, state, finished }: DMQueue) => {
+          if (elements) {
+            if (state === 'idle') {
+              setCurrentElement(undefined)
+              setPlannendElements(elements)
+            } else {
+              setCurrentElement(elements[0] || undefined)
+              setPlannendElements([...elements.slice(1)])
+            }
+            setState(state)
           }
-          setState(state)
-        }
-        if (finished) {
-          setFinishedElem(finished)
-        }
-        setRefreshing(false)
-      })
+          if (finished) {
+            setFinishedElem(finished)
+          }
+          setRefreshing(false)
+        })
     }
 
     updateQueue()
@@ -204,8 +205,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     totalExternalSpeed > 0
       ? Math.round((totalExternalSpeed / (1024 * 1024)) * 100) / 100
       : activeExternalJobs.some((j) => j.status === 'downloading')
-      ? 0.01
-      : undefined
+        ? 0.01
+        : undefined
 
   const hasExtractingOrInstalling = activeExternalJobs.some(
     (j) => j.status === 'extracting' || j.status === 'installing'
@@ -214,8 +215,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
   const externalDiskSpeedMB = hasExtractingOrInstalling
     ? 85
     : externalSpeedMB !== undefined
-    ? Math.round(externalSpeedMB * 1.25 * 100) / 100
-    : undefined
+      ? Math.round(externalSpeedMB * 1.25 * 100) / 100
+      : undefined
 
   const isExternalDuplicate = React.useCallback(
     (el: DMQueueElement | undefined | null) => {
@@ -295,7 +296,12 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
 
   type UnifiedFinishedItem =
     | { type: 'official'; id: string; el: DMQueueElement; timestamp: number }
-    | { type: 'external'; id: string; job: ExternalDownloadJob; timestamp: number }
+    | {
+        type: 'external'
+        id: string
+        job: ExternalDownloadJob
+        timestamp: number
+      }
 
   const unifiedQueueItems: UnifiedQueueItem[] = React.useMemo(() => {
     const items: UnifiedQueueItem[] = []
@@ -412,15 +418,17 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     ) ||
     Boolean(
       currentElement &&
-        !isExternalDuplicate(currentElement) &&
-        state !== 'paused' &&
-        state !== 'idle'
+      !isExternalDuplicate(currentElement) &&
+      state !== 'paused' &&
+      state !== 'idle'
     )
 
   const hasActivePaused =
     activeExternalJobs.length > 0 &&
     activeExternalJobs.every((j) => j.status === 'paused') &&
-    (!currentElement || isExternalDuplicate(currentElement) || state === 'paused')
+    (!currentElement ||
+      isExternalDuplicate(currentElement) ||
+      state === 'paused')
 
   const handleClearAllFinished = async () => {
     handleClearList()
@@ -529,10 +537,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         </h4>
         <div className="downloadManagerAutoUpdateWrapper">
           <span className="downloadManagerAutoUpdateText">
-            {t(
-              'download-manager.auto-update',
-              'Atualizações automáticas'
-            )}
+            {t('download-manager.auto-update', 'Atualizações automáticas')}
           </span>
           <label
             className="premium-switch"
@@ -558,8 +563,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
           primaryActiveExternal
             ? 'sideload'
             : currentElement && !isExternalDuplicate(currentElement)
-            ? currentElement?.params?.runner ?? 'legendary'
-            : 'sideload'
+              ? (currentElement?.params?.runner ?? 'legendary')
+              : 'sideload'
         }
         overrideDownloadSpeed={externalSpeedMB}
         overrideDiskSpeed={externalDiskSpeedMB}
@@ -572,12 +577,11 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
           <div className="dmMultiActiveTopSection">
             <div className="downloadManagerSectionHeader">
               <h5 className="downloadManagerSectionTitle">
-                {t('queue.label.downloading_now', 'BAIXANDO AGORA')} ({unifiedActiveItems.length})
+                {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
+                {unifiedActiveItems.length})
               </h5>
             </div>
-            <div className="dmActiveCardsGrid">
-              {renderActiveCards()}
-            </div>
+            <div className="dmActiveCardsGrid">{renderActiveCards()}</div>
           </div>
 
           {/* Linha Inferior: Concluídos na Esquerda em paralelo com Na Fila + Restante da Fila na Direita */}
@@ -586,10 +590,10 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               isCompletedCollapsed && isOverflowQueueCollapsed
                 ? 'dmBothCollapsed'
                 : isCompletedCollapsed
-                ? 'dmCompletedCollapsed'
-                : isOverflowQueueCollapsed
-                ? 'dmOverflowCollapsed'
-                : 'dmBothOpen'
+                  ? 'dmCompletedCollapsed'
+                  : isOverflowQueueCollapsed
+                    ? 'dmOverflowCollapsed'
+                    : 'dmBothOpen'
             }`}
           >
             {/* Bloco Inferior Esquerdo: Concluídos */}
@@ -599,11 +603,21 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                   type="button"
                   className="dmCollapsedTab"
                   onClick={toggleCompletedCollapse}
-                  title={t('queue.label.expand_completed', 'Expandir Concluídos')}
+                  title={t(
+                    'queue.label.expand_completed',
+                    'Expandir Concluídos'
+                  )}
                 >
-                  <FontAwesomeIcon icon={faChevronRight} className="dmTabIcon" />
-                  <span className="dmTabLabel">{finishedTitle} ({unifiedFinishedItems.length})</span>
-                  <span className="dmTabHint">{t('queue.label.click_to_expand', 'Clique para expandir')}</span>
+                  <FontAwesomeIcon
+                    icon={faChevronRight}
+                    className="dmTabIcon"
+                  />
+                  <span className="dmTabLabel">
+                    {finishedTitle} ({unifiedFinishedItems.length})
+                  </span>
+                  <span className="dmTabHint">
+                    {t('queue.label.click_to_expand', 'Clique para expandir')}
+                  </span>
                 </button>
               ) : (
                 <div className="dmBottomCardContainer">
@@ -637,7 +651,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                   {unifiedFinishedItems.length > 0 ? (
                     <div
                       className={`downloadManagerFinishedGrid ${
-                        isOverflowQueueCollapsed ? 'dmGridFullWidth' : 'dmGridHalfWidth'
+                        isOverflowQueueCollapsed
+                          ? 'dmGridFullWidth'
+                          : 'dmGridHalfWidth'
                       }`}
                     >
                       {unifiedFinishedItems.map(renderFinishedItem)}
@@ -649,7 +665,10 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                       </div>
                       <div className="dmEmptyCompletedText">
                         <span className="dmEmptyCompletedTitle">
-                          {t('queue.empty.finished_title', 'Nenhum download concluído ainda')}
+                          {t(
+                            'queue.empty.finished_title',
+                            'Nenhum download concluído ainda'
+                          )}
                         </span>
                         <span className="dmEmptyCompletedSub">
                           {t(
@@ -675,22 +694,36 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                 >
                   <FontAwesomeIcon icon={faChevronLeft} className="dmTabIcon" />
                   <span className="dmTabLabel">
-                    {t('queue.label.queued', 'NA FILA')} ({unifiedQueueItems.length})
+                    {t('queue.label.queued', 'NA FILA')} (
+                    {unifiedQueueItems.length})
                   </span>
-                  <span className="dmTabHint">{t('queue.label.click_to_expand', 'Clique para expandir')}</span>
+                  <span className="dmTabHint">
+                    {t('queue.label.click_to_expand', 'Clique para expandir')}
+                  </span>
                 </button>
               ) : (
                 <div className="dmBottomCardContainer dmQueueRightStack">
                   {/* Sub-bloco 1: Na Fila */}
-                  <div className="downloadManagerColumn" style={{ width: '100%' }}>
+                  <div
+                    className="downloadManagerColumn"
+                    style={{ width: '100%' }}
+                  >
                     <div className="downloadManagerSectionHeader">
                       <h5 className="downloadManagerSectionTitle">
-                        {t('queue.label.queued', 'NA FILA')} ({isAdaptive4Quad ? `3/${unifiedQueueItems.length}` : unifiedQueueItems.length})
+                        {t('queue.label.queued', 'NA FILA')} (
+                        {isAdaptive4Quad
+                          ? `3/${unifiedQueueItems.length}`
+                          : unifiedQueueItems.length}
+                        )
                       </h5>
                     </div>
                     <div className="downloadManagerQueueList dmQueueTop3List">
-                      {(isAdaptive4Quad ? topQueueItems : unifiedQueueItems).length > 0 ? (
-                        (isAdaptive4Quad ? topQueueItems : unifiedQueueItems).map(renderQueueItem)
+                      {(isAdaptive4Quad ? topQueueItems : unifiedQueueItems)
+                        .length > 0 ? (
+                        (isAdaptive4Quad
+                          ? topQueueItems
+                          : unifiedQueueItems
+                        ).map(renderQueueItem)
                       ) : (
                         <DownloadManagerItem current={false} />
                       )}
@@ -699,10 +732,14 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
 
                   {/* Sub-bloco 2: Restante da Fila posicionado logo abaixo de Na Fila */}
                   {isAdaptive4Quad && overflowQueueItems.length > 0 && (
-                    <div className="downloadManagerColumn" style={{ width: '100%', marginTop: '14px' }}>
+                    <div
+                      className="downloadManagerColumn"
+                      style={{ width: '100%', marginTop: '14px' }}
+                    >
                       <div className="downloadManagerSectionHeader">
                         <h5 className="downloadManagerSectionTitle">
-                          {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} ({overflowQueueItems.length})
+                          {t('queue.label.remaining_queue', 'RESTANTE DA FILA')}{' '}
+                          ({overflowQueueItems.length})
                         </h5>
                         <button
                           type="button"
@@ -716,7 +753,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                       </div>
                       <div
                         className={`downloadManagerQueueList dmOverflowQueueList ${
-                          isCompletedCollapsed ? 'dmGridFullWidth' : 'dmGridHalfWidth'
+                          isCompletedCollapsed
+                            ? 'dmGridFullWidth'
+                            : 'dmGridHalfWidth'
                         }`}
                       >
                         {overflowQueueItems.map(renderQueueItem)}
@@ -736,7 +775,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
             <div className="downloadManagerColumn">
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.downloading_now', 'BAIXANDO AGORA')} ({unifiedActiveItems.length})
+                  {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
+                  {unifiedActiveItems.length})
                 </h5>
               </div>
               <div className="downloadManagerActiveWrapper">
@@ -748,7 +788,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
             <div className="downloadManagerColumn">
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.queued', 'NA FILA')} (3/{unifiedQueueItems.length})
+                  {t('queue.label.queued', 'NA FILA')} (3/
+                  {unifiedQueueItems.length})
                 </h5>
               </div>
               <div className="downloadManagerQueueList dmQueueTop3List">
@@ -763,10 +804,10 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               isCompletedCollapsed && isOverflowQueueCollapsed
                 ? 'dmBothCollapsed'
                 : isCompletedCollapsed
-                ? 'dmCompletedCollapsed'
-                : isOverflowQueueCollapsed
-                ? 'dmOverflowCollapsed'
-                : 'dmBothOpen'
+                  ? 'dmCompletedCollapsed'
+                  : isOverflowQueueCollapsed
+                    ? 'dmOverflowCollapsed'
+                    : 'dmBothOpen'
             }`}
           >
             {/* Bloco Inferior Esquerdo: Concluídos */}
@@ -776,11 +817,21 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                   type="button"
                   className="dmCollapsedTab"
                   onClick={toggleCompletedCollapse}
-                  title={t('queue.label.expand_completed', 'Expandir Concluídos')}
+                  title={t(
+                    'queue.label.expand_completed',
+                    'Expandir Concluídos'
+                  )}
                 >
-                  <FontAwesomeIcon icon={faChevronRight} className="dmTabIcon" />
-                  <span className="dmTabLabel">{finishedTitle} ({unifiedFinishedItems.length})</span>
-                  <span className="dmTabHint">{t('queue.label.click_to_expand', 'Clique para expandir')}</span>
+                  <FontAwesomeIcon
+                    icon={faChevronRight}
+                    className="dmTabIcon"
+                  />
+                  <span className="dmTabLabel">
+                    {finishedTitle} ({unifiedFinishedItems.length})
+                  </span>
+                  <span className="dmTabHint">
+                    {t('queue.label.click_to_expand', 'Clique para expandir')}
+                  </span>
                 </button>
               ) : (
                 <div className="dmBottomCardContainer">
@@ -814,7 +865,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                   {unifiedFinishedItems.length > 0 ? (
                     <div
                       className={`downloadManagerFinishedGrid ${
-                        isOverflowQueueCollapsed ? 'dmGridFullWidth' : 'dmGridHalfWidth'
+                        isOverflowQueueCollapsed
+                          ? 'dmGridFullWidth'
+                          : 'dmGridHalfWidth'
                       }`}
                     >
                       {unifiedFinishedItems.map(renderFinishedItem)}
@@ -826,7 +879,10 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                       </div>
                       <div className="dmEmptyCompletedText">
                         <span className="dmEmptyCompletedTitle">
-                          {t('queue.empty.finished_title', 'Nenhum download concluído ainda')}
+                          {t(
+                            'queue.empty.finished_title',
+                            'Nenhum download concluído ainda'
+                          )}
                         </span>
                         <span className="dmEmptyCompletedSub">
                           {t(
@@ -848,19 +904,26 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                   type="button"
                   className="dmCollapsedTab"
                   onClick={toggleOverflowQueueCollapse}
-                  title={t('queue.label.expand_queue', 'Expandir Restante da Fila')}
+                  title={t(
+                    'queue.label.expand_queue',
+                    'Expandir Restante da Fila'
+                  )}
                 >
                   <FontAwesomeIcon icon={faChevronLeft} className="dmTabIcon" />
                   <span className="dmTabLabel">
-                    {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} ({overflowQueueItems.length})
+                    {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} (
+                    {overflowQueueItems.length})
                   </span>
-                  <span className="dmTabHint">{t('queue.label.click_to_expand', 'Clique para expandir')}</span>
+                  <span className="dmTabHint">
+                    {t('queue.label.click_to_expand', 'Clique para expandir')}
+                  </span>
                 </button>
               ) : (
                 <div className="downloadManagerColumn dmBottomCardContainer">
                   <div className="downloadManagerSectionHeader">
                     <h5 className="downloadManagerSectionTitle">
-                      {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} ({overflowQueueItems.length})
+                      {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} (
+                      {overflowQueueItems.length})
                     </h5>
                     <button
                       type="button"
@@ -874,7 +937,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                   </div>
                   <div
                     className={`downloadManagerQueueList dmOverflowQueueList ${
-                      isCompletedCollapsed ? 'dmGridFullWidth' : 'dmGridHalfWidth'
+                      isCompletedCollapsed
+                        ? 'dmGridFullWidth'
+                        : 'dmGridHalfWidth'
                     }`}
                   >
                     {overflowQueueItems.map(renderQueueItem)}
@@ -892,7 +957,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
             <div className="downloadManagerColumn">
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.downloading_now', 'BAIXANDO AGORA')} ({unifiedActiveItems.length})
+                  {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
+                  {unifiedActiveItems.length})
                 </h5>
               </div>
               <div className="downloadManagerActiveWrapper">
@@ -904,7 +970,8 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
             <div className="downloadManagerColumn">
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.queued', 'NA FILA')} ({unifiedQueueItems.length})
+                  {t('queue.label.queued', 'NA FILA')} (
+                  {unifiedQueueItems.length})
                 </h5>
               </div>
               <div className="downloadManagerQueueList">
@@ -942,4 +1009,3 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     </div>
   )
 })
-

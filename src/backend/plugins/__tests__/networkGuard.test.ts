@@ -9,12 +9,25 @@ const manifest = {
   allowedDomains: ['example.com']
 } as PluginManifest
 
-it.each(TORBOX_DOWNLOAD_DOMAINS)('permits the TorBox transfer and redirect domain %s only for its scoped manifest', domain => {
-  const url = `https://nexus.region.${domain}/file.zip`
-  expect(NetworkGuard.validateUrl(url, { ...manifest, allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS] }).allowed).toBe(true)
-  expect(NetworkGuard.validateUrl(url, manifest).allowed).toBe(false)
-  expect(NetworkGuard.validateUrl(`https://${domain}.evil.test/file.zip`, { ...manifest, allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS] }).allowed).toBe(false)
-})
+it.each(TORBOX_DOWNLOAD_DOMAINS)(
+  'permits the TorBox transfer and redirect domain %s only for its scoped manifest',
+  (domain) => {
+    const url = `https://nexus.region.${domain}/file.zip`
+    expect(
+      NetworkGuard.validateUrl(url, {
+        ...manifest,
+        allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS]
+      }).allowed
+    ).toBe(true)
+    expect(NetworkGuard.validateUrl(url, manifest).allowed).toBe(false)
+    expect(
+      NetworkGuard.validateUrl(`https://${domain}.evil.test/file.zip`, {
+        ...manifest,
+        allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS]
+      }).allowed
+    ).toBe(false)
+  }
+)
 
 it.each([
   '127.0.0.1',
@@ -30,14 +43,12 @@ it.each([
 })
 
 it('revalidates redirect destinations and does not request a disallowed host', async () => {
-  const fetchMock = jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(
-      new Response(null, {
-        status: 302,
-        headers: { location: 'http://127.0.0.1/secrets' }
-      })
-    )
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(null, {
+      status: 302,
+      headers: { location: 'http://127.0.0.1/secrets' }
+    })
+  )
   await expect(
     NetworkGuard.fetchResponse(
       'https://example.com/archive',

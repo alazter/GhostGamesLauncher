@@ -20,7 +20,10 @@ export function getStatusLabel({
 }: StatusArgs): string {
   const statusMap: Partial<Record<Status, string>> = {
     notSupportedGame: t('gamepage:status.notSupportedGame', 'Not Supported'),
-    notAvailable: t('gamepage:status.gameNotAvailable', 'Arquivos indisponíveis'),
+    notAvailable: t(
+      'gamepage:status.gameNotAvailable',
+      'Arquivos indisponíveis'
+    ),
     playing: t('gamepage:status.playing', 'Playing'),
     queued: `${t('gamepage:status.queued', 'Queued')}`,
     uninstalling: t('gamepage:status.uninstalling', 'Uninstalling'),

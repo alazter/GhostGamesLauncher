@@ -15,12 +15,16 @@ import { getGhostIptvAddonsFallbackPaths } from '../plugins/ghostIptvServer'
 
 export async function getBackupPayload(): Promise<any> {
   const settings = (configStore.get_nodefault('settings') || {}) as any
-  
+
   let coversBackup = null
   try {
     const backupPath = join(userDataPath, 'store', 'covers-backup.json')
     if (existsSync(backupPath)) {
-      coversBackup = JSON.parse(readFileSync(backupPath, 'utf8').replace(/^\uFEFF/, '').trim())
+      coversBackup = JSON.parse(
+        readFileSync(backupPath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
   } catch {}
 
@@ -34,13 +38,20 @@ export async function getBackupPayload(): Promise<any> {
     const backupsDir = join(userDataPath, 'external-games', 'backups')
     const snapshotPacks: Array<{
       backupId: string
-      files: Array<{ relativePath: string; contentBase64: string; bytes: number }>
+      files: Array<{
+        relativePath: string
+        contentBase64: string
+        bytes: number
+      }>
     }> = []
 
     if (existsSync(backupsDir)) {
       const diskFolders = new Set(readdirSync(backupsDir))
       const knownBackupIds = new Set<string>()
-      const latestByInstallation = new Map<string, { id: string; createdAtMs: number }>()
+      const latestByInstallation = new Map<
+        string,
+        { id: string; createdAtMs: number }
+      >()
 
       if (Array.isArray(externalState?.backups)) {
         for (const entry of externalState.backups) {
@@ -58,9 +69,11 @@ export async function getBackupPayload(): Promise<any> {
 
       // Prioriza apenas o snapshot mais recente de cada jogo + pastas órfãs ordenadas por data,
       // evitando empacotar dezenas de cópias antigas do mesmo jogo e estourar o limite de string do V8 (RangeError).
-      const selectedFolders: Array<{ folder: string; sortTime: number }> = Array.from(
-        latestByInstallation.values()
-      ).map((item) => ({ folder: item.id, sortTime: item.createdAtMs }))
+      const selectedFolders: Array<{ folder: string; sortTime: number }> =
+        Array.from(latestByInstallation.values()).map((item) => ({
+          folder: item.id,
+          sortTime: item.createdAtMs
+        }))
 
       for (const folder of diskFolders) {
         if (knownBackupIds.has(folder)) continue
@@ -91,10 +104,16 @@ export async function getBackupPayload(): Promise<any> {
             }> = []
             let folderBytes = 0
 
-            const readDirRecursive = (currentDir: string, relativePrefix = '') => {
+            const readDirRecursive = (
+              currentDir: string,
+              relativePrefix = ''
+            ) => {
               const items = readdirSync(currentDir)
               for (const item of items) {
-                if (folderBytes >= maxFolderBytes || totalSnapshotBytes >= maxTotalSnapshotBytes) {
+                if (
+                  folderBytes >= maxFolderBytes ||
+                  totalSnapshotBytes >= maxTotalSnapshotBytes
+                ) {
                   break
                 }
                 const fullPath = join(currentDir, item)
@@ -105,7 +124,12 @@ export async function getBackupPayload(): Promise<any> {
                 } else if (stat.isFile()) {
                   const lower = item.toLowerCase()
                   // Do not embed huge logs, crash dumps or caches into cloud JSON payload
-                  if (lower.endsWith('.log') || lower.endsWith('.dmp') || lower.endsWith('.tmp') || lower.includes('cache')) {
+                  if (
+                    lower.endsWith('.log') ||
+                    lower.endsWith('.dmp') ||
+                    lower.endsWith('.tmp') ||
+                    lower.includes('cache')
+                  ) {
                     continue
                   }
                   if (
@@ -113,7 +137,8 @@ export async function getBackupPayload(): Promise<any> {
                     folderBytes + stat.size <= maxFolderBytes &&
                     totalSnapshotBytes + stat.size <= maxTotalSnapshotBytes
                   ) {
-                    const contentBase64 = readFileSync(fullPath).toString('base64')
+                    const contentBase64 =
+                      readFileSync(fullPath).toString('base64')
                     folderBytes += stat.size
                     totalSnapshotBytes += stat.size
                     filesInFolder.push({
@@ -156,7 +181,9 @@ export async function getBackupPayload(): Promise<any> {
         try {
           const stat = lstatSync(fullPath)
           if (stat.isFile() && stat.size <= 25 * 1024 * 1024) {
-            const raw = readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '').trim()
+            const raw = readFileSync(fullPath, 'utf8')
+              .replace(/^\uFEFF/, '')
+              .trim()
             if (raw) {
               pluginsData[file.slice(0, -5)] = JSON.parse(raw)
             }
@@ -182,7 +209,11 @@ export async function getBackupPayload(): Promise<any> {
   try {
     const statePath = join(userDataPath, 'plugins_state.json')
     if (existsSync(statePath)) {
-      pluginsState = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/, '').trim())
+      pluginsState = JSON.parse(
+        readFileSync(statePath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
   } catch {}
 
@@ -190,7 +221,11 @@ export async function getBackupPayload(): Promise<any> {
   try {
     const enginesStatePath = join(userDataPath, 'source-engines', 'state.json')
     if (existsSync(enginesStatePath)) {
-      sourceEnginesState = JSON.parse(readFileSync(enginesStatePath, 'utf8').replace(/^\uFEFF/, '').trim())
+      sourceEnginesState = JSON.parse(
+        readFileSync(enginesStatePath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
   } catch {}
 
@@ -198,7 +233,11 @@ export async function getBackupPayload(): Promise<any> {
   try {
     const sourceSettingsPath = join(userDataPath, 'source-settings.json')
     if (existsSync(sourceSettingsPath)) {
-      sourceSettings = JSON.parse(readFileSync(sourceSettingsPath, 'utf8').replace(/^\uFEFF/, '').trim())
+      sourceSettings = JSON.parse(
+        readFileSync(sourceSettingsPath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
   } catch {}
 
@@ -213,19 +252,35 @@ export async function getBackupPayload(): Promise<any> {
     const stremioDir = join(userDataPath, 'stremio_data')
     const libPath = join(stremioDir, 'stremio_library.json')
     if (existsSync(libPath)) {
-      stremioData.library = JSON.parse(readFileSync(libPath, 'utf8').replace(/^\uFEFF/, '').trim())
+      stremioData.library = JSON.parse(
+        readFileSync(libPath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
     const calPath = join(stremioDir, 'stremio_calendar_cache.json')
     if (existsSync(calPath)) {
-      stremioData.calendarCache = JSON.parse(readFileSync(calPath, 'utf8').replace(/^\uFEFF/, '').trim())
+      stremioData.calendarCache = JSON.parse(
+        readFileSync(calPath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
     const accPath = join(stremioDir, 'stremio_account.json')
     if (existsSync(accPath)) {
-      stremioData.account = JSON.parse(readFileSync(accPath, 'utf8').replace(/^\uFEFF/, '').trim())
+      stremioData.account = JSON.parse(
+        readFileSync(accPath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
     const dlDirsPath = join(userDataPath, 'cinema_download_directories.json')
     if (existsSync(dlDirsPath)) {
-      stremioData.cinemaDownloadDirectories = JSON.parse(readFileSync(dlDirsPath, 'utf8').replace(/^\uFEFF/, '').trim())
+      stremioData.cinemaDownloadDirectories = JSON.parse(
+        readFileSync(dlDirsPath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+      )
     }
   } catch {}
 
@@ -277,4 +332,3 @@ export async function getBackupPayload(): Promise<any> {
 
   return payload
 }
-

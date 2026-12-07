@@ -56,7 +56,8 @@ describe('TypeCheckedStoreBackend & Safe Deserialization', () => {
   })
 
   test('strips UTF-8 BOM and parses valid JSON correctly without throwing Unexpected token error', () => {
-    const rawBom = '\uFEFF{"version":"v0","defaultSettings":{"autoUpdateGames":false}}'
+    const rawBom =
+      '\uFEFF{"version":"v0","defaultSettings":{"autoUpdateGames":false}}'
     const cleaned = rawBom.replace(/^\uFEFF/, '').trim()
     expect(() => JSON.parse(cleaned)).not.toThrow()
     const parsed = JSON.parse(cleaned)

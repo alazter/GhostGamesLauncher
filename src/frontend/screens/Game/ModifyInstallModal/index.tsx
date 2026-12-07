@@ -7,7 +7,6 @@ import {
 import { UpdateComponent } from 'frontend/components/UI'
 import { GameInfo, InstallInfo } from 'common/types'
 import { LegendaryInstallInfo } from 'common/types/legendary'
-import { GogInstallInfo } from 'common/types/gog'
 import { useTranslation } from 'react-i18next'
 import LegendaryModifyInstallModal from './Legendary'
 import GOGModifyInstallModal from './GOG'

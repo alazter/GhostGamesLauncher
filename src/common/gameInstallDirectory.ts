@@ -5,7 +5,7 @@ const TECHNICAL_SUBFOLDER_RE =
  * Pastas-mãe de bibliotecas de jogos onde cada pasta filha direta (1º nível abaixo do container)
  * é garantidamente a pasta raiz individual de um jogo (ex.: `N:\Alazter Games\Gran Turismo 7`).
  */
-export const GAMES_LIBRARY_CONTAINER_NAMES = new Set([
+const GAMES_LIBRARY_CONTAINER_NAMES = new Set([
   'alazter games',
   'jogos',
   'games',
@@ -20,7 +20,7 @@ export const GAMES_LIBRARY_CONTAINER_NAMES = new Set([
   'roms'
 ])
 
-export const PROTECTED_CONTAINER_NAMES = new Set([
+const PROTECTED_CONTAINER_NAMES = new Set([
   ...GAMES_LIBRARY_CONTAINER_NAMES,
   'desktop',
   'downloads',
@@ -52,10 +52,16 @@ export function sanitizeInstallPathString(rawPath?: string | null): string {
   return rawPath.replace(/["']/g, '').trim()
 }
 
-function splitPathSegments(p: string): { root: string; segments: string[]; sep: string } {
+function splitPathSegments(p: string): {
+  root: string
+  segments: string[]
+  sep: string
+} {
   const clean = sanitizeInstallPathString(p)
   const sep = clean.includes('\\') || /^[a-zA-Z]:/.test(clean) ? '\\' : '/'
-  const normalized = clean.replace(/[\\/]+/g, sep).replace(new RegExp(`\\${sep}+$`), '')
+  const normalized = clean
+    .replace(/[\\/]+/g, sep)
+    .replace(new RegExp(`\\${sep}+$`), '')
   const driveMatch = normalized.match(/^([a-zA-Z]:)(?:\\(.*))?$/)
   if (driveMatch) {
     const rest = driveMatch[2] || ''
@@ -74,14 +80,18 @@ function splitPathSegments(p: string): { root: string; segments: string[]; sep: 
   }
 }
 
-function joinPathSegments(root: string, segments: string[], sep: string): string {
+function joinPathSegments(
+  root: string,
+  segments: string[],
+  sep: string
+): string {
   if (segments.length === 0) return root
   if (!root) return segments.join(sep)
   if (root.endsWith(sep)) return `${root}${segments.join(sep)}`
   return `${root}${sep}${segments.join(sep)}`
 }
 
-export function getParentPathString(rawPath?: string | null): string {
+function getParentPathString(rawPath?: string | null): string {
   const clean = sanitizeInstallPathString(rawPath)
   if (!clean) return ''
   const { root, segments, sep } = splitPathSegments(clean)
@@ -107,18 +117,28 @@ function foldersShareGameIdentity(
   const pNorm = normalizeTitleTokens(parentName)
   const tNorm = normalizeTitleTokens(gameTitle)
   if (!pNorm || pNorm.length < 3) return false
-  if (PROTECTED_CONTAINER_NAMES.has(parentName.trim().toLowerCase())) return false
+  if (PROTECTED_CONTAINER_NAMES.has(parentName.trim().toLowerCase()))
+    return false
 
-  if (cNorm && (cNorm === pNorm || cNorm.includes(pNorm) || pNorm.includes(cNorm))) {
+  if (
+    cNorm &&
+    (cNorm === pNorm || cNorm.includes(pNorm) || pNorm.includes(cNorm))
+  ) {
     return true
   }
-  if (tNorm && tNorm.length >= 3 && (pNorm === tNorm || pNorm.includes(tNorm) || tNorm.includes(pNorm))) {
+  if (
+    tNorm &&
+    tNorm.length >= 3 &&
+    (pNorm === tNorm || pNorm.includes(tNorm) || tNorm.includes(pNorm))
+  ) {
     return true
   }
   return false
 }
 
-export function isProtectedSystemOrContainerDir(dirPath?: string | null): boolean {
+export function isProtectedSystemOrContainerDir(
+  dirPath?: string | null
+): boolean {
   const clean = sanitizeInstallPathString(dirPath)
   if (!clean) return true
   const { segments } = splitPathSegments(clean)
@@ -128,7 +148,8 @@ export function isProtectedSystemOrContainerDir(dirPath?: string | null): boolea
   // Diretório de usuário direto (ex.: C:\Users\alazt)
   if (
     segments.length === 2 &&
-    (segments[0].toLowerCase() === 'users' || segments[0].toLowerCase() === 'usuarios')
+    (segments[0].toLowerCase() === 'users' ||
+      segments[0].toLowerCase() === 'usuarios')
   ) {
     return true
   }
@@ -173,7 +194,9 @@ export function resolveGameRootInstallDirectory(
     deepestGamesContainerIdx >= 0 &&
     segments.length > deepestGamesContainerIdx + 1
   ) {
-    const directChild = segments[deepestGamesContainerIdx + 1].trim().toLowerCase()
+    const directChild = segments[deepestGamesContainerIdx + 1]
+      .trim()
+      .toLowerCase()
     if (!PROTECTED_CONTAINER_NAMES.has(directChild)) {
       return joinPathSegments(
         root,
@@ -243,9 +266,7 @@ export function collectCandidateInstallDirectories(
 /**
  * Extrai a letra do drive Windows (ex.: `"E:"`, `"N:"`, `"C:"`) a partir de um caminho de arquivo ou pasta.
  */
-export function extractDriveLetterFromPath(
-  rawPath?: string | null
-): string | null {
+function extractDriveLetterFromPath(rawPath?: string | null): string | null {
   const clean = sanitizeInstallPathString(rawPath)
   if (!clean) return null
   const match = clean.match(/^([a-zA-Z]):/)
@@ -256,13 +277,15 @@ export function extractDriveLetterFromPath(
 /**
  * Extrai a letra do drive onde um jogo está instalado a partir de `install_path`, `executable` ou `folder_name`.
  */
-export function extractGameDriveLetter(game?: {
-  folder_name?: string | null
-  install?: {
-    install_path?: string | null
-    executable?: string | null
+export function extractGameDriveLetter(
+  game?: {
+    folder_name?: string | null
+    install?: {
+      install_path?: string | null
+      executable?: string | null
+    } | null
   } | null
-} | null): string | null {
+): string | null {
   if (!game) return null
   return (
     extractDriveLetterFromPath(game.install?.install_path) ||

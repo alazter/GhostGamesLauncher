@@ -36,24 +36,38 @@ function cached(
 }
 
 /** Lightweight HTTP cover resolution via Steam Store Search API and direct HTTP fallback (ZERO BrowserWindow overhead). */
-async function fetchGameCoverCandidates(request: ExternalCoverRequest): Promise<string[]> {
+async function fetchGameCoverCandidates(
+  request: ExternalCoverRequest
+): Promise<string[]> {
   const cleanTitle = request.title
-    .replace(/\b(?:v\d+(?:\.\d+)*|build\s*\d+|repack|edition|deluxe|complete|online\s*fix)\b/gi, '')
+    .replace(
+      /\b(?:v\d+(?:\.\d+)*|build\s*\d+|repack|edition|deluxe|complete|online\s*fix)\b/gi,
+      ''
+    )
     .replace(/\s+/g, ' ')
     .trim()
 
   // 1. Steam Store Search API (capa vertical oficial 600x900 da biblioteca Steam via HTTP JSON, 0% CPU, sem janelas nem captchas)
   try {
     const steamTarget = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanTitle || request.title)}&l=portuguese&cc=BR`
-    const res = await net.fetch(steamTarget, { signal: AbortSignal.timeout(3000) })
+    const res = await net.fetch(steamTarget, {
+      signal: AbortSignal.timeout(3000)
+    })
     if (res.ok) {
-      const data = (await res.json()) as { total?: number; items?: Array<{ id: number; name: string }> }
+      const data = (await res.json()) as {
+        total?: number
+        items?: Array<{ id: number; name: string }>
+      }
       if (data.items && data.items.length > 0) {
         const reqKey = externalTitleKey(cleanTitle || request.title)
         const match =
           data.items.find((item) => {
             const itemKey = externalTitleKey(item.name)
-            return itemKey === reqKey || itemKey.startsWith(reqKey) || reqKey.startsWith(itemKey)
+            return (
+              itemKey === reqKey ||
+              itemKey.startsWith(reqKey) ||
+              reqKey.startsWith(itemKey)
+            )
           }) || data.items[0]
 
         if (match) {
@@ -87,7 +101,8 @@ async function fetchGameCoverCandidates(request: ExternalCoverRequest): Promise<
         signal: AbortSignal.timeout(3500)
       })
       if (!res.ok) {
-        if (res.status === 429) googleUnavailableUntil = Date.now() + 10 * 60_000
+        if (res.status === 429)
+          googleUnavailableUntil = Date.now() + 10 * 60_000
         return []
       }
       const html = await res.text()

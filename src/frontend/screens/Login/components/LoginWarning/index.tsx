@@ -33,7 +33,10 @@ const LoginWarning = function ({
 
   const handleClose = () => {
     if (dontShowAgain && warnLoginForStore) {
-      localStorage.setItem(`ghost_dont_show_login_warning_${warnLoginForStore}`, 'true')
+      localStorage.setItem(
+        `ghost_dont_show_login_warning_${warnLoginForStore}`,
+        'true'
+      )
     }
     onClose()
   }
@@ -67,7 +70,11 @@ const LoginWarning = function ({
   }
 
   return (
-    <Dialog onClose={handleClose} className="notLoggedIn GhostDialog" showCloseButton={true}>
+    <Dialog
+      onClose={handleClose}
+      className="notLoggedIn GhostDialog"
+      showCloseButton={true}
+    >
       <DialogHeader onClose={handleClose}>
         {t('not_logged_in.title', 'Você NÃO está logado')}
       </DialogHeader>
@@ -81,13 +88,23 @@ const LoginWarning = function ({
               const val = e.target.checked
               setDontShowAgain(val)
               if (val && warnLoginForStore) {
-                localStorage.setItem(`ghost_dont_show_login_warning_${warnLoginForStore}`, 'true')
+                localStorage.setItem(
+                  `ghost_dont_show_login_warning_${warnLoginForStore}`,
+                  'true'
+                )
               }
             }}
-            title={t('not_logged_in.dont_show_again', 'Não mostrar este aviso novamente')}
+            title={t(
+              'not_logged_in.dont_show_again',
+              'Não mostrar este aviso novamente'
+            )}
           />
         </div>
-        <NavLink className="button GhostButton" to={loginPath} onClick={handleClose}>
+        <NavLink
+          className="button GhostButton"
+          to={loginPath}
+          onClick={handleClose}
+        >
           <span>{t('not_logged_in.login', 'Fazer Login')}</span>
         </NavLink>
       </DialogContent>

@@ -65,7 +65,12 @@ export default function SteamGridDbApiKey() {
   useEffect(() => {
     loadBackupInfo()
     const unsub = (window.api as any).onCoversSyncFinished?.(
-      (data: { recoveredCount: number; success: boolean; isRestore?: boolean; date?: string }) => {
+      (data: {
+        recoveredCount: number
+        success: boolean
+        isRestore?: boolean
+        date?: string
+      }) => {
         setIsSyncing(false)
         setIsRestoring(false)
         loadBackupInfo()
@@ -78,7 +83,9 @@ export default function SteamGridDbApiKey() {
             `✅ Varredura concluída! ${data.recoveredCount} novas capas recuperadas. Um ponto de restauração foi salvo automaticamente. Se não gostar, você pode reverter a qualquer momento abaixo.`
           )
         } else {
-          setSyncStatusMsg('A varredura de capas em segundo plano foi finalizada.')
+          setSyncStatusMsg(
+            'A varredura de capas em segundo plano foi finalizada.'
+          )
         }
       }
     )
@@ -115,7 +122,9 @@ export default function SteamGridDbApiKey() {
           `✅ Sucesso! Todas as capas foram restauradas para o estado de ${res.date}.`
         )
       } else {
-        setSyncStatusMsg(`❌ Falha ao restaurar backup: ${res?.message || 'Erro desconhecido'}`)
+        setSyncStatusMsg(
+          `❌ Falha ao restaurar backup: ${res?.message || 'Erro desconhecido'}`
+        )
       }
     } catch (err) {
       setSyncStatusMsg(`❌ Erro ao restaurar: ${String(err)}`)
@@ -168,9 +177,7 @@ export default function SteamGridDbApiKey() {
               disabled={isSyncing || isRestoring}
               style={{
                 alignSelf: 'flex-start',
-                background: isSyncing
-                  ? 'rgba(108, 92, 231, 0.4)'
-                  : '#6c5ce7',
+                background: isSyncing ? 'rgba(108, 92, 231, 0.4)' : '#6c5ce7',
                 color: '#fff',
                 border: '1px solid #a29bfe',
                 padding: '8px 18px',
@@ -187,10 +194,12 @@ export default function SteamGridDbApiKey() {
                 transition: 'all 0.2s ease'
               }}
               onMouseOver={(e) => {
-                if (!isSyncing && !isRestoring) e.currentTarget.style.background = '#5844e3'
+                if (!isSyncing && !isRestoring)
+                  e.currentTarget.style.background = '#5844e3'
               }}
               onMouseOut={(e) => {
-                if (!isSyncing && !isRestoring) e.currentTarget.style.background = '#6c5ce7'
+                if (!isSyncing && !isRestoring)
+                  e.currentTarget.style.background = '#6c5ce7'
               }}
               onClick={handleSyncMissingCovers}
             >
@@ -251,8 +260,12 @@ export default function SteamGridDbApiKey() {
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.25)'
               }}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div
+                style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}
+              >
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
                   <span style={{ fontSize: '10px' }}>🟢</span>
                   <span
                     style={{
@@ -266,8 +279,12 @@ export default function SteamGridDbApiKey() {
                   </span>
                 </div>
                 <span style={{ fontSize: '12px', color: '#a0aec0' }}>
-                  📅 Salvo em: <strong style={{ color: '#fff' }}>{backupInfo.date}</strong>{' '}
-                  • {backupInfo.totalVerticalOverrides ?? backupInfo.totalOverrides} capas verticais, {backupInfo.totalHorizontalOverrides ?? 0} capas horizontais (heroes)
+                  📅 Salvo em:{' '}
+                  <strong style={{ color: '#fff' }}>{backupInfo.date}</strong> •{' '}
+                  {backupInfo.totalVerticalOverrides ??
+                    backupInfo.totalOverrides}{' '}
+                  capas verticais, {backupInfo.totalHorizontalOverrides ?? 0}{' '}
+                  capas horizontais (heroes)
                 </span>
               </div>
 
@@ -276,7 +293,9 @@ export default function SteamGridDbApiKey() {
                 onClick={handleRestoreBackup}
                 disabled={isRestoring || isSyncing}
                 style={{
-                  background: isRestoring ? 'rgba(230, 126, 34, 0.4)' : '#e67e22',
+                  background: isRestoring
+                    ? 'rgba(230, 126, 34, 0.4)'
+                    : '#e67e22',
                   color: '#fff',
                   border: '1px solid #f39c12',
                   padding: '7px 16px',
@@ -291,10 +310,12 @@ export default function SteamGridDbApiKey() {
                   boxShadow: '0 2px 8px rgba(230, 126, 34, 0.3)'
                 }}
                 onMouseOver={(e) => {
-                  if (!isRestoring && !isSyncing) e.currentTarget.style.background = '#d35400'
+                  if (!isRestoring && !isSyncing)
+                    e.currentTarget.style.background = '#d35400'
                 }}
                 onMouseOut={(e) => {
-                  if (!isRestoring && !isSyncing) e.currentTarget.style.background = '#e67e22'
+                  if (!isRestoring && !isSyncing)
+                    e.currentTarget.style.background = '#e67e22'
                 }}
               >
                 <span>{isRestoring ? '⏳' : '⏪'}</span>

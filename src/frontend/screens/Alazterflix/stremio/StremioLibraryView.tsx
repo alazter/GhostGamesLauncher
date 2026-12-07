@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faCheck,
@@ -19,7 +19,7 @@ import {
   matchStremioItemToLocal
 } from './localMediaMatcher'
 
-export type StremioLibrarySort =
+type StremioLibrarySort =
   | 'lastWatched'
   | 'az'
   | 'za'
@@ -75,7 +75,9 @@ export default function StremioLibraryView({
 }: StremioLibraryViewProps) {
   const [selectedType, setSelectedType] = useState<string>('all')
   const [sortBy, setSortBy] = useState<StremioLibrarySort>('lastWatched')
-  const [brokenPosters, setBrokenPosters] = useState<Record<string, boolean>>({})
+  const [brokenPosters, setBrokenPosters] = useState<Record<string, boolean>>(
+    {}
+  )
 
   const localMatchesById = useMemo(() => {
     const map = new Map<string, ReturnType<typeof matchStremioItemToLocal>>()
@@ -96,10 +98,17 @@ export default function StremioLibraryView({
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     let list = items.filter((item) => {
-      if (selectedType !== 'all' && (item.type || '').toLowerCase() !== selectedType) {
+      if (
+        selectedType !== 'all' &&
+        (item.type || '').toLowerCase() !== selectedType
+      ) {
         return false
       }
-      if (q && !(item.name || '').toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !(item.name || '').toLowerCase().includes(q) &&
+        !item.id.toLowerCase().includes(q)
+      ) {
         return false
       }
       if (sortBy === 'watched' && !item.isWatched) return false
@@ -144,14 +153,19 @@ export default function StremioLibraryView({
           >
             {availableTypes.map((typeKey) => (
               <option key={typeKey} value={typeKey}>
-                {TYPE_LABELS[typeKey] || typeKey.charAt(0).toUpperCase() + typeKey.slice(1)}
+                {TYPE_LABELS[typeKey] ||
+                  typeKey.charAt(0).toUpperCase() + typeKey.slice(1)}
               </option>
             ))}
           </select>
           <FontAwesomeIcon icon={faChevronDown} className="select-chevron" />
         </div>
 
-        <div className="stremio-sort-pills" role="tablist" aria-label="Ordenação da Biblioteca">
+        <div
+          className="stremio-sort-pills"
+          role="tablist"
+          aria-label="Ordenação da Biblioteca"
+        >
           {SORT_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -166,7 +180,14 @@ export default function StremioLibraryView({
           ))}
         </div>
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div
+          style={{
+            marginLeft: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10
+          }}
+        >
           {onImportLocalToLibrary && localImportableCount > 0 && (
             <button
               type="button"
@@ -174,12 +195,16 @@ export default function StremioLibraryView({
               onClick={onImportLocalToLibrary}
               title="Importar filmes e séries do seu PC (com ID IMDb/Stremio) para a Biblioteca e Calendário"
             >
-              <FontAwesomeIcon icon={faHardDrive} style={{ color: '#34d399' }} />
+              <FontAwesomeIcon
+                icon={faHardDrive}
+                style={{ color: '#34d399' }}
+              />
               <span>Importar do PC ({localImportableCount})</span>
             </button>
           )}
           <span className="stremio-library-count" style={{ marginLeft: 0 }}>
-            {filteredItems.length} {filteredItems.length === 1 ? 'título' : 'títulos'}
+            {filteredItems.length}{' '}
+            {filteredItems.length === 1 ? 'título' : 'títulos'}
           </span>
         </div>
       </div>
@@ -189,20 +214,38 @@ export default function StremioLibraryView({
           <FontAwesomeIcon icon={faFolderOpen} className="empty-ico" />
           <h4>Sua Biblioteca Stremio está vazia</h4>
           <p>
-            Adicione filmes, séries e animes pelo catálogo <strong>Explorar</strong>, importe obras já presentes no seu <strong>PC</strong> ou conecte sua conta oficial do Stremio para acompanhar os lançamentos no <strong>Calendário</strong>.
+            Adicione filmes, séries e animes pelo catálogo{' '}
+            <strong>Explorar</strong>, importe obras já presentes no seu{' '}
+            <strong>PC</strong> ou conecte sua conta oficial do Stremio para
+            acompanhar os lançamentos no <strong>Calendário</strong>.
           </p>
           <div className="empty-actions">
-            <button type="button" className="stremio-primary-btn" onClick={onGoDiscover}>
+            <button
+              type="button"
+              className="stremio-primary-btn"
+              onClick={onGoDiscover}
+            >
               <FontAwesomeIcon icon={faCompass} />
               <span>Explorar Catálogo Stremio</span>
             </button>
             {onImportLocalToLibrary && localImportableCount > 0 && (
-              <button type="button" className="stremio-secondary-btn" onClick={onImportLocalToLibrary}>
-                <FontAwesomeIcon icon={faHardDrive} style={{ color: '#34d399' }} />
+              <button
+                type="button"
+                className="stremio-secondary-btn"
+                onClick={onImportLocalToLibrary}
+              >
+                <FontAwesomeIcon
+                  icon={faHardDrive}
+                  style={{ color: '#34d399' }}
+                />
                 <span>Importar do PC ({localImportableCount})</span>
               </button>
             )}
-            <button type="button" className="stremio-secondary-btn" onClick={onOpenAccountSync}>
+            <button
+              type="button"
+              className="stremio-secondary-btn"
+              onClick={onOpenAccountSync}
+            >
               <FontAwesomeIcon icon={faCloudArrowDown} />
               <span>Sincronizar Conta Stremio</span>
             </button>
@@ -213,7 +256,8 @@ export default function StremioLibraryView({
           <FontAwesomeIcon icon={faFolderOpen} className="empty-ico" />
           <h4>Nenhum título encontrado com estes filtros</h4>
           <p>
-            Tente alterar o filtro de categoria ou pesquisar diretamente no catálogo global do Stremio.
+            Tente alterar o filtro de categoria ou pesquisar diretamente no
+            catálogo global do Stremio.
           </p>
           <div className="empty-actions">
             <button
@@ -226,7 +270,11 @@ export default function StremioLibraryView({
             >
               Limpar filtros
             </button>
-            <button type="button" className="stremio-primary-btn" onClick={onGoDiscover}>
+            <button
+              type="button"
+              className="stremio-primary-btn"
+              onClick={onGoDiscover}
+            >
               <FontAwesomeIcon icon={faCompass} />
               <span>Buscar no Catálogo Global</span>
             </button>
@@ -237,7 +285,12 @@ export default function StremioLibraryView({
           {filteredItems.map((item) => {
             const pct =
               item.durationSeconds > 0 && item.progressSeconds > 0
-                ? Math.min(100, Math.round((item.progressSeconds / item.durationSeconds) * 100))
+                ? Math.min(
+                    100,
+                    Math.round(
+                      (item.progressSeconds / item.durationSeconds) * 100
+                    )
+                  )
                 : 0
             const hasProgress = pct > 0 && pct < 98
             const isSeries =
@@ -265,7 +318,10 @@ export default function StremioLibraryView({
                       alt={item.name}
                       loading="lazy"
                       onError={() =>
-                        setBrokenPosters((prev) => ({ ...prev, [item.id]: true }))
+                        setBrokenPosters((prev) => ({
+                          ...prev,
+                          [item.id]: true
+                        }))
                       }
                     />
                   ) : (
@@ -280,14 +336,15 @@ export default function StremioLibraryView({
                     </div>
                   )}
 
-                  {typeof item.newEpisodesCount === 'number' && item.newEpisodesCount > 0 && (
-                    <div
-                      className="stremio-new-eps-badge"
-                      title={`${item.newEpisodesCount} novo(s) episódio(s) disponível(is)`}
-                    >
-                      +{item.newEpisodesCount}
-                    </div>
-                  )}
+                  {typeof item.newEpisodesCount === 'number' &&
+                    item.newEpisodesCount > 0 && (
+                      <div
+                        className="stremio-new-eps-badge"
+                        title={`${item.newEpisodesCount} novo(s) episódio(s) disponível(is)`}
+                      >
+                        +{item.newEpisodesCount}
+                      </div>
+                    )}
 
                   {localMatch && (
                     <div
@@ -296,7 +353,10 @@ export default function StremioLibraryView({
                     >
                       <FontAwesomeIcon icon={faHardDrive} />
                       <span>
-                        NO PC{localMatch.isSeries && localMatch.episodesCount > 1 ? ` · ${localMatch.episodesCount}` : ''}
+                        NO PC
+                        {localMatch.isSeries && localMatch.episodesCount > 1
+                          ? ` · ${localMatch.episodesCount}`
+                          : ''}
                       </span>
                     </div>
                   )}
@@ -314,10 +374,16 @@ export default function StremioLibraryView({
                   >
                     <button
                       type="button"
-                      title={item.isWatched ? 'Desmarcar assistido' : 'Marcar como assistido'}
+                      title={
+                        item.isWatched
+                          ? 'Desmarcar assistido'
+                          : 'Marcar como assistido'
+                      }
                       onClick={() => onToggleWatched(item)}
                     >
-                      <FontAwesomeIcon icon={item.isWatched ? faCheck : faEye} />
+                      <FontAwesomeIcon
+                        icon={item.isWatched ? faCheck : faEye}
+                      />
                     </button>
                     <button
                       type="button"

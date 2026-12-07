@@ -79,22 +79,35 @@ export function isNewerRelease(
 
 const MONTH_NAMES_TO_NUMBER: Record<string, string> = {
   // English
-  jan: '01', january: '01',
-  feb: '02', february: '02',
-  mar: '03', march: '03',
-  apr: '04', april: '04',
+  jan: '01',
+  january: '01',
+  feb: '02',
+  february: '02',
+  mar: '03',
+  march: '03',
+  apr: '04',
+  april: '04',
   may: '05',
-  jun: '06', june: '06',
-  jul: '07', july: '07',
-  aug: '08', august: '08',
-  sep: '09', sept: '09', september: '09',
-  oct: '10', october: '10',
-  nov: '11', november: '11',
-  dec: '12', december: '12',
+  jun: '06',
+  june: '06',
+  jul: '07',
+  july: '07',
+  aug: '08',
+  august: '08',
+  sep: '09',
+  sept: '09',
+  september: '09',
+  oct: '10',
+  october: '10',
+  nov: '11',
+  november: '11',
+  dec: '12',
+  december: '12',
   // Portuguese
   janeiro: '01',
   fevereiro: '02',
-  marco: '03', março: '03',
+  marco: '03',
+  março: '03',
   abril: '04',
   maio: '05',
   junho: '06',
@@ -105,28 +118,56 @@ const MONTH_NAMES_TO_NUMBER: Record<string, string> = {
   novembro: '11',
   dezembro: '12',
   // Russian
-  янв: '01', января: '01', январь: '01',
-  фев: '02', февраля: '02', февраль: '02',
-  мар: '03', марта: '03', март: '03',
-  апр: '04', апреля: '04', апрель: '04',
-  май: '05', мая: '05',
-  июн: '06', июня: '06', июнь: '06',
-  июл: '07', июля: '07', июль: '07',
-  авг: '08', августа: '08', август: '08',
-  сен: '09', сентября: '09', сентябрь: '09',
-  окт: '10', октября: '10', октябрь: '10',
-  ноя: '11', ноября: '11', ноябрь: '11',
-  дек: '12', декабря: '12', декабрь: '12'
+  янв: '01',
+  января: '01',
+  январь: '01',
+  фев: '02',
+  февраля: '02',
+  февраль: '02',
+  мар: '03',
+  марта: '03',
+  март: '03',
+  апр: '04',
+  апреля: '04',
+  апрель: '04',
+  май: '05',
+  мая: '05',
+  июн: '06',
+  июня: '06',
+  июнь: '06',
+  июл: '07',
+  июля: '07',
+  июль: '07',
+  авг: '08',
+  августа: '08',
+  август: '08',
+  сен: '09',
+  сентября: '09',
+  сентябрь: '09',
+  окт: '10',
+  октября: '10',
+  октябрь: '10',
+  ноя: '11',
+  ноября: '11',
+  ноябрь: '11',
+  дек: '12',
+  декабря: '12',
+  декабрь: '12'
 }
 
 /**
  * Converte datas heterogêneas de lojas e repacks (ISO, EN, PT, RU, DD/MM/YYYY) para ISO YYYY-MM-DD
  */
-export function parseDateToIso(rawDate: string | undefined): string | undefined {
+export function parseDateToIso(
+  rawDate: string | undefined
+): string | undefined {
   if (!rawDate) return undefined
-  let clean = rawDate
+  const clean = rawDate
     .replace(/<[^>]+>/g, ' ')
-    .replace(/(?:last\s*update(?:d)?|updated\s*on|published\s*on|posted\s*on|data\s*de\s*atualização|дата\s*обновления|date|data)[:\s_-]*/i, '')
+    .replace(
+      /(?:last\s*update(?:d)?|updated\s*on|published\s*on|posted\s*on|data\s*de\s*atualização|дата\s*обновления|date|data)[:\s_-]*/i,
+      ''
+    )
     .replace(/(?:at|às|в)\s+\d{1,2}:\d{2}(?::\d{2})?.*$/i, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -140,13 +181,19 @@ export function parseDateToIso(rawDate: string | undefined): string | undefined 
     const month = Number(shortDate[2])
     const day = Number(shortDate[1])
     const date = new Date(Date.UTC(year, month - 1, day))
-    if (date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day)
+    if (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    )
       return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
     return undefined
   }
 
   // 1. ISO direto: YYYY-MM-DD (com ou sem timestamp T...)
-  const isoMatch = clean.match(/(?:^|[^\d])(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s]|$|[^\d])/)
+  const isoMatch = clean.match(
+    /(?:^|[^\d])(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s]|$|[^\d])/
+  )
   if (isoMatch) {
     const y = isoMatch[1]
     const m = isoMatch[2].padStart(2, '0')
@@ -159,10 +206,14 @@ export function parseDateToIso(rawDate: string | undefined): string | undefined 
   }
 
   // 2. Mês por extenso seguido do dia e ano (ex: "September 29, 2026", "Sep 11, 2026")
-  const monthFirstMatch = clean.match(/\b([a-zA-Z\u0400-\u04FF]+)\s+(\d{1,2}),?\s+(\d{4})\b/i)
+  const monthFirstMatch = clean.match(
+    /\b([a-zA-Z\u0400-\u04FF]+)\s+(\d{1,2}),?\s+(\d{4})\b/i
+  )
   if (monthFirstMatch) {
     const monthKey = monthFirstMatch[1].toLowerCase()
-    const m = MONTH_NAMES_TO_NUMBER[monthKey] || MONTH_NAMES_TO_NUMBER[monthKey.slice(0, 3)]
+    const m =
+      MONTH_NAMES_TO_NUMBER[monthKey] ||
+      MONTH_NAMES_TO_NUMBER[monthKey.slice(0, 3)]
     if (m) {
       const d = monthFirstMatch[2].padStart(2, '0')
       const y = monthFirstMatch[3]
@@ -171,10 +222,14 @@ export function parseDateToIso(rawDate: string | undefined): string | undefined 
   }
 
   // 3. Dia seguido do mês por extenso e ano (ex: "29 September 2026", "29 de Setembro de 2026", "29 сентября 2026")
-  const dayFirstMatch = clean.match(/\b(\d{1,2})(?:\s+de)?\s+([a-zA-Z\u0400-\u04FF]+),?(?:\s+de)?\s+(\d{4})\b/i)
+  const dayFirstMatch = clean.match(
+    /\b(\d{1,2})(?:\s+de)?\s+([a-zA-Z\u0400-\u04FF]+),?(?:\s+de)?\s+(\d{4})\b/i
+  )
   if (dayFirstMatch) {
     const monthKey = dayFirstMatch[2].toLowerCase()
-    const m = MONTH_NAMES_TO_NUMBER[monthKey] || MONTH_NAMES_TO_NUMBER[monthKey.slice(0, 3)]
+    const m =
+      MONTH_NAMES_TO_NUMBER[monthKey] ||
+      MONTH_NAMES_TO_NUMBER[monthKey.slice(0, 3)]
     if (m) {
       const d = dayFirstMatch[1].padStart(2, '0')
       const y = dayFirstMatch[3]
@@ -204,7 +259,7 @@ export interface GameReleaseCandidate {
   uploadDate?: string // Raw or human date
 }
 
-export interface ReleaseComparisonResult {
+interface ReleaseComparisonResult {
   isNewer: boolean
   reason: 'date' | 'version' | 'same' | 'unknown'
 }
@@ -219,8 +274,12 @@ export function isNewerGameRelease(
 ): ReleaseComparisonResult {
   if (!current || !next) return { isNewer: false, reason: 'unknown' }
 
-  const curDate = (current.sourceDate ? parseDateToIso(current.sourceDate) : undefined) || parseDateToIso(current.uploadDate)
-  const nextDate = (next.sourceDate ? parseDateToIso(next.sourceDate) : undefined) || parseDateToIso(next.uploadDate)
+  const curDate =
+    (current.sourceDate ? parseDateToIso(current.sourceDate) : undefined) ||
+    parseDateToIso(current.uploadDate)
+  const nextDate =
+    (next.sourceDate ? parseDateToIso(next.sourceDate) : undefined) ||
+    parseDateToIso(next.uploadDate)
 
   if (curDate && nextDate && curDate !== nextDate) {
     return { isNewer: nextDate > curDate, reason: 'date' }
@@ -233,8 +292,14 @@ export function isNewerGameRelease(
     if (isNewerRelease(next.version, current.version)) {
       return { isNewer: false, reason: 'version' }
     }
-    const cleanCur = current.version.trim().toLowerCase().replace(/^v(?:ersion|er)?[ ._-]*/, '')
-    const cleanNext = next.version.trim().toLowerCase().replace(/^v(?:ersion|er)?[ ._-]*/, '')
+    const cleanCur = current.version
+      .trim()
+      .toLowerCase()
+      .replace(/^v(?:ersion|er)?[ ._-]*/, '')
+    const cleanNext = next.version
+      .trim()
+      .toLowerCase()
+      .replace(/^v(?:ersion|er)?[ ._-]*/, '')
     if (cleanCur && cleanNext && cleanCur === cleanNext) {
       return { isNewer: false, reason: 'same' }
     }
@@ -246,18 +311,24 @@ export function isNewerGameRelease(
     if (a && b) {
       const partsA = a[1].split('.').map(Number)
       const partsB = b[1].split('.').map(Number)
-      const equal = Array.from({ length: Math.max(partsA.length, partsB.length) },
-        (_, i) => (partsA[i] || 0) === (partsB[i] || 0)).every(Boolean)
-      if (equal) return a[2] === b[2]
-        ? { isNewer: false, reason: 'same' }
-        : { isNewer: b[2] > a[2], reason: 'version' }
+      const equal = Array.from(
+        { length: Math.max(partsA.length, partsB.length) },
+        (_, i) => (partsA[i] || 0) === (partsB[i] || 0)
+      ).every(Boolean)
+      if (equal)
+        return a[2] === b[2]
+          ? { isNewer: false, reason: 'same' }
+          : { isNewer: b[2] > a[2], reason: 'version' }
     }
     return { isNewer: false, reason: 'unknown' }
   }
 
   // Equal dates with unknown versions cannot establish a newer package.
   if (curDate && nextDate) {
-    return { isNewer: nextDate > curDate, reason: nextDate === curDate ? 'same' : 'date' }
+    return {
+      isNewer: nextDate > curDate,
+      reason: nextDate === curDate ? 'same' : 'date'
+    }
   }
 
   return { isNewer: false, reason: 'unknown' }

@@ -1,4 +1,9 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'graceful-fs'
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  writeFileSync
+} from 'graceful-fs'
 
 import { GameConfigVersion, GameSettings } from 'common/types'
 import { GlobalConfig } from './config'
@@ -59,7 +64,9 @@ abstract class GameConfig {
     else {
       // Check version field in the config.
       try {
-        const raw = readFileSync(path, 'utf-8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(path, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         version = raw ? JSON.parse(raw)['version'] : 'v0'
       } catch (error) {
         logError(
@@ -156,7 +163,10 @@ abstract class GameConfig {
       try {
         writeFileSync(this.path, content, 'utf-8')
       } catch (err) {
-        logError([`Failed to write game config ${this.path}:`, err], LogPrefix.GameConfig)
+        logError(
+          [`Failed to write game config ${this.path}:`, err],
+          LogPrefix.GameConfig
+        )
       }
     }
   }
@@ -208,7 +218,9 @@ class GameConfigV0 extends GameConfig {
     let settings = {}
     if (existsSync(this.path)) {
       try {
-        const raw = readFileSync(this.path, 'utf-8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(this.path, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         settings = raw ? JSON.parse(raw) : {}
       } catch {
         settings = {}
@@ -315,8 +327,12 @@ class GameConfigV0 extends GameConfig {
     if (existsSync(this.path)) {
       // read game's settings
       try {
-        const raw = readFileSync(this.path, 'utf-8').replace(/^\uFEFF/, '').trim()
-        const settings = raw ? (JSON.parse(raw) as Record<string, GameSettings>) : {}
+        const raw = readFileSync(this.path, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
+        const settings = raw
+          ? (JSON.parse(raw) as Record<string, GameSettings>)
+          : {}
         gameSettings = settings[this.appName] || ({} as GameSettings)
       } catch (error) {
         logError(

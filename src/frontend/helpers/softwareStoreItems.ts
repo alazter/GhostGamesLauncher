@@ -2,7 +2,7 @@ import { GameInfo } from 'common/types'
 import { CustomStore } from 'frontend/types'
 import { isGameAssignedToStore } from './customStoreFiltering'
 
-export interface SoftwareStoreEntry {
+interface SoftwareStoreEntry {
   appName: string
   title: string
   executablePath: string
@@ -122,7 +122,8 @@ export function resolveGameExecutablePath(game: GameInfo): string {
   ).trim()
 
   if (rawExe) {
-    const isAbsoluteWin = /^[a-zA-Z]:[\\/]/.test(rawExe) || rawExe.startsWith('\\\\')
+    const isAbsoluteWin =
+      /^[a-zA-Z]:[\\/]/.test(rawExe) || rawExe.startsWith('\\\\')
     const isAbsoluteUnix = rawExe.startsWith('/')
     if (isAbsoluteWin || isAbsoluteUnix || !rawInstallPath) {
       return rawExe
@@ -147,23 +148,34 @@ export function resolveGameExecutablePath(game: GameInfo): string {
 export function findPrimarySoftwareStore(
   customStores: CustomStore[]
 ): CustomStore | undefined {
-  if (!Array.isArray(customStores) || customStores.length === 0) return undefined
+  if (!Array.isArray(customStores) || customStores.length === 0)
+    return undefined
 
   const exactMatch = customStores.find((s) => {
     const n = (s.name || '').trim().toLowerCase()
     const id = (s.id || '').trim().toLowerCase()
-    return n === 'softwares' || n === 'software' || id === 'softwares' || id === 'software'
+    return (
+      n === 'softwares' ||
+      n === 'software' ||
+      id === 'softwares' ||
+      id === 'software'
+    )
   })
   if (exactMatch) return exactMatch
 
   return customStores.find((s) => {
     const n = (s.name || '').toLowerCase()
     const id = (s.id || '').toLowerCase()
-    return n.includes('software') || id.includes('software') || n.includes('programa') || n.includes('app')
+    return (
+      n.includes('software') ||
+      id.includes('software') ||
+      n.includes('programa') ||
+      n.includes('app')
+    )
   })
 }
 
-export function resolveStoreForGame(
+function resolveStoreForGame(
   game: GameInfo,
   customStores: CustomStore[],
   assignments: Record<string, string>
@@ -194,7 +206,7 @@ export function resolveStoreForGame(
   return { storeId: game.runner || 'sideload', storeName: 'Biblioteca Local' }
 }
 
-export interface GetSoftwareStoreItemsParams {
+interface GetSoftwareStoreItemsParams {
   allGames: GameInfo[]
   customStores: CustomStore[]
   assignments: Record<string, string>

@@ -52,13 +52,6 @@ function getSharedObserver(root: Element | null): ObserverState | null {
 }
 
 /**
- * Stub leve mantido para compatibilidade retroativa, sem overhead de CPU.
- */
-export function sweepVisibleImages(): void {
-  // O IntersectionObserver nativo gerencia a visibilidade de forma assíncrona em C++.
-}
-
-/**
  * Registra um elemento HTML para ser notificado sobre mudanças de visibilidade na área
  * de visualização (margem de 1200px).
  * Retorna uma função de limpeza para desregistrar.

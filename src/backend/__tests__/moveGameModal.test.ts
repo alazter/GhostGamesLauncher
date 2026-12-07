@@ -24,12 +24,17 @@ describe('MoveGameModal helpers (Steam-inspired Move Game to HD)', () => {
       'C:\\Games\\Ghost\\Hades'
     )
     expect(getBaseNameFromPath('C:\\Games\\Ghost\\Hades\\')).toBe('Hades')
-    expect(getBaseNameFromPath('D:/Games/Ghost/Hollow Knight')).toBe('Hollow Knight')
+    expect(getBaseNameFromPath('D:/Games/Ghost/Hollow Knight')).toBe(
+      'Hollow Knight'
+    )
   })
 
   it('builds destination preview without duplicating folder name', () => {
     expect(
-      buildDestinationPreview('D:\\Meus Jogos', 'C:\\Games\\Ghost\\Cyberpunk 2077')
+      buildDestinationPreview(
+        'D:\\Meus Jogos',
+        'C:\\Games\\Ghost\\Cyberpunk 2077'
+      )
     ).toBe('D:\\Meus Jogos\\Cyberpunk 2077')
 
     expect(
@@ -43,7 +48,9 @@ describe('MoveGameModal helpers (Steam-inspired Move Game to HD)', () => {
   it('formats disk space and game size in Steam style', () => {
     expect(formatBytesCompact(1024 * 1024 * 500)).toBe('500,0 MB')
     expect(formatBytesCompact(1024 * 1024 * 1024 * 42.5)).toBe('42,50 GB')
-    expect(formatFreeSpaceSteam(1024 * 1024 * 1024 * 250)).toBe('250,00 GB LIVRE(S)')
+    expect(formatFreeSpaceSteam(1024 * 1024 * 1024 * 250)).toBe(
+      '250,00 GB LIVRE(S)'
+    )
   })
 
   it('shows only HDs/NVMes pre-configured by the user via gear settings', () => {

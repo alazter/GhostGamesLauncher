@@ -2,12 +2,12 @@
 
 ## Cobertura
 
-| Fonte nativa | Catálogo | Torrent | Download direto |
-| --- | --- | --- | --- |
-| AnkerGames | Scrapling + fallback Obscura | Fluxo específico da fonte | Leitor compartilhado + sessão Electron |
-| SteamRIP | Scrapling + fallback Obscura | Quando oferecido pela integração | Leitor compartilhado + sessão Electron |
-| Online-Fix | Scrapling + fallback Obscura | Scrapling + Obscura na página pública; sessão nos uploads | Leitura de links/pacotes + sessão Electron; jogo e fix |
-| NXBrew, NSWGF, RomsLab | Scrapling + fallback Obscura | Não habilitado nesta opção | Mesmo leitor e controlador de Anker/SteamRIP |
+| Fonte nativa           | Catálogo                     | Torrent                                                   | Download direto                                        |
+| ---------------------- | ---------------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
+| AnkerGames             | Scrapling + fallback Obscura | Fluxo específico da fonte                                 | Leitor compartilhado + sessão Electron                 |
+| SteamRIP               | Scrapling + fallback Obscura | Quando oferecido pela integração                          | Leitor compartilhado + sessão Electron                 |
+| Online-Fix             | Scrapling + fallback Obscura | Scrapling + Obscura na página pública; sessão nos uploads | Leitura de links/pacotes + sessão Electron; jogo e fix |
+| NXBrew, NSWGF, RomsLab | Scrapling + fallback Obscura | Não habilitado nesta opção                                | Mesmo leitor e controlador de Anker/SteamRIP           |
 
 O catálogo já consultava os motores nas seis fontes. Online-Fix também tinha
 uma operação para localizar torrents. O download direto agora possui um leitor

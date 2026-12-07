@@ -2,7 +2,12 @@ import { libraryManagerMap } from 'backend/storeManagers'
 import { TypeCheckedStoreBackend } from './../electron_store'
 import { logError, logInfo, LogPrefix, logWarning } from 'backend/logger'
 import { getFileSize, removeFolder, sendGameStatusUpdate } from '../utils'
-import { DMQueue, DMQueueElement, DMStatus, DownloadManagerState } from 'common/types'
+import {
+  DMQueue,
+  DMQueueElement,
+  DMStatus,
+  DownloadManagerState
+} from 'common/types'
 import { installQueueElement, updateQueueElement } from './utils'
 import { sendFrontendMessage } from '../ipc'
 import { callAbortController } from 'backend/utils/aborthandler/aborthandler'
@@ -14,7 +19,10 @@ import { gogRedistPath } from 'backend/storeManagers/gog/constants'
 import { onConnectivityChange } from 'backend/online_monitor'
 import { GlobalConfig } from 'backend/config'
 import { SteamQueueWatcher } from 'backend/storeManagers/steam/queueWatcher'
-import { ExternalGames, setOnExternalQueueChanged } from 'backend/plugins/externalGames'
+import {
+  ExternalGames,
+  setOnExternalQueueChanged
+} from 'backend/plugins/externalGames'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 
 const downloadManager = new TypeCheckedStoreBackend('downloadManager', {
@@ -38,7 +46,12 @@ async function emitQueueUpdate() {
 
   if (fingerprint !== lastQueueFingerprint) {
     lastQueueFingerprint = fingerprint
-    sendFrontendMessage('changedDMQueueInformation', info.elements, info.state, info.finished)
+    sendFrontendMessage(
+      'changedDMQueueInformation',
+      info.elements,
+      info.state,
+      info.finished
+    )
   }
 }
 
@@ -50,11 +63,12 @@ setOnExternalQueueChanged(async () => {
   await emitQueueUpdate()
 })
 
-function externalJobToDMElement(job: ExternalDownloadJob): DMQueueElement {
+function _externalJobToDMElement(job: ExternalDownloadJob): DMQueueElement {
   const appName = `external-${job.installationId}`
-  const sizeStr = job.total && job.total > 0
-    ? `${(job.total / (1024 * 1024 * 1024)).toFixed(2)} GB`
-    : job.game.size || '?? GB'
+  const sizeStr =
+    job.total && job.total > 0
+      ? `${(job.total / (1024 * 1024 * 1024)).toFixed(2)} GB`
+      : job.game.size || '?? GB'
 
   return {
     type: job.operation === 'update' ? 'update' : 'install',
@@ -151,7 +165,10 @@ async function initQueue() {
       continue
     }
 
-    if (element.type === 'update' && !GlobalConfig.get().getSettings().autoUpdateGames) {
+    if (
+      element.type === 'update' &&
+      !GlobalConfig.get().getSettings().autoUpdateGames
+    ) {
       logInfo(
         `Skipping auto-update for ${element.params.gameInfo?.title || element.params.appName} because auto-updates are disabled`,
         LogPrefix.DownloadManager
@@ -281,9 +298,14 @@ async function removeFromQueue(appName: string) {
       try {
         const installationId = appName.replace('external-', '')
         const extJobs = ExternalGames.getInstance().snapshot(false).jobs
-        const matchJob = extJobs.find((j) => j.installationId === installationId)
+        const matchJob = extJobs.find(
+          (j) => j.installationId === installationId
+        )
         if (matchJob) {
-          await ExternalGames.getInstance().action({ type: 'cancel', jobId: matchJob.id })
+          await ExternalGames.getInstance().action({
+            type: 'cancel',
+            jobId: matchJob.id
+          })
         }
       } catch {}
     }
@@ -349,12 +371,19 @@ async function getQueueInformation(): Promise<DMQueue> {
 
     const isSteamActiveRunning = Boolean(
       steamState.active &&
-        steamState.rawActive &&
-        (steamState.rawActive.bytesDownloaded < steamState.rawActive.bytesToDownload ||
-          (steamState.rawActive.stateFlags & (256 | 1024 | 131072 | 262144 | 524288)) !== 0)
+      steamState.rawActive &&
+      (steamState.rawActive.bytesDownloaded <
+        steamState.rawActive.bytesToDownload ||
+        (steamState.rawActive.stateFlags &
+          (256 | 1024 | 131072 | 262144 | 524288)) !==
+          0)
     )
 
-    if (currentElement && queueState !== 'idle' && currentElement.params.runner !== 'steam') {
+    if (
+      currentElement &&
+      queueState !== 'idle' &&
+      currentElement.params.runner !== 'steam'
+    ) {
       activeElement = currentElement
     } else if (
       steamState.active &&
@@ -382,15 +411,17 @@ async function getQueueInformation(): Promise<DMQueue> {
       queueState === 'paused' || isSteamPaused
         ? 'paused'
         : activeElement || hasExternalActive
-        ? 'running'
-        : 'idle'
+          ? 'running'
+          : 'idle'
 
     // 2. Gather candidates for queue (all non-active elements)
     const activeAppName = activeElement?.params.appName
 
     // Heroic queue items (excluding active and finished)
     const heroicQueueCandidates = elements.filter(
-      (el) => el.params.appName !== activeAppName && !finishedAppNames.has(el.params.appName)
+      (el) =>
+        el.params.appName !== activeAppName &&
+        !finishedAppNames.has(el.params.appName)
     )
 
     // Steam queue items (excluding active and dismissed)
@@ -434,7 +465,9 @@ async function getQueueInformation(): Promise<DMQueue> {
 
     // Filtra apps ativos ou na fila para não duplicar na lista de concluídos exibida
     const currentAppNames = new Set(allElements.map((el) => el.params.appName))
-    const displayFinished = finished.filter((f) => !currentAppNames.has(f.params.appName))
+    const displayFinished = finished.filter(
+      (f) => !currentAppNames.has(f.params.appName)
+    )
 
     return {
       elements: allElements,
@@ -442,7 +475,10 @@ async function getQueueInformation(): Promise<DMQueue> {
       state: effectiveState
     }
   } catch (err) {
-    logWarning(['Failed to scan Steam download state:', err], LogPrefix?.DownloadManager || 'DownloadManager')
+    logWarning(
+      ['Failed to scan Steam download state:', err],
+      LogPrefix?.DownloadManager || 'DownloadManager'
+    )
     return { elements, finished, state: queueState }
   }
 }
@@ -496,7 +532,10 @@ async function pauseCurrentDownload() {
     const extJobs = ExternalGames.getInstance().snapshot(false).jobs
     const activeExtJob = extJobs.find((j) => j.status === 'downloading')
     if (activeExtJob) {
-      await ExternalGames.getInstance().action({ type: 'pause', jobId: activeExtJob.id })
+      await ExternalGames.getInstance().action({
+        type: 'pause',
+        jobId: activeExtJob.id
+      })
     }
   } catch {}
 
@@ -526,7 +565,10 @@ async function resumeCurrentDownload() {
     const extJobs = ExternalGames.getInstance().snapshot(false).jobs
     const pausedExtJob = extJobs.find((j) => j.status === 'paused')
     if (pausedExtJob) {
-      await ExternalGames.getInstance().action({ type: 'resume', jobId: pausedExtJob.id })
+      await ExternalGames.getInstance().action({
+        type: 'resume',
+        jobId: pausedExtJob.id
+      })
     }
   } catch {}
 
@@ -619,12 +661,18 @@ async function clearAutoUpdatesFromQueue() {
   downloadManager.set('queue', filtered)
 
   if (currentElement && currentElement.type === 'update') {
-    logInfo('Stopping active auto-update as autoUpdateGames was disabled', LogPrefix.DownloadManager)
+    logInfo(
+      'Stopping active auto-update as autoUpdateGames was disabled',
+      LogPrefix.DownloadManager
+    )
     await cancelCurrentDownload({ removeDownloaded: false })
   }
 
   await emitQueueUpdate()
-  logInfo(`Cleared auto-updates from queue. Remaining elements: ${filtered.length}`, LogPrefix.DownloadManager)
+  logInfo(
+    `Cleared auto-updates from queue. Remaining elements: ${filtered.length}`,
+    LogPrefix.DownloadManager
+  )
 }
 
 export {

@@ -51,7 +51,10 @@
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
   user-select: none;
   line-height: 1;
   -webkit-appearance: none !important;
@@ -109,4 +112,3 @@
   border-color: #00e5ff !important;
   box-shadow: 0 0 12px rgba(0, 229, 255, 0.6) !important;
 }
-

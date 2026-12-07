@@ -12,7 +12,10 @@
   font-weight: 400 !important;
   cursor: pointer !important;
   white-space: nowrap !important;
-  transition: transform 0.2s ease-in-out, border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out !important;
+  transition:
+    transform 0.2s ease-in-out,
+    border-color 0.2s ease-in-out,
+    box-shadow 0.2s ease-in-out !important;
   flex-shrink: 0 !important;
   opacity: 1 !important;
   box-shadow: none !important;
@@ -26,8 +29,15 @@
 }
 
 .platform-filter-btn:not(.platform-filter-btn--zero-bg) {
-  background: var(--store-default-bg-color, var(--store-btn-bg, transparent)) !important;
-  border: 1px solid var(--store-default-border-color, var(--store-btn-border-color, transparent)) !important;
+  background: var(
+    --store-default-bg-color,
+    var(--store-btn-bg, transparent)
+  ) !important;
+  border: 1px solid
+    var(
+      --store-default-border-color,
+      var(--store-btn-border-color, transparent)
+    ) !important;
   overflow: hidden !important;
 }
 
@@ -37,16 +47,33 @@
   outline: none !important;
 }
 
-.platforms-bar:not(.platforms-bar--zero-bg) .platform-filter-btn:not(.platform-filter-btn--zero-bg):hover {
-  background: var(--store-default-bg-hover, var(--store-btn-hover-bg, transparent)) !important;
-  border: 1px solid var(--store-default-border-hover, var(--store-btn-hover-border-color, transparent)) !important;
+.platforms-bar:not(.platforms-bar--zero-bg)
+  .platform-filter-btn:not(.platform-filter-btn--zero-bg):hover {
+  background: var(
+    --store-default-bg-hover,
+    var(--store-btn-hover-bg, transparent)
+  ) !important;
+  border: 1px solid
+    var(
+      --store-default-border-hover,
+      var(--store-btn-hover-border-color, transparent)
+    ) !important;
   transform: translate3d(0, 0, 0) scale(1.08) !important;
 }
 
-.platforms-bar:not(.platforms-bar--zero-bg) .platform-filter-btn--active:not(.platform-filter-btn--zero-bg),
-.platforms-bar:not(.platforms-bar--zero-bg) .platform-filter-btn--active:not(.platform-filter-btn--zero-bg):hover {
-  background: var(--store-default-bg-active, var(--store-btn-active-bg-start, transparent)) !important;
-  border: 1px solid var(--store-default-border-active, var(--store-btn-active-border-start, transparent)) !important;
+.platforms-bar:not(.platforms-bar--zero-bg)
+  .platform-filter-btn--active:not(.platform-filter-btn--zero-bg),
+.platforms-bar:not(.platforms-bar--zero-bg)
+  .platform-filter-btn--active:not(.platform-filter-btn--zero-bg):hover {
+  background: var(
+    --store-default-bg-active,
+    var(--store-btn-active-bg-start, transparent)
+  ) !important;
+  border: 1px solid
+    var(
+      --store-default-border-active,
+      var(--store-btn-active-border-start, transparent)
+    ) !important;
   box-shadow: none !important;
   transform: translate3d(0, 0, 0) scale(1.1) !important;
 }
@@ -68,26 +95,52 @@
   width: var(--store-icon-size, 40px) !important;
   height: var(--store-icon-size, 40px) !important;
   object-fit: contain !important;
-  transition: transform 0.25s ease, filter 0.25s ease !important;
+  transition:
+    transform 0.25s ease,
+    filter 0.25s ease !important;
 }
 
 /* ============================================================= */
 /* MODO NEON DA BARRA DE PLATAFORMAS (LIBRARY SEARCH BAR)        */
 /* ============================================================= */
-.platforms-bar.glow-mode-neon:not(.platforms-bar--zero-bg) .platform-filter-btn:not(.platform-filter-btn--zero-bg) {
-  background: var(--store-default-bg-color, var(--store-btn-bg, transparent)) !important;
-  border: 1px solid var(--store-default-border-color, var(--store-btn-border-color, transparent)) !important;
+.platforms-bar.glow-mode-neon:not(.platforms-bar--zero-bg)
+  .platform-filter-btn:not(.platform-filter-btn--zero-bg) {
+  background: var(
+    --store-default-bg-color,
+    var(--store-btn-bg, transparent)
+  ) !important;
+  border: 1px solid
+    var(
+      --store-default-border-color,
+      var(--store-btn-border-color, transparent)
+    ) !important;
   box-shadow: none !important;
 }
 
-.platforms-bar.glow-mode-neon:not(.platforms-bar--zero-bg) .platform-filter-btn:not(.platform-filter-btn--zero-bg):hover {
-  background: var(--store-default-bg-hover, var(--store-btn-hover-bg, transparent)) !important;
-  border: 1px solid var(--store-default-border-hover, var(--store-btn-hover-border-color, transparent)) !important;
+.platforms-bar.glow-mode-neon:not(.platforms-bar--zero-bg)
+  .platform-filter-btn:not(.platform-filter-btn--zero-bg):hover {
+  background: var(
+    --store-default-bg-hover,
+    var(--store-btn-hover-bg, transparent)
+  ) !important;
+  border: 1px solid
+    var(
+      --store-default-border-hover,
+      var(--store-btn-hover-border-color, transparent)
+    ) !important;
 }
 
-.platforms-bar.glow-mode-neon:not(.platforms-bar--zero-bg) .platform-filter-btn--active:not(.platform-filter-btn--zero-bg) {
-  background: var(--store-default-bg-active, var(--store-btn-active-bg-start, transparent)) !important;
-  border: 1px solid var(--store-default-border-active, var(--store-btn-active-border-start, transparent)) !important;
+.platforms-bar.glow-mode-neon:not(.platforms-bar--zero-bg)
+  .platform-filter-btn--active:not(.platform-filter-btn--zero-bg) {
+  background: var(
+    --store-default-bg-active,
+    var(--store-btn-active-bg-start, transparent)
+  ) !important;
+  border: 1px solid
+    var(
+      --store-default-border-active,
+      var(--store-btn-active-border-start, transparent)
+    ) !important;
   box-shadow: none !important;
 }
 
@@ -106,8 +159,10 @@
 .platforms-bar .platform-filter-btn.platform-filter-btn--zero-bg:hover,
 .platforms-bar .platform-filter-btn.platform-filter-btn--zero-bg:focus,
 .platforms-bar .platform-filter-btn.platform-filter-btn--zero-bg:active,
-.platforms-bar .platform-filter-btn.platform-filter-btn--zero-bg.platform-filter-btn--active,
-.platforms-bar .platform-filter-btn.platform-filter-btn--zero-bg.platform-filter-btn--active:hover,
+.platforms-bar
+  .platform-filter-btn.platform-filter-btn--zero-bg.platform-filter-btn--active,
+.platforms-bar
+  .platform-filter-btn.platform-filter-btn--zero-bg.platform-filter-btn--active:hover,
 button.platform-filter-btn--zero-bg,
 button.platform-filter-btn--zero-bg:hover,
 button.platform-filter-btn--zero-bg:focus,
@@ -133,8 +188,10 @@ button.platform-filter-btn--zero-bg.platform-filter-btn--active:hover {
 .platforms-bar--zero-bg .platform-filter-btn--active:hover::before,
 .platforms-bar .platform-filter-btn--zero-bg::before,
 .platforms-bar .platform-filter-btn--zero-bg:hover::before,
-.platforms-bar .platform-filter-btn--zero-bg.platform-filter-btn--active::before,
-.platforms-bar .platform-filter-btn--zero-bg.platform-filter-btn--active:hover::before,
+.platforms-bar
+  .platform-filter-btn--zero-bg.platform-filter-btn--active::before,
+.platforms-bar
+  .platform-filter-btn--zero-bg.platform-filter-btn--active:hover::before,
 .platform-filter-btn--zero-bg::before,
 .platform-filter-btn--zero-bg:hover::before,
 .platform-filter-btn--zero-bg.platform-filter-btn--active::before,
@@ -146,7 +203,9 @@ button.platform-filter-btn--zero-bg.platform-filter-btn--active:hover {
 /* Alvo 1: Só no Logo -> Texto NUNCA tem glow, fica branco puro */
 .platforms-bar.glow-mode-neon.glow-target-logo .platform-filter-btn span,
 .platforms-bar.glow-mode-neon.glow-target-logo .platform-filter-btn:hover span,
-.platforms-bar.glow-mode-neon.glow-target-logo .platform-filter-btn--active span {
+.platforms-bar.glow-mode-neon.glow-target-logo
+  .platform-filter-btn--active
+  span {
   color: #ffffff !important;
   background: none !important;
   -webkit-text-fill-color: #ffffff !important;
@@ -155,9 +214,15 @@ button.platform-filter-btn--zero-bg.platform-filter-btn--active:hover {
 }
 
 /* Alvo 2: Só no Nome -> Ícone NUNCA tem glow */
-.platforms-bar.glow-mode-neon.glow-target-text .platform-filter-btn .platform-filter-icon-img,
-.platforms-bar.glow-mode-neon.glow-target-text .platform-filter-btn:hover .platform-filter-icon-img,
-.platforms-bar.glow-mode-neon.glow-target-text .platform-filter-btn--active .platform-filter-icon-img {
+.platforms-bar.glow-mode-neon.glow-target-text
+  .platform-filter-btn
+  .platform-filter-icon-img,
+.platforms-bar.glow-mode-neon.glow-target-text
+  .platform-filter-btn:hover
+  .platform-filter-icon-img,
+.platforms-bar.glow-mode-neon.glow-target-text
+  .platform-filter-btn--active
+  .platform-filter-icon-img {
   filter: none !important;
   transform: none !important;
 }
@@ -215,7 +280,9 @@ button.platform-filter-btn--zero-bg.platform-filter-btn--active:hover {
   pointer-events: none !important;
 }
 
-.platforms-bar.platforms-bar--layout-single-vertical .platform-filter-btn > span {
+.platforms-bar.platforms-bar--layout-single-vertical
+  .platform-filter-btn
+  > span {
   font-size: var(--store-text-size, 12px) !important;
   line-height: 1.05 !important;
   text-align: center !important;
@@ -240,7 +307,8 @@ button.platform-filter-btn--zero-bg.platform-filter-btn--active:hover {
   font-size: var(--store-text-size, 13px) !important;
 }
 
-.platforms-bar.platforms-bar--layout-single-horizontal .platform-filter-icon-img {
+.platforms-bar.platforms-bar--layout-single-horizontal
+  .platform-filter-icon-img {
   width: var(--store-icon-size, 26px) !important;
   height: var(--store-icon-size, 26px) !important;
   object-fit: contain !important;
@@ -248,10 +316,10 @@ button.platform-filter-btn--zero-bg.platform-filter-btn--active:hover {
   pointer-events: none !important;
 }
 
-.platforms-bar.platforms-bar--layout-single-horizontal .platform-filter-btn > span {
+.platforms-bar.platforms-bar--layout-single-horizontal
+  .platform-filter-btn
+  > span {
   font-size: var(--store-text-size, 13px) !important;
   white-space: nowrap !important;
   pointer-events: none !important;
 }
-
-

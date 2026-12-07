@@ -49,9 +49,7 @@ async function showAutoupdateDialog() {
     autoUpdater.downloadUpdate()
   }
   if (response === 2) {
-    shell.openExternal(
-      'https://github.com/alazter/GhostGamesLauncher/releases'
-    )
+    shell.openExternal('https://github.com/alazter/GhostGamesLauncher/releases')
     showAutoupdateDialog()
   }
 }

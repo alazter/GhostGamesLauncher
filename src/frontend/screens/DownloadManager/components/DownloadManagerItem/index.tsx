@@ -2,7 +2,12 @@ import './index.css'
 
 import { useContext, useEffect, useState } from 'react'
 
-import { DMQueueElement, DownloadManagerState, Runner, GameInfo } from 'common/types'
+import {
+  DMQueueElement,
+  DownloadManagerState,
+  Runner,
+  GameInfo
+} from 'common/types'
 import { CachedImage } from 'frontend/components/UI'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
 import { handleStopInstallation } from 'frontend/helpers/library'
@@ -16,12 +21,7 @@ import { getImageFormatting } from 'frontend/screens/Library/components/GameCard
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import {
-  faPlay,
-  faPause,
-  faTimes,
-  faCheck
-} from '@fortawesome/free-solid-svg-icons'
+import { faTimes, faCheck } from '@fortawesome/free-solid-svg-icons'
 
 type Props = {
   element?: DMQueueElement
@@ -72,13 +72,19 @@ const DownloadManagerItem = ({
     ...(sideloadedLibrary || [])
   ]
 
-  const { params, addToQueueTime = 0, endTime = 0, type = 'install', startTime = 0 } = element || {}
+  const {
+    params,
+    addToQueueTime = 0,
+    endTime = 0,
+    type: _type = 'install',
+    startTime = 0
+  } = element || {}
   const {
     appName = '',
     runner = 'legendary',
     path = '',
     gameInfo: DmGameInfo,
-    size = '',
+    size: _size = '',
     platformToInstall = 'Windows'
   } = params || {}
 
@@ -98,7 +104,10 @@ const DownloadManagerItem = ({
         art_cover?: string
         art_square?: string
       }>
-      if (!customEvent?.detail?.appName || customEvent.detail.appName === appName) {
+      if (
+        !customEvent?.detail?.appName ||
+        customEvent.detail.appName === appName
+      ) {
         setCoverVersion((v) => v + 1)
       }
     }
@@ -109,7 +118,10 @@ const DownloadManagerItem = ({
         runner?: Runner
         title?: string
       }>
-      if (!customEvent?.detail?.appName || customEvent.detail.appName === appName) {
+      if (
+        !customEvent?.detail?.appName ||
+        customEvent.detail.appName === appName
+      ) {
         setCoverVersion((v) => v + 1)
       }
     }
@@ -141,7 +153,10 @@ const DownloadManagerItem = ({
         <FontAwesomeIcon icon={faCheck} className="dmEmptyIcon" />
         <span>
           {current
-            ? t2('queue.label.no-active-download', 'Nenhum download em andamento')
+            ? t2(
+                'queue.label.no-active-download',
+                'Nenhum download em andamento'
+              )
             : t2('queue.label.empty', 'Fila de downloads vazia')}
         </span>
       </div>
@@ -152,7 +167,9 @@ const DownloadManagerItem = ({
     (val) => val.app_name === appName && val.runner === runner
   )
   const activeApp = currentApp || gameInfo || DmGameInfo
-  const is_dlc = Boolean(gameInfo?.install?.is_dlc ?? activeApp?.install?.is_dlc)
+  const is_dlc = Boolean(
+    gameInfo?.install?.is_dlc ?? activeApp?.install?.is_dlc
+  )
 
   const { status } = element
   const finished = status === 'done' || (!current && Boolean(endTime))
@@ -257,24 +274,24 @@ const DownloadManagerItem = ({
       : ''
 
   const rawSquare =
-    (gameOverride?.art_square !== undefined && gameOverride?.art_square !== ''
+    gameOverride?.art_square !== undefined && gameOverride?.art_square !== ''
       ? gameOverride.art_square
       : activeApp?.overrides?.art_square ||
         activeApp?.art_square ||
         gameInfo?.art_square ||
         DmGameInfo?.art_square ||
         steamSquare ||
-        '')
+        ''
 
   const rawArtCover =
-    (gameOverride?.art_cover !== undefined && gameOverride?.art_cover !== ''
+    gameOverride?.art_cover !== undefined && gameOverride?.art_cover !== ''
       ? gameOverride.art_cover
       : activeApp?.overrides?.art_cover ||
         activeApp?.art_cover ||
         gameInfo?.art_cover ||
         DmGameInfo?.art_cover ||
         steamBanner ||
-        '')
+        ''
 
   // Primary cover art (portrait/square, exactly matching GameCard in Library)
   const rawCover = rawSquare || rawArtCover || ''
@@ -324,13 +341,13 @@ const DownloadManagerItem = ({
     }
   }
 
-  const translatedTypes = {
+  const _translatedTypes = {
     install: t2('download-manager.install-type.install', 'Install'),
     update: t2('download-manager.install-type.update', 'Update')
   }
 
-  const { fullDate, hour, date } = getTime()
-  const platformLabel = platformToInstall
+  const { fullDate, hour, date: _date } = getTime()
+  const _platformLabel = platformToInstall
     ? platformToInstall === 'osx'
       ? 'Mac'
       : platformToInstall
@@ -698,7 +715,9 @@ const DownloadManagerItem = ({
           )}
         </div>
         <div className="dmQueueInfo">
-          <span className="dmQueueTitle" title={title}>{title}</span>
+          <span className="dmQueueTitle" title={title}>
+            {title}
+          </span>
         </div>
       </div>
       <div className="dmQueueRight">
@@ -726,4 +745,3 @@ const DownloadManagerItem = ({
 }
 
 export default DownloadManagerItem
-

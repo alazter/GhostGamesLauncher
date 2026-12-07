@@ -10,7 +10,10 @@ type FetchRange = (
 const MIB = 1024 * 1024
 /** 8 MiB em pacotes pequenos; até 64 MiB em grandes (menos requisições novas). */
 export function rangedPartSize(total: number): number {
-  return Math.min(64 * MIB, Math.max(8 * MIB, Math.ceil(total / 64 / MIB) * MIB))
+  return Math.min(
+    64 * MIB,
+    Math.max(8 * MIB, Math.ceil(total / 64 / MIB) * MIB)
+  )
 }
 const WRITE_BATCH = 1024 * 1024
 
@@ -58,7 +61,8 @@ export async function rangedDownload(options: {
   const offset = options.resumeFrom ?? 0
   const idleTimeoutMs = options.idleTimeoutMs ?? 30000
   const retryDelayMs =
-    options.retryDelayMs ?? ((failure: number) => Math.min(1000 * 2 ** (failure - 1), 8000))
+    options.retryDelayMs ??
+    ((failure: number) => Math.min(1000 * 2 ** (failure - 1), 8000))
   const MAX_FAILURES_WITHOUT_PROGRESS = 6
   if (!Number.isSafeInteger(offset) || offset < 0 || offset >= total)
     return false
@@ -73,15 +77,23 @@ export async function rangedDownload(options: {
   if (
     !Number.isSafeInteger(total) ||
     total < 32 * 1024 * 1024 ||
-    (!strong && (!options.allowWeakValidator || options.resumeFrom !== undefined))
+    (!strong &&
+      (!options.allowWeakValidator || options.resumeFrom !== undefined))
   )
     return false
-  const connections = Math.max(1, Math.min(8, Math.floor(options.connections ?? 4)))
+  const connections = Math.max(
+    1,
+    Math.min(8, Math.floor(options.connections ?? 4))
+  )
   // Sem ETag forte: os validadores da 1ª resposta precisam se repetir em todas.
   let expected: { etag: string | null; lastModified: string | null } | undefined
   const controller = new AbortController()
   const stopped = AbortSignal.any([signal, controller.signal])
-  const request = async (start: number, end: number, requestSignal: AbortSignal) => {
+  const request = async (
+    start: number,
+    end: number,
+    requestSignal: AbortSignal
+  ) => {
     const response = await options.fetch(
       {
         Range: `bytes=${start}-${end}`,
@@ -121,7 +133,11 @@ export async function rangedDownload(options: {
   // A one-byte probe avoids downloading a whole package when Range is ignored.
   // Hospedagens lentas podem demorar para responder: 15 s de tolerância.
   try {
-    const probe = await request(0, 0, AbortSignal.any([stopped, AbortSignal.timeout(15000)]))
+    const probe = await request(
+      0,
+      0,
+      AbortSignal.any([stopped, AbortSignal.timeout(15000)])
+    )
     await probe.body!.cancel()
   } catch {
     signal.throwIfAborted()
@@ -196,14 +212,18 @@ export async function rangedDownload(options: {
       let timer: ReturnType<typeof setTimeout> | undefined
       const touch = () => {
         if (timer) clearTimeout(timer)
-        timer = setTimeout(() => idle.abort(new Error('Conexão parada.')), idleTimeoutMs)
+        timer = setTimeout(
+          () => idle.abort(new Error('Conexão parada.')),
+          idleTimeoutMs
+        )
       }
       let batch: Buffer[] = []
       let batchBytes = 0
       let batchStart = start + received
       const flush = async () => {
         if (!batchBytes) return
-        const data = batch.length === 1 ? batch[0] : Buffer.concat(batch, batchBytes)
+        const data =
+          batch.length === 1 ? batch[0] : Buffer.concat(batch, batchBytes)
         batch = []
         batchBytes = 0
         await writeAt(data, batchStart)
@@ -212,14 +232,22 @@ export async function rangedDownload(options: {
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
       try {
         touch()
-        const response = await request(start + received, end, AbortSignal.any([stopped, idle.signal]))
+        const response = await request(
+          start + received,
+          end,
+          AbortSignal.any([stopped, idle.signal])
+        )
         touch()
         reader = response.body!.getReader()
         while (true) {
           const result = await reader.read()
           if (result.done) break
           touch()
-          const chunk = Buffer.from(result.value.buffer, result.value.byteOffset, result.value.byteLength)
+          const chunk = Buffer.from(
+            result.value.buffer,
+            result.value.byteOffset,
+            result.value.byteLength
+          )
           if (received + batchBytes + chunk.length > size)
             throw new Error('Parte maior que o esperado.')
           batch.push(chunk)
@@ -259,7 +287,8 @@ export async function rangedDownload(options: {
           limit = Math.max(1, Math.floor(limit / 2))
           event('ranged-retry-single-connection')
         } else event('ranged-part-resumed')
-        if (failures) await delay(retryDelayMs(failures), undefined, { signal: stopped })
+        if (failures)
+          await delay(retryDelayMs(failures), undefined, { signal: stopped })
         continue
       } finally {
         if (timer) clearTimeout(timer)

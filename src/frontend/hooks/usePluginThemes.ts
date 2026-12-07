@@ -5,7 +5,9 @@ export function usePluginThemes(): void {
     const styleElementId = 'ghost-plugins-active-styles'
 
     const applyCSSMap = (cssMap: Record<string, string>) => {
-      let styleTag = document.getElementById(styleElementId) as HTMLStyleElement | null
+      let styleTag = document.getElementById(
+        styleElementId
+      ) as HTMLStyleElement | null
       if (!styleTag) {
         styleTag = document.createElement('style')
         styleTag.id = styleElementId
@@ -14,7 +16,10 @@ export function usePluginThemes(): void {
 
       const combinedCss = Object.entries(cssMap)
         .filter(([, css]) => Boolean(css && css.trim()))
-        .map(([pluginId, css]) => `/* === [Ghost Plugin: ${pluginId}] === */\n${css}`)
+        .map(
+          ([pluginId, css]) =>
+            `/* === [Ghost Plugin: ${pluginId}] === */\n${css}`
+        )
         .join('\n\n')
 
       styleTag.textContent = combinedCss
@@ -22,12 +27,16 @@ export function usePluginThemes(): void {
 
     // Initial load of active plugins CSS
     if (window.api?.pluginsGetActiveCSS) {
-      window.api.pluginsGetActiveCSS()
+      window.api
+        .pluginsGetActiveCSS()
         .then((cssMap) => {
           applyCSSMap(cssMap || {})
         })
         .catch((err) => {
-          console.warn('[usePluginThemes] Failed to load active plugins CSS:', err)
+          console.warn(
+            '[usePluginThemes] Failed to load active plugins CSS:',
+            err
+          )
         })
     }
 

@@ -13,7 +13,7 @@ interface StoreHoverMenuProps {
   onMouseLeave?: () => void
 }
 
-export interface StoreOption {
+interface StoreOption {
   key: string
   name: string
   url: string
@@ -21,8 +21,13 @@ export interface StoreOption {
   customIcon?: React.ReactNode
 }
 
-export const STORES_LIST: StoreOption[] = [
-  { key: 'epic', name: 'Epic Games', url: '/store/epic', customIcon: <EpicLogo /> },
+const STORES_LIST: StoreOption[] = [
+  {
+    key: 'epic',
+    name: 'Epic Games',
+    url: '/store/epic',
+    customIcon: <EpicLogo />
+  },
   { key: 'steam', name: 'Steam', url: '/store/steam', icon: faSteam },
   { key: 'gog', name: 'GOG', url: '/store/gog', customIcon: <GOGLogo /> },
   { key: 'amazon', name: 'Amazon Games', url: '/store/amazon', icon: faAmazon }

@@ -127,7 +127,9 @@ export async function getCrackWatchSheetSources(
   const keys = new Set(drmTitleAliases(title).map(normalizeDrmTitle))
   const sources = [...sheets.values()]
     .flatMap((sheet) =>
-      sheet.sources.filter((source) => keys.has(normalizeDrmTitle(source.title!)))
+      sheet.sources.filter((source) =>
+        keys.has(normalizeDrmTitle(source.title!))
+      )
     )
     .sort(
       (a, b) =>

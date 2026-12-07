@@ -1,14 +1,14 @@
 import { GameInfo, Runner } from 'common/types'
 import { configStore, timestampStore } from './electronStores'
 
-export interface NewGameTrackerEntry {
+interface NewGameTrackerEntry {
   addedAt: number
   played: boolean
 }
 
 export type NewGamesMap = Record<string, NewGameTrackerEntry>
 
-export const ONE_DAY_MS = 24 * 60 * 60 * 1000
+const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 // In-Memory RAM Caches (0ms, Zero Synchronous IPC)
 let newGamesMemoryCache: NewGamesMap | null = null
@@ -134,15 +134,7 @@ export const isGameNew = (
   return isGameRecentlyAdded(appName, runner, tracker)
 }
 
-export const getRecentlyAddedGames = (
-  allGames: GameInfo[],
-  tracker?: NewGamesMap
-): GameInfo[] => {
-  const map = tracker || getNewGamesMap()
-  return allGames.filter((game) => isGameRecentlyAdded(game.app_name, game.runner, map))
-}
-
-export const getGamePlaytime = (appName: string): number => {
+const getGamePlaytime = (appName: string): number => {
   if (playtimeMemoryCache.has(appName)) {
     return playtimeMemoryCache.get(appName)!
   }
@@ -184,7 +176,7 @@ export const sortGamesByPlaytime = (games: GameInfo[]): GameInfo[] => {
   })
 }
 
-export const sortGamesByNewest = (
+const sortGamesByNewest = (
   games: GameInfo[],
   tracker?: NewGamesMap
 ): GameInfo[] => {

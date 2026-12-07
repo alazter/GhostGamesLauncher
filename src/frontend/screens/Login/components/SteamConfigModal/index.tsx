@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import './index.css'
 import SteamLogo from 'frontend/assets/steam-logo.svg?react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -9,8 +9,7 @@ import {
   faSync,
   faTimes,
   faCheckCircle,
-  faExternalLinkAlt,
-  faShieldAlt
+  faExternalLinkAlt
 } from '@fortawesome/free-solid-svg-icons'
 
 interface Props {
@@ -26,7 +25,7 @@ export default function SteamConfigModal({
   onClose,
   onSync,
   username,
-  isLoggedIn
+  isLoggedIn: _isLoggedIn
 }: Props) {
   const [importUninstalled, setImportUninstalled] = useState(true)
   const [apiKey, setApiKey] = useState('')
@@ -50,7 +49,13 @@ export default function SteamConfigModal({
 
   const handleSaveConfig = async () => {
     setSaving(true)
-    const syncMode = importUninstalled ? (apiKey ? 'apiKey' : (hasSession ? 'webView' : 'all')) : 'installedOnly'
+    const syncMode = importUninstalled
+      ? apiKey
+        ? 'apiKey'
+        : hasSession
+          ? 'webView'
+          : 'all'
+      : 'installedOnly'
     await window.api.steamSaveConfig({
       syncMode,
       apiKey
@@ -87,7 +92,10 @@ export default function SteamConfigModal({
             <SteamLogo className="steamConfigModal__logo" />
             <div>
               <h3>Integração Steam</h3>
-              <p>Configure a sincronização automática e permanente da sua biblioteca Steam</p>
+              <p>
+                Configure a sincronização automática e permanente da sua
+                biblioteca Steam
+              </p>
             </div>
           </div>
           <button
@@ -145,8 +153,13 @@ export default function SteamConfigModal({
               <div className="cardTitle">
                 <FontAwesomeIcon icon={faGlobe} className="cardIcon" />
                 <div>
-                  <strong>Via A: Login pela Janela Segura da Steam (Sessão Web)</strong>
-                  <span>Conecta com Steam Guard para autorizar a leitura oficial da sua conta</span>
+                  <strong>
+                    Via A: Login pela Janela Segura da Steam (Sessão Web)
+                  </strong>
+                  <span>
+                    Conecta com Steam Guard para autorizar a leitura oficial da
+                    sua conta
+                  </span>
                 </div>
               </div>
               <button
@@ -154,7 +167,9 @@ export default function SteamConfigModal({
                 className={`btnConnect ${hasSession ? 'connected' : ''}`}
                 onClick={handleConnectWebView}
               >
-                {hasSession ? '✓ Sessão Conectada (Reconectar)' : 'Conectar Conta Steam'}
+                {hasSession
+                  ? '✓ Sessão Conectada (Reconectar)'
+                  : 'Conectar Conta Steam'}
               </button>
             </div>
           </div>
@@ -165,8 +180,13 @@ export default function SteamConfigModal({
               <div className="cardTitle">
                 <FontAwesomeIcon icon={faKey} className="cardIcon" />
                 <div>
-                  <strong>Via B: Chave Steam Web API (Sincronização Permanente)</strong>
-                  <span>Garante sincronização perpétua e instantânea sem nunca expirar</span>
+                  <strong>
+                    Via B: Chave Steam Web API (Sincronização Permanente)
+                  </strong>
+                  <span>
+                    Garante sincronização perpétua e instantânea sem nunca
+                    expirar
+                  </span>
                 </div>
               </div>
               <a
@@ -176,10 +196,13 @@ export default function SteamConfigModal({
                 className="linkApiKey"
                 onClick={(e) => {
                   e.stopPropagation()
-                  window.api.openExternalUrl('https://steamcommunity.com/dev/apikey')
+                  window.api.openExternalUrl(
+                    'https://steamcommunity.com/dev/apikey'
+                  )
                 }}
               >
-                Obter Chave na Valve <FontAwesomeIcon icon={faExternalLinkAlt} />
+                Obter Chave na Valve{' '}
+                <FontAwesomeIcon icon={faExternalLinkAlt} />
               </a>
             </div>
             <div className="apiKeyInputGroup">
@@ -199,8 +222,13 @@ export default function SteamConfigModal({
               <div className="cardTitle">
                 <FontAwesomeIcon icon={faHardDrive} className="cardIcon" />
                 <div>
-                  <strong>Escopo da Biblioteca (Instalados vs Catálogo Completo)</strong>
-                  <span>Importar o catálogo completo da conta (549 jogos) ou apenas instalados no PC</span>
+                  <strong>
+                    Escopo da Biblioteca (Instalados vs Catálogo Completo)
+                  </strong>
+                  <span>
+                    Importar o catálogo completo da conta (549 jogos) ou apenas
+                    instalados no PC
+                  </span>
                 </div>
               </div>
               <label className="switchToggle">
@@ -221,7 +249,11 @@ export default function SteamConfigModal({
         </div>
 
         <div className="steamConfigModal__footer">
-          {savedSuccess && <span className="savedSuccess">✓ Configurações Salvas com Sucesso!</span>}
+          {savedSuccess && (
+            <span className="savedSuccess">
+              ✓ Configurações Salvas com Sucesso!
+            </span>
+          )}
           <div className="footerButtons">
             <button className="btnSecondary" onClick={onClose}>
               Fechar

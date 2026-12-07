@@ -22,7 +22,6 @@ import { InstallGameWrapper } from './screens/Library/components/InstallModal'
 import { SettingsModalWrapper } from './screens/Settings/components/SettingsModal'
 import { ChooseDownloadModalWrapper } from './components/ChooseDownloadModal'
 
-
 import { syncLocalStorageToBackend } from './utils/localStorageBackup'
 import { usePluginThemes } from './hooks/usePluginThemes'
 
@@ -59,9 +58,14 @@ function Root() {
     return localStorage.getItem('heroic_custom_bg')
   })
 
-  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>(() => {
-    return (localStorage.getItem('heroic_sidebar_position') as 'left' | 'right') || 'left'
-  })
+  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>(
+    () => {
+      return (
+        (localStorage.getItem('heroic_sidebar_position') as 'left' | 'right') ||
+        'left'
+      )
+    }
+  )
 
   useEffect(() => {
     const handleBgChange = () =>
@@ -72,18 +76,26 @@ function Root() {
 
   useEffect(() => {
     const handleSettingsChange = () => {
-      setSidebarPosition((localStorage.getItem('heroic_sidebar_position') as 'left' | 'right') || 'left')
+      setSidebarPosition(
+        (localStorage.getItem('heroic_sidebar_position') as 'left' | 'right') ||
+          'left'
+      )
     }
     window.addEventListener('heroicSettingsChanged', handleSettingsChange)
-    return () => window.removeEventListener('heroicSettingsChanged', handleSettingsChange)
+    return () =>
+      window.removeEventListener('heroicSettingsChanged', handleSettingsChange)
   }, [])
 
   useEffect(() => {
     // Initial sync
-    void syncLocalStorageToBackend().catch((error) => console.error('Failed to synchronize backup preferences:', error))
+    void syncLocalStorageToBackend().catch((error) =>
+      console.error('Failed to synchronize backup preferences:', error)
+    )
 
     const handleSync = () => {
-      void syncLocalStorageToBackend().catch((error) => console.error('Failed to synchronize backup preferences:', error))
+      void syncLocalStorageToBackend().catch((error) =>
+        console.error('Failed to synchronize backup preferences:', error)
+      )
     }
 
     // Sync on unload or settings/background changes
@@ -242,7 +254,6 @@ function Root() {
               <LogFileUploadDialog />
               <UploadedLogFilesList />
               <Outlet />
-
             </main>
             <div className="controller">
               <ControllerHints />
@@ -277,13 +288,19 @@ const router = createHashRouter([
     children: [
       { index: true, lazy: makeLazyFunc(() => import('./screens/Library')) },
       { path: 'login', lazy: makeLazyFunc(() => import('./screens/Login')) },
-      { path: 'store/:store', lazy: makeLazyFunc(() => import('./screens/WebView')) },
+      {
+        path: 'store/:store',
+        lazy: makeLazyFunc(() => import('./screens/WebView'))
+      },
       { path: 'wiki', lazy: makeLazyFunc(() => import('./screens/WebView')) },
       {
         path: 'gamepage/:runner/:appName',
         lazy: makeLazyFunc(() => import('./screens/Game/GamePage'))
       },
-      { path: 'store-page', lazy: makeLazyFunc(() => import('./screens/WebView')) },
+      {
+        path: 'store-page',
+        lazy: makeLazyFunc(() => import('./screens/WebView'))
+      },
       {
         path: 'discounts',
         lazy: makeLazyFunc(() => import('./screens/Discounts'))

@@ -14,7 +14,8 @@ const mocks: Record<string, string> = {
     'export default { keys: () => ({ gameOverrides: {} }), getState: () => ({}) };',
   'frontend/helpers': `export const getStoreName = (runner) => runner;
     export const getProgress = () => 0; export const getGameInfo = () => ({});
-    export const launch = () => Promise.resolve(); export const install = launch; export const sendKill = launch;`,
+    export const launch = () => Promise.resolve(); export const install = launch; export const sendKill = launch;
+    export const notify = () => {};`,
   'frontend/helpers/library':
     'export const updateGame = () => Promise.resolve();',
   'frontend/state/InstallGameModal':

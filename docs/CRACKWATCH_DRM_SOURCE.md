@@ -22,12 +22,12 @@ O endpoint `search.json` retornou HTTP 403 na conexão local. O leitor anterior 
 
 Consulta real com o novo módulo em processo Electron isolado, sem abrir ou encerrar o Ghost do usuário:
 
-| Jogo | Resultado público verificado |
-| --- | --- |
-| Enshrouded | [Enshrouded-RUNE](https://www.reddit.com/r/CrackWatch/comments/1x6xft4/enshroudedrune/), flair Release, publicado em 15/10/2026 às 20:59 UTC |
-| Resident Evil Requiem | [Resident.Evil.Requiem-voices38](https://www.reddit.com/r/CrackWatch/comments/1sh1mjx/residentevilrequiemvoices38/), quebra relatada em 09/04/2026; corroborada pela tabela da lista fixada |
-| Crimson Desert | [Crimson.Desert-voices38](https://www.reddit.com/r/CrackWatch/comments/1vewb7g/crimsondesertvoices38/), quebra relatada em 04/08/2026; encontrado após impedir tradução do nome do grupo na coleta |
-| DOOM: The Dark Ages | [DOOM.The.Dark.Ages-voices38](https://www.reddit.com/r/CrackWatch/comments/1rsydlr/doomthedarkagesvoices38/), quebra relatada em 13/03/2026 |
+| Jogo                  | Resultado público verificado                                                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enshrouded            | [Enshrouded-RUNE](https://www.reddit.com/r/CrackWatch/comments/1x6xft4/enshroudedrune/), flair Release, publicado em 15/10/2026 às 20:59 UTC                                                       |
+| Resident Evil Requiem | [Resident.Evil.Requiem-voices38](https://www.reddit.com/r/CrackWatch/comments/1sh1mjx/residentevilrequiemvoices38/), quebra relatada em 09/04/2026; corroborada pela tabela da lista fixada        |
+| Crimson Desert        | [Crimson.Desert-voices38](https://www.reddit.com/r/CrackWatch/comments/1vewb7g/crimsondesertvoices38/), quebra relatada em 04/08/2026; encontrado após impedir tradução do nome do grupo na coleta |
+| DOOM: The Dark Ages   | [DOOM.The.Dark.Ages-voices38](https://www.reddit.com/r/CrackWatch/comments/1rsydlr/doomthedarkagesvoices38/), quebra relatada em 13/03/2026                                                        |
 
 As buscas completas levaram aproximadamente 2–3 s por jogo nessas execuções. Isso não é uma garantia de latência em outras conexões.
 

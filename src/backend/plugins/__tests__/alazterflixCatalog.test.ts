@@ -858,19 +858,47 @@ describe('Alazterflix catalog and artwork persistence', () => {
   test.each([
     ['D:/Animes/One Punch Man/Season 01/ep01.mkv', 'One Punch Man'],
     ['D:/Animes/Vinland Saga/Temporada 2/ep01.mkv', 'Vinland Saga'],
-    ['D:/Animes/Shingeki no Kyojin (Attack on Titan)/ep01.mkv', 'Shingeki no Kyojin (Attack on Titan)'],
-    ['D:/Documentários/Power o poder por tras da energia/video.mkv', 'Power o poder por tras da energia'],
+    [
+      'D:/Animes/Shingeki no Kyojin (Attack on Titan)/ep01.mkv',
+      'Shingeki no Kyojin (Attack on Titan)'
+    ],
+    [
+      'D:/Documentários/Power o poder por tras da energia/video.mkv',
+      'Power o poder por tras da energia'
+    ],
     ['D:/Séries/Mr Robot (Em andamento)/ep01.mkv', 'Mr Robot'],
-    ['D:/Animes/Star.Wars.Visions.S01.1080p.WEB-DL.TRIAL.AUDIO/ep01.mkv', 'Star Wars Visions']
-  ])('keeps meaningful folder words and alternate names in %s', (file, title) => {
-    const { internals } = harness()
-    expect(internals.parseMediaHierarchy(file, file.split('/').pop(), {titleSource:'folder'}).showTitle).toBe(title)
-  })
+    [
+      'D:/Animes/Star.Wars.Visions.S01.1080p.WEB-DL.TRIAL.AUDIO/ep01.mkv',
+      'Star Wars Visions'
+    ]
+  ])(
+    'keeps meaningful folder words and alternate names in %s',
+    (file, title) => {
+      const { internals } = harness()
+      expect(
+        internals.parseMediaHierarchy(file, file.split('/').pop(), {
+          titleSource: 'folder'
+        }).showTitle
+      ).toBe(title)
+    }
+  )
 
   test('category roots never supply their ancestor as a title and numeric movie folders remain valid', () => {
     const { internals } = harness()
-    expect(internals.resolveMediaTitle({filePath:'D:/My Library/Filmes/Arrival.2016.mp4',fileName:'Arrival.2016.mp4',preferredSource:'folder'}).cleanTitle).toBe('Arrival')
-    expect(internals.resolveMediaTitle({filePath:'D:/Filmes/300/video.mkv',fileName:'video.mkv',preferredSource:'folder'}).cleanTitle).toBe('300')
+    expect(
+      internals.resolveMediaTitle({
+        filePath: 'D:/My Library/Filmes/Arrival.2016.mp4',
+        fileName: 'Arrival.2016.mp4',
+        preferredSource: 'folder'
+      }).cleanTitle
+    ).toBe('Arrival')
+    expect(
+      internals.resolveMediaTitle({
+        filePath: 'D:/Filmes/300/video.mkv',
+        fileName: 'video.mkv',
+        preferredSource: 'folder'
+      }).cleanTitle
+    ).toBe('300')
   })
 
   test('folder preference never replaces distinct saga or shared-folder movies by one title', () => {
@@ -880,20 +908,41 @@ describe('Alazterflix catalog and artwork persistence', () => {
       item('D:/Filmes/[Saga] Matrix/Matrix.Reloaded.2003.mkv'),
       item('D:/Filmes/Uma Aventura Lego/Uma.Aventura.Lego.2014.mkv'),
       item('D:/Filmes/Uma Aventura Lego/Uma.Aventura.Lego.2.2019.mkv'),
-      item('D:/Filmes/[Saga] Duna/Duna Parte Dois (2024)/Dune.Part.Two.2024.mkv')
+      item(
+        'D:/Filmes/[Saga] Duna/Duna Parte Dois (2024)/Dune.Part.Two.2024.mkv'
+      )
     ]
-    const result = internals.autoCatalogMovies(movies,{titleSource:'folder'}).cataloged
-    expect(result.map((movie: GhostMovie)=>movie.title)).toEqual(['The Matrix','Matrix Reloaded','Uma Aventura Lego','Uma Aventura Lego 2','Duna Parte Dois (2024)'])
-    expect(result.map((movie: GhostMovie)=>movie.id)).toEqual(movies.map(movie=>movie.id))
+    const result = internals.autoCatalogMovies(movies, {
+      titleSource: 'folder'
+    }).cataloged
+    expect(result.map((movie: GhostMovie) => movie.title)).toEqual([
+      'The Matrix',
+      'Matrix Reloaded',
+      'Uma Aventura Lego',
+      'Uma Aventura Lego 2',
+      'Duna Parte Dois (2024)'
+    ])
+    expect(result.map((movie: GhostMovie) => movie.id)).toEqual(
+      movies.map((movie) => movie.id)
+    )
   })
 
   test('startup honors saved folder preference while preserving playback and locked metadata', async () => {
     const { provider, storage } = harness([
-      item('D:/Animes/One Punch Man/ep01.mkv', {progressSeconds:150,userRating:9.5}),
-      item('D:/Filmes/Local Title/video.mkv',{title:'Manual title',customTitle:'Manual title',metadataLocked:true})
+      item('D:/Animes/One Punch Man/ep01.mkv', {
+        progressSeconds: 150,
+        userRating: 9.5
+      }),
+      item('D:/Filmes/Local Title/video.mkv', {
+        title: 'Manual title',
+        customTitle: 'Manual title',
+        metadataLocked: true
+      })
     ])
     storage.metadata_settings.titleSource = 'folder'
-    storage.playback_history = {example:{progressSeconds:150,lastWatched:'2026-01-01'}}
+    storage.playback_history = {
+      example: { progressSeconds: 150, lastWatched: '2026-01-01' }
+    }
     const history = clone(storage.playback_history)
     const result = await provider.getState()
     expect(result.movies[0].showTitle).toBe('One Punch Man')
@@ -925,24 +974,42 @@ describe('Alazterflix catalog and artwork persistence', () => {
   test('clears the entire continuation list while preserving resume points, ratings and watched records', async () => {
     const initial = Array.from({ length: 14 }, (_, index) =>
       item(`D:/Movies/Example${index}.2020.mkv`, {
-        progressSeconds: 120 + index, duration: 1000, userRating: 9.5
+        progressSeconds: 120 + index,
+        duration: 1000,
+        userRating: 9.5
       })
     )
-    initial.push(item('D:/Movies/Completed.2020.mkv', { progressSeconds: 1000, duration: 1000, isWatched: true }))
+    initial.push(
+      item('D:/Movies/Completed.2020.mkv', {
+        progressSeconds: 1000,
+        duration: 1000,
+        isWatched: true
+      })
+    )
     initial.push(item('D:/Movies/Unstarted.2020.mkv'))
     const { provider, storage } = harness(initial)
     await provider.getState()
     const before = clone(storage.movies)
-    const watched = { progressSeconds: 1000, durationSeconds: 1000, lastWatched: '2026-01-02', isWatched: true }
+    const watched = {
+      progressSeconds: 1000,
+      durationSeconds: 1000,
+      lastWatched: '2026-01-02',
+      isWatched: true
+    }
     const completed = before.find((movie: GhostMovie) => movie.isWatched)
     storage.playback_history = { [completed.id]: clone(watched) }
     const updated = await provider.clearContinueWatching()
     expect(storage.movies).toEqual(before)
     for (const movie of before.slice(0, 14)) {
       expect(updated.playbackHistory[movie.id]).toMatchObject({
-        progressSeconds: movie.progressSeconds, durationSeconds: 1000, continueHidden: true, isWatched: false
+        progressSeconds: movie.progressSeconds,
+        durationSeconds: 1000,
+        continueHidden: true,
+        isWatched: false
       })
-      expect(updated.playbackHistory[movie.filePath]).toEqual(updated.playbackHistory[movie.id])
+      expect(updated.playbackHistory[movie.filePath]).toEqual(
+        updated.playbackHistory[movie.id]
+      )
     }
     expect(updated.playbackHistory[completed.id]).toEqual(watched)
     const after = clone(storage.playback_history)
@@ -952,12 +1019,20 @@ describe('Alazterflix catalog and artwork persistence', () => {
 
   test('new playback restores a cleared entry and keeps other entries hidden after reload', async () => {
     const { provider, storage } = harness([
-      item('D:/Movies/First.2020.mkv', { progressSeconds: 120, duration: 1000 }),
-      item('D:/Movies/Second.2020.mkv', { progressSeconds: 240, duration: 1000 })
+      item('D:/Movies/First.2020.mkv', {
+        progressSeconds: 120,
+        duration: 1000
+      }),
+      item('D:/Movies/Second.2020.mkv', {
+        progressSeconds: 240,
+        duration: 1000
+      })
     ])
     const cleared = await provider.clearContinueWatching()
     const [first, second] = cleared.movies
-    expect((await provider.getState()).playbackHistory[first.id].continueHidden).toBe(true)
+    expect(
+      (await provider.getState()).playbackHistory[first.id].continueHidden
+    ).toBe(true)
     await provider.saveProgress(first.id, 150, 1000)
     expect(storage.playback_history[first.id].continueHidden).toBeUndefined()
     expect(storage.playback_history[first.filePath].progressSeconds).toBe(150)
@@ -965,12 +1040,24 @@ describe('Alazterflix catalog and artwork persistence', () => {
   })
 
   test('clear respects per-file history and does not replace a legacy resume point', async () => {
-    const { provider, storage } = harness([item('D:/Movies/Legacy.2020.mkv', { progressSeconds: 10 })])
+    const { provider, storage } = harness([
+      item('D:/Movies/Legacy.2020.mkv', { progressSeconds: 10 })
+    ])
     await provider.getState()
     const movie = storage.movies[0]
-    storage.playback_history = { [movie.filePath]: { progressSeconds: 400, durationSeconds: 1000, lastWatched: '2026-01-01' } }
+    storage.playback_history = {
+      [movie.filePath]: {
+        progressSeconds: 400,
+        durationSeconds: 1000,
+        lastWatched: '2026-01-01'
+      }
+    }
     await provider.clearContinueWatching()
-    expect(storage.playback_history[movie.id]).toMatchObject({ progressSeconds: 400, continueHidden: true, lastWatched: '2026-01-01' })
+    expect(storage.playback_history[movie.id]).toMatchObject({
+      progressSeconds: 400,
+      continueHidden: true,
+      lastWatched: '2026-01-01'
+    })
   })
 
   test('updateMetadataSettings stores titleSource and re-catalogs existing movies immediately', async () => {
@@ -1019,7 +1106,9 @@ describe('Alazterflix catalog and artwork persistence', () => {
     scanFolder.mockResolvedValue(movedFiles)
 
     // Revalidate paths with skipMetadata: true
-    const revalidated = await provider.scanFolders(['T:/Séries'], { skipMetadata: true })
+    const revalidated = await provider.scanFolders(['T:/Séries'], {
+      skipMetadata: true
+    })
     expect(revalidated).toHaveLength(1)
     expect(revalidated[0].filePath).toBe('T:/Séries/Anime/Season 01/ep01.mkv')
     expect(revalidated[0].title).toBe('Custom Title')
@@ -1053,7 +1142,8 @@ describe('Alazterflix catalog and artwork persistence', () => {
                 id: 'tt0111161',
                 name: 'The Shawshank Redemption',
                 year: '1994',
-                poster: 'https://images.metahub.space/poster/medium/tt0111161/img'
+                poster:
+                  'https://images.metahub.space/poster/medium/tt0111161/img'
               }
             ]
           })
@@ -1071,8 +1161,10 @@ describe('Alazterflix catalog and artwork persistence', () => {
               imdbRating: '9.3',
               genres: ['Drama'],
               description: 'Two imprisoned men bond over a number of years.',
-              poster: 'https://images.metahub.space/poster/medium/tt0111161/img',
-              background: 'https://images.metahub.space/background/medium/tt0111161/img'
+              poster:
+                'https://images.metahub.space/poster/medium/tt0111161/img',
+              background:
+                'https://images.metahub.space/background/medium/tt0111161/img'
             }
           })
         }
@@ -1080,19 +1172,23 @@ describe('Alazterflix catalog and artwork persistence', () => {
       return { ok: false, status: 404 }
     })
 
-    saveArtwork.mockImplementation(async (_filePath: string, url: string, type: string) => {
-      return {
-        localPath: `T:/Filmes/${type}.jpg`,
-        streamUrl: url
+    saveArtwork.mockImplementation(
+      async (_filePath: string, url: string, type: string) => {
+        return {
+          localPath: `T:/Filmes/${type}.jpg`,
+          streamUrl: url
+        }
       }
-    })
+    )
 
-    const result = await (provider as any).revalidateWithStremio('movie-1')
+    const result = await provider.revalidateWithStremio('movie-1')
     expect(result.updatedCount).toBe(1)
     expect(result.movies[0].title).toBe('The Shawshank Redemption')
     expect(result.movies[0].imdbId).toBe('tt0111161')
     expect(result.movies[0].rating).toBe('9.3')
-    expect(result.movies[0].synopsis).toBe('Two imprisoned men bond over a number of years.')
+    expect(result.movies[0].synopsis).toBe(
+      'Two imprisoned men bond over a number of years.'
+    )
     expect(result.movies[0].genres).toEqual(['Drama'])
     expect(result.movies[0].localCoverPath).toBe('T:/Filmes/poster.jpg')
     expect(result.movies[0].localBackdropPath).toBe('T:/Filmes/backdrop.jpg')
@@ -1112,16 +1208,19 @@ describe('Alazterflix catalog and artwork persistence', () => {
   })
 
   test('persists isSeries: false for anime movies (Akira) and saves multiple categories (anime + movie)', async () => {
-    const akiraMovie = item('T:/Alazter Multimídia/Animes/Akira/Akira - 30th Anniversary.mkv', {
-      id: 'akira-1',
-      title: 'Akira - QUALIDADE 1',
-      cleanTitle: 'Akira',
-      showTitle: 'Akira',
-      mediaCategory: 'anime',
-      isSeries: true,
-      season: 1,
-      episode: 1
-    })
+    const akiraMovie = item(
+      'T:/Alazter Multimídia/Animes/Akira/Akira - 30th Anniversary.mkv',
+      {
+        id: 'akira-1',
+        title: 'Akira - QUALIDADE 1',
+        cleanTitle: 'Akira',
+        showTitle: 'Akira',
+        mediaCategory: 'anime',
+        isSeries: true,
+        season: 1,
+        episode: 1
+      }
+    )
     const { provider, storage } = harness([akiraMovie])
 
     const updated = await provider.updateMovie({
@@ -1175,26 +1274,32 @@ describe('Alazterflix catalog and artwork persistence', () => {
     expect(parsed.mediaCategory).toBe('ova')
   })
   test('integrates multiple quality files of the same movie (Akira) into a single card without splitting', async () => {
-    const file1 = item('T:/Alazter Multimídia/Animes/Akira/Akira.80.1080p.mkv', {
-      id: 'akira-1080p',
-      title: 'Akira - QUALIDADE 1',
-      cleanTitle: 'Akira',
-      showTitle: 'Akira',
-      showDirectory: 'T:/Alazter Multimídia/Animes/Akira',
-      mediaCategory: 'anime',
-      isSeries: true,
-      resolution: '1080p'
-    })
-    const file2 = item('T:/Alazter Multimídia/Animes/Akira/Akira - 30th Anniversary.mkv', {
-      id: 'akira-remaster',
-      title: 'Akira - QUALIDADE 2',
-      cleanTitle: 'Akira - 30th Anniversary',
-      showTitle: 'Akira',
-      showDirectory: 'T:/Alazter Multimídia/Animes/Akira',
-      mediaCategory: 'anime',
-      isSeries: true,
-      resolution: 'HD'
-    })
+    const file1 = item(
+      'T:/Alazter Multimídia/Animes/Akira/Akira.80.1080p.mkv',
+      {
+        id: 'akira-1080p',
+        title: 'Akira - QUALIDADE 1',
+        cleanTitle: 'Akira',
+        showTitle: 'Akira',
+        showDirectory: 'T:/Alazter Multimídia/Animes/Akira',
+        mediaCategory: 'anime',
+        isSeries: true,
+        resolution: '1080p'
+      }
+    )
+    const file2 = item(
+      'T:/Alazter Multimídia/Animes/Akira/Akira - 30th Anniversary.mkv',
+      {
+        id: 'akira-remaster',
+        title: 'Akira - QUALIDADE 2',
+        cleanTitle: 'Akira - 30th Anniversary',
+        showTitle: 'Akira',
+        showDirectory: 'T:/Alazter Multimídia/Animes/Akira',
+        mediaCategory: 'anime',
+        isSeries: true,
+        resolution: 'HD'
+      }
+    )
 
     const { provider, storage } = harness([file1, file2])
 
@@ -1223,4 +1328,4 @@ describe('Alazterflix catalog and artwork persistence', () => {
       'Akira - QUALIDADE 1'
     ])
   })
-});
+})

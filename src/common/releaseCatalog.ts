@@ -124,7 +124,7 @@ export function releaseCalendarOccurrences(
   }))
 }
 
-export interface ReleaseCalendarSection {
+interface ReleaseCalendarSection {
   key: string
   /** Only confirmed days belong to a named month. Period estimates stay distinct. */
   month?: string

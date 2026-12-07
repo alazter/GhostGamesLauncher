@@ -45,7 +45,12 @@ export const RECOMMENDED_STREMIO_ADDONS: RecommendedStremioAddon[] = [
   },
   {
     id: 'aiostreams',
-    aliases: ['aiostreams', 'com.aiostreams.addon', 'aiostreams.elfhosted.com', 'com.aiostreams'],
+    aliases: [
+      'aiostreams',
+      'com.aiostreams.addon',
+      'aiostreams.elfhosted.com',
+      'com.aiostreams'
+    ],
     name: 'AIOStreams (v2.36.0 - RemuxDB + Áudio & Legendas)',
     version: '2.36.0',
     description:
@@ -57,11 +62,17 @@ export const RECOMMENDED_STREMIO_ADDONS: RecommendedStremioAddon[] = [
     types: ['movie', 'series', 'anime'],
     resources: ['stream'],
     badge: 'RemuxDB v2.36.0',
-    guideTips: 'Filters > Language e Subtitle (adicione PT-BR e PT) | Sorting: Cached > Resolution > Quality > Language > Subtitle'
+    guideTips:
+      'Filters > Language e Subtitle (adicione PT-BR e PT) | Sorting: Cached > Resolution > Quality > Language > Subtitle'
   },
   {
     id: 'submaker',
-    aliases: ['submaker', 'com.submaker.addon', 'stremio-submaker', 'submaker.elfhosted.com'],
+    aliases: [
+      'submaker',
+      'com.submaker.addon',
+      'stremio-submaker',
+      'submaker.elfhosted.com'
+    ],
     name: 'SubMaker (Legendas IA & Auto-Sync)',
     version: '1.2.0',
     description:
@@ -73,7 +84,8 @@ export const RECOMMENDED_STREMIO_ADDONS: RecommendedStremioAddon[] = [
     types: ['movie', 'series', 'anime'],
     resources: ['subtitles'],
     badge: 'Legendas IA',
-    guideTips: 'Legendas traduzidas automaticamente com suporte a PT-BR e sincronização automática compatível com Nuvio Reshaped.'
+    guideTips:
+      'Legendas traduzidas automaticamente com suporte a PT-BR e sincronização automática compatível com Nuvio Reshaped.'
   },
   {
     id: 'org.stremio.opensubtitlesv3',
@@ -135,7 +147,8 @@ export const RECOMMENDED_STREMIO_ADDONS: RecommendedStremioAddon[] = [
     version: '3.0.0',
     description:
       'Catálogos e metadados ricos baseados no TMDB (Tendências, Populares, Top Rated e sinopses detalhadas).',
-    manifestUrl: 'https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json',
+    manifestUrl:
+      'https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json',
     icon: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg',
     category: 'catalog',
     types: ['movie', 'series'],
@@ -196,7 +209,9 @@ export function normalizeStremioAddonUrl(rawInput: string, depth = 0): string {
 
   // Verificar parâmetros de Share Addon (?addon=..., &addon=..., ?manifest=..., ?transportUrl=...)
   // Suporta tanto query string normal quanto dentro de hash (#/addons?addon=...)
-  const shareParamMatch = url.match(/[?&#](?:addon|manifest|transportUrl|addonUrl)=([^&#\s]+)/i)
+  const shareParamMatch = url.match(
+    /[?&#](?:addon|manifest|transportUrl|addonUrl)=([^&#\s]+)/i
+  )
   if (shareParamMatch && shareParamMatch[1]) {
     try {
       const decoded = decodeURIComponent(shareParamMatch[1])
@@ -290,18 +305,32 @@ export function generateStremioShareLinks(manifestUrl: string): {
 
 export function isSameStremioAddon(
   addonA: { id?: string; url?: string },
-  addonB: { id?: string; url?: string; aliases?: string[]; manifestUrl?: string }
+  addonB: {
+    id?: string
+    url?: string
+    aliases?: string[]
+    manifestUrl?: string
+  }
 ): boolean {
-  const normUrlA = addonA.url ? normalizeStremioAddonUrl(addonA.url).toLowerCase() : ''
+  const normUrlA = addonA.url
+    ? normalizeStremioAddonUrl(addonA.url).toLowerCase()
+    : ''
   const rawUrlB = addonB.url || addonB.manifestUrl || ''
-  const normUrlB = rawUrlB ? normalizeStremioAddonUrl(rawUrlB).toLowerCase() : ''
+  const normUrlB = rawUrlB
+    ? normalizeStremioAddonUrl(rawUrlB).toLowerCase()
+    : ''
 
   if (normUrlA && normUrlB && normUrlA === normUrlB) {
     return true
   }
 
   const cinemetaIds = new Set(['org.stremio.cinemeta', 'com.linvo.cinemeta'])
-  if (addonA.id && addonB.id && cinemetaIds.has(addonA.id) && cinemetaIds.has(addonB.id)) {
+  if (
+    addonA.id &&
+    addonB.id &&
+    cinemetaIds.has(addonA.id) &&
+    cinemetaIds.has(addonB.id)
+  ) {
     return true
   }
 
@@ -309,7 +338,11 @@ export function isSameStremioAddon(
     return true
   }
 
-  if (addonA.id && Array.isArray(addonB.aliases) && addonB.aliases.includes(addonA.id)) {
+  if (
+    addonA.id &&
+    Array.isArray(addonB.aliases) &&
+    addonB.aliases.includes(addonA.id)
+  ) {
     return true
   }
 
@@ -421,7 +454,25 @@ const SPECIAL_LANG_TO_FLAG: Record<string, string> = {
 }
 
 const VIDEO_CODE_EXCLUSIONS = new Set([
-  'HD', 'SD', 'BD', 'DL', 'TS', 'TV', 'DD', 'AC', 'HQ', 'LQ', 'WE', 'RI', 'AV', 'DV', 'RE', 'MB', 'GB', 'KB', 'TB'
+  'HD',
+  'SD',
+  'BD',
+  'DL',
+  'TS',
+  'TV',
+  'DD',
+  'AC',
+  'HQ',
+  'LQ',
+  'WE',
+  'RI',
+  'AV',
+  'DV',
+  'RE',
+  'MB',
+  'GB',
+  'KB',
+  'TB'
 ])
 
 export function countryCodeToFlag(code: string): string | null {
@@ -502,7 +553,9 @@ export function formatStreamLanguagesWithFlags(line: string): {
 
 export function parseStremioStreamDetails(stream: any): ParsedStremioStream {
   const rawName = String(stream?.name || stream?.addonName || 'Stremio').trim()
-  const rawDetails = String(stream?.details || stream?.title || stream?.description || '').trim()
+  const rawDetails = String(
+    stream?.details || stream?.title || stream?.description || ''
+  ).trim()
 
   // Provider & Quality
   let quality = stream?.quality || 'HD'
@@ -512,29 +565,39 @@ export function parseStremioStreamDetails(stream: any): ParsedStremioStream {
   else if (/720p/i.test(combinedText)) quality = '720p'
   else if (/480p|sd/i.test(combinedText)) quality = '480p'
 
-  const lines = rawDetails.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-  let title = lines[0] || rawName
+  const lines = rawDetails
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const title = lines[0] || rawName
 
   // Provider label (e.g. "Torrentio 1080p", "Netflix", "Crunchyroll")
   let provider = rawName.replace(/\n+/g, ' ').trim()
-  if (!provider.toLowerCase().includes(quality.toLowerCase()) && quality !== 'HD') {
+  if (
+    !provider.toLowerCase().includes(quality.toLowerCase()) &&
+    quality !== 'HD'
+  ) {
     provider = `${provider} ${quality}`
   }
 
-  const isOfficial = /netflix|amazon|crunchyroll|disney|apple|hbo|paramount/i.test(rawName) ||
+  const isOfficial =
+    /netflix|amazon|crunchyroll|disney|apple|hbo|paramount/i.test(rawName) ||
     /subscription|alugar|comprar/i.test(rawDetails)
 
   // Size
   let size: string | undefined
-  const sizeMatch = rawDetails.match(/(?:💾|\b)(\d+(?:\.\d+)?\s*(?:GB|MB|GiB|MiB|KB|B))\b/i)
+  const sizeMatch = rawDetails.match(
+    /(?:💾|\b)(\d+(?:\.\d+)?\s*(?:GB|MB|GiB|MiB|KB|B))\b/i
+  )
   if (sizeMatch) {
     size = sizeMatch[1].trim()
   } else if (stream?.behaviorHints?.videoSize) {
     const bytes = Number(stream.behaviorHints.videoSize)
     if (!isNaN(bytes) && bytes > 0) {
-      size = bytes > 1024 * 1024 * 1024
-        ? `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
-        : `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+      size =
+        bytes > 1024 * 1024 * 1024
+          ? `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+          : `${(bytes / (1024 * 1024)).toFixed(2)} MB`
     }
   }
 
@@ -563,28 +626,49 @@ export function parseStremioStreamDetails(stream: any): ParsedStremioStream {
 
   // Text-based fallback language flag detection if no emoji flag
   const lowerDetails = rawDetails.toLowerCase()
-  if (/pt-br|dublado|portugu[eê]s|brazil|brasil/.test(lowerDetails) && !flags.includes('🇧🇷')) {
+  if (
+    /pt-br|dublado|portugu[eê]s|brazil|brasil/.test(lowerDetails) &&
+    !flags.includes('🇧🇷')
+  ) {
     flags.push('🇧🇷')
   }
   if (/pt-pt|portugal/.test(lowerDetails) && !flags.includes('🇵🇹')) {
     flags.push('🇵🇹')
   }
-  if (/\b(?:eng|english|ingl[eê]s)\b/.test(lowerDetails) && !flags.includes('🇬🇧')) {
+  if (
+    /\b(?:eng|english|ingl[eê]s)\b/.test(lowerDetails) &&
+    !flags.includes('🇬🇧')
+  ) {
     flags.push('🇬🇧')
   }
-  if (/\b(?:jap|japanese|japon[eê]s)\b/.test(lowerDetails) && !flags.includes('🇯🇵')) {
+  if (
+    /\b(?:jap|japanese|japon[eê]s)\b/.test(lowerDetails) &&
+    !flags.includes('🇯🇵')
+  ) {
     flags.push('🇯🇵')
   }
-  if (/\b(?:spa|spanish|espanhol|latino)\b/.test(lowerDetails) && !flags.includes('🇪🇸')) {
+  if (
+    /\b(?:spa|spanish|espanhol|latino)\b/.test(lowerDetails) &&
+    !flags.includes('🇪🇸')
+  ) {
     flags.push('🇪🇸')
   }
-  if (/\b(?:fre|french|franc[eê]s)\b/.test(lowerDetails) && !flags.includes('🇫🇷')) {
+  if (
+    /\b(?:fre|french|franc[eê]s)\b/.test(lowerDetails) &&
+    !flags.includes('🇫🇷')
+  ) {
     flags.push('🇫🇷')
   }
-  if (/\b(?:ger|german|alem[aã]o)\b/.test(lowerDetails) && !flags.includes('🇩🇪')) {
+  if (
+    /\b(?:ger|german|alem[aã]o)\b/.test(lowerDetails) &&
+    !flags.includes('🇩🇪')
+  ) {
     flags.push('🇩🇪')
   }
-  if (/\b(?:ita|italian|italiano)\b/.test(lowerDetails) && !flags.includes('🇮🇹')) {
+  if (
+    /\b(?:ita|italian|italiano)\b/.test(lowerDetails) &&
+    !flags.includes('🇮🇹')
+  ) {
     flags.push('🇮🇹')
   }
 
@@ -592,13 +676,16 @@ export function parseStremioStreamDetails(stream: any): ParsedStremioStream {
   let languagesLine: string | undefined
   // Look for line with flags first, or subsequent line with Multi Subs / Dubbed / Audio
   const candidateWithFlags = lines.find((l) => REGIONAL_FLAG_REGEX.test(l))
-  const candidateOther = lines.slice(1).find((l) =>
-    /multi\s*subs?|dual\s*audio|dubbed|dublado|legendado|audio/i.test(l)
-  )
+  const candidateOther = lines
+    .slice(1)
+    .find((l) =>
+      /multi\s*subs?|dual\s*audio|dubbed|dublado|legendado|audio/i.test(l)
+    )
   const langLineCandidate = candidateWithFlags || candidateOther
 
   if (langLineCandidate) {
-    const { formattedLine, extractedFlags } = formatStreamLanguagesWithFlags(langLineCandidate)
+    const { formattedLine, extractedFlags } =
+      formatStreamLanguagesWithFlags(langLineCandidate)
     languagesLine = formattedLine.trim()
     for (const f of extractedFlags) {
       if (!flags.includes(f)) flags.push(f)
@@ -606,7 +693,13 @@ export function parseStremioStreamDetails(stream: any): ParsedStremioStream {
   } else if (flags.length > 0) {
     const isMulti = flags.length > 1 || /multi/i.test(lowerDetails)
     const isDub = /dublado|dubbed|dual/i.test(lowerDetails)
-    const prefix = isDub ? (isMulti ? 'Dual Audio' : 'Dublado') : (isMulti ? 'Multi Subs' : 'Legendas')
+    const prefix = isDub
+      ? isMulti
+        ? 'Dual Audio'
+        : 'Dublado'
+      : isMulti
+        ? 'Multi Subs'
+        : 'Legendas'
     languagesLine = `${prefix} / ${flags.join(' / ')}`
   }
 

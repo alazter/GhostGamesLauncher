@@ -1,9 +1,18 @@
 import { sourceRuleConfig } from './sourceRules'
 import { pcSource } from './pcSources'
-import { enrichPostedDates, pcApiSearch, pcRenderedSearchUrl, parseZeiTopics } from './pcSourceApis'
+import {
+  enrichPostedDates,
+  pcApiSearch,
+  pcRenderedSearchUrl,
+  parseZeiTopics
+} from './pcSourceApis'
 import { hasRequestedTitleNumbers } from 'common/externalTitle'
 import { adaptiveGames, experimentalPage } from './adaptiveSource'
-import { sourceCandidates, canonicalSourceUrl, markSourceAvailable } from './sourceSettings'
+import {
+  sourceCandidates,
+  canonicalSourceUrl,
+  markSourceAvailable
+} from './sourceSettings'
 import { isNonGameCard } from 'common/defaultHomeContent'
 import sanitizeHtml from 'sanitize-html'
 import type {
@@ -14,7 +23,7 @@ import type {
 } from 'common/types/plugins'
 import type { SourceProvider } from './pluginHost'
 import { NetworkGuard } from './networkGuard'
-import { isNewerRelease, parseDateToIso } from 'common/utils'
+import { parseDateToIso } from 'common/utils'
 
 export { isNonGameCard }
 
@@ -30,8 +39,8 @@ function plain(html: string) {
 export function cleanGameTitle(raw: string): string {
   return raw
     .replace(/\b(?:free download|download game free|baixar grátis)\b/gi, '')
-    .replace(/\s+по\s+сети(?:\b|[^\p{L}\p{N}]|$)/gui, '')
-    .replace(/\s+скачать\s+торрент(?:\b|[^\p{L}\p{N}]|$)/gui, '')
+    .replace(/\s+по\s+сети(?:\b|[^\p{L}\p{N}]|$)/giu, '')
+    .replace(/\s+скачать\s+торрент(?:\b|[^\p{L}\p{N}]|$)/giu, '')
     .replace(/\uFFFD/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -39,29 +48,42 @@ export function cleanGameTitle(raw: string): string {
 
 export function extractVersionFromText(text: string): string | undefined {
   if (!text) return undefined
-  let clean = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  let clean = text
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
   // Remove requisitos de hardware/APIs gráficas que geram falsos positivos de versão (ex: DirectX: Version 9.0 -> v9.0)
   clean = clean
-    .replace(/\b(?:DirectX|Direct3D|DX)\s*[:：]?\s*(?:Version\s*)?[\d.]+[a-z]?/gi, ' ')
+    .replace(
+      /\b(?:DirectX|Direct3D|DX)\s*[:：]?\s*(?:Version\s*)?[\d.]+[a-z]?/gi,
+      ' '
+    )
     .replace(/\bShader\s*Model\s*[\d.]+/gi, ' ')
     .replace(/\bOpenGL\s*[\d.]+/gi, ' ')
     .replace(/\bVulkan\s*[\d.]+/gi, ' ')
     .replace(/\bWindows\s*(?:10|11|8(?:\.1)?|7|XP|Vista|98|95)\b/gi, ' ')
-    .replace(/\b(?:vcredist|visual\s*c\+\+|dotnet|\.net\s*[\d.]+|framework\s*[\d.]+)\b/gi, ' ')
+    .replace(
+      /\b(?:vcredist|visual\s*c\+\+|dotnet|\.net\s*[\d.]+|framework\s*[\d.]+)\b/gi,
+      ' '
+    )
     .replace(/\s+/g, ' ')
     .trim()
 
   if (!clean) return undefined
 
   // 1. Versão explícita com build: "v1.2.3 | Build 24832302", "v 1.3.0 | Build 123", "v1.7 (Build 18870567)"
-  const vBuild = clean.match(/\bv?\s*(\d+(?:\.\d+)+[a-z]?)\s*(?:\||\()\s*Build\s*(\d+)\)?/i)
+  const vBuild = clean.match(
+    /\bv?\s*(\d+(?:\.\d+)+[a-z]?)\s*(?:\||\()\s*Build\s*(\d+)\)?/i
+  )
   if (vBuild) {
     return `v${vBuild[1]} (Build ${vBuild[2]})`
   }
 
   // 2. Palavra-chave multilíngue seguida de versão (EN, PT, RU): "до версии 1.3.0", "Версия игры: 1.3.0", "Version: v1.2.3"
-  const keywordMatch = clean.match(/(?:^|[^\p{L}\p{N}])(?:version|versão|версия|версии|версию|ver\.?)\s*(?:игры)?\s*[:：\s_-]*\s*(?:v\s*)?(\d+(?:\.\d+)+[a-z]?)/iu)
+  const keywordMatch = clean.match(
+    /(?:^|[^\p{L}\p{N}])(?:version|versão|версия|версии|версию|ver\.?)\s*(?:игры)?\s*[:：\s_-]*\s*(?:v\s*)?(\d+(?:\.\d+)+[a-z]?)/iu
+  )
   if (keywordMatch) {
     return `v${keywordMatch[1]}`
   }
@@ -79,13 +101,17 @@ export function extractVersionFromText(text: string): string | undefined {
   }
 
   // 5. Padrão Update: Update v1.0.3, Update 4
-  const updateMatch = clean.match(/\bUpdate\s*[:\s_-]?\s*(?:v\s*)?(\d+(?:\.\d+)*[a-z]?)\b/i)
+  const updateMatch = clean.match(
+    /\bUpdate\s*[:\s_-]?\s*(?:v\s*)?(\d+(?:\.\d+)*[a-z]?)\b/i
+  )
   if (updateMatch) {
     return `Update ${updateMatch[1]}`
   }
 
   // 6. SemVer / Dot version em parênteses ou colchetes: (v1.12.3), [v 1.0.4], (1.0.5), (v0.61d)
-  const bracketVerMatch = clean.match(/[\(\[]\s*v?\s*(\d+(?:\.\d+)+[a-z]?)\s*[\)\]]/i)
+  const bracketVerMatch = clean.match(
+    /[([]\s*v?\s*(\d+(?:\.\d+)+[a-z]?)\s*[)\]]/i
+  )
   if (bracketVerMatch) {
     return `v${bracketVerMatch[1]}`
   }
@@ -170,8 +196,26 @@ export function generateSearchQueryVariants(query: string): string[] {
   }
 
   // 4. Roman numerals <-> numbers for sequels (ex: stalker ii <-> stalker 2)
-  const romanToArab: Record<string, string> = { ' i': ' 1', ' ii': ' 2', ' iii': ' 3', ' iv': ' 4', ' v': ' 5', ' vi': ' 6', ' vii': ' 7', ' viii': ' 8' }
-  const arabToRoman: Record<string, string> = { ' 1': ' i', ' 2': ' ii', ' 3': ' iii', ' 4': ' iv', ' 5': ' v', ' 6': ' vi', ' 7': ' vii', ' 8': ' viii' }
+  const romanToArab: Record<string, string> = {
+    ' i': ' 1',
+    ' ii': ' 2',
+    ' iii': ' 3',
+    ' iv': ' 4',
+    ' v': ' 5',
+    ' vi': ' 6',
+    ' vii': ' 7',
+    ' viii': ' 8'
+  }
+  const arabToRoman: Record<string, string> = {
+    ' 1': ' i',
+    ' 2': ' ii',
+    ' 3': ' iii',
+    ' 4': ' iv',
+    ' 5': ' v',
+    ' 6': ' vi',
+    ' 7': ' vii',
+    ' 8': ' viii'
+  }
 
   for (const v of Array.from(variants)) {
     for (const [r, a] of Object.entries(romanToArab)) {
@@ -195,27 +239,55 @@ export function matchesQuery(title: string, query: string): boolean {
   const normT = normalizeAcronyms(title)
   const normQ = normalizeAcronyms(query)
 
-  const cleanT = normT.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
-  const cleanQ = normQ.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const cleanT = normT
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const cleanQ = normQ
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
   if (!cleanT || cleanT.length < 2) return false
   if (!cleanQ) return true
 
   // Match direto
   if (cleanT.includes(cleanQ)) return true
-  if (cleanQ.includes(cleanT) && cleanT.length >= 3 && cleanT.length >= cleanQ.length * 0.75) return true
+  if (
+    cleanQ.includes(cleanT) &&
+    cleanT.length >= 3 &&
+    cleanT.length >= cleanQ.length * 0.75
+  )
+    return true
 
   // Match sem espaços
   const noSpaceT = cleanT.replace(/\s+/g, '')
   const noSpaceQ = cleanQ.replace(/\s+/g, '')
   if (noSpaceT.includes(noSpaceQ)) return true
-  if (noSpaceQ.includes(noSpaceT) && noSpaceT.length >= 3 && noSpaceT.length >= noSpaceQ.length * 0.75) return true
+  if (
+    noSpaceQ.includes(noSpaceT) &&
+    noSpaceT.length >= 3 &&
+    noSpaceT.length >= noSpaceQ.length * 0.75
+  )
+    return true
 
   // Match palavra por palavra
   const qWords = cleanQ.split(/\s+/).filter((w) => w.length > 1)
   if (qWords.length === 0) return true
-  const matchedWords = qWords.filter((w) => cleanT.includes(w) || noSpaceT.includes(w))
-  if (matchedWords.length === qWords.length || (qWords.length >= 2 && matchedWords.length / qWords.length >= 0.6)) return true
+  const matchedWords = qWords.filter(
+    (w) => cleanT.includes(w) || noSpaceT.includes(w)
+  )
+  if (
+    matchedWords.length === qWords.length ||
+    (qWords.length >= 2 && matchedWords.length / qWords.length >= 0.6)
+  )
+    return true
 
   // Acrônimos (ex: GTA -> Grand Theft Auto, RDR -> Red Dead Redemption)
   if (cleanQ.length >= 2 && cleanQ.length <= 5) {
@@ -224,11 +296,14 @@ export function matchesQuery(title: string, query: string): boolean {
       .map((w) => w[0]?.toLowerCase())
       .filter(Boolean)
       .join('')
-    if (titleAcronym === noSpaceQ || titleAcronym.includes(noSpaceQ)) return true
+    if (titleAcronym === noSpaceQ || titleAcronym.includes(noSpaceQ))
+      return true
   }
 
   const spellingVariant = finalLetterVariant(query.trim())
-  return spellingVariant !== query.trim() && matchesQuery(title, spellingVariant)
+  return (
+    spellingVariant !== query.trim() && matchesQuery(title, spellingVariant)
+  )
 }
 
 export interface ExtractedGameMetadata {
@@ -263,7 +338,10 @@ export function extractGameMetadataFromHtml(
     .replace(/<footer\b[\s\S]*?<\/footer>/gi, '')
     .replace(/<aside\b[\s\S]*?<\/aside>/gi, '')
     .replace(/<div\b[^>]*id=["'](?:comments|respond)["'][\s\S]*$/i, '')
-    .replace(/<div\b[^>]*class=["'][^"']*(?:yarpp-related|related-posts|similar-games)[^"']*[\s\S]*$/i, '')
+    .replace(
+      /<div\b[^>]*class=["'][^"']*(?:yarpp-related|related-posts|similar-games)[^"']*[\s\S]*$/i,
+      ''
+    )
 
   let releaseDate: string | undefined = undefined
   let uploadDate: string | undefined = undefined
@@ -284,15 +362,25 @@ export function extractGameMetadataFromHtml(
 
   // 1. Cracker / Release Group (suporta "Release Group / OFME", "Released by: RUNE", etc.)
   const strongCrackMatch =
-    cleanContent.match(/<li>\s*<strong>(?:Released By|Release Group|Crack(?:ed)? By)[:\s]*<\/strong>\s*([^<\n]+)<\/li>/i)?.[1] ||
-    cleanContent.match(/(?:Released By|Release Group|Crack(?:ed)? By)[:\s]*<\/strong>\s*([^<\n]+)/i)?.[1]
+    cleanContent.match(
+      /<li>\s*<strong>(?:Released By|Release Group|Crack(?:ed)? By)[:\s]*<\/strong>\s*([^<\n]+)<\/li>/i
+    )?.[1] ||
+    cleanContent.match(
+      /(?:Released By|Release Group|Crack(?:ed)? By)[:\s]*<\/strong>\s*([^<\n]+)/i
+    )?.[1]
 
   const crackMatch =
     strongCrackMatch ||
-    cleanContent.match(/(?:release group|released by|crack(?:ed)? by|cracker|scene group|group)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i)?.[1] ||
+    cleanContent.match(
+      /(?:release group|released by|crack(?:ed)? by|cracker|scene group|group)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i
+    )?.[1] ||
     cleanContent.match(/title=["']Release Group:\s*([^"']+)["']/i)?.[1] ||
-    cleanContent.match(/(?:release group|released by|crack(?:ed)? by|cracker|scene group)[:\s/]+([a-zA-Z0-9_\- .]+?)(?:<|\n|$)/i)?.[1] ||
-    cleanContent.match(/\b(OFME|RUNE|TENOKE|GOLDBERG|SKIDROW|FLT|CODEX|Razor1911|Clean Steam Files|Own CSF|ElAmigos|FitGirl|DODI)\b/i)?.[1]
+    cleanContent.match(
+      /(?:release group|released by|crack(?:ed)? by|cracker|scene group)[:\s/]+([a-zA-Z0-9_\- .]+?)(?:<|\n|$)/i
+    )?.[1] ||
+    cleanContent.match(
+      /\b(OFME|RUNE|TENOKE|GOLDBERG|SKIDROW|FLT|CODEX|Razor1911|Clean Steam Files|Own CSF|ElAmigos|FitGirl|DODI)\b/i
+    )?.[1]
 
   if (crackMatch) {
     cracker = crackMatch.replace(/<[^>]+>/g, '').trim()
@@ -320,32 +408,60 @@ export function extractGameMetadataFromHtml(
 
   // 3. Official Release Date (Lançamento Oficial do Jogo)
   const relDateMatch =
-    cleanContent.match(/(?:Released|Release Date|Data de Lançamento)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i) ||
-    cleanContent.match(/(?:Released|Release Date|Data de Lançamento)[:\s/]+(\d{1,2}\s+[a-zA-Z]+,?\s+\d{4}|[a-zA-Z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}[-./]\d{1,2}[-./]\d{4})/i)
+    cleanContent.match(
+      /(?:Released|Release Date|Data de Lançamento)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i
+    ) ||
+    cleanContent.match(
+      /(?:Released|Release Date|Data de Lançamento)[:\s/]+(\d{1,2}\s+[a-zA-Z]+,?\s+\d{4}|[a-zA-Z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}[-./]\d{1,2}[-./]\d{4})/i
+    )
 
   if (relDateMatch) {
     releaseDate = relDateMatch[1].replace(/<[^>]+>/g, '').trim()
   }
 
   // 4. Date (Data de publicação ou update na loja/site)
-  const jsonLdDateModified = content.match(/"dateModified"\s*:\s*"([^"]+)"/i)?.[1]
-  const jsonLdDatePublished = content.match(/"datePublished"\s*:\s*"([^"]+)"/i)?.[1]
+  const jsonLdDateModified = content.match(
+    /"dateModified"\s*:\s*"([^"]+)"/i
+  )?.[1]
+  const jsonLdDatePublished = content.match(
+    /"datePublished"\s*:\s*"([^"]+)"/i
+  )?.[1]
   const metaDateModified =
-    content.match(/<meta\b[^>]*property=["']article:modified_time["'][^>]*content=["']([^"']+)["']/i)?.[1] ||
-    content.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']article:modified_time["']/i)?.[1]
+    content.match(
+      /<meta\b[^>]*property=["']article:modified_time["'][^>]*content=["']([^"']+)["']/i
+    )?.[1] ||
+    content.match(
+      /<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']article:modified_time["']/i
+    )?.[1]
   const metaDatePublished =
-    content.match(/<meta\b[^>]*property=["']article:published_time["'][^>]*content=["']([^"']+)["']/i)?.[1] ||
-    content.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']article:published_time["']/i)?.[1]
+    content.match(
+      /<meta\b[^>]*property=["']article:published_time["'][^>]*content=["']([^"']+)["']/i
+    )?.[1] ||
+    content.match(
+      /<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']article:published_time["']/i
+    )?.[1]
   const strongLastUpdated =
-    cleanContent.match(/<strong>\s*(?:Last Updated|Data de Atualização|Дата обновления)[:\s]*<\/strong>\s*([^<\n]+)/i)?.[1] ||
-    cleanContent.match(/(?:Last Updated|Data de Atualização|Дата обновления)[:\s]*<\/strong>\s*([^<\n]+)/i)?.[1]
+    cleanContent.match(
+      /<strong>\s*(?:Last Updated|Data de Atualização|Дата обновления)[:\s]*<\/strong>\s*([^<\n]+)/i
+    )?.[1] ||
+    cleanContent.match(
+      /(?:Last Updated|Data de Atualização|Дата обновления)[:\s]*<\/strong>\s*([^<\n]+)/i
+    )?.[1]
 
-  const releaseText = plain(cleanContent.replace(/<\/[^>]+>/g, '$& ')).split(/Recommended For You/i)[0]
-  const explicitReleaseDate = releaseText.match(/\bLAST\s+UPDATE(?:D)?\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:de\s+)?[A-Za-z]+\s+(?:de\s+)?\d{4})/i)?.[1]
-  const contentUpdatedDate = cleanContent.match(/(?:Updated by|Last Updated)[^(]*\(([^)]+)\)/i)?.[1]
+  const releaseText = plain(cleanContent.replace(/<\/[^>]+>/g, '$& ')).split(
+    /Recommended For You/i
+  )[0]
+  const explicitReleaseDate = releaseText.match(
+    /\bLAST\s+UPDATE(?:D)?\s*[:-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:de\s+)?[A-Za-z]+\s+(?:de\s+)?\d{4})/i
+  )?.[1]
+  const contentUpdatedDate = cleanContent.match(
+    /(?:Updated by|Last Updated)[^(]*\(([^)]+)\)/i
+  )?.[1]
 
   // Publication and release update are separate dates in the details card.
-  const publicationDate = parseDateToIso(jsonLdDatePublished || metaDatePublished)
+  const publicationDate = parseDateToIso(
+    jsonLdDatePublished || metaDatePublished
+  )
 
   const rawDate =
     explicitReleaseDate ||
@@ -354,13 +470,19 @@ export function extractGameMetadataFromHtml(
     jsonLdDateModified ||
     metaDateModified ||
     cleanContent.match(/Last Updated\s*-\s*[^(]*\(([^)]+)\)/i)?.[1] ||
-    cleanContent.match(/<[^>]*class=["'][^"']*date[^"']*["'][^>]*>[\s\S]*?([a-zA-Z]+ \d{1,2},? \d{4})<\/[^>]*>/i)?.[1] ||
-    cleanContent.match(/<[^>]*class=["'][^"']*svchk__date[^"']*["'][^>]*>([^<,]+)/i)?.[1] ||
+    cleanContent.match(
+      /<[^>]*class=["'][^"']*date[^"']*["'][^>]*>[\s\S]*?([a-zA-Z]+ \d{1,2},? \d{4})<\/[^>]*>/i
+    )?.[1] ||
+    cleanContent.match(
+      /<[^>]*class=["'][^"']*svchk__date[^"']*["'][^>]*>([^<,]+)/i
+    )?.[1] ||
     cleanContent.match(/<time\b[^>]*datetime=["']([^"']+)["'][^>]*>/i)?.[1] ||
     cleanContent.match(/<time\b[^>]*>([^<]+)<\/time>/i)?.[1] ||
     jsonLdDatePublished ||
     metaDatePublished ||
-    cleanContent.match(/(?:posted on|published on|updated on|data|date)[:\s]*([a-zA-Z]+ \d{1,2},? \d{4}|\d{1,2} [a-zA-Z]+ \d{4}|\d{1,2}[-./]\d{1,2}[-./]\d{4})/i)?.[1]
+    cleanContent.match(
+      /(?:posted on|published on|updated on|data|date)[:\s]*([a-zA-Z]+ \d{1,2},? \d{4}|\d{1,2} [a-zA-Z]+ \d{4}|\d{1,2}[-./]\d{1,2}[-./]\d{4})/i
+    )?.[1]
 
   if (rawDate) {
     uploadDate = rawDate.replace(/at\s+\d+:\d+.*$/i, '').trim()
@@ -369,16 +491,32 @@ export function extractGameMetadataFromHtml(
 
   // 5. Size (Tamanho do Download)
   const jsonLdFileSize = content.match(/"fileSize"\s*:\s*"([^"]+)"/i)?.[1]
-  const headerBadgeSize = cleanContent.match(/<span>(?:PC|Windows)<\/span>\s*<span>([\d.]+\s*(?:GB|MB|TB))<\/span>/i)?.[1]
+  const headerBadgeSize = cleanContent.match(
+    /<span>(?:PC|Windows)<\/span>\s*<span>([\d.]+\s*(?:GB|MB|TB))<\/span>/i
+  )?.[1]
   const strongSizeMatch =
-    cleanContent.match(/<li>\s*<strong>(?:Game Size|File Size)[:\s]*<\/strong>\s*([\d.]+\s*(?:GB|MB|TB))\s*<\/li>/i)?.[1] ||
-    cleanContent.match(/<strong>\s*(?:Game Size|File Size|Size)[:\s]*<\/strong>\s*([\d.]+\s*(?:GB|MB|TB))/i)?.[1] ||
-    cleanContent.match(/(?:Game Size|File Size)[:\s]*<\/strong>\s*([\d.]+\s*(?:GB|MB|TB))/i)?.[1]
+    cleanContent.match(
+      /<li>\s*<strong>(?:Game Size|File Size)[:\s]*<\/strong>\s*([\d.]+\s*(?:GB|MB|TB))\s*<\/li>/i
+    )?.[1] ||
+    cleanContent.match(
+      /<strong>\s*(?:Game Size|File Size|Size)[:\s]*<\/strong>\s*([\d.]+\s*(?:GB|MB|TB))/i
+    )?.[1] ||
+    cleanContent.match(
+      /(?:Game Size|File Size)[:\s]*<\/strong>\s*([\d.]+\s*(?:GB|MB|TB))/i
+    )?.[1]
   const explicitSizeMatch =
-    cleanContent.match(/(?:game size|download size|tamanho do download)[:\s]*<[^>]*>([^<]+)<\/[^>]*>/i)?.[1] ||
-    cleanContent.match(/(?:game size|download size|tamanho do download)[:\s]*([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1] ||
-    cleanContent.match(/<span class=["']game-meta-line["']>[^<]*?([\d.]+\s*(?:GB|MB|TB))<\/span>/i)?.[1] ||
-    cleanContent.match(/<span class=["']truncate["']>([\d.]+\s*(?:GB|MB|TB))<\/span>/i)?.[1]
+    cleanContent.match(
+      /(?:game size|download size|tamanho do download)[:\s]*<[^>]*>([^<]+)<\/[^>]*>/i
+    )?.[1] ||
+    cleanContent.match(
+      /(?:game size|download size|tamanho do download)[:\s]*([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i
+    )?.[1] ||
+    cleanContent.match(
+      /<span class=["']game-meta-line["']>[^<]*?([\d.]+\s*(?:GB|MB|TB))<\/span>/i
+    )?.[1] ||
+    cleanContent.match(
+      /<span class=["']truncate["']>([\d.]+\s*(?:GB|MB|TB))<\/span>/i
+    )?.[1]
 
   if (jsonLdFileSize) {
     size = jsonLdFileSize.trim()
@@ -391,13 +529,29 @@ export function extractGameMetadataFromHtml(
   }
 
   // 5.1 Installed Size / Storage (Tamanho Instalado / Espaço em Disco Necessário)
-  const jsonLdStorage = content.match(/"storageRequirements"\s*:\s*"([^"]+)"/i)?.[1]?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1]
+  const jsonLdStorage = content
+    .match(/"storageRequirements"\s*:\s*"([^"]+)"/i)?.[1]
+    ?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1]
   const strongStorageMatch =
-    cleanContent.match(/<li>\s*<strong>(?:Storage|Armazenamento|Espaço em disco)[:\s]*<\/strong>\s*([^<\n]+)<\/li>/i)?.[1]?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1] ||
-    cleanContent.match(/<strong>\s*(?:Storage|Armazenamento|Espaço em disco)[:\s]*<\/strong>\s*([^<\n]+)/i)?.[1]?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1]
+    cleanContent
+      .match(
+        /<li>\s*<strong>(?:Storage|Armazenamento|Espaço em disco)[:\s]*<\/strong>\s*([^<\n]+)<\/li>/i
+      )?.[1]
+      ?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1] ||
+    cleanContent
+      .match(
+        /<strong>\s*(?:Storage|Armazenamento|Espaço em disco)[:\s]*<\/strong>\s*([^<\n]+)/i
+      )?.[1]
+      ?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1]
   const storageMatch =
-    cleanContent.match(/(?:storage|armazenamento|espaço em disco|available space|disk space|hard drive|hd space)[:\s]*<[^>]*>([^<]+)<\/[^>]*>/i)?.[1]?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1] ||
-    cleanContent.match(/(?:storage|armazenamento|espaço em disco|available space|disk space|hard drive|hd space)[:\s]*([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1]
+    cleanContent
+      .match(
+        /(?:storage|armazenamento|espaço em disco|available space|disk space|hard drive|hd space)[:\s]*<[^>]*>([^<]+)<\/[^>]*>/i
+      )?.[1]
+      ?.match(/([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i)?.[1] ||
+    cleanContent.match(
+      /(?:storage|armazenamento|espaço em disco|available space|disk space|hard drive|hd space)[:\s]*([\d.]+\s*(?:GB|MB|TB|ГБ|МБ))/i
+    )?.[1]
 
   if (jsonLdStorage) {
     installedSize = jsonLdStorage.trim()
@@ -419,9 +573,15 @@ export function extractGameMetadataFromHtml(
 
   // 7. Genre
   const genreMatch =
-    content.match(/(?:genre|genres|gênero|gêneros|жанр)[:\s]*<[^>]*>([^<]+)<\/[^>]*>/i) ||
-    content.match(/title=["'](Action|Adventure|Fighting|RPG|Simulation|Strategy|Horror|Casual|Early Access|Sports|Racing)["']/i) ||
-    content.match(/(?:genre|genres|gênero|gêneros|жанр)[:\s]*([a-zA-Z0-9,\- ]+?)(?:<|\n|$)/i)
+    content.match(
+      /(?:genre|genres|gênero|gêneros|жанр)[:\s]*<[^>]*>([^<]+)<\/[^>]*>/i
+    ) ||
+    content.match(
+      /title=["'](Action|Adventure|Fighting|RPG|Simulation|Strategy|Horror|Casual|Early Access|Sports|Racing)["']/i
+    ) ||
+    content.match(
+      /(?:genre|genres|gênero|gêneros|жанр)[:\s]*([a-zA-Z0-9,\- ]+?)(?:<|\n|$)/i
+    )
 
   if (genreMatch) {
     genre = genreMatch[1].replace(/<[^>]+>/g, '').trim()
@@ -429,16 +589,24 @@ export function extractGameMetadataFromHtml(
 
   // 8. Developer
   const devMatch =
-    content.match(/(?:Developer|Desenvolvedor|Desenvolvimento)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i) ||
-    content.match(/(?:Developer|Desenvolvedor)[:\s/]+([a-zA-Z0-9_\- .&]+?)(?:<|\n|$)/i)
+    content.match(
+      /(?:Developer|Desenvolvedor|Desenvolvimento)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i
+    ) ||
+    content.match(
+      /(?:Developer|Desenvolvedor)[:\s/]+([a-zA-Z0-9_\- .&]+?)(?:<|\n|$)/i
+    )
   if (devMatch) {
     developer = devMatch[1].replace(/<[^>]+>/g, '').trim()
   }
 
   // 9. Publisher
   const pubMatch =
-    content.match(/(?:Publisher|Publicadora|Distribuidora)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i) ||
-    content.match(/(?:Publisher|Publicadora|Distribuidora)[:\s/]+([a-zA-Z0-9_\- .&]+?)(?:<|\n|$)/i)
+    content.match(
+      /(?:Publisher|Publicadora|Distribuidora)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i
+    ) ||
+    content.match(
+      /(?:Publisher|Publicadora|Distribuidora)[:\s/]+([a-zA-Z0-9_\- .&]+?)(?:<|\n|$)/i
+    )
   if (pubMatch) {
     publisher = pubMatch[1].replace(/<[^>]+>/g, '').trim()
   }
@@ -446,7 +614,9 @@ export function extractGameMetadataFromHtml(
   // 10. Steam Deck Compatibility
   const deckMatch =
     content.match(/(?:Deck|Steam Deck)[:\s/]*<[^>]*>([^<]+)<\/[^>]*>/i) ||
-    content.match(/(?:Deck|Steam Deck)[:\s/]+(Unsupported|Playable|Verified|Unknown)/i)
+    content.match(
+      /(?:Deck|Steam Deck)[:\s/]+(Unsupported|Playable|Verified|Unknown)/i
+    )
   if (deckMatch) {
     deckCompatibility = deckMatch[1].replace(/<[^>]+>/g, '').trim()
   }
@@ -469,17 +639,31 @@ export function extractGameMetadataFromHtml(
   if (recMatch) {
     recommendPercent = recMatch[1]
   }
-  const ratingCountMatch = cleanContent.match(/"(?:ratingCount|reviewCount)"\s*:\s*"?(\d+)\b/i)
-  const ratingCountValue = ratingCountMatch ? Number(ratingCountMatch[1]) : undefined
-  const ratingCount = ratingCountValue !== undefined && Number.isSafeInteger(ratingCountValue) ? ratingCountValue : undefined
+  const ratingCountMatch = cleanContent.match(
+    /"(?:ratingCount|reviewCount)"\s*:\s*"?(\d+)\b/i
+  )
+  const ratingCountValue = ratingCountMatch
+    ? Number(ratingCountMatch[1])
+    : undefined
+  const ratingCount =
+    ratingCountValue !== undefined && Number.isSafeInteger(ratingCountValue)
+      ? ratingCountValue
+      : undefined
 
   // 13. Description / Synopsis
   const descMatch =
-    content.match(/<div\b[^>]*class=["'][^"']*(?:game-description|synopsis|entry-content|post-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-    content.match(/<p\b[^>]*class=["'][^"']*(?:description|lead)[^"']*["'][^>]*>([\s\S]*?)<\/p>/i)
+    content.match(
+      /<div\b[^>]*class=["'][^"']*(?:game-description|synopsis|entry-content|post-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+    ) ||
+    content.match(
+      /<p\b[^>]*class=["'][^"']*(?:description|lead)[^"']*["'][^>]*>([\s\S]*?)<\/p>/i
+    )
   if (descMatch) {
     const cleanDesc = plain(descMatch[1])
-    if (cleanDesc.length > 20 && !/^(download|view details|click here)/i.test(cleanDesc)) {
+    if (
+      cleanDesc.length > 20 &&
+      !/^(download|view details|click here)/i.test(cleanDesc)
+    ) {
       description = cleanDesc.slice(0, 600)
     }
   }
@@ -527,21 +711,40 @@ export function parseWebsiteGames(
 
       // URL do jogo
       let url: URL | undefined = undefined
-      const xDataMatch = /x-data=["']uiPostCard\(['"]([^'"]+)['"]\)/i.exec(artHtml)
-      const postTitleLink = /<h[1-6]\b[^>]*class=["'][^"']*post-title[^"']*["'][^>]*>[\s\S]*?<a\b[^>]*href=["']([^"']+)["']/i.exec(artHtml)
+      const xDataMatch = /x-data=["']uiPostCard\(['"]([^'"]+)['"]\)/i.exec(
+        artHtml
+      )
+      const postTitleLink =
+        /<h[1-6]\b[^>]*class=["'][^"']*post-title[^"']*["'][^>]*>[\s\S]*?<a\b[^>]*href=["']([^"']+)["']/i.exec(
+          artHtml
+        )
 
       if (xDataMatch) {
-        try { url = new URL(xDataMatch[1].replace(/\\/g, ''), base) } catch {}
+        try {
+          url = new URL(xDataMatch[1].replace(/\\/g, ''), base)
+        } catch {}
       } else if (postTitleLink) {
-        try { url = new URL(postTitleLink[1].replace(/&amp;/g, '&'), base) } catch {}
+        try {
+          url = new URL(postTitleLink[1].replace(/&amp;/g, '&'), base)
+        } catch {}
       } else {
-        for (const m of artHtml.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)) {
+        for (const m of artHtml.matchAll(
+          /<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi
+        )) {
           try {
             const candidate = new URL(m[1].replace(/&amp;/g, '&'), base)
-            if (candidate.origin === new URL(base).origin && candidate.pathname !== '/' &&
-                !/^\/(?:category|tag|author|page|feed|wp-|contact|about|privacy|dmca|faq|search|comments)\b/i.test(candidate.pathname)) {
+            if (
+              candidate.origin === new URL(base).origin &&
+              candidate.pathname !== '/' &&
+              !/^\/(?:category|tag|author|page|feed|wp-|contact|about|privacy|dmca|faq|search|comments)\b/i.test(
+                candidate.pathname
+              )
+            ) {
               if (isNonGameCard('', candidate.href)) continue
-              if (!config.gamePathPrefix || candidate.pathname.startsWith(config.gamePathPrefix)) {
+              if (
+                !config.gamePathPrefix ||
+                candidate.pathname.startsWith(config.gamePathPrefix)
+              ) {
                 url = candidate
                 break
               }
@@ -554,15 +757,21 @@ export function parseWebsiteGames(
 
       // Título
       let title = ''
-      const hTitle = /<h[1-6]\b[^>]*class=["'][^"']*post-title[^"']*["'][^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(artHtml) ||
-                     /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(artHtml)
+      const hTitle =
+        /<h[1-6]\b[^>]*class=["'][^"']*post-title[^"']*["'][^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(
+          artHtml
+        ) || /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(artHtml)
       const aTitleAttr = /\btitle=["']([^"']+)["']/i.exec(artHtml)
       const altAttr = /\balt=["']([^"']+)["']/i.exec(artHtml)
       const srOnly = /<span class="sr-only">([\s\S]*?)<\/span>/i.exec(artHtml)
 
       if (hTitle) {
         title = plain(hTitle[1])
-      } else if (aTitleAttr && aTitleAttr[1].length > 2 && !/^(view details|download|post|read)/i.test(aTitleAttr[1])) {
+      } else if (
+        aTitleAttr &&
+        aTitleAttr[1].length > 2 &&
+        !/^(view details|download|post|read)/i.test(aTitleAttr[1])
+      ) {
         title = plain(aTitleAttr[1])
       } else if (srOnly && srOnly[1].length > 2) {
         title = plain(srOnly[1])
@@ -571,14 +780,22 @@ export function parseWebsiteGames(
       }
 
       title = cleanGameTitle(title)
-      if (title.length < 2 || /^(download|details|read more|скачать|baixar)/i.test(title)) continue
+      if (
+        title.length < 2 ||
+        /^(download|details|read more|скачать|baixar)/i.test(title)
+      )
+        continue
       if (isNonGameCard(title, url.href)) continue
 
       // Capa
       let coverUrl: string | undefined = undefined
-      const picSource = /<picture\b[\s\S]*?<source\b[^>]*srcset=["']([^"'\s,]+)/i.exec(artHtml)
-      const imgTag = /<img\b[^>]*(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(artHtml)
-      const imgSrc = picSource ? picSource[1] : (imgTag ? imgTag[1] : undefined)
+      const picSource =
+        /<picture\b[\s\S]*?<source\b[^>]*srcset=["']([^"'\s,]+)/i.exec(artHtml)
+      const imgTag =
+        /<img\b[^>]*(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(
+          artHtml
+        )
+      const imgSrc = picSource ? picSource[1] : imgTag ? imgTag[1] : undefined
       if (imgSrc) {
         try {
           const resolved = new URL(imgSrc.replace(/&amp;/g, '&'), base).href
@@ -589,7 +806,9 @@ export function parseWebsiteGames(
       // Versão
       let version: string | undefined = undefined
       // 1. Badge AnkerGames: title="V 0.61d" ou title="B 25513890"
-      const ankerTitleBadge = artHtml.match(/<span\b[^>]*title=["']([VB]\s*[\d.]+[a-z]?)["']/i)
+      const ankerTitleBadge = artHtml.match(
+        /<span\b[^>]*title=["']([VB]\s*[\d.]+[a-z]?)["']/i
+      )
       if (ankerTitleBadge) {
         const raw = ankerTitleBadge[1].trim()
         if (/^B\s*\d+/i.test(raw)) {
@@ -600,7 +819,9 @@ export function parseWebsiteGames(
       }
       // 2. Badge AnkerGames texto interno: <span ...bg-green-500...>V 0.61d</span> ou B 25513890
       if (!version) {
-        const ankerGreenBadge = artHtml.match(/bg-green-500[^>]*>([\s\S]*?)<\/span>/i)
+        const ankerGreenBadge = artHtml.match(
+          /bg-green-500[^>]*>([\s\S]*?)<\/span>/i
+        )
         if (ankerGreenBadge) {
           const txt = ankerGreenBadge[1].replace(/<[^>]+>/g, '').trim()
           if (/^B\s*\d+/i.test(txt)) {
@@ -612,7 +833,9 @@ export function parseWebsiteGames(
       }
       // 3. SteamRIP tagmetafield: <span class="tagmetafield">Build 24874058</span>
       if (!version) {
-        const tagMeta = artHtml.match(/class=["'][^"']*tagmetafield[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)
+        const tagMeta = artHtml.match(
+          /class=["'][^"']*tagmetafield[^"']*["'][^>]*>([\s\S]*?)<\/span>/i
+        )
         if (tagMeta) {
           version = extractVersionFromText(tagMeta[1])
         }
@@ -686,18 +909,27 @@ export function parseWebsiteGames(
       if (/\/page,\d+/i.test(url.pathname)) continue
 
       // Ignora páginas de navegação do sistema e páginas que não são jogos
-      if (/^\/(?:category|tag|author|page|feed|wp-|contact|about|privacy|dmca|faq|search|comments|guides_upd|terms-of-use|partners)\b/i.test(url.pathname)) {
+      if (
+        /^\/(?:category|tag|author|page|feed|wp-|contact|about|privacy|dmca|faq|search|comments|guides_upd|terms-of-use|partners)\b/i.test(
+          url.pathname
+        )
+      ) {
         continue
       }
       if (isNonGameCard('', url.href)) continue
 
-      if (config.gamePathPrefix && !url.pathname.startsWith(config.gamePathPrefix)) {
+      if (
+        config.gamePathPrefix &&
+        !url.pathname.startsWith(config.gamePathPrefix)
+      ) {
         continue
       }
 
       if (
         !config.gamePathPrefix &&
-        !/\.html$|download|\/game\/|\/\?p=|\/[a-z0-9-]+-free-download\/|\/[a-z0-9-]+-switch|\/[a-z0-9-]+-nsp|\/[a-z0-9-]+-xci|\/[a-z0-9-]+-eshop|\/[a-z0-9-]{3,}\/$/i.test(url.pathname)
+        !/\.html$|download|\/game\/|\/\?p=|\/[a-z0-9-]+-free-download\/|\/[a-z0-9-]+-switch|\/[a-z0-9-]+-nsp|\/[a-z0-9-]+-xci|\/[a-z0-9-]+-eshop|\/[a-z0-9-]{3,}\/$/i.test(
+          url.pathname
+        )
       )
         continue
 
@@ -708,7 +940,11 @@ export function parseWebsiteGames(
       const heading = /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(match[2])
       const alt = /\balt=["']([^"']+)["']/i.exec(match[2])?.[1]
 
-      if (aTitleAttr && aTitleAttr.length > 2 && !/^(view details|download|post|read)/i.test(aTitleAttr)) {
+      if (
+        aTitleAttr &&
+        aTitleAttr.length > 2 &&
+        !/^(view details|download|post|read)/i.test(aTitleAttr)
+      ) {
         rawTitle = plain(aTitleAttr)
       } else if (heading) {
         rawTitle = plain(heading[1])
@@ -732,8 +968,13 @@ export function parseWebsiteGames(
       let imageSrc: string | undefined = undefined
 
       // 2a. Busca direta dentro da tag <a>
-      const innerImg = /<img\b[^>]*(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(match[2])
-      const innerPicture = /<source\b[^>]*srcset=["']([^"'\s,]+)/i.exec(match[2])
+      const innerImg =
+        /<img\b[^>]*(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(
+          match[2]
+        )
+      const innerPicture = /<source\b[^>]*srcset=["']([^"'\s,]+)/i.exec(
+        match[2]
+      )
       if (innerImg) {
         imageSrc = innerImg[1]
       } else if (innerPicture) {
@@ -744,18 +985,31 @@ export function parseWebsiteGames(
       let surrounding = ''
       if (match.index !== undefined) {
         const startContext = Math.max(0, match.index - 1500)
-        const endContext = Math.min(html.length, match.index + match[0].length + 1500)
+        const endContext = Math.min(
+          html.length,
+          match.index + match[0].length + 1500
+        )
         surrounding = html.substring(startContext, endContext)
 
         if (!imageSrc) {
           // Suporte a SteamRIP (.slide data-back / data-back-webp)
-          const backMatch = /data-back(?:-webp)?=["']([^"']+)["']/i.exec(surrounding)
+          const backMatch = /data-back(?:-webp)?=["']([^"']+)["']/i.exec(
+            surrounding
+          )
           // Suporte a AnkerGames (data-game-image)
-          const gameImageMatch = /data-game-image=["']([^"']+)["']/i.exec(surrounding)
+          const gameImageMatch = /data-game-image=["']([^"']+)["']/i.exec(
+            surrounding
+          )
           // Suporte a tags img lazyload no container
-          const lazyImg = /<img\b[^>]*(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(surrounding)
+          const lazyImg =
+            /<img\b[^>]*(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(
+              surrounding
+            )
           // Suporte a background-image inline CSS
-          const bgMatch = /background(?:-image)?\s*:\s*url\(["']?([^"')]+)["']?\)/i.exec(surrounding)
+          const bgMatch =
+            /background(?:-image)?\s*:\s*url\(["']?([^"')]+)["']?\)/i.exec(
+              surrounding
+            )
 
           if (backMatch) imageSrc = backMatch[1]
           else if (gameImageMatch) imageSrc = gameImageMatch[1]
@@ -774,18 +1028,29 @@ export function parseWebsiteGames(
         } catch {}
       }
 
-      let version = extractVersionFromText(match[2]) || extractVersionFromText(rawTitle)
+      let version =
+        extractVersionFromText(match[2]) || extractVersionFromText(rawTitle)
       if (!version && surrounding) {
-        const tagMeta = surrounding.match(/class=["'][^"']*tagmetafield[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]
+        const tagMeta = surrounding.match(
+          /class=["'][^"']*tagmetafield[^"']*["'][^>]*>([\s\S]*?)<\/span>/i
+        )?.[1]
         if (tagMeta) version = extractVersionFromText(tagMeta)
       }
       if (!version && surrounding) {
         version = extractVersionFromText(surrounding)
       }
-      const meta = extractGameMetadataFromHtml(match[2], manifest.id, surrounding)
+      const meta = extractGameMetadataFromHtml(
+        match[2],
+        manifest.id,
+        surrounding
+      )
 
       const existing = results.get(url.href)
-      if (!existing || (!existing.coverUrl && coverUrl) || (!existing.version && version)) {
+      if (
+        !existing ||
+        (!existing.coverUrl && coverUrl) ||
+        (!existing.version && version)
+      ) {
         results.set(url.href, {
           id: url.href,
           pageUrl: url.href,
@@ -808,8 +1073,10 @@ export function parseWebsiteGames(
           genre: meta.genre || existing?.genre,
           developer: meta.developer || existing?.developer,
           publisher: meta.publisher || existing?.publisher,
-          deckCompatibility: meta.deckCompatibility || existing?.deckCompatibility,
-          controllerSupport: meta.controllerSupport || existing?.controllerSupport,
+          deckCompatibility:
+            meta.deckCompatibility || existing?.deckCompatibility,
+          controllerSupport:
+            meta.controllerSupport || existing?.controllerSupport,
           rating: meta.rating || existing?.rating,
           recommendPercent: meta.recommendPercent || existing?.recommendPercent,
           description: meta.description || existing?.description
@@ -827,17 +1094,33 @@ export function websiteSource(
 ): SourceProvider {
   const base = manifest.homepage
   if (!base) throw new Error('A fonte precisa declarar sua página inicial.')
-  function normalizePageLinks(html: string, candidate: string, canonical: boolean) {
-    return html.replace(/\b(href|src)\s*=\s*(["'])([^"']+)\2/gi, (attribute, kind: string, quote: string, value: string) => {
-      try {
-        const url = new URL(value.replace(/&amp;/g, '&'), candidate)
-        if (url.protocol !== 'https:') return attribute
-        const resolved = canonical && kind.toLowerCase() === 'href' ? canonicalSourceUrl(manifest.id, url.href) : url.href
-        return `${kind}=${quote}${resolved.replace(/&/g, '&amp;')}${quote}`
-      } catch { return attribute }
-    })
+  function normalizePageLinks(
+    html: string,
+    candidate: string,
+    canonical: boolean
+  ) {
+    return html.replace(
+      /\b(href|src)\s*=\s*(["'])([^"']+)\2/gi,
+      (attribute, kind: string, quote: string, value: string) => {
+        try {
+          const url = new URL(value.replace(/&amp;/g, '&'), candidate)
+          if (url.protocol !== 'https:') return attribute
+          const resolved =
+            canonical && kind.toLowerCase() === 'href'
+              ? canonicalSourceUrl(manifest.id, url.href)
+              : url.href
+          return `${kind}=${quote}${resolved.replace(/&/g, '&amp;')}${quote}`
+        } catch {
+          return attribute
+        }
+      }
+    )
   }
-  async function page(url: string, canonical = true, signal = AbortSignal.timeout(20000)) {
+  async function page(
+    url: string,
+    canonical = true,
+    signal = AbortSignal.timeout(20000)
+  ) {
     let failure: unknown
     for (const candidate of sourceCandidates(manifest.id, url)) {
       signal.throwIfAborted()
@@ -845,14 +1128,22 @@ export function websiteSource(
         const html = await readPage(candidate, signal)
         markSourceAvailable(manifest.id, candidate)
         return normalizePageLinks(html, candidate, canonical)
-      } catch (error) { failure = error }
+      } catch (error) {
+        failure = error
+      }
     }
     signal.throwIfAborted()
     try {
       const target = sourceCandidates(manifest.id, url)[0]
       const rendered = await experimentalPage(target, manifest)
-      if (rendered && !/cf-chl-|Just a moment|Checking your browser/i.test(rendered)) return normalizePageLinks(rendered, target, canonical)
-    } catch { /* Keep the original actionable browser error. */ }
+      if (
+        rendered &&
+        !/cf-chl-|Just a moment|Checking your browser/i.test(rendered)
+      )
+        return normalizePageLinks(rendered, target, canonical)
+    } catch {
+      /* Keep the original actionable browser error. */
+    }
     throw failure
   }
   async function parseCatalog(html: string) {
@@ -865,7 +1156,9 @@ export function websiteSource(
     if (known.length) return known
     try {
       return await adaptiveGames(html, base!, manifest, config)
-    } catch { return known }
+    } catch {
+      return known
+    }
   }
   async function readPage(url: string, signal: AbortSignal) {
     const response = await NetworkGuard.fetchResponse(
@@ -894,7 +1187,10 @@ export function websiteSource(
     const buffer = Buffer.concat(chunks)
     const contentType = response.headers.get('content-type') || ''
     let html: string
-    if (/windows-1251|cp1251/i.test(contentType) || /online-fix\.me/i.test(url)) {
+    if (
+      /windows-1251|cp1251/i.test(contentType) ||
+      /online-fix\.me/i.test(url)
+    ) {
       try {
         html = new TextDecoder('windows-1251').decode(buffer)
       } catch {
@@ -930,7 +1226,8 @@ export function websiteSource(
       let readAnyPage = false
       let lastError: unknown
       const matchesAny = (title: string) =>
-        matchesQuery(title, query) || variants.some((variant) => matchesQuery(title, variant))
+        matchesQuery(title, query) ||
+        variants.some((variant) => matchesQuery(title, variant))
 
       // 0. Fontes Windows com API própria (catálogo renderizado no cliente ou fórum).
       if (pcSource(manifest.id)) {
@@ -941,52 +1238,94 @@ export function websiteSource(
             if (found === undefined) break
             readAnyPage = true
             for (const game of found)
-              if (matchesAny(game.title) && !gamesMap.has(game.id)) gamesMap.set(game.id, game)
+              if (matchesAny(game.title) && !gamesMap.has(game.id))
+                gamesMap.set(game.id, game)
             if (gamesMap.size) break
           } catch (error) {
             lastError = error
           }
         }
         // 0b. API indisponível: renderiza a busca do site com o Obscura (se ativo).
-        const rendered = gamesMap.size === 0 && !signal.aborted ? pcRenderedSearchUrl(base, query) : undefined
+        const rendered =
+          gamesMap.size === 0 && !signal.aborted
+            ? pcRenderedSearchUrl(base, query)
+            : undefined
         if (rendered) {
           try {
             const html = await experimentalPage(rendered, manifest)
-            if (html && !/cf-chl-|Just a moment|Checking your browser/i.test(html)) {
+            if (
+              html &&
+              !/cf-chl-|Just a moment|Checking your browser/i.test(html)
+            ) {
               readAnyPage = true
               for (const game of await parseCatalog(html))
-                if (matchesAny(game.title) && !gamesMap.has(game.id)) gamesMap.set(game.id, game)
+                if (matchesAny(game.title) && !gamesMap.has(game.id))
+                  gamesMap.set(game.id, game)
             }
           } catch (error) {
             lastError = lastError || error
           }
         }
-        if (gamesMap.size) return enrichPostedDates(manifest, base, Array.from(gamesMap.values()).slice(0, 100), signal)
+        if (gamesMap.size)
+          return enrichPostedDates(
+            manifest,
+            base,
+            Array.from(gamesMap.values()).slice(0, 100),
+            signal
+          )
       }
 
       for (const v of variants) {
         if (signal.aborted) break
         const searchTargets: string[] = []
         if (/ankergames\.net/i.test(base)) {
-          searchTargets.push(new URL(`/search/${encodeURIComponent(v)}`, base).href)
-          searchTargets.push(new URL(`/games-list?q=${encodeURIComponent(v)}`, base).href)
+          searchTargets.push(
+            new URL(`/search/${encodeURIComponent(v)}`, base).href
+          )
+          searchTargets.push(
+            new URL(`/games-list?q=${encodeURIComponent(v)}`, base).href
+          )
         } else if (/online-fix\.me/i.test(base)) {
-          searchTargets.push(new URL(`/index.php?do=search&subaction=search&story=${encodeURIComponent(v)}`, base).href)
-        } else if (/steamrip\.com|nxbrew\.net|nswgf\.com|romslab\.com|steamunderground\.net/i.test(base)) {
+          searchTargets.push(
+            new URL(
+              `/index.php?do=search&subaction=search&story=${encodeURIComponent(v)}`,
+              base
+            ).href
+          )
+        } else if (
+          /steamrip\.com|nxbrew\.net|nswgf\.com|romslab\.com|steamunderground\.net/i.test(
+            base
+          )
+        ) {
           searchTargets.push(new URL(`/?s=${encodeURIComponent(v)}`, base).href)
         } else if (/zeigames\.com/i.test(base)) {
           // Invision Community: busca restrita a tópicos (cada jogo é um tópico).
-          searchTargets.push(new URL(`/search/?q=${encodeURIComponent(v)}&quick=1&type=forums_topic`, base).href)
-          searchTargets.push(new URL(`/search/?q=${encodeURIComponent(v)}`, base).href)
+          searchTargets.push(
+            new URL(
+              `/search/?q=${encodeURIComponent(v)}&quick=1&type=forums_topic`,
+              base
+            ).href
+          )
+          searchTargets.push(
+            new URL(`/search/?q=${encodeURIComponent(v)}`, base).href
+          )
         } else if (/gamebounty\.st|astralgames\.net|kryo\.to/i.test(base)) {
           // Sites Next.js/SPA: a busca é renderizada no cliente. Tentamos as
           // rotas de busca conhecidas e, sem resultado, o catálogo renderizado.
-          searchTargets.push(new URL(`/search?q=${encodeURIComponent(v)}`, base).href)
-          searchTargets.push(new URL(`/?search=${encodeURIComponent(v)}`, base).href)
+          searchTargets.push(
+            new URL(`/search?q=${encodeURIComponent(v)}`, base).href
+          )
+          searchTargets.push(
+            new URL(`/?search=${encodeURIComponent(v)}`, base).href
+          )
           if (/astralgames\.net/i.test(base))
-            searchTargets.push(new URL(`/all-games?search=${encodeURIComponent(v)}`, base).href)
+            searchTargets.push(
+              new URL(`/all-games?search=${encodeURIComponent(v)}`, base).href
+            )
           if (/kryo\.to/i.test(base))
-            searchTargets.push(new URL(`/?s=${encodeURIComponent(v)}`, base).href)
+            searchTargets.push(
+              new URL(`/?s=${encodeURIComponent(v)}`, base).href
+            )
         }
 
         for (const target of searchTargets) {
@@ -995,7 +1334,9 @@ export function websiteSource(
             const html = await page(target, true, signal)
             readAnyPage = true
             const parsed = await parseCatalog(html)
-            const matching = parsed.filter(game => matchesQuery(game.title, query))
+            const matching = parsed.filter((game) =>
+              matchesQuery(game.title, query)
+            )
             if (matching.length) {
               for (const g of matching) {
                 if (!gamesMap.has(g.id)) {
@@ -1015,7 +1356,11 @@ export function websiteSource(
       // Se nenhum alvo de busca encontrou jogos, tenta o catálogo geral como fallback
       if (gamesMap.size === 0 && !signal.aborted) {
         try {
-          const html = await page(new URL(config.catalogPath, base).href, true, signal)
+          const html = await page(
+            new URL(config.catalogPath, base).href,
+            true,
+            signal
+          )
           readAnyPage = true
           const parsed = await parseCatalog(html)
           for (const g of parsed) {
@@ -1030,9 +1375,13 @@ export function websiteSource(
 
       if (gamesMap.size === 0) {
         signal.throwIfAborted()
-        if (!readAnyPage) throw lastError || new Error(
-          'Não foi possível ler o catálogo desta fonte. Abra o site e vincule a página do jogo.'
-        )
+        if (!readAnyPage)
+          throw (
+            (lastError as Error | undefined) ||
+            new Error(
+              'Não foi possível ler o catálogo desta fonte. Abra o site e vincule a página do jogo.'
+            )
+          )
       }
 
       const allFound = Array.from(gamesMap.values())
@@ -1040,9 +1389,15 @@ export function websiteSource(
         .filter((game) => matchesQuery(game.title, query))
         .slice(0, 100)
       // Data de postagem para fontes cuja busca não a informa (ex.: SteamUnderground).
-      return pcSource(manifest.id) ? enrichPostedDates(manifest, base, found, signal) : found
+      return pcSource(manifest.id)
+        ? enrichPostedDates(manifest, base, found, signal)
+        : found
     },
-    async getCatalog(options?: { letter?: string; page?: number; theme?: string }) {
+    async getCatalog(options?: {
+      letter?: string
+      page?: number
+      theme?: string
+    }) {
       const signal = AbortSignal.timeout(22000)
       config = sourceRuleConfig(manifest.id, config)
       const pageNum = options?.page || 1
@@ -1053,26 +1408,58 @@ export function websiteSource(
       if (/ankergames\.net/i.test(base)) {
         if (letter && letter !== 'All') {
           if (letter === '0-9') {
-            targetUrls.push(new URL(`/games-list?q=0&page=${pageNum}`, base).href)
-            targetUrls.push(new URL(`/games-list?letter=num&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/games-list?q=0&page=${pageNum}`, base).href
+            )
+            targetUrls.push(
+              new URL(`/games-list?letter=num&page=${pageNum}`, base).href
+            )
           } else {
-            targetUrls.push(new URL(`/games-list?q=${encodeURIComponent(letter)}&page=${pageNum}`, base).href)
-            targetUrls.push(new URL(`/games-list?letter=${encodeURIComponent(letter)}&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(
+                `/games-list?q=${encodeURIComponent(letter)}&page=${pageNum}`,
+                base
+              ).href
+            )
+            targetUrls.push(
+              new URL(
+                `/games-list?letter=${encodeURIComponent(letter)}&page=${pageNum}`,
+                base
+              ).href
+            )
           }
         } else if (theme && theme !== 'all') {
           if (theme === 'popular') {
-            targetUrls.push(new URL(`/games-list?sort=popular&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/games-list?sort=popular&page=${pageNum}`, base).href
+            )
           } else if (theme === 'coop') {
-            targetUrls.push(new URL(`/search/multiplayer?page=${pageNum}`, base).href)
-            targetUrls.push(new URL(`/games-list?genre=multiplayer&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/search/multiplayer?page=${pageNum}`, base).href
+            )
+            targetUrls.push(
+              new URL(`/games-list?genre=multiplayer&page=${pageNum}`, base)
+                .href
+            )
           } else if (theme === 'action') {
-            targetUrls.push(new URL(`/search/action?page=${pageNum}`, base).href)
-            targetUrls.push(new URL(`/games-list?genre=action&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/search/action?page=${pageNum}`, base).href
+            )
+            targetUrls.push(
+              new URL(`/games-list?genre=action&page=${pageNum}`, base).href
+            )
           } else if (theme === 'rpg') {
             targetUrls.push(new URL(`/search/rpg?page=${pageNum}`, base).href)
-            targetUrls.push(new URL(`/games-list?genre=rpg&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/games-list?genre=rpg&page=${pageNum}`, base).href
+            )
           } else {
-            targetUrls.push(new URL(`/games-list?genre=${encodeURIComponent(theme)}&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(
+                `/games-list?genre=${encodeURIComponent(theme)}&page=${pageNum}`,
+                base
+              ).href
+            )
           }
         } else {
           if (pageNum === 1) {
@@ -1083,19 +1470,33 @@ export function websiteSource(
         }
       } else if (/steamrip\.com/i.test(base)) {
         if (letter && letter !== 'All') {
-          targetUrls.push(new URL(`/?s=${encodeURIComponent(letter)}&page=${pageNum}`, base).href)
-          targetUrls.push(new URL(`/games-list-page/?page=${pageNum}`, base).href)
+          targetUrls.push(
+            new URL(`/?s=${encodeURIComponent(letter)}&page=${pageNum}`, base)
+              .href
+          )
+          targetUrls.push(
+            new URL(`/games-list-page/?page=${pageNum}`, base).href
+          )
         } else if (theme && theme !== 'all') {
           if (theme === 'popular') {
             targetUrls.push(new URL(`/?s=popular&page=${pageNum}`, base).href)
           } else if (theme === 'coop') {
-            targetUrls.push(new URL(`/?s=multiplayer&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/?s=multiplayer&page=${pageNum}`, base).href
+            )
           } else if (theme === 'action') {
-            targetUrls.push(new URL(`/category/action/page/${pageNum}/`, base).href)
+            targetUrls.push(
+              new URL(`/category/action/page/${pageNum}/`, base).href
+            )
           } else if (theme === 'rpg') {
-            targetUrls.push(new URL(`/category/rpg/page/${pageNum}/`, base).href)
+            targetUrls.push(
+              new URL(`/category/rpg/page/${pageNum}/`, base).href
+            )
           } else {
-            targetUrls.push(new URL(`/?s=${encodeURIComponent(theme)}&page=${pageNum}`, base).href)
+            targetUrls.push(
+              new URL(`/?s=${encodeURIComponent(theme)}&page=${pageNum}`, base)
+                .href
+            )
           }
         } else {
           if (pageNum === 1) {
@@ -1103,7 +1504,9 @@ export function websiteSource(
             targetUrls.push(new URL('/page/1/', base).href)
             targetUrls.push(new URL('/games-list-page/', base).href)
           } else {
-            targetUrls.push(new URL(`/games-list-page/page/${pageNum}/`, base).href)
+            targetUrls.push(
+              new URL(`/games-list-page/page/${pageNum}/`, base).href
+            )
             targetUrls.push(new URL(`/page/${pageNum}/`, base).href)
           }
         }
@@ -1113,11 +1516,19 @@ export function websiteSource(
           targetUrls.push(new URL(catalogPath, base).href)
           if (catalogPath !== '/') targetUrls.push(new URL('/', base).href)
         } else if (/zeigames\.com/i.test(base)) {
-          targetUrls.push(new URL(`${catalogPath.replace(/\/$/, '')}/page/${pageNum}/`, base).href)
+          targetUrls.push(
+            new URL(`${catalogPath.replace(/\/$/, '')}/page/${pageNum}/`, base)
+              .href
+          )
         } else if (/steamunderground\.net/i.test(base)) {
           targetUrls.push(new URL(`/page/${pageNum}/`, base).href)
         } else {
-          targetUrls.push(new URL(`${catalogPath}${catalogPath.includes('?') ? '&' : '?'}page=${pageNum}`, base).href)
+          targetUrls.push(
+            new URL(
+              `${catalogPath}${catalogPath.includes('?') ? '&' : '?'}page=${pageNum}`,
+              base
+            ).href
+          )
         }
       } else {
         if (pageNum === 1) {
@@ -1133,7 +1544,9 @@ export function websiteSource(
         try {
           fetchedHtml = await page(target, true, signal)
           const parsed = await parseCatalog(fetchedHtml)
-          const valid = parsed.filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+          const valid = parsed.filter(
+            (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+          )
           if (valid.length > 0) {
             games = valid
             break
@@ -1154,9 +1567,15 @@ export function websiteSource(
         (!theme || theme === 'all')
       ) {
         try {
-          const page2Html = await page(new URL('/page/2/', base).href, true, signal)
+          const page2Html = await page(
+            new URL('/page/2/', base).href,
+            true,
+            signal
+          )
           const page2Parsed = await parseCatalog(page2Html)
-          const page2Valid = page2Parsed.filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+          const page2Valid = page2Parsed.filter(
+            (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+          )
           const existingIds = new Set(games.map((g) => g.id))
           for (const g of page2Valid) {
             if (!existingIds.has(g.id)) {
@@ -1174,7 +1593,9 @@ export function websiteSource(
         if (letter === '0-9') {
           games = games.filter((g) => /^[0-9]/.test(g.title.trim()))
         } else {
-          games = games.filter((g) => g.title.trim().toUpperCase().startsWith(letter.toUpperCase()))
+          games = games.filter((g) =>
+            g.title.trim().toUpperCase().startsWith(letter.toUpperCase())
+          )
         }
       }
 
@@ -1187,32 +1608,57 @@ export function websiteSource(
       return {
         games,
         hasMore,
-        totalEstimated: games.length > 0 ? (games.length * 15) : 0
+        totalEstimated: games.length > 0 ? games.length * 15 : 0
       }
     },
     async getDetails(id) {
       const html = await page(id, false)
       const pc = pcSource(manifest.id)
       // Alguns sites (GameBounty) não renderizam <h1> no servidor: usa og:title/<title>.
-      const headingTitle = plain(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || '')
-      const documentTitle = pc && !headingTitle
-        ? plain(
-            html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i)?.[1] ||
-            html.match(/<title>([^<]*)<\/title>/i)?.[1] || ''
-          )
-            .replace(/\s*[|~–-]\s*(?:GameBounty|ZeiGames|Kryoto|AstralGames|SteamUnderground)\s*$/i, '')
-            .replace(/^(?:AstralGames|Kryoto)\s*[~|–-]\s*/i, '')
-        : ''
-      const pcVersionHint = pc ? /\(([^)]*\d[^)]*)\)/.exec(headingTitle || documentTitle)?.[1] : undefined
+      const headingTitle = plain(
+        /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || ''
+      )
+      const documentTitle =
+        pc && !headingTitle
+          ? plain(
+              html.match(
+                /<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i
+              )?.[1] ||
+                html.match(/<title>([^<]*)<\/title>/i)?.[1] ||
+                ''
+            )
+              .replace(
+                /\s*[|~–-]\s*(?:GameBounty|ZeiGames|Kryoto|AstralGames|SteamUnderground)\s*$/i,
+                ''
+              )
+              .replace(/^(?:AstralGames|Kryoto)\s*[~|–-]\s*/i, '')
+          : ''
+      const pcVersionHint = pc
+        ? /\(([^)]*\d[^)]*)\)/.exec(headingTitle || documentTitle)?.[1]
+        : undefined
       const rawTitle = cleanGameTitle(
-        pc ? (headingTitle || documentTitle).replace(/\([^)]*\)/g, '').replace(/\s+-\s+VR$/i, '').trim() : headingTitle
+        pc
+          ? (headingTitle || documentTitle)
+              .replace(/\([^)]*\)/g, '')
+              .replace(/\s+-\s+VR$/i, '')
+              .trim()
+          : headingTitle
       )
       if (!rawTitle)
         throw new Error('Não foi possível identificar este jogo na fonte.')
 
-      const isAnker = /ankergames\.net/i.test(id) || /ankergames/i.test(manifest.id) || /ankergames/i.test(html)
-      const isSteamrip = /steamrip\.com/i.test(id) || /steamrip/i.test(manifest.id) || /steamrip/i.test(html)
-      const isOnlineFix = /online-fix\.me/i.test(id) || /onlinefix/i.test(manifest.id) || /online-fix/i.test(html)
+      const isAnker =
+        /ankergames\.net/i.test(id) ||
+        /ankergames/i.test(manifest.id) ||
+        /ankergames/i.test(html)
+      const isSteamrip =
+        /steamrip\.com/i.test(id) ||
+        /steamrip/i.test(manifest.id) ||
+        /steamrip/i.test(html)
+      const isOnlineFix =
+        /online-fix\.me/i.test(id) ||
+        /onlinefix/i.test(manifest.id) ||
+        /online-fix/i.test(html)
 
       let version: string | undefined = undefined
 
@@ -1220,28 +1666,58 @@ export function websiteSource(
       if (isAnker) {
         // The visible release status is authoritative. JSON-LD can change
         // independently, and recommendation cards describe other games.
-        const visibleVersion = plain(html.replace(/<\/[^>]+>/g, '$& ')).split(/Recommended For You/i)[0]
-          .match(/\bCurrent\s+Version\s*[:：]?\s*((?:V\s*|B\s*)?\d+(?:\.\d+)*[a-z]?)(?=\s|$)/i)?.[1]
-        const documentVersion = html.match(/<title>[\s\S]*?\((?:v(?:er)?\.?\s*)?([v\d][^)]+)\)\s*(?:\||»|–|-)\s*AnkerGames/i)?.[1]?.trim()
-        const jsonLdVersion = html.match(/"softwareVersion"\s*:\s*"([^"]+)"/i)?.[1]?.trim()
+        const visibleVersion = plain(html.replace(/<\/[^>]+>/g, '$& '))
+          .split(/Recommended For You/i)[0]
+          .match(
+            /\bCurrent\s+Version\s*[:：]?\s*((?:V\s*|B\s*)?\d+(?:\.\d+)*[a-z]?)(?=\s|$)/i
+          )?.[1]
+        const documentVersion = html
+          .match(
+            /<title>[\s\S]*?\((?:v(?:er)?\.?\s*)?([v\d][^)]+)\)\s*(?:\||»|–|-)\s*AnkerGames/i
+          )?.[1]
+          ?.trim()
+        const jsonLdVersion = html
+          .match(/"softwareVersion"\s*:\s*"([^"]+)"/i)?.[1]
+          ?.trim()
         if (visibleVersion) {
           version = /^B\s*\d+/i.test(visibleVersion)
             ? `Build ${visibleVersion.replace(/^B\s*/i, '')}`
-            : (/^v/i.test(visibleVersion) ? visibleVersion.replace(/^V\s*/i, 'v') : `v${visibleVersion}`)
+            : /^v/i.test(visibleVersion)
+              ? visibleVersion.replace(/^V\s*/i, 'v')
+              : `v${visibleVersion}`
         } else if (documentVersion) {
-          version = /^build\b/i.test(documentVersion) ? documentVersion
-            : (/^v/i.test(documentVersion) ? documentVersion : `v${documentVersion}`)
+          version = /^build\b/i.test(documentVersion)
+            ? documentVersion
+            : /^v/i.test(documentVersion)
+              ? documentVersion
+              : `v${documentVersion}`
         } else if (jsonLdVersion) {
           version = jsonLdVersion
         } else {
-          const ankerHeroBadge = html.match(/class=["'][^"']*animate-glow[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]?.replace(/<[^>]+>/g, '')?.trim()
+          const ankerHeroBadge = html
+            .match(
+              /class=["'][^"']*animate-glow[^"']*["'][^>]*>([\s\S]*?)<\/span>/i
+            )?.[1]
+            ?.replace(/<[^>]+>/g, '')
+            ?.trim()
           if (ankerHeroBadge) {
-            if (/^B\s*\d+/i.test(ankerHeroBadge)) version = `Build ${ankerHeroBadge.replace(/^B\s*/i, '')}`
-            else if (/^V\s*[\d.]+[a-z]?/i.test(ankerHeroBadge)) version = `v${ankerHeroBadge.replace(/^V\s*/i, '')}`
+            if (/^B\s*\d+/i.test(ankerHeroBadge))
+              version = `Build ${ankerHeroBadge.replace(/^B\s*/i, '')}`
+            else if (/^V\s*[\d.]+[a-z]?/i.test(ankerHeroBadge))
+              version = `v${ankerHeroBadge.replace(/^V\s*/i, '')}`
           } else {
-            const metaDescVersion = html.match(/<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["'][^"']*\(\s*(?:v(?:er)?\.?\s*)?([v\d][a-zA-Z0-9._-]+|\bBuild\s*\d+)/i)?.[1]?.trim()
+            const metaDescVersion = html
+              .match(
+                /<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["'][^"']*\(\s*(?:v(?:er)?\.?\s*)?([v\d][a-zA-Z0-9._-]+|\bBuild\s*\d+)/i
+              )?.[1]
+              ?.trim()
             if (metaDescVersion) {
-              version = /^build\b/i.test(metaDescVersion) ? metaDescVersion : (metaDescVersion.startsWith('v') || metaDescVersion.startsWith('V') ? metaDescVersion : `v${metaDescVersion}`)
+              version = /^build\b/i.test(metaDescVersion)
+                ? metaDescVersion
+                : metaDescVersion.startsWith('v') ||
+                    metaDescVersion.startsWith('V')
+                  ? metaDescVersion
+                  : `v${metaDescVersion}`
             }
           }
         }
@@ -1249,29 +1725,54 @@ export function websiteSource(
 
       // 2. STEAMRIP (Campo oficial Version na lista de metadados, tagmetafield ou title)
       if (!version && isSteamrip) {
-        const srStrongMatch = html.match(/<li>\s*<strong>\s*Version\s*[:：]?\s*<\/strong>\s*[:：]?\s*([^<\n]+)<\/li>/i)?.[1]?.trim() ||
-                              html.match(/<strong>\s*Version\s*[:：]?\s*<\/strong>\s*[:：]?\s*([^<\n]+)/i)?.[1]?.trim()
+        const srStrongMatch =
+          html
+            .match(
+              /<li>\s*<strong>\s*Version\s*[:：]?\s*<\/strong>\s*[:：]?\s*([^<\n]+)<\/li>/i
+            )?.[1]
+            ?.trim() ||
+          html
+            .match(
+              /<strong>\s*Version\s*[:：]?\s*<\/strong>\s*[:：]?\s*([^<\n]+)/i
+            )?.[1]
+            ?.trim()
         if (srStrongMatch) {
           version = extractVersionFromText(srStrongMatch)
         }
         if (!version) {
-          const tagMeta = html.match(/class=["'][^"']*tagmetafield[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]?.trim()
+          const tagMeta = html
+            .match(
+              /class=["'][^"']*tagmetafield[^"']*["'][^>]*>([\s\S]*?)<\/span>/i
+            )?.[1]
+            ?.trim()
           if (tagMeta) version = extractVersionFromText(tagMeta)
         }
         if (!version) {
-          const srTitleVer = html.match(/<title>[\s\S]*?\((?:v(?:er)?\.?\s*)?([v\d][^)]+)\)\s*(?:»|\||–|-)\s*SteamRIP/i)?.[1]?.trim()
+          const srTitleVer = html
+            .match(
+              /<title>[\s\S]*?\((?:v(?:er)?\.?\s*)?([v\d][^)]+)\)\s*(?:»|\||–|-)\s*SteamRIP/i
+            )?.[1]
+            ?.trim()
           if (srTitleVer) {
-            version = /^build\b/i.test(srTitleVer) ? srTitleVer : (srTitleVer.startsWith('v') || srTitleVer.startsWith('V') ? srTitleVer : `v${srTitleVer}`)
+            version = /^build\b/i.test(srTitleVer)
+              ? srTitleVer
+              : srTitleVer.startsWith('v') || srTitleVer.startsWith('V')
+                ? srTitleVer
+                : `v${srTitleVer}`
           }
         }
       }
 
       // 3. ONLINE-FIX (.edit ou campo de versão)
       if (!version && isOnlineFix) {
-        const ofEditMatch = html.match(/<div\b[^>]*class=["'][^"']*edit[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]
+        const ofEditMatch = html.match(
+          /<div\b[^>]*class=["'][^"']*edit[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+        )?.[1]
         if (ofEditMatch) version = extractVersionFromText(ofEditMatch)
         if (!version) {
-          const ofInfoMatch = html.match(/<b>\s*(?:Версия игры|Version)\s*[:：]\s*<\/b>\s*([v\d][a-zA-Z0-9._-]+)/i)?.[1]
+          const ofInfoMatch = html.match(
+            /<b>\s*(?:Версия игры|Version)\s*[:：]\s*<\/b>\s*([v\d][a-zA-Z0-9._-]+)/i
+          )?.[1]
           if (ofInfoMatch) version = extractVersionFromText(ofInfoMatch)
         }
       }
@@ -1280,21 +1781,48 @@ export function websiteSource(
       // Rótulos visíveis: "Version: Build 71086", "Game Version Build 2108907",
       // "Current Build 17459173". Nunca lê requisitos de sistema.
       if (!version && pcSource(manifest.id)) {
-        const visible = plain(html.replace(/<\/[^>]+>/g, '$& '))
-          .split(/System Requirements|Requisitos|Minimum:/i)[0]
-        const labeled = visible.match(/\b(?:Game\s+Version|Current\s+Version|Version)\s*[:：]?\s*((?:Build\s*)?v?\d[\w.\-]*)/i)?.[1] ||
-          visible.match(/\bCurrent\s+Build\s*[:：]?\s*(\d{3,})/i)?.[1]?.replace(/^/, 'Build ')
+        const visible = plain(html.replace(/<\/[^>]+>/g, '$& ')).split(
+          /System Requirements|Requisitos|Minimum:/i
+        )[0]
+        const labeled =
+          visible.match(
+            /\b(?:Game\s+Version|Current\s+Version|Version)\s*[:：]?\s*((?:Build\s*)?v?\d[\w.-]*)/i
+          )?.[1] ||
+          visible
+            .match(/\bCurrent\s+Build\s*[:：]?\s*(\d{3,})/i)?.[1]
+            ?.replace(/^/, 'Build ')
         if (labeled) {
-          version = /^build/i.test(labeled) ? labeled.replace(/^build\s*/i, 'Build ') : (extractVersionFromText(labeled) || labeled)
+          version = /^build/i.test(labeled)
+            ? labeled.replace(/^build\s*/i, 'Build ')
+            : extractVersionFromText(labeled) || labeled
         }
-        if (!version && pcVersionHint) version = extractVersionFromText(pcVersionHint) || (/build\s*\d+/i.test(pcVersionHint) ? pcVersionHint.match(/build\s*\d+/i)![0].replace(/build\s*/i, 'Build ') : undefined)
+        if (!version && pcVersionHint)
+          version =
+            extractVersionFromText(pcVersionHint) ||
+            (/build\s*\d+/i.test(pcVersionHint)
+              ? pcVersionHint
+                  .match(/build\s*\d+/i)![0]
+                  .replace(/build\s*/i, 'Build ')
+              : undefined)
         if (!version) {
-          const softwareVersion = html.match(/"softwareVersion"\s*:\s*"([^"]+)"/i)?.[1]
-          if (softwareVersion) version = /^v/i.test(softwareVersion) ? softwareVersion : extractVersionFromText(softwareVersion)
+          const softwareVersion = html.match(
+            /"softwareVersion"\s*:\s*"([^"]+)"/i
+          )?.[1]
+          if (softwareVersion)
+            version = /^v/i.test(softwareVersion)
+              ? softwareVersion
+              : extractVersionFromText(softwareVersion)
         }
         if (!version) {
-          const titleVersion = html.match(/<title>[^<]*?\((?:v(?:er)?\.?\s*)?((?:Build\s*)?[v\d][^)]*)\)/i)?.[1]?.trim()
-          if (titleVersion) version = /^build/i.test(titleVersion) ? titleVersion : (extractVersionFromText(titleVersion) || undefined)
+          const titleVersion = html
+            .match(
+              /<title>[^<]*?\((?:v(?:er)?\.?\s*)?((?:Build\s*)?[v\d][^)]*)\)/i
+            )?.[1]
+            ?.trim()
+          if (titleVersion)
+            version = /^build/i.test(titleVersion)
+              ? titleVersion
+              : extractVersionFromText(titleVersion) || undefined
         }
       }
 
@@ -1305,13 +1833,17 @@ export function websiteSource(
 
       // 5. FALLBACK CONTROLADO EM TAGS STRONG EXPLÍCITAS (NUNCA no corpo geral nem requisitos de hardware)
       if (!version) {
-        const strongMatch = html.match(/<strong>\s*(?:Vers(?:ion|ão|ия)|Build)\s*[:：]?\s*<\/strong>\s*[:：]?\s*([^<\n]+)/i)?.[1]
+        const strongMatch = html.match(
+          /<strong>\s*(?:Vers(?:ion|ão|ия)|Build)\s*[:：]?\s*<\/strong>\s*[:：]?\s*([^<\n]+)/i
+        )?.[1]
         if (strongMatch) {
           version = extractVersionFromText(strongMatch)
         }
       }
       if (!version) {
-        const directVerMatch = html.match(/(?:^|[^\p{L}\p{N}])(?:Vers(?:ion|ão|ия)|Build)\s*[:：]\s*([v\d][a-zA-Z0-9._-]+)/iu)?.[1]
+        const directVerMatch = html.match(
+          /(?:^|[^\p{L}\p{N}])(?:Vers(?:ion|ão|ия)|Build)\s*[:：]\s*([v\d][a-zA-Z0-9._-]+)/iu
+        )?.[1]
         if (directVerMatch) {
           version = extractVersionFromText(directVerMatch)
         }
@@ -1321,8 +1853,12 @@ export function websiteSource(
 
       let coverUrl: string | undefined = undefined
       const ogMatch =
-        html.match(/<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i) ||
-        html.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:image["']/i) ||
+        html.match(
+          /<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i
+        ) ||
+        html.match(
+          /<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:image["']/i
+        ) ||
         html.match(/"image":\s*\[?"([^"\]]+)"/i)
       if (ogMatch?.[1]) {
         try {
@@ -1335,9 +1871,18 @@ export function websiteSource(
       // og:image do fórum é um papel de parede genérico; deixa o resolvedor
       // de capas externas (Steam/SteamGridDB) escolher.
       if (/zeigames\.com/i.test(base)) {
-        const post = html.slice(Math.max(0, html.indexOf('data-role="commentContent"')))
-        const postImage = /<img\b[^>]*(?:data-src|src)=["']([^"']+\/(?:uploads\/[^"']+|store_item_assets\/[^"']+|steam\/apps\/[^"']+))["']/i.exec(post)?.[1]
-        coverUrl = postImage ? new URL(postImage.replace(/&amp;/g, '&'), id).href : (coverUrl && /\/uploads\/monthly_/i.test(coverUrl) ? coverUrl : undefined)
+        const post = html.slice(
+          Math.max(0, html.indexOf('data-role="commentContent"'))
+        )
+        const postImage =
+          /<img\b[^>]*(?:data-src|src)=["']([^"']+\/(?:uploads\/[^"']+|store_item_assets\/[^"']+|steam\/apps\/[^"']+))["']/i.exec(
+            post
+          )?.[1]
+        coverUrl = postImage
+          ? new URL(postImage.replace(/&amp;/g, '&'), id).href
+          : coverUrl && /\/uploads\/monthly_/i.test(coverUrl)
+            ? coverUrl
+            : undefined
       }
 
       return {
@@ -1380,7 +1925,9 @@ export function websiteSource(
         )) {
           let url: URL
           const rawHref = match[2].replace(/&amp;/g, '&').trim()
-          const rawText = match[4] ? match[4].replace(/<[^>]+>/g, '').trim() : ''
+          const rawText = match[4]
+            ? match[4].replace(/<[^>]+>/g, '').trim()
+            : ''
           try {
             url = new URL(rawHref, id)
           } catch {
@@ -1388,7 +1935,9 @@ export function websiteSource(
           }
 
           // Resolução direta de mirrors PixelDrain
-          const pdMatch = url.href.match(/pixeldrain\.com\/u\/([a-zA-Z0-9_-]+)/i)
+          const pdMatch = url.href.match(
+            /pixeldrain\.com\/u\/([a-zA-Z0-9_-]+)/i
+          )
           if (pdMatch) {
             const apiUrl = `https://pixeldrain.com/api/file/${pdMatch[1]}`
             if (NetworkGuard.validateUrl(apiUrl, manifest).allowed) {
@@ -1406,7 +1955,9 @@ export function websiteSource(
           }
 
           // Resolução direta de mirrors Buzzheavier
-          const bhMatch = url.href.match(/(?:buzzheavier\.com|bzzhr\.to)\/(?:f|download|d)?\/?([a-zA-Z0-9_-]+)/i)
+          const bhMatch = url.href.match(
+            /(?:buzzheavier\.com|bzzhr\.to)\/(?:f|download|d)?\/?([a-zA-Z0-9_-]+)/i
+          )
           if (bhMatch) {
             if (NetworkGuard.validateUrl(url.href, manifest).allowed) {
               if (!sources.some((source) => source.url === url.href)) {
@@ -1428,8 +1979,12 @@ export function websiteSource(
             if (!NetworkGuard.validateUrl(url.href, manifest).allowed) continue
             if (sources.some((source) => source.url === url.href)) continue
             const rawExt = extMatch[1].toLowerCase()
-            const ext: 'zip' | 'rar' | '7z' | 'tar' = rawExt === 'iso' ? 'zip' : (rawExt as 'zip' | 'rar' | '7z' | 'tar')
-            const label = rawText && rawText.length < 50 ? rawText : url.hostname
+            const ext: 'zip' | 'rar' | '7z' | 'tar' =
+              rawExt === 'iso'
+                ? 'zip'
+                : (rawExt as 'zip' | 'rar' | '7z' | 'tar')
+            const label =
+              rawText && rawText.length < 50 ? rawText : url.hostname
             sources.push({
               id: url.href,
               name: `Baixar ${rawExt.toUpperCase()} · ${label}`,

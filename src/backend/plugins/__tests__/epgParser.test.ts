@@ -7,7 +7,10 @@ import {
   matchChannelWithEpg,
   resolveChannelPrograms
 } from '../../../common/epgParser'
-import type { GhostEpgChannel, GhostTvChannel } from '../../../common/types/plugins'
+import type {
+  GhostEpgChannel,
+  GhostTvChannel
+} from '../../../common/types/plugins'
 
 describe('XMLTV (EPG) Guide Parser & Matcher Engine', () => {
   const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -167,7 +170,11 @@ describe('XMLTV (EPG) Guide Parser & Matcher Engine', () => {
         sourceType: 'm3u'
       }
       const manualAssignments = { 'tv-4': 'hbo.family' }
-      const matched = matchChannelWithEpg(channel, epgChannels, manualAssignments)
+      const matched = matchChannelWithEpg(
+        channel,
+        epgChannels,
+        manualAssignments
+      )
       expect(matched?.id).toBe('hbo.family')
       expect(matched?.displayName).toBe('HBO Family')
     })
@@ -178,7 +185,11 @@ describe('XMLTV (EPG) Guide Parser & Matcher Engine', () => {
       const parsed = parseXmltv(sampleXml)
       // Testamos no horário das 09:00 (-0300) do dia 27/10/2026:
       const testNow = parseXmltvDate('20261027090000 -0300')
-      const result = resolveChannelPrograms('globo.sp', parsed.programs, testNow)
+      const result = resolveChannelPrograms(
+        'globo.sp',
+        parsed.programs,
+        testNow
+      )
 
       expect(result.currentProgram?.title).toBe('Bom Dia Brasil')
       expect(result.currentProgram?.startFormatted).toBe('08:30')

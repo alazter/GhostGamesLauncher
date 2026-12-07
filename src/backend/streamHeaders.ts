@@ -68,7 +68,10 @@ export class StreamHeaderStore {
       if (sanitizedHeaders['Referer']) {
         try {
           const refParsed = new URL(sanitizedHeaders['Referer'])
-          this.headersByHost.set(refParsed.hostname.toLowerCase(), sanitizedHeaders)
+          this.headersByHost.set(
+            refParsed.hostname.toLowerCase(),
+            sanitizedHeaders
+          )
         } catch {}
       }
     } catch {}

@@ -4,9 +4,9 @@ import {
   ReleaseCollector,
   ReleaseProduct,
   ReleaseQuery,
-  ReleaseRegion
+  ReleaseRegion,
+  RELEASE_CATEGORIES
 } from 'common/types/releases'
-import { RELEASE_CATEGORIES } from 'common/types/releases'
 import { exactDate, parseReleaseCatalog, parseReleaseProduct } from './parser'
 import { getReleaseArchive } from './archive'
 import {
@@ -20,7 +20,12 @@ import {
   catalogUpdateProblem,
   releaseUpdateProblem
 } from 'common/releaseValidation'
-import { parseResilient, obscuraReleasePage, scraplingReleasePage, isChallengeHtml } from './engines'
+import {
+  parseResilient,
+  obscuraReleasePage,
+  scraplingReleasePage,
+  isChallengeHtml
+} from './engines'
 import {
   collectReleasePage,
   sourceAccessBlocked,
@@ -39,7 +44,10 @@ const ALLOWED_HOSTS = [
 ]
 
 function checkChallengeHtml(html: unknown): boolean {
-  if (typeof isChallengeHtml === 'function' && isChallengeHtml !== (checkChallengeHtml as unknown)) {
+  if (
+    typeof isChallengeHtml === 'function' &&
+    isChallengeHtml !== (checkChallengeHtml as unknown)
+  ) {
     try {
       return isChallengeHtml(html)
     } catch {}
@@ -141,7 +149,9 @@ export function getSourceSession(region: ReleaseRegion = 'us') {
             url.hostname === domain || url.hostname.endsWith('.' + domain)
         )
         const source = isAllowedHost(url.hostname)
-        const isChallengePath = url.pathname.includes('/cdn-cgi/') || url.pathname.includes('/challenge-platform/')
+        const isChallengePath =
+          url.pathname.includes('/cdn-cgi/') ||
+          url.pathname.includes('/challenge-platform/')
         if (interactiveVerificationRegions.has(region)) {
           const allowedInteractive =
             source ||
@@ -216,7 +226,8 @@ export async function syncReleaseCookiesToDefaultSession(
 ): Promise<void> {
   try {
     const sourceSes = getSourceSession(region)
-    if (!sourceSes?.cookies?.get || !session?.defaultSession?.cookies?.set) return
+    if (!sourceSes?.cookies?.get || !session?.defaultSession?.cookies?.set)
+      return
     const cookies = await sourceSes.cookies.get({ domain: 'releases.com' })
     if (!cookies.length) return
     for (const c of cookies) {
@@ -298,6 +309,7 @@ export function catalogUrl(query: ReleaseQuery): string {
           typeof value !== 'string' ||
           !value.trim() ||
           value.length > 100 ||
+          // eslint-disable-next-line no-control-regex -- matching control bytes on purpose
           /[\x00-\x1f]/.test(value)
       ))
   )
@@ -415,7 +427,7 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
         }
       }
       if (!loaded && lastLoadError) {
-        throw lastLoadError
+        throw lastLoadError as Error
       }
       for (let attempt = 0; attempt < 36; attempt++) {
         try {
@@ -426,10 +438,13 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
               'const hasRealContent = Boolean(document.querySelector(".RWP-Calendar-Group, .RWPC-CalendarItems-CardControl, .RWPC-Nav-MainMenuView, .RWP-Search-SearchResultView, .RWP-Hot-Group, .RWPC-ProductDetail-Header"));' +
               'const isChallenge = /Just a moment|Um momento|Verify you are human|Verifique se voc|Checking your browser|Cloudflare|cf-chl|challenges\\.cloudflare\\.com|challenge-platform/i.test(title + " " + html);' +
               'return { hasRealContent, isChallenge };' +
-            '})()'
+              '})()'
           )) as { hasRealContent?: boolean; isChallenge?: boolean }
-          if (!status || typeof status !== "object") break
-          const s = status as { hasRealContent?: boolean; isChallenge?: boolean }
+          if (!status || typeof status !== 'object') break
+          const s = status as {
+            hasRealContent?: boolean
+            isChallenge?: boolean
+          }
           if (s.hasRealContent) break
           if (!s.isChallenge && attempt >= 3) break
         } catch {
@@ -437,7 +452,9 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
         }
         await new Promise((resolve) => setTimeout(resolve, 400))
       }
-      await syncReleaseCookiesToDefaultSession(query?.region || 'us').catch(() => {})
+      await syncReleaseCookiesToDefaultSession(query?.region || 'us').catch(
+        () => {}
+      )
       if (query?.region && !query.cursor) {
         const changed = await sourceWindow.webContents
           .executeJavaScript(`(() => {
@@ -504,7 +521,9 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
         throw new Error(
           'O Releases.com está exigindo verificação no site. Seus monitorados continuam disponíveis.'
         )
-      await syncReleaseCookiesToDefaultSession(query?.region || 'us').catch(() => {})
+      await syncReleaseCookiesToDefaultSession(query?.region || 'us').catch(
+        () => {}
+      )
       return html
     } finally {
       clearTimeout(deadline)
@@ -583,7 +602,7 @@ export function verifyReleaseSourceAccess(
               'const hasRealContent = Boolean(document.querySelector(".RWP-Calendar-Group, .RWPC-CalendarItems-CardControl, .RWPC-Nav-MainMenuView, .RWP-Search-SearchResultView, .RWP-Hot-Group, .RWPC-ProductDetail-Header"));' +
               'const isChallenge = /Just a moment|Um momento|Verify you are human|Verifique se voc|Checking your browser|cf-chl|challenges\\.cloudflare\\.com|challenge-platform/i.test(title + " " + html);' +
               'return { hasRealContent, isChallenge };' +
-            '})()'
+              '})()'
           )
           .catch(() => null)) as {
           hasRealContent?: boolean
@@ -636,7 +655,9 @@ async function sourceOrAlternative(
     if (query?.search) throw error
     const alternative =
       (await obscuraReleasePage(url).catch(() => undefined)) ||
-      (await Promise.resolve(scraplingReleasePage?.(url)).catch(() => undefined))
+      (await Promise.resolve(scraplingReleasePage?.(url)).catch(
+        () => undefined
+      ))
     if (alternative && !checkChallengeHtml(alternative)) return alternative
     throw error
   }
@@ -847,7 +868,9 @@ export async function getReleaseDetails(
         } catch {}
         const alternative =
           (await obscuraReleasePage(url).catch(() => undefined)) ||
-          (await Promise.resolve(scraplingReleasePage?.(url)).catch(() => undefined))
+          (await Promise.resolve(scraplingReleasePage?.(url)).catch(
+            () => undefined
+          ))
         if (alternative && !checkChallengeHtml(alternative)) return alternative
         throw error
       }

@@ -177,8 +177,8 @@
 
   /* Reset default outlines/shadows and override high-specificity global focus styles (e.g., from Library page) */
   select:focus,
-  [role="combobox"]:focus,
-  [role="checkbox"]:focus,
+  [role='combobox']:focus,
+  [role='checkbox']:focus,
   .MuiSelect-select:focus,
   .MuiOutlinedInput-input:focus,
   *:focus,

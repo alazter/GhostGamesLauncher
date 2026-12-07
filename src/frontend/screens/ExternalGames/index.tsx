@@ -1,7 +1,10 @@
 import { externalTitleKey, externalTitleGroupKey } from 'common/externalTitle'
 import { cleanGameSuggestions } from 'common/gameTitleDisplay'
-import { groupGamesByTitle, getCanonicalGameTitle } from 'common/externalGameGroups'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  groupGamesByTitle,
+  getCanonicalGameTitle
+} from 'common/externalGameGroups'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import PreferredGameCover from 'frontend/components/PreferredGameCover'
 import { useGameStoreSources } from 'frontend/hooks/useGameStoreSources'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -61,7 +64,7 @@ import {
   DEFAULT_STORE_HIGHLIGHT_SHELVES,
   isNonGameCard
 } from 'common/defaultHomeContent'
-import { isNewerRelease, isNewerGameRelease } from 'common/utils'
+import { isNewerGameRelease } from 'common/utils'
 import {
   getDefaultDownloadStoreId,
   setDefaultDownloadStoreId,
@@ -95,7 +98,10 @@ export function cleanTitle(title: string): string {
   return externalTitleKey(title)
 }
 
-export { groupGamesByTitle, getCanonicalGameTitle } from 'common/externalGameGroups'
+export {
+  groupGamesByTitle,
+  getCanonicalGameTitle
+} from 'common/externalGameGroups'
 
 export function getCardVersion(src: GhostSearchResult): string {
   if (src.version && !src.version.toLowerCase().startsWith('build')) {
@@ -109,7 +115,8 @@ export function getCardVersion(src: GhostSearchResult): string {
     if (!clean.toLowerCase().startsWith('v')) clean = `v${clean}`
     return clean.replace(/^v\s*v/i, 'v')
   }
-  const buildMatch = src.title.match(/build\s*[\d.]+/i) || src.version?.match(/build\s*[\d.]+/i)
+  const buildMatch =
+    src.title.match(/build\s*[\d.]+/i) || src.version?.match(/build\s*[\d.]+/i)
   if (buildMatch) {
     return buildMatch[0]
   }
@@ -118,7 +125,8 @@ export function getCardVersion(src: GhostSearchResult): string {
 
 export function getCardBuildAndSize(src: GhostSearchResult): string {
   const parts: string[] = []
-  const buildMatch = src.title.match(/build\s*[\d.]+/i) || src.version?.match(/build\s*[\d.]+/i)
+  const buildMatch =
+    src.title.match(/build\s*[\d.]+/i) || src.version?.match(/build\s*[\d.]+/i)
   if (buildMatch) {
     parts.push(buildMatch[0])
   }
@@ -137,11 +145,18 @@ export function getCardCracker(src: GhostSearchResult): string {
   if (id.includes('onlinefix') || id.includes('online-fix')) return 'Online-Fix'
   if (id.includes('steamrip')) return 'Clean Steam Files'
   if (id.includes('anker')) return 'OFME / RUNE'
-  if (id.includes('gamebounty') || id.includes('zeigames') || id.includes('kryo') || id.includes('astralgames') || id.includes('steamunderground')) return 'Pré-instalado'
+  if (
+    id.includes('gamebounty') ||
+    id.includes('zeigames') ||
+    id.includes('kryo') ||
+    id.includes('astralgames') ||
+    id.includes('steamunderground')
+  )
+    return 'Pré-instalado'
   return 'Comunitário'
 }
 
-const POPULAR_FEED_CATEGORIES = [
+const _POPULAR_FEED_CATEGORIES = [
   { label: 'Todos', query: '' },
   { label: '🔥 Mais Baixados', query: 'Marvel' },
   { label: '⚡ Updates Recentes', query: 'inZOI' },
@@ -163,7 +178,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     size: '35 GB',
     uploadDate: 'Setembro de 2026',
     releaseDate: '2025',
-    coverUrl: 'https://ankergames.net/uploads/poster/09-2026/dune-awakening-cover_raKjtI_1789715839.jpg',
+    coverUrl:
+      'https://ankergames.net/uploads/poster/09-2026/dune-awakening-cover_raKjtI_1789715839.jpg',
     platform: 'windows',
     genre: 'Sobrevivência, Mundo Aberto',
     cracker: 'OFME / RUNE',
@@ -174,7 +190,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     publisher: 'Funcom',
     deckCompatibility: 'Compatível (Verificado)',
     controllerSupport: 'Suporte Completo',
-    description: 'Dune: Awakening é um épico jogo de sobrevivência em mundo aberto onde você mergulha no lendário universo de Arrakis como agente das Bene Gesserit.'
+    description:
+      'Dune: Awakening é um épico jogo de sobrevivência em mundo aberto onde você mergulha no lendário universo de Arrakis como agente das Bene Gesserit.'
   },
   {
     id: 'final-fantasy-tactics',
@@ -186,7 +203,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     size: '9.2 GB',
     uploadDate: 'Setembro de 2026',
     releaseDate: '2026',
-    coverUrl: 'https://ankergames.net/uploads/poster/09-2026/cover-dXxZu0CPqm.jpg',
+    coverUrl:
+      'https://ankergames.net/uploads/poster/09-2026/cover-dXxZu0CPqm.jpg',
     platform: 'windows',
     genre: 'RPG Tático, Estratégia',
     cracker: 'RUNE',
@@ -197,11 +215,13 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     publisher: 'Square Enix',
     deckCompatibility: 'Compatível (Verificado)',
     controllerSupport: 'Suporte Completo',
-    description: 'A clássica obra-prima do RPG tático da Square Enix retorna repaginada com combates táticos em grade no reino de Ivalice.'
+    description:
+      'A clássica obra-prima do RPG tático da Square Enix retorna repaginada com combates táticos em grade no reino de Ivalice.'
   },
   {
     id: 'big-walk',
-    pageUrl: 'https://online-fix.me/games/adventure/17894-big-walk-po-seti.html',
+    pageUrl:
+      'https://online-fix.me/games/adventure/17894-big-walk-po-seti.html',
     providerId: 'com.ghost.online-fix-source',
     providerName: 'Online-Fix',
     title: 'Big Walk',
@@ -220,7 +240,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     publisher: 'Panic',
     deckCompatibility: 'Jogável',
     controllerSupport: 'Suporte Completo',
-    description: 'Embarque em uma expedição cooperativa com seus amigos em um mundo aberto vibrante com comunicação por rádio e quebra-cabeças.'
+    description:
+      'Embarque em uma expedição cooperativa com seus amigos em um mundo aberto vibrante com comunicação por rádio e quebra-cabeças.'
   },
   {
     id: 'kayak-vr',
@@ -232,7 +253,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     size: '26.8 GB',
     uploadDate: 'Setembro de 2026',
     releaseDate: '2022',
-    coverUrl: 'https://steamrip.com/wp-content/uploads/2026/09/Kayak_VR_Mirage_featured_steamrip.jpg',
+    coverUrl:
+      'https://steamrip.com/wp-content/uploads/2026/09/Kayak_VR_Mirage_featured_steamrip.jpg',
     platform: 'windows',
     genre: 'Simulação, Realidade Virtual',
     cracker: 'Clean Steam Files',
@@ -243,7 +265,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     publisher: 'Better Than Life',
     deckCompatibility: 'Jogável',
     controllerSupport: 'Suporte Completo',
-    description: 'Navegue de caiaque por paisagens paradisíacas com física foto-realista da água.'
+    description:
+      'Navegue de caiaque por paisagens paradisíacas com física foto-realista da água.'
   },
   {
     id: 'how-to-fish',
@@ -266,7 +289,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     publisher: 'Viking Games',
     deckCompatibility: 'Jogável',
     controllerSupport: 'Suporte Completo',
-    description: 'Simulador hilário com física cooperativa para até 4 jogadores náufragos pescando online.'
+    description:
+      'Simulador hilário com física cooperativa para até 4 jogadores náufragos pescando online.'
   },
   {
     id: 'blackwood',
@@ -278,7 +302,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     size: '12.3 GB',
     uploadDate: 'Setembro de 2026',
     releaseDate: '2026',
-    coverUrl: 'https://ankergames.net/uploads/poster/09-2026/cover-ES5rT0FBgH.jpg',
+    coverUrl:
+      'https://ankergames.net/uploads/poster/09-2026/cover-ES5rT0FBgH.jpg',
     platform: 'windows',
     genre: 'Terror de Sobrevivência',
     cracker: 'TENOKE',
@@ -289,7 +314,8 @@ export const DEFAULT_RECENT_RELEASES: GhostSearchResult[] = [
     publisher: 'Dark Forest Games',
     deckCompatibility: 'Compatível (Verificado)',
     controllerSupport: 'Suporte Completo',
-    description: 'Aventure-se na escuridão misteriosa enfrentando entidades ancestrais nas florestas de Blackwood.'
+    description:
+      'Aventure-se na escuridão misteriosa enfrentando entidades ancestrais nas florestas de Blackwood.'
   }
 ]
 
@@ -337,7 +363,12 @@ export const CATALOG_THEME_FILTERS = [
 
 export const STORE_HIGHLIGHT_SHELVES = DEFAULT_STORE_HIGHLIGHT_SHELVES
 
-export function renderProviderIcon(providerId: string, providerName: string, iconUrl?: string, size = 16) {
+export function renderProviderIcon(
+  providerId: string,
+  providerName: string,
+  iconUrl?: string,
+  size = 16
+) {
   const id = providerId.toLowerCase()
   if (id.includes('steamrip')) {
     return (
@@ -418,7 +449,9 @@ export function renderProviderIcon(providerId: string, providerName: string, ico
           objectFit: 'contain',
           display: 'inline-block',
           verticalAlign: 'middle',
-          filter: astral ? 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.35))' : 'drop-shadow(0 0 4px rgba(214, 30, 140, 0.5))'
+          filter: astral
+            ? 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.35))'
+            : 'drop-shadow(0 0 4px rgba(214, 30, 140, 0.5))'
         }}
       />
     )
@@ -441,17 +474,32 @@ export function renderProviderIcon(providerId: string, providerName: string, ico
     )
   }
   if (id.includes('nxbrew') || id.includes('nswgf')) {
-    return <FontAwesomeIcon icon={faGamepad} style={{ color: '#e52521', fontSize: `${size}px` }} />
+    return (
+      <FontAwesomeIcon
+        icon={faGamepad}
+        style={{ color: '#e52521', fontSize: `${size}px` }}
+      />
+    )
   }
   if (id.includes('romslab')) {
-    return <FontAwesomeIcon icon={faGamepad} style={{ color: '#ffb300', fontSize: `${size}px` }} />
+    return (
+      <FontAwesomeIcon
+        icon={faGamepad}
+        style={{ color: '#ffb300', fontSize: `${size}px` }}
+      />
+    )
   }
   if (iconUrl) {
     return (
       <img
         src={iconUrl}
         alt={providerName}
-        style={{ width: `${size + 1}px`, height: `${size + 1}px`, borderRadius: '4px', objectFit: 'contain' }}
+        style={{
+          width: `${size + 1}px`,
+          height: `${size + 1}px`,
+          borderRadius: '4px',
+          objectFit: 'contain'
+        }}
       />
     )
   }
@@ -484,18 +532,52 @@ export function formatPublicationDate(dateStr?: string): string | undefined {
   if (/^\d{4}$/.test(clean)) return clean
 
   const months: Record<string, string> = {
-    jan: 'Janeiro', january: 'Janeiro', 'января': 'Janeiro', 'январь': 'Janeiro',
-    feb: 'Fevereiro', february: 'Fevereiro', 'февраля': 'Fevereiro', 'февраль': 'Fevereiro',
-    mar: 'Março', march: 'Março', 'марта': 'Março', 'март': 'Março',
-    apr: 'Abril', april: 'Abril', 'апреля': 'Abril', 'апрель': 'Abril',
-    may: 'Maio', май: 'Maio',
-    jun: 'Junho', june: 'Junho', 'июня': 'Junho', 'июнь': 'Junho',
-    jul: 'Julho', july: 'Julho', 'июля': 'Julho', 'июль': 'Julho',
-    aug: 'Agosto', august: 'Agosto', 'августа': 'Agosto', 'август': 'Agosto',
-    sep: 'Setembro', september: 'Setembro', 'сентября': 'Setembro', 'сентябрь': 'Setembro',
-    oct: 'Outubro', october: 'Outubro', 'октября': 'Outubro', 'октябрь': 'Outubro',
-    nov: 'Novembro', november: 'Novembro', 'ноября': 'Novembro', 'ноябрь': 'Novembro',
-    dec: 'Dezembro', december: 'Dezembro', 'декабря': 'Dezembro', 'декабрь': 'Dezembro'
+    jan: 'Janeiro',
+    january: 'Janeiro',
+    января: 'Janeiro',
+    январь: 'Janeiro',
+    feb: 'Fevereiro',
+    february: 'Fevereiro',
+    февраля: 'Fevereiro',
+    февраль: 'Fevereiro',
+    mar: 'Março',
+    march: 'Março',
+    марта: 'Março',
+    март: 'Março',
+    apr: 'Abril',
+    april: 'Abril',
+    апреля: 'Abril',
+    апрель: 'Abril',
+    may: 'Maio',
+    май: 'Maio',
+    jun: 'Junho',
+    june: 'Junho',
+    июня: 'Junho',
+    июнь: 'Junho',
+    jul: 'Julho',
+    july: 'Julho',
+    июля: 'Julho',
+    июль: 'Julho',
+    aug: 'Agosto',
+    august: 'Agosto',
+    августа: 'Agosto',
+    август: 'Agosto',
+    sep: 'Setembro',
+    september: 'Setembro',
+    сентября: 'Setembro',
+    сентябрь: 'Setembro',
+    oct: 'Outubro',
+    october: 'Outubro',
+    октября: 'Outubro',
+    октябрь: 'Outubro',
+    nov: 'Novembro',
+    november: 'Novembro',
+    ноября: 'Novembro',
+    ноябрь: 'Novembro',
+    dec: 'Dezembro',
+    december: 'Dezembro',
+    декабря: 'Dezembro',
+    декабрь: 'Dezembro'
   }
 
   const m1 = clean.match(/^([a-zA-Z\u0400-\u04FF]+)\s+(\d{1,2}),?\s+(\d{4})/i)
@@ -517,8 +599,18 @@ export function formatPublicationDate(dateStr?: string): string | undefined {
     const day = parseInt(mDate[1], 10)
     const monthIdx = parseInt(mDate[2], 10) - 1
     const monthNames = [
-      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro'
     ]
     return `${day} de ${monthNames[monthIdx] || mDate[2]} de ${mDate[3]}`
   }
@@ -528,8 +620,18 @@ export function formatPublicationDate(dateStr?: string): string | undefined {
     const day = parseInt(mIso[3], 10)
     const monthIdx = parseInt(mIso[2], 10) - 1
     const monthNames = [
-      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro'
     ]
     return `${day} de ${monthNames[monthIdx] || mIso[2]} de ${mIso[1]}`
   }
@@ -588,7 +690,11 @@ export function inferCategoryTag(title: string): string {
 }
 
 export interface GameInstallationStatus {
-  status: 'not_installed' | 'installed_up_to_date' | 'update_available' | 'migrate_available'
+  status:
+    | 'not_installed'
+    | 'installed_up_to_date'
+    | 'update_available'
+    | 'migrate_available'
   installedGame?: ExternalInstallation
   currentVersion?: string
   newVersion?: string
@@ -609,7 +715,11 @@ export function getGameInstallationStatus(
       const cleanInst = cleanTitle(inst.game.title)
       if (cleanInst === cleanSearch && cleanInst.length > 2) return true
       if (cleanInst.includes(cleanSearch) || cleanSearch.includes(cleanInst)) {
-        if (Math.min(cleanInst.length, cleanSearch.length) / Math.max(cleanInst.length, cleanSearch.length) > 0.6) {
+        if (
+          Math.min(cleanInst.length, cleanSearch.length) /
+            Math.max(cleanInst.length, cleanSearch.length) >
+          0.6
+        ) {
           return true
         }
       }
@@ -677,12 +787,23 @@ export function getGameInstallationStatus(
 
   const currentVer = match.game.version
   const newVer = searchGame.version
-  const isSameStore = isMatchingProvider(match.game.providerId, searchGame.providerId)
+  const isSameStore = isMatchingProvider(
+    match.game.providerId,
+    searchGame.providerId
+  )
   const hasFilesOnDisk = Boolean(match.executable)
 
   const comp = isNewerGameRelease(
-    { version: currentVer, sourceDate: match.game.sourceDate, uploadDate: match.game.uploadDate },
-    { version: newVer, sourceDate: searchGame.sourceDate, uploadDate: searchGame.uploadDate }
+    {
+      version: currentVer,
+      sourceDate: match.game.sourceDate,
+      uploadDate: match.game.uploadDate
+    },
+    {
+      version: newVer,
+      sourceDate: searchGame.sourceDate,
+      uploadDate: searchGame.uploadDate
+    }
   )
 
   if (!hasFilesOnDisk) {
@@ -756,19 +877,33 @@ export function getGameInstallationStatus(
 export function isMatchingProvider(a?: string, b?: string): boolean {
   if (!a || !b) return false
   if (a === b) return true
-  const cleanA = a.toLowerCase().replace(/^com\.ghost\./, '').replace(/-source$/, '').replace(/[^a-z0-9]/g, '')
-  const cleanB = b.toLowerCase().replace(/^com\.ghost\./, '').replace(/-source$/, '').replace(/[^a-z0-9]/g, '')
+  const cleanA = a
+    .toLowerCase()
+    .replace(/^com\.ghost\./, '')
+    .replace(/-source$/, '')
+    .replace(/[^a-z0-9]/g, '')
+  const cleanB = b
+    .toLowerCase()
+    .replace(/^com\.ghost\./, '')
+    .replace(/-source$/, '')
+    .replace(/[^a-z0-9]/g, '')
   return cleanA === cleanB || cleanA.includes(cleanB) || cleanB.includes(cleanA)
 }
 
-export function resolveCanonicalPluginId(providerId: string, availablePlugins: PluginInfo[] = []): string {
-  const match = availablePlugins.find((p) => isMatchingProvider(p.id, providerId))
+export function resolveCanonicalPluginId(
+  providerId: string,
+  availablePlugins: PluginInfo[] = []
+): string {
+  const match = availablePlugins.find((p) =>
+    isMatchingProvider(p.id, providerId)
+  )
   if (match) return match.id
 
   const clean = providerId.toLowerCase()
   if (clean.includes('anker')) return 'com.ghost.ankergames-source'
   if (clean.includes('steamrip')) return 'com.ghost.steamrip-source'
-  if (clean.includes('onlinefix') || clean.includes('online-fix')) return 'com.ghost.online-fix-source'
+  if (clean.includes('onlinefix') || clean.includes('online-fix'))
+    return 'com.ghost.online-fix-source'
   if (clean.includes('nxbrew')) return 'com.ghost.nxbrew-source'
   if (clean.includes('nswgf')) return 'com.ghost.nswgf-source'
   if (clean.includes('romslab')) return 'com.ghost.romslab-source'
@@ -776,17 +911,21 @@ export function resolveCanonicalPluginId(providerId: string, availablePlugins: P
   if (clean.includes('zeigames')) return 'com.ghost.zeigames-source'
   if (clean.includes('kryo')) return 'com.ghost.kryo-source'
   if (clean.includes('astralgames')) return 'com.ghost.astralgames-source'
-  if (clean.includes('steamunderground')) return 'com.ghost.steamunderground-source'
+  if (clean.includes('steamunderground'))
+    return 'com.ghost.steamunderground-source'
   return providerId
 }
 
-export function buildFallbackDownloadSources(game: GhostSearchResult): GhostDownloadSource[] {
+export function buildFallbackDownloadSources(
+  game: GhostSearchResult
+): GhostDownloadSource[] {
   const sources: GhostDownloadSource[] = []
-  const targetUrl = (game.pageUrl && /^https?:\/\//i.test(game.pageUrl))
-    ? game.pageUrl
-    : (game.id && /^https?:\/\//i.test(game.id))
-      ? game.id
-      : ''
+  const targetUrl =
+    game.pageUrl && /^https?:\/\//i.test(game.pageUrl)
+      ? game.pageUrl
+      : game.id && /^https?:\/\//i.test(game.id)
+        ? game.id
+        : ''
 
   if (targetUrl) {
     sources.push({
@@ -804,9 +943,13 @@ export default function ExternalGamesScreen() {
   const [params] = useSearchParams()
   const { state, error, refresh } = useExternalGames()
   const [plugins, setPlugins] = useState<PluginInfo[]>([])
-  const [query, setQuery] = useState(() => params.get('q') || params.get('search') || '')
+  const [query, setQuery] = useState(
+    () => params.get('q') || params.get('search') || ''
+  )
   const [provider, setProvider] = useState('')
-  const [recompMode, setRecompMode] = useState(() => params.get('segment') === 'recomp')
+  const [recompMode, setRecompMode] = useState(
+    () => params.get('segment') === 'recomp'
+  )
   const [search, setSearch] = useState<SourceSearchResponse>({
     games: [],
     errors: []
@@ -823,15 +966,21 @@ export default function ExternalGamesScreen() {
   // Fonte escolhida automaticamente (primeiro grupo que chegou). Diferente de
   // uma escolha do usuário, não fixa o grupo: resultados que chegam depois
   // ainda podem levar ao grupo que corresponde à busca (ex.: PC antes do Switch).
-  const autoSelectedRef = useRef<{ providerId: string; id: string; pageUrl?: string } | undefined>(undefined)
+  const autoSelectedRef = useRef<
+    { providerId: string; id: string; pageUrl?: string } | undefined
+  >(undefined)
   const isAutoSelected = (game?: GhostSearchResult) => {
     const auto = autoSelectedRef.current
-    return Boolean(game && auto && isMatchingProvider(game.providerId, auto.providerId) &&
-      (game.id === auto.id || (game.pageUrl && game.pageUrl === auto.pageUrl)))
+    return Boolean(
+      game &&
+      auto &&
+      isMatchingProvider(game.providerId, auto.providerId) &&
+      (game.id === auto.id || (game.pageUrl && game.pageUrl === auto.pageUrl))
+    )
   }
   const [sources, setSources] = useState<GhostDownloadSource[]>([])
   const [localGames, setLocalGames] = useState<LocalCandidateGame[]>([])
-  const [replacement, setReplacement] = useState(
+  const [replacement, _setReplacement] = useState(
     params.get('installation') || ''
   )
   const [installPaths, setInstallPaths] = useState<string[]>(() => {
@@ -849,11 +998,18 @@ export default function ExternalGamesScreen() {
     return saved || 'C:\\Ghost Games'
   })
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false)
-  const [settingsActiveTab, setSettingsActiveTab] = useState<'pastas' | 'loja' | 'integracoes' | 'instalados'>('pastas')
-  const [customStoresList, setCustomStoresList] = useState<Array<{ id: string; name: string }>>([])
-  const [selectedDefaultStore, setSelectedDefaultStore] = useState<string>(() => getDefaultDownloadStoreId())
+  const [settingsActiveTab, setSettingsActiveTab] = useState<
+    'pastas' | 'loja' | 'integracoes' | 'instalados'
+  >('pastas')
+  const [customStoresList, setCustomStoresList] = useState<
+    Array<{ id: string; name: string }>
+  >([])
+  const [selectedDefaultStore, setSelectedDefaultStore] = useState<string>(() =>
+    getDefaultDownloadStoreId()
+  )
   const [storeSaveSuccess, setStoreSaveSuccess] = useState<boolean>(false)
-  const [integrationsState, setIntegrationsState] = useState<DownloadIntegrationsState>()
+  const [integrationsState, setIntegrationsState] =
+    useState<DownloadIntegrationsState>()
   const [torboxKey, setTorboxKey] = useState('')
   const [showTorboxKey, setShowTorboxKey] = useState(false)
   const [integrationsBusy, setIntegrationsBusy] = useState(false)
@@ -880,27 +1036,31 @@ export default function ExternalGamesScreen() {
   const [youtubeModalOpen, setYoutubeModalOpen] = useState(false)
   const [currentVideoId, setCurrentVideoId] = useState<string | null>(null)
   const [youtubeLoading, setYoutubeLoading] = useState(false)
-  const [portugueseDescriptions, setPortugueseDescriptions] = useState<Record<string, string>>({})
+  const [portugueseDescriptions, setPortugueseDescriptions] = useState<
+    Record<string, string>
+  >({})
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [apiSuggestions, setApiSuggestions] = useState<string[]>([])
-  const [selectedCategory, setSelectedCategory] = useState('Todos')
+  const [_selectedCategory, _setSelectedCategory] = useState('Todos')
   const [spotlightIndex, setSpotlightIndex] = useState(0)
-  const [spotlightGames, setSpotlightGames] = useState<SpotlightGameItem[]>(() => {
-    try {
-      const cached = localStorage.getItem('ghost_external_spotlight_games')
-      if (cached) {
-        const parsed = JSON.parse(cached)
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const valid = parsed.filter(
-            (sp: SpotlightGameItem) =>
-              !isNonGameCard(sp.title, sp.game?.pageUrl || sp.game?.id)
-          )
-          if (valid.length > 0) return valid
+  const [spotlightGames, setSpotlightGames] = useState<SpotlightGameItem[]>(
+    () => {
+      try {
+        const cached = localStorage.getItem('ghost_external_spotlight_games')
+        if (cached) {
+          const parsed = JSON.parse(cached)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const valid = parsed.filter(
+              (sp: SpotlightGameItem) =>
+                !isNonGameCard(sp.title, sp.game?.pageUrl || sp.game?.id)
+            )
+            if (valid.length > 0) return valid
+          }
         }
-      }
-    } catch {}
-    return DEFAULT_HOME_SPOTLIGHT_GAMES
-  })
+      } catch {}
+      return DEFAULT_HOME_SPOTLIGHT_GAMES
+    }
+  )
   const [storeShelves, setStoreShelves] = useState<StoreShelfItem[]>(() => {
     try {
       const cached = localStorage.getItem('ghost_external_store_shelves')
@@ -910,7 +1070,8 @@ export default function ExternalGamesScreen() {
           return parsed.map((s: StoreShelfItem) => ({
             ...s,
             games: (s.games || []).filter(
-              (g: GhostSearchResult) => !isNonGameCard(g.title, g.pageUrl || g.id)
+              (g: GhostSearchResult) =>
+                !isNonGameCard(g.title, g.pageUrl || g.id)
             )
           }))
         }
@@ -931,9 +1092,14 @@ export default function ExternalGamesScreen() {
   const loadHomeContent = useCallback(async (forceRefresh = false) => {
     setIsRefreshingHome(true)
     try {
-      const content = await window.api.externalGamesGetHomeContent({ forceRefresh })
+      const content = await window.api.externalGamesGetHomeContent({
+        forceRefresh
+      })
       if (content) {
-        if (Array.isArray(content.spotlightGames) && content.spotlightGames.length > 0) {
+        if (
+          Array.isArray(content.spotlightGames) &&
+          content.spotlightGames.length > 0
+        ) {
           const validSpotlight = content.spotlightGames.filter(
             (sp) => !isNonGameCard(sp.title, sp.game?.pageUrl || sp.game?.id)
           )
@@ -975,7 +1141,10 @@ export default function ExternalGamesScreen() {
         }
       }
     } catch (err) {
-      console.warn('[ExternalGames] Falha ao sincronizar destaques dinâmicos:', err)
+      console.warn(
+        '[ExternalGames] Falha ao sincronizar destaques dinâmicos:',
+        err
+      )
     } finally {
       setIsRefreshingHome(false)
     }
@@ -990,18 +1159,20 @@ export default function ExternalGamesScreen() {
   const pendingSearchTerm = useRef('')
 
   useEffect(() => {
-    const remove = window.api.onExternalGamesSearchProgress((_event, id, progress) => {
-      if (id !== searchRequest.current) return
-      setSearch(progress)
-      setSearchProgress(progress)
-      if (progress.completed === progress.total) setSearchLoading(false)
-    })
+    const remove = window.api.onExternalGamesSearchProgress(
+      (_event, id, progress) => {
+        if (id !== searchRequest.current) return
+        setSearch(progress)
+        setSearchProgress(progress)
+        if (progress.completed === progress.total) setSearchLoading(false)
+      }
+    )
     return () => {
       searchRequest.current = ''
       remove()
     }
   }, [])
-  const installation = state.installations.find(
+  const _installation = state.installations.find(
     (item) => item.id === replacement
   )
 
@@ -1016,76 +1187,101 @@ export default function ExternalGamesScreen() {
 
   const activeCatalogPlugin = useMemo(() => {
     if (!provider) return null
-    return plugins.find((p) => isMatchingProvider(p.id, provider) || p.id === provider) || null
+    return (
+      plugins.find(
+        (p) => isMatchingProvider(p.id, provider) || p.id === provider
+      ) || null
+    )
   }, [provider, plugins])
 
-  const loadCatalog = useCallback(async (
-    targetProvider: string,
-    letter: string,
-    theme: string,
-    page: number
-  ) => {
-    if (!targetProvider) return
-    setCatalogLoading(true)
+  const loadCatalog = useCallback(
+    async (
+      targetProvider: string,
+      letter: string,
+      theme: string,
+      page: number
+    ) => {
+      if (!targetProvider) return
+      setCatalogLoading(true)
 
-    try {
-      const response = await window.api.externalGamesGetCatalog(targetProvider, {
-        letter: letter === 'All' ? undefined : letter,
-        theme: theme === 'all' ? undefined : theme,
-        page
-      })
-
-      if (response && Array.isArray(response.games) && response.games.length > 0) {
-        setCatalogGames((prev) => (page === 1 ? response.games : [...prev, ...response.games]))
-        setCatalogHasMore(response.hasMore)
-        if (response.totalEstimated) setCatalogTotal(response.totalEstimated)
-      } else if (page === 1) {
-        const fallbackList: GhostSearchResult[] = (
-          storeShelves.find((s: StoreShelfItem) =>
-            isMatchingProvider(targetProvider, s.id) ||
-            targetProvider.toLowerCase().includes(s.id.toLowerCase())
-          ) ||
-          STORE_HIGHLIGHT_SHELVES.find((s: StoreShelfItem) =>
-            isMatchingProvider(targetProvider, s.id) ||
-            targetProvider.toLowerCase().includes(s.id.toLowerCase())
-          )
-        )?.games || []
-
-        let filteredFallback = fallbackList
-        if (letter !== 'All') {
-          if (letter === '0-9') {
-            filteredFallback = filteredFallback.filter((g: GhostSearchResult) => /^[0-9]/.test(g.title))
-          } else {
-            filteredFallback = filteredFallback.filter((g: GhostSearchResult) =>
-              g.title.toUpperCase().startsWith(letter.toUpperCase())
-            )
+      try {
+        const response = await window.api.externalGamesGetCatalog(
+          targetProvider,
+          {
+            letter: letter === 'All' ? undefined : letter,
+            theme: theme === 'all' ? undefined : theme,
+            page
           }
-        }
-        setCatalogGames(filteredFallback)
-        setCatalogHasMore(false)
-        setCatalogTotal(filteredFallback.length)
-      }
-    } catch (err) {
-      console.warn('Falha ao carregar catálogo da loja:', err)
-      if (page === 1) {
-        const fallbackList: GhostSearchResult[] = (
-          storeShelves.find((s: StoreShelfItem) =>
-            isMatchingProvider(targetProvider, s.id) ||
-            targetProvider.toLowerCase().includes(s.id.toLowerCase())
-          ) ||
-          STORE_HIGHLIGHT_SHELVES.find((s: StoreShelfItem) =>
-            isMatchingProvider(targetProvider, s.id) ||
-            targetProvider.toLowerCase().includes(s.id.toLowerCase())
+        )
+
+        if (
+          response &&
+          Array.isArray(response.games) &&
+          response.games.length > 0
+        ) {
+          setCatalogGames((prev) =>
+            page === 1 ? response.games : [...prev, ...response.games]
           )
-        )?.games || []
-        setCatalogGames(fallbackList)
-        setCatalogHasMore(false)
-        setCatalogTotal(fallbackList.length)
+          setCatalogHasMore(response.hasMore)
+          if (response.totalEstimated) setCatalogTotal(response.totalEstimated)
+        } else if (page === 1) {
+          const fallbackList: GhostSearchResult[] =
+            (
+              storeShelves.find(
+                (s: StoreShelfItem) =>
+                  isMatchingProvider(targetProvider, s.id) ||
+                  targetProvider.toLowerCase().includes(s.id.toLowerCase())
+              ) ||
+              STORE_HIGHLIGHT_SHELVES.find(
+                (s: StoreShelfItem) =>
+                  isMatchingProvider(targetProvider, s.id) ||
+                  targetProvider.toLowerCase().includes(s.id.toLowerCase())
+              )
+            )?.games || []
+
+          let filteredFallback = fallbackList
+          if (letter !== 'All') {
+            if (letter === '0-9') {
+              filteredFallback = filteredFallback.filter(
+                (g: GhostSearchResult) => /^[0-9]/.test(g.title)
+              )
+            } else {
+              filteredFallback = filteredFallback.filter(
+                (g: GhostSearchResult) =>
+                  g.title.toUpperCase().startsWith(letter.toUpperCase())
+              )
+            }
+          }
+          setCatalogGames(filteredFallback)
+          setCatalogHasMore(false)
+          setCatalogTotal(filteredFallback.length)
+        }
+      } catch (err) {
+        console.warn('Falha ao carregar catálogo da loja:', err)
+        if (page === 1) {
+          const fallbackList: GhostSearchResult[] =
+            (
+              storeShelves.find(
+                (s: StoreShelfItem) =>
+                  isMatchingProvider(targetProvider, s.id) ||
+                  targetProvider.toLowerCase().includes(s.id.toLowerCase())
+              ) ||
+              STORE_HIGHLIGHT_SHELVES.find(
+                (s: StoreShelfItem) =>
+                  isMatchingProvider(targetProvider, s.id) ||
+                  targetProvider.toLowerCase().includes(s.id.toLowerCase())
+              )
+            )?.games || []
+          setCatalogGames(fallbackList)
+          setCatalogHasMore(false)
+          setCatalogTotal(fallbackList.length)
+        }
+      } finally {
+        setCatalogLoading(false)
       }
-    } finally {
-      setCatalogLoading(false)
-    }
-  }, [])
+    },
+    []
+  )
 
   const handleSelectLetter = (letter: string) => {
     setCatalogLetter(letter)
@@ -1129,7 +1325,10 @@ export default function ExternalGamesScreen() {
   }
 
   const handleSelectHomeGame = (game: GhostSearchResult) => {
-    const canonicalProviderId = resolveCanonicalPluginId(game.providerId, plugins)
+    const canonicalProviderId = resolveCanonicalPluginId(
+      game.providerId,
+      plugins
+    )
     const normalizedGame: GhostSearchResult = {
       ...game,
       providerId: canonicalProviderId
@@ -1139,7 +1338,8 @@ export default function ExternalGamesScreen() {
     setSearch((prev) => {
       const exists = prev.games.some(
         (g) =>
-          (g.id === normalizedGame.id || (g.pageUrl && g.pageUrl === normalizedGame.pageUrl)) &&
+          (g.id === normalizedGame.id ||
+            (g.pageUrl && g.pageUrl === normalizedGame.pageUrl)) &&
           isMatchingProvider(g.providerId, normalizedGame.providerId)
       )
       if (!exists) {
@@ -1147,7 +1347,10 @@ export default function ExternalGamesScreen() {
       }
       return prev
     })
-    const key = externalTitleGroupKey(normalizedGame.title, normalizedGame.platform || 'windows')
+    const key = externalTitleGroupKey(
+      normalizedGame.title,
+      normalizedGame.platform || 'windows'
+    )
     setSelectedGroupKey(key)
     setSelected(normalizedGame)
     void details(normalizedGame)
@@ -1160,7 +1363,9 @@ export default function ExternalGamesScreen() {
     setYoutubeLoading(true)
     setCurrentVideoId(null)
     try {
-      const videoId = await window.api.pluginsGetGameTrailer(getCanonicalGameTitle(game.title))
+      const videoId = await window.api.pluginsGetGameTrailer(
+        getCanonicalGameTitle(game.title)
+      )
       setCurrentVideoId(videoId)
     } catch {
       setCurrentVideoId(null)
@@ -1246,7 +1451,10 @@ export default function ExternalGamesScreen() {
     }
   }
 
-  const handleRemoveInstallation = async (instId: string, gameTitle: string) => {
+  const handleRemoveInstallation = async (
+    instId: string,
+    gameTitle: string
+  ) => {
     try {
       const ok = await window.api.externalGamesRemoveInstallation(instId)
       if (ok) {
@@ -1316,7 +1524,10 @@ export default function ExternalGamesScreen() {
       removeLibrary()
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('storage', handleStoreEvent)
-      window.removeEventListener('defaultDownloadStoreChanged', handleStoreEvent)
+      window.removeEventListener(
+        'defaultDownloadStoreChanged',
+        handleStoreEvent
+      )
     }
   }, [refresh])
 
@@ -1350,43 +1561,66 @@ export default function ExternalGamesScreen() {
     setSelected(game)
     setSources([])
     await run(async () => {
-      const canonicalProviderId = resolveCanonicalPluginId(game.providerId, plugins)
-      const gameTargetId = (game.pageUrl && /^https?:\/\//i.test(game.pageUrl)) ? game.pageUrl : game.id
+      const canonicalProviderId = resolveCanonicalPluginId(
+        game.providerId,
+        plugins
+      )
+      const gameTargetId =
+        game.pageUrl && /^https?:\/\//i.test(game.pageUrl)
+          ? game.pageUrl
+          : game.id
       const [options, fullDetails] = await Promise.all([
-        window.api.pluginsGetDownloadSources(canonicalProviderId, gameTargetId).catch(() => []),
-        window.api.pluginsGetGameDetails(canonicalProviderId, gameTargetId).catch(() => undefined)
+        window.api
+          .pluginsGetDownloadSources(canonicalProviderId, gameTargetId)
+          .catch(() => []),
+        window.api
+          .pluginsGetGameDetails(canonicalProviderId, gameTargetId)
+          .catch(() => undefined)
       ])
       if (current === requestNumber.current) {
-        const finalOptions = (options && options.length > 0)
-          ? options
-          : buildFallbackDownloadSources(game)
+        const finalOptions =
+          options && options.length > 0
+            ? options
+            : buildFallbackDownloadSources(game)
 
         setSources(finalOptions)
         if (fullDetails) {
-          const preserveBestVersion = (existingVer?: string, detailsVer?: string) => {
+          const preserveBestVersion = (
+            existingVer?: string,
+            detailsVer?: string
+          ) => {
             if (!detailsVer) return existingVer
             if (!existingVer) return detailsVer
-            if (/^v?(?:9(?:\.0)?|11|12)$/i.test(existingVer.trim())) return detailsVer
+            if (/^v?(?:9(?:\.0)?|11|12)$/i.test(existingVer.trim()))
+              return detailsVer
             return detailsVer
           }
 
           setSelected((prev) => {
             if (!prev) return prev
             const isTarget =
-              (prev.id === fullDetails.id || prev.pageUrl === fullDetails.pageUrl) &&
+              (prev.id === fullDetails.id ||
+                prev.pageUrl === fullDetails.pageUrl) &&
               isMatchingProvider(prev.providerId, fullDetails.providerId)
             if (!isTarget) return prev
-            const bestVer = preserveBestVersion(prev.version, fullDetails.version)
+            const bestVer = preserveBestVersion(
+              prev.version,
+              fullDetails.version
+            )
             return { ...prev, ...fullDetails, version: bestVer }
           })
           setSearch((prev) => ({
             ...prev,
             games: prev.games.map((g) => {
               const isTarget =
-                (g.id === fullDetails.id || (g.pageUrl && g.pageUrl === fullDetails.pageUrl)) &&
+                (g.id === fullDetails.id ||
+                  (g.pageUrl && g.pageUrl === fullDetails.pageUrl)) &&
                 isMatchingProvider(g.providerId, fullDetails.providerId)
               if (!isTarget) return g
-              const bestVer = preserveBestVersion(g.version, fullDetails.version)
+              const bestVer = preserveBestVersion(
+                g.version,
+                fullDetails.version
+              )
               return { ...g, ...fullDetails, version: bestVer }
             })
           }))
@@ -1430,7 +1664,10 @@ export default function ExternalGamesScreen() {
           const updated = [...installPaths, trimmed]
           setInstallPaths(updated)
           setSelectedInstallPath(trimmed)
-          localStorage.setItem('ghost_external_install_paths', JSON.stringify(updated))
+          localStorage.setItem(
+            'ghost_external_install_paths',
+            JSON.stringify(updated)
+          )
           localStorage.setItem('ghost_external_selected_install_path', trimmed)
         } else if (trimmed) {
           setSelectedInstallPath(trimmed)
@@ -1449,15 +1686,31 @@ export default function ExternalGamesScreen() {
 
   const games = useMemo(() => {
     const pool = [...search.games]
-    if (selected && !pool.some((g) => (g.id === selected.id || (g.pageUrl && g.pageUrl === selected.pageUrl)) && isMatchingProvider(g.providerId, selected.providerId))) {
+    if (
+      selected &&
+      !pool.some(
+        (g) =>
+          (g.id === selected.id ||
+            (g.pageUrl && g.pageUrl === selected.pageUrl)) &&
+          isMatchingProvider(g.providerId, selected.providerId)
+      )
+    ) {
       pool.unshift(selected)
     }
     return pool.filter((game) => {
-      if (selected && (game.id === selected.id || (game.pageUrl && game.pageUrl === selected.pageUrl)) && isMatchingProvider(game.providerId, selected.providerId)) {
+      if (
+        selected &&
+        (game.id === selected.id ||
+          (game.pageUrl && game.pageUrl === selected.pageUrl)) &&
+        isMatchingProvider(game.providerId, selected.providerId)
+      ) {
         return true
       }
-      const matchesStore = !provider || isMatchingProvider(game.providerId, provider)
-      const hasPlugin = !plugins.length || plugins.some((pl) => isMatchingProvider(pl.id, game.providerId))
+      const matchesStore =
+        !provider || isMatchingProvider(game.providerId, provider)
+      const hasPlugin =
+        !plugins.length ||
+        plugins.some((pl) => isMatchingProvider(pl.id, game.providerId))
       return matchesStore && hasPlugin
     })
   }, [search.games, selected, provider, plugins])
@@ -1474,7 +1727,12 @@ export default function ExternalGamesScreen() {
     }
     if (selected && !isAutoSelected(selected)) {
       const found = groupedGames.find((g) =>
-        g.allSources.some((s) => (s.id === selected.id || (s.pageUrl && s.pageUrl === selected.pageUrl)) && isMatchingProvider(s.providerId, selected.providerId))
+        g.allSources.some(
+          (s) =>
+            (s.id === selected.id ||
+              (s.pageUrl && s.pageUrl === selected.pageUrl)) &&
+            isMatchingProvider(s.providerId, selected.providerId)
+        )
       )
       if (found) return found
       return groupGamesByTitle([selected])[0]
@@ -1484,25 +1742,43 @@ export default function ExternalGamesScreen() {
       const targetInst = state.installations?.find((i) => i.id === instParam)
       if (targetInst?.game?.title) {
         const cleanInstTitle = cleanTitle(targetInst.game.title)
-        const found = groupedGames.find((g) => cleanTitle(g.mainGame.title) === cleanInstTitle &&
-          g.platform === (targetInst.game.platform || 'windows'))
+        const found = groupedGames.find(
+          (g) =>
+            cleanTitle(g.mainGame.title) === cleanInstTitle &&
+            g.platform === (targetInst.game.platform || 'windows')
+        )
         if (found) return found
       }
     }
     if (query.trim()) {
       const cleanQ = cleanTitle(query.trim())
       // Compara pelo nome limpo do grupo (sem versão/plataforma); PC antes do Switch.
-      const exactMatch = groupedGames.find((g) => cleanTitle(g.canonicalTitle) === cleanQ || cleanTitle(g.mainGame.title) === cleanQ)
+      const exactMatch = groupedGames.find(
+        (g) =>
+          cleanTitle(g.canonicalTitle) === cleanQ ||
+          cleanTitle(g.mainGame.title) === cleanQ
+      )
       if (exactMatch) return exactMatch
     }
     return groupedGames[0]
-  }, [searched, selected, selectedGroupKey, groupedGames, query, params, state.installations])
+  }, [
+    searched,
+    selected,
+    selectedGroupKey,
+    groupedGames,
+    query,
+    params,
+    state.installations
+  ])
 
   const activeSource = useMemo(() => {
     if (!activeGroup) return undefined
     if (selected) {
       const match = activeGroup.allSources.find(
-        (s) => (s.id === selected.id || (s.pageUrl && s.pageUrl === selected.pageUrl)) && isMatchingProvider(s.providerId, selected.providerId)
+        (s) =>
+          (s.id === selected.id ||
+            (s.pageUrl && s.pageUrl === selected.pageUrl)) &&
+          isMatchingProvider(s.providerId, selected.providerId)
       )
       if (match) return match
     }
@@ -1520,30 +1796,83 @@ export default function ExternalGamesScreen() {
 
   const currentInstStatus = useMemo(() => {
     if (!activeSource) return { status: 'not_installed' as const }
-    return getGameInstallationStatus(activeSource, state.installations, localGames)
+    return getGameInstallationStatus(
+      activeSource,
+      state.installations,
+      localGames
+    )
   }, [activeSource, state.installations, localGames])
 
   const installedDirectory = currentInstStatus.installedGame?.directory
 
   const knownDetailsSources = useMemo(() => {
     if (!activeGroup) return []
-    const matching = search.games.filter(game => externalTitleGroupKey(game.title, game.platform || 'windows') === activeGroup.key && (!plugins.length || plugins.some(plugin => isMatchingProvider(plugin.id, game.providerId))))
-    return [...new Map([...matching, ...activeGroup.allSources].map(game => [`${game.providerId}:${game.id}`, game])).values()]
+    const matching = search.games.filter(
+      (game) =>
+        externalTitleGroupKey(game.title, game.platform || 'windows') ===
+          activeGroup.key &&
+        (!plugins.length ||
+          plugins.some((plugin) =>
+            isMatchingProvider(plugin.id, game.providerId)
+          ))
+    )
+    return [
+      ...new Map(
+        [...matching, ...activeGroup.allSources].map((game) => [
+          `${game.providerId}:${game.id}`,
+          game
+        ])
+      ).values()
+    ]
   }, [activeGroup, search.games, plugins])
 
-  const { sources: detailsCoverSources, loading: storesLoading, failed: storesFailed } = useGameStoreSources(
-    activeSource, knownDetailsSources, plugins.map(plugin => plugin.id)
+  const {
+    sources: detailsCoverSources,
+    loading: storesLoading,
+    failed: storesFailed
+  } = useGameStoreSources(
+    activeSource,
+    knownDetailsSources,
+    plugins.map((plugin) => plugin.id)
   )
-  const storeSearchResults = useMemo(() => [...new Map(
-    [...search.games, ...detailsCoverSources].map(game => [`${game.providerId}:${game.pageUrl || game.id}`, game])
-  ).values()], [search.games, detailsCoverSources])
+  const storeSearchResults = useMemo(
+    () => [
+      ...new Map(
+        [...search.games, ...detailsCoverSources].map((game) => [
+          `${game.providerId}:${game.pageUrl || game.id}`,
+          game
+        ])
+      ).values()
+    ],
+    [search.games, detailsCoverSources]
+  )
 
   const detailsAction = (() => {
     const version = activeSource ? detailsVersion(activeSource) : ''
-    if (currentInstStatus.status === 'installed_up_to_date') return { label: 'Jogar agora', icon: faPlay, status: 'Instalado e atualizado' }
-    if (currentInstStatus.status === 'update_available') return { label: 'Atualizar agora', icon: faBolt, status: `Atualização disponível · Instalado: ${currentInstStatus.currentVersion || 'Versão não informada'} → ${version}` }
-    if (currentInstStatus.status === 'migrate_available') return { label: 'Migrar e baixar', icon: faExchangeAlt, status: `Migrar de ${currentInstStatus.installedGame?.game.providerName || 'outra fonte'} para ${activeSource?.providerName || 'a fonte selecionada'} · Saves preservados` }
-    if (currentInstStatus.installedGame) return { label: 'Baixar e reinstalar', icon: faDownload, status: `Pasta preservada: ${currentInstStatus.installedGame.directory}` }
+    if (currentInstStatus.status === 'installed_up_to_date')
+      return {
+        label: 'Jogar agora',
+        icon: faPlay,
+        status: 'Instalado e atualizado'
+      }
+    if (currentInstStatus.status === 'update_available')
+      return {
+        label: 'Atualizar agora',
+        icon: faBolt,
+        status: `Atualização disponível · Instalado: ${currentInstStatus.currentVersion || 'Versão não informada'} → ${version}`
+      }
+    if (currentInstStatus.status === 'migrate_available')
+      return {
+        label: 'Migrar e baixar',
+        icon: faExchangeAlt,
+        status: `Migrar de ${currentInstStatus.installedGame?.game.providerName || 'outra fonte'} para ${activeSource?.providerName || 'a fonte selecionada'} · Saves preservados`
+      }
+    if (currentInstStatus.installedGame)
+      return {
+        label: 'Baixar e reinstalar',
+        icon: faDownload,
+        status: `Pasta preservada: ${currentInstStatus.installedGame.directory}`
+      }
     return { label: 'Baixar e instalar', icon: faDownload, status: undefined }
   })()
 
@@ -1565,11 +1894,19 @@ export default function ExternalGamesScreen() {
   }, [installedDirectory])
 
   const handleDeleteSavedPath = (pathToDelete: string) => {
-    const updated = installPaths.filter((p) => p.toLowerCase() !== pathToDelete.toLowerCase())
+    const updated = installPaths.filter(
+      (p) => p.toLowerCase() !== pathToDelete.toLowerCase()
+    )
     setInstallPaths(updated)
-    localStorage.setItem('ghost_external_install_paths', JSON.stringify(updated))
+    localStorage.setItem(
+      'ghost_external_install_paths',
+      JSON.stringify(updated)
+    )
 
-    if (selectedInstallPath.trim().toLowerCase() === pathToDelete.trim().toLowerCase()) {
+    if (
+      selectedInstallPath.trim().toLowerCase() ===
+      pathToDelete.trim().toLowerCase()
+    ) {
       const fallback =
         (installedDirectory && installedDirectory.trim()) ||
         updated[0] ||
@@ -1582,17 +1919,22 @@ export default function ExternalGamesScreen() {
   const handleResetSavedPaths = () => {
     const defaults = ['C:\\Ghost Games', 'D:\\Jogos']
     setInstallPaths(defaults)
-    localStorage.setItem('ghost_external_install_paths', JSON.stringify(defaults))
+    localStorage.setItem(
+      'ghost_external_install_paths',
+      JSON.stringify(defaults)
+    )
     if (
-      !defaults.some((p) => p.toLowerCase() === selectedInstallPath.toLowerCase()) &&
-      selectedInstallPath.toLowerCase() !== (installedDirectory || '').toLowerCase()
+      !defaults.some(
+        (p) => p.toLowerCase() === selectedInstallPath.toLowerCase()
+      ) &&
+      selectedInstallPath.toLowerCase() !==
+        (installedDirectory || '').toLowerCase()
     ) {
       const fallback = installedDirectory || defaults[0]
       setSelectedInstallPath(fallback)
       localStorage.setItem('ghost_external_selected_install_path', fallback)
     }
   }
-
 
   useEffect(() => {
     if (activeSource) {
@@ -1603,7 +1945,11 @@ export default function ExternalGamesScreen() {
       ) {
         // Seleção automática: não fixa o grupo (ver autoSelectedRef).
         if (!selected || isAutoSelected(selected) || !selectedGroupKey)
-          autoSelectedRef.current = { providerId: activeSource.providerId, id: activeSource.id, pageUrl: activeSource.pageUrl }
+          autoSelectedRef.current = {
+            providerId: activeSource.providerId,
+            id: activeSource.id,
+            pageUrl: activeSource.pageUrl
+          }
         setSelected(activeSource)
         void details(activeSource)
       }
@@ -1621,7 +1967,10 @@ export default function ExternalGamesScreen() {
       activeGroup.allSources.find((s) => s.description)?.description
 
     window.api
-      .pluginsGetPortugueseDescription(activeGroup.canonicalTitle, candidateDesc)
+      .pluginsGetPortugueseDescription(
+        activeGroup.canonicalTitle,
+        candidateDesc
+      )
       .then((ptDesc) => {
         if (ptDesc) {
           setPortugueseDescriptions((prev) => ({
@@ -1643,7 +1992,9 @@ export default function ExternalGamesScreen() {
     setYoutubeLoading(true)
     setCurrentVideoId(null)
     try {
-      const videoId = await window.api.pluginsGetGameTrailer(activeGroup.canonicalTitle)
+      const videoId = await window.api.pluginsGetGameTrailer(
+        activeGroup.canonicalTitle
+      )
       setCurrentVideoId(videoId)
       if (videoId) {
         activeGroup.youtubeVideoId = videoId
@@ -1675,29 +2026,46 @@ export default function ExternalGamesScreen() {
     setSources([])
     setMessage('')
     // These disk scans already run on mount/focus and library events.
-    void window.api.externalGamesSearch(trimmed, id).then(results => {
-      if (id === searchRequest.current) setSearch(results)
-    }).catch(err => {
-      if (id === searchRequest.current) setMessage(err instanceof Error ? err.message : String(err))
-    }).finally(() => {
-      if (id === searchRequest.current) {
-        searchRequest.current = ''
-        setSearchLoading(false)
-      }
-    })
+    void window.api
+      .externalGamesSearch(trimmed, id)
+      .then((results) => {
+        if (id === searchRequest.current) setSearch(results)
+      })
+      .catch((err) => {
+        if (id === searchRequest.current)
+          setMessage(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => {
+        if (id === searchRequest.current) {
+          searchRequest.current = ''
+          setSearchLoading(false)
+        }
+      })
   }
 
   const selectSearchProvider = (nextProvider: string) => {
     setRecompMode(false)
     requestNumber.current++
     setProvider(nextProvider)
-    const sameGame = nextProvider ? storeSearchResults.find(game =>
-      isMatchingProvider(game.providerId, nextProvider) &&
-      externalTitleGroupKey(game.title, game.platform || 'windows') === activeGroup?.key
-    ) : activeSource
+    const sameGame = nextProvider
+      ? storeSearchResults.find(
+          (game) =>
+            isMatchingProvider(game.providerId, nextProvider) &&
+            externalTitleGroupKey(game.title, game.platform || 'windows') ===
+              activeGroup?.key
+        )
+      : activeSource
     setSelected(sameGame)
-    setSelectedGroupKey(sameGame ? externalTitleGroupKey(sameGame.title, sameGame.platform || 'windows') : '')
-    if (sameGame && sameGame.id === activeSource?.id && sameGame.providerId === activeSource.providerId) {
+    setSelectedGroupKey(
+      sameGame
+        ? externalTitleGroupKey(sameGame.title, sameGame.platform || 'windows')
+        : ''
+    )
+    if (
+      sameGame &&
+      sameGame.id === activeSource?.id &&
+      sameGame.providerId === activeSource.providerId
+    ) {
       void details(sameGame)
     } else {
       setSources([])
@@ -1741,7 +2109,8 @@ export default function ExternalGamesScreen() {
       return
     }
     const timer = setTimeout(() => {
-      window.api?.pluginsGetGameSuggestions?.(trimmed)
+      window.api
+        ?.pluginsGetGameSuggestions?.(trimmed)
         .then((items) => {
           if (Array.isArray(items)) {
             setApiSuggestions(items)
@@ -1762,7 +2131,7 @@ export default function ExternalGamesScreen() {
     'Dragon Ball: Sparking! ZERO',
     'Grand Theft Auto V',
     'Cyberpunk 2077',
-    'Baldur\'s Gate 3',
+    "Baldur's Gate 3",
     'Forza Horizon 5',
     'Silent Hill 2',
     'God of War Ragnarök',
@@ -1816,12 +2185,17 @@ export default function ExternalGamesScreen() {
 
   async function freshInstallationStatus(game: GhostSearchResult) {
     try {
-      const [next, local] = await Promise.all([window.api.externalGamesState(), window.api.externalGamesLocalCandidates()])
+      const [next, local] = await Promise.all([
+        window.api.externalGamesState(),
+        window.api.externalGamesLocalCandidates()
+      ])
       setLocalGames(local)
       await refresh()
       return getGameInstallationStatus(game, next.installations, local)
     } catch {
-      setMessage('Não foi possível verificar a instalação. Atualize a busca e tente novamente.')
+      setMessage(
+        'Não foi possível verificar a instalação. Atualize a busca e tente novamente.'
+      )
       return undefined
     }
   }
@@ -1831,14 +2205,19 @@ export default function ExternalGamesScreen() {
     const instStatus = await freshInstallationStatus(activeSource)
     if (!instStatus) return
 
-    if (instStatus.status === 'installed_up_to_date' && instStatus.installedGame?.appName) {
+    if (
+      instStatus.status === 'installed_up_to_date' &&
+      instStatus.installedGame?.appName
+    ) {
       try {
         const result = await window.api.launch({
           appName: instStatus.installedGame.appName,
           runner: 'sideload'
         })
         if (result.status === 'error') {
-          setMessage('Não foi possível iniciar o jogo. Verifique as configurações.')
+          setMessage(
+            'Não foi possível iniciar o jogo. Verifique as configurações.'
+          )
         }
       } catch {
         setMessage('Não foi possível iniciar o jogo.')
@@ -1847,14 +2226,20 @@ export default function ExternalGamesScreen() {
     }
 
     await run(async () => {
-      const options = sources.length ? sources : await window.api.pluginsGetDownloadSources(activeSource.providerId, activeSource.pageUrl || activeSource.id)
+      const options = sources.length
+        ? sources
+        : await window.api.pluginsGetDownloadSources(
+            activeSource.providerId,
+            activeSource.pageUrl || activeSource.id
+          )
       setSources(options)
       if (!options.length) {
         setMessage('A fonte não disponibilizou opções de download.')
         return
       }
 
-      let replaceId = instStatus.installedGame?.id || instStatus.installedGame?.appName
+      let replaceId =
+        instStatus.installedGame?.id || instStatus.installedGame?.appName
       if (
         instStatus.installedGame?.appName &&
         !state.installations.some((i) => i.id === replaceId)
@@ -1880,18 +2265,26 @@ export default function ExternalGamesScreen() {
         providerIcon: activeSource.providerIcon,
         providerId: activeSource.providerId,
         replaceInstallationId: replaceId,
-        targetDirectory: selectedInstallPath || instStatus.installedGame?.directory || undefined,
+        targetDirectory:
+          selectedInstallPath ||
+          instStatus.installedGame?.directory ||
+          undefined,
         sources: options,
-        availableSources: detailsCoverSources.length ? detailsCoverSources : [activeSource]
+        availableSources: detailsCoverSources.length
+          ? detailsCoverSources
+          : [activeSource]
       })
     })
   }
 
   async function checkDownloadConnection(sourceId?: string): Promise<boolean> {
-    if (sources.find(source => source.id === sourceId)?.type !== 'torbox') return true
+    if (sources.find((source) => source.id === sourceId)?.type !== 'torbox')
+      return true
     const integrations = await window.api.downloadIntegrationsState()
     if (integrations.torboxConfigured) return true
-    setMessage('O download ainda não começou: conecte o TorBox em Integrações de downloads e clique em Salvar e testar. Depois volte ao jogo e clique em Download.')
+    setMessage(
+      'O download ainda não começou: conecte o TorBox em Integrações de downloads e clique em Salvar e testar. Depois volte ao jogo e clique em Download.'
+    )
     return false
   }
 
@@ -1901,7 +2294,8 @@ export default function ExternalGamesScreen() {
     if (!instStatus) return
     await run(async () => {
       if (!(await checkDownloadConnection(sourceId))) return
-      let replaceId = instStatus.installedGame?.id || instStatus.installedGame?.appName
+      let replaceId =
+        instStatus.installedGame?.id || instStatus.installedGame?.appName
       if (
         instStatus.installedGame?.appName &&
         !state.installations.some((i) => i.id === replaceId)
@@ -1914,7 +2308,9 @@ export default function ExternalGamesScreen() {
             replaceId = synced.id
           }
         } catch {
-          throw new Error('Não foi possível validar o registro da instalação anterior. Atualize a busca e tente novamente.')
+          throw new Error(
+            'Não foi possível validar o registro da instalação anterior. Atualize a busca e tente novamente.'
+          )
         }
       }
 
@@ -1922,7 +2318,10 @@ export default function ExternalGamesScreen() {
         game: activeSource,
         sourceId,
         replaceInstallationId: replaceId,
-        targetDirectory: selectedInstallPath || instStatus.installedGame?.directory || undefined,
+        targetDirectory:
+          selectedInstallPath ||
+          instStatus.installedGame?.directory ||
+          undefined,
         confirmed: true
       })
       if (result.success) {
@@ -1932,7 +2331,10 @@ export default function ExternalGamesScreen() {
           window.location.hash = '#/download-manager'
         }
       } else {
-        setMessage(result.error || 'Não foi possível iniciar o download. Verifique as configurações.')
+        setMessage(
+          result.error ||
+            'Não foi possível iniciar o download. Verifique as configurações.'
+        )
         if (result.error) {
           throw new Error(result.error)
         }
@@ -1967,7 +2369,9 @@ export default function ExternalGamesScreen() {
   }
 
   return (
-    <main className={`externalGamesPage${activeGroup ? ' hasGameDetails' : ''}`}>
+    <main
+      className={`externalGamesPage${activeGroup ? ' hasGameDetails' : ''}`}
+    >
       <div className="externalGamesContainer">
         {/* TOP BAR UNIFICADA COM AUTOCOMPLETE FLUTUANTE */}
         <div className="searchRowWrapper">
@@ -1994,7 +2398,10 @@ export default function ExternalGamesScreen() {
                 title="Pesquisar"
                 aria-label={searchLoading ? 'Busca em andamento' : 'Pesquisar'}
               >
-                <FontAwesomeIcon icon={searchLoading ? faSpinner : faSearch} spin={searchLoading} />
+                <FontAwesomeIcon
+                  icon={searchLoading ? faSpinner : faSearch}
+                  spin={searchLoading}
+                />
               </button>
               <input
                 type="text"
@@ -2012,7 +2419,11 @@ export default function ExternalGamesScreen() {
                     if (!recompMode) executeSearch(query)
                   }
                 }}
-                placeholder={recompMode ? 'Filtrar recomps (Ex: Zelda, Mario, Banjo, Twilight Princess...)' : 'Buscar Jogos (Ex: Marvel Tokon, inZOI, Dragon Ball, Elden Ring...)'}
+                placeholder={
+                  recompMode
+                    ? 'Filtrar recomps (Ex: Zelda, Mario, Banjo, Twilight Princess...)'
+                    : 'Buscar Jogos (Ex: Marvel Tokon, inZOI, Dragon Ball, Elden Ring...)'
+                }
               />
               {query && (
                 <button
@@ -2033,8 +2444,13 @@ export default function ExternalGamesScreen() {
             </div>
           </div>
 
-          <SearchStatus loading={searchLoading} detailsLoading={detailsLoading}
-            term={searchTerm} progress={searchProgress} resultCount={search.games.length} />
+          <SearchStatus
+            loading={searchLoading}
+            detailsLoading={detailsLoading}
+            term={searchTerm}
+            progress={searchProgress}
+            resultCount={search.games.length}
+          />
 
           {/* LINHA 2: LOJAS SUPORTADAS (PILLS) DIRETAMENTE ABAIXO DA BARRA DE PESQUISA */}
           <div className="externalStorePillsRow">
@@ -2051,10 +2467,15 @@ export default function ExternalGamesScreen() {
                 className={`externalPill ${!provider && !recompMode ? 'active' : ''}`}
                 onClick={() => selectSearchProvider('')}
               >
-                <FontAwesomeIcon icon={faLayerGroup} style={{ fontSize: '13px' }} />
+                <FontAwesomeIcon
+                  icon={faLayerGroup}
+                  style={{ fontSize: '13px' }}
+                />
                 <span>Todos</span>
                 {searched && storeSearchResults.length > 0 && (
-                  <span className="pillCountBadge">{storeSearchResults.length}</span>
+                  <span className="pillCountBadge">
+                    {storeSearchResults.length}
+                  </span>
                 )}
               </button>
               <button
@@ -2066,23 +2487,35 @@ export default function ExternalGamesScreen() {
                 }}
                 title="Recomps: ports nativos para PC de jogos de console, usando a sua ROM"
               >
-                <FontAwesomeIcon icon={faGamepad} style={{ fontSize: '13px' }} />
+                <FontAwesomeIcon
+                  icon={faGamepad}
+                  style={{ fontSize: '13px' }}
+                />
                 <span>Recomp</span>
               </button>
               {plugins.map((plugin) => {
-                const storeCount = storeSearchResults.filter((g) => isMatchingProvider(g.providerId, plugin.id)).length
-                const isActive = !recompMode && (provider === plugin.id || isMatchingProvider(provider, plugin.id))
+                const storeCount = storeSearchResults.filter((g) =>
+                  isMatchingProvider(g.providerId, plugin.id)
+                ).length
+                const isActive =
+                  !recompMode &&
+                  (provider === plugin.id ||
+                    isMatchingProvider(provider, plugin.id))
                 return (
                   <button
                     key={plugin.id}
                     type="button"
                     className={`externalPill ${isActive ? 'active' : ''}`}
-                    onClick={() => selectSearchProvider(isActive ? '' : plugin.id)}
+                    onClick={() =>
+                      selectSearchProvider(isActive ? '' : plugin.id)
+                    }
                   >
                     {renderProviderIcon(
                       plugin.id,
                       plugin.name,
-                      plugin.homepage ? `${plugin.homepage}/favicon.ico` : undefined,
+                      plugin.homepage
+                        ? `${plugin.homepage}/favicon.ico`
+                        : undefined,
                       13
                     )}
                     <span>{plugin.name}</span>
@@ -2108,8 +2541,13 @@ export default function ExternalGamesScreen() {
           {showSuggestions && !recompMode && suggestions.length > 0 && (
             <div className="searchSuggestionsDropdown">
               <div className="suggestionHeader">
-                <FontAwesomeIcon icon={faLightbulb} style={{ color: '#00ffff' }} />
-                <span>Sugestões Rápidas (Pressione Enter ou clique para buscar)</span>
+                <FontAwesomeIcon
+                  icon={faLightbulb}
+                  style={{ color: '#00ffff' }}
+                />
+                <span>
+                  Sugestões Rápidas (Pressione Enter ou clique para buscar)
+                </span>
               </div>
               {suggestions.map((item) => (
                 <div
@@ -2122,10 +2560,16 @@ export default function ExternalGamesScreen() {
                   }}
                 >
                   <div className="suggestionItemLeft">
-                    <FontAwesomeIcon icon={faGamepad} className="suggestionGameIcon" />
+                    <FontAwesomeIcon
+                      icon={faGamepad}
+                      className="suggestionGameIcon"
+                    />
                     <span className="suggestionTitle">{item}</span>
                   </div>
-                  <FontAwesomeIcon icon={faSearch} className="suggestionSearchIcon" />
+                  <FontAwesomeIcon
+                    icon={faSearch}
+                    className="suggestionSearchIcon"
+                  />
                 </div>
               ))}
             </div>
@@ -2134,7 +2578,11 @@ export default function ExternalGamesScreen() {
 
         {/* NOTICES OU ERROS */}
         {(message || error) && (
-          <div className="externalNotice" role="status" style={{ marginBottom: '16px', borderRadius: '10px' }}>
+          <div
+            className="externalNotice"
+            role="status"
+            style={{ marginBottom: '16px', borderRadius: '10px' }}
+          >
             {message || error}
           </div>
         )}
@@ -2154,7 +2602,11 @@ export default function ExternalGamesScreen() {
             {search.errors
               .filter((item) => !provider || item.providerId === provider)
               .map((item) => (
-                <div key={item.providerId} className="externalNotice" style={{ marginBottom: '10px', borderRadius: '8px' }}>
+                <div
+                  key={item.providerId}
+                  className="externalNotice"
+                  style={{ marginBottom: '10px', borderRadius: '8px' }}
+                >
                   {item.providerName}: {item.message}
                 </div>
               ))}
@@ -2184,10 +2636,30 @@ export default function ExternalGamesScreen() {
                           <div className="modernHeroPillsRow">
                             {spotlight.tags.map((tag) => (
                               <span key={tag} className="modernHeroMetaPill">
-                                {tag === 'PC Windows' && <FontAwesomeIcon icon={faWindows} style={{ marginRight: '5px' }} />}
-                                {tag.includes('Multiplayer') && <FontAwesomeIcon icon={faUsers} style={{ marginRight: '5px' }} />}
-                                {tag.includes('GhostShield') && <FontAwesomeIcon icon={faShieldAlt} style={{ marginRight: '5px' }} />}
-                                {tag.includes('Switch') && <FontAwesomeIcon icon={faGamepad} style={{ marginRight: '5px' }} />}
+                                {tag === 'PC Windows' && (
+                                  <FontAwesomeIcon
+                                    icon={faWindows}
+                                    style={{ marginRight: '5px' }}
+                                  />
+                                )}
+                                {tag.includes('Multiplayer') && (
+                                  <FontAwesomeIcon
+                                    icon={faUsers}
+                                    style={{ marginRight: '5px' }}
+                                  />
+                                )}
+                                {tag.includes('GhostShield') && (
+                                  <FontAwesomeIcon
+                                    icon={faShieldAlt}
+                                    style={{ marginRight: '5px' }}
+                                  />
+                                )}
+                                {tag.includes('Switch') && (
+                                  <FontAwesomeIcon
+                                    icon={faGamepad}
+                                    style={{ marginRight: '5px' }}
+                                  />
+                                )}
                                 {tag}
                               </span>
                             ))}
@@ -2195,7 +2667,9 @@ export default function ExternalGamesScreen() {
                         </div>
 
                         <h1 className="modernHeroTitle">{spotlight.title}</h1>
-                        <p className="modernHeroDesc">{spotlight.game.description}</p>
+                        <p className="modernHeroDesc">
+                          {spotlight.game.description}
+                        </p>
 
                         <div className="modernHeroActionRow">
                           <button
@@ -2209,9 +2683,14 @@ export default function ExternalGamesScreen() {
                           <button
                             type="button"
                             className="modernHeroSecondaryBtn"
-                            onClick={() => handleOpenSpotlightTrailer(spotlight.game)}
+                            onClick={() =>
+                              handleOpenSpotlightTrailer(spotlight.game)
+                            }
                           >
-                            <FontAwesomeIcon icon={faPlay} style={{ color: '#ff3344' }} />
+                            <FontAwesomeIcon
+                              icon={faPlay}
+                              style={{ color: '#ff3344' }}
+                            />
                             <span>Assistir Gameplay</span>
                           </button>
                         </div>
@@ -2237,7 +2716,10 @@ export default function ExternalGamesScreen() {
                 <div className="modernStoreShelvesSection">
                   <div className="modernShelvesMainTitleRow">
                     <div className="modernShelvesMainTitle">
-                      <FontAwesomeIcon icon={faLayerGroup} style={{ color: '#00ffff' }} />
+                      <FontAwesomeIcon
+                        icon={faLayerGroup}
+                        style={{ color: '#00ffff' }}
+                      />
                       <span>Destaques por Loja</span>
                     </div>
                     <div className="modernShelvesRefreshActions">
@@ -2257,33 +2739,75 @@ export default function ExternalGamesScreen() {
                         disabled={isRefreshingHome}
                         title="Atualizar vitrine e prateleiras das lojas via Scrapling & Obscura"
                       >
-                        <FontAwesomeIcon icon={faSyncAlt} spin={isRefreshingHome} />
+                        <FontAwesomeIcon
+                          icon={faSyncAlt}
+                          spin={isRefreshingHome}
+                        />
                         <span>
-                          {isRefreshingHome ? 'Atualizando...' : 'Atualizar Destaques'}
+                          {isRefreshingHome
+                            ? 'Atualizando...'
+                            : 'Atualizar Destaques'}
                         </span>
                       </button>
                     </div>
                   </div>
 
                   {storeShelves.map((shelf) => (
-                    <div key={shelf.id} className="modernShelfSection" id={`shelf-scroll-wrapper-${shelf.id}`}>
+                    <div
+                      key={shelf.id}
+                      className="modernShelfSection"
+                      id={`shelf-scroll-wrapper-${shelf.id}`}
+                    >
                       <div className="modernShelfHeader">
                         <div className="modernShelfTitleGroup">
-                          <div className={`modernShelfIconWrapper ${shelf.theme}`}>
+                          <div
+                            className={`modernShelfIconWrapper ${shelf.theme}`}
+                          >
                             {shelf.id === 'ankergames' ? (
-                              <img src={ankerLogo} alt="Anker" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />
+                              <img
+                                src={ankerLogo}
+                                alt="Anker"
+                                style={{
+                                  width: '18px',
+                                  height: '18px',
+                                  objectFit: 'contain'
+                                }}
+                              />
                             ) : shelf.id === 'steamrip' ? (
-                              <img src={steamripLogo} alt="SteamRIP" style={{ width: '18px', height: '18px', borderRadius: '50%' }} />
+                              <img
+                                src={steamripLogo}
+                                alt="SteamRIP"
+                                style={{
+                                  width: '18px',
+                                  height: '18px',
+                                  borderRadius: '50%'
+                                }}
+                              />
                             ) : shelf.id === 'onlinefix' ? (
-                              <img src={onlineFixLogo} alt="Online-Fix" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />
+                              <img
+                                src={onlineFixLogo}
+                                alt="Online-Fix"
+                                style={{
+                                  width: '18px',
+                                  height: '18px',
+                                  objectFit: 'contain'
+                                }}
+                              />
                             ) : (
-                              <FontAwesomeIcon icon={faGamepad} style={{ color: '#e52521', fontSize: '16px' }} />
+                              <FontAwesomeIcon
+                                icon={faGamepad}
+                                style={{ color: '#e52521', fontSize: '16px' }}
+                              />
                             )}
                           </div>
                           <div className="modernShelfTitleText">
                             <h3>
                               {shelf.name}
-                              <span className={`modernShelfTagBadge ${shelf.theme}`}>{shelf.tag}</span>
+                              <span
+                                className={`modernShelfTagBadge ${shelf.theme}`}
+                              >
+                                {shelf.tag}
+                              </span>
                             </h3>
                             <span>{shelf.subtitle}</span>
                           </div>
@@ -2333,8 +2857,15 @@ export default function ExternalGamesScreen() {
                                 loading="lazy"
                                 decoding="async"
                               />
-                              <div className={`modernStoreBadgeOnCover ${shelf.theme}`}>
-                                {renderProviderIcon(g.providerId, g.providerName, undefined, 12)}
+                              <div
+                                className={`modernStoreBadgeOnCover ${shelf.theme}`}
+                              >
+                                {renderProviderIcon(
+                                  g.providerId,
+                                  g.providerName,
+                                  undefined,
+                                  12
+                                )}
                                 <span>{g.providerName}</span>
                               </div>
                               {shelf.id === 'onlinefix' && (
@@ -2348,10 +2879,18 @@ export default function ExternalGamesScreen() {
                             </div>
 
                             <div className="modernStoreCardInfo">
-                              <div className="modernStoreCardTitle">{getCanonicalGameTitle(g.title)}</div>
+                              <div className="modernStoreCardTitle">
+                                {getCanonicalGameTitle(g.title)}
+                              </div>
                               <div className="modernStoreCardMeta">
-                                <span className="modernCardVersion">{g.version ? `v${g.version}` : (g.genre || 'Ação')}</span>
-                                <span className="modernCardSize">{g.size || '35 GB'}</span>
+                                <span className="modernCardVersion">
+                                  {g.version
+                                    ? `v${g.version}`
+                                    : g.genre || 'Ação'}
+                                </span>
+                                <span className="modernCardSize">
+                                  {g.size || '35 GB'}
+                                </span>
                               </div>
                               <div className="modernStoreCardCracker">
                                 <span>{g.cracker || 'Ghost Verificado'}</span>
@@ -2376,19 +2915,29 @@ export default function ExternalGamesScreen() {
                       {renderProviderIcon(
                         activeCatalogPlugin?.id || provider,
                         activeCatalogPlugin?.name || provider,
-                        activeCatalogPlugin?.homepage ? `${activeCatalogPlugin.homepage}/favicon.ico` : undefined,
+                        activeCatalogPlugin?.homepage
+                          ? `${activeCatalogPlugin.homepage}/favicon.ico`
+                          : undefined,
                         26
                       )}
                     </div>
                     <div className="catalogHeaderText">
-                      <h3>{activeCatalogPlugin?.name || 'Catálogo'} · Catálogo de Jogos</h3>
+                      <h3>
+                        {activeCatalogPlugin?.name || 'Catálogo'} · Catálogo de
+                        Jogos
+                      </h3>
                       <p>
-                        Explore e baixe todos os títulos disponíveis diretamente dos repositórios oficiais com proteção de saves GhostShield.
+                        Explore e baixe todos os títulos disponíveis diretamente
+                        dos repositórios oficiais com proteção de saves
+                        GhostShield.
                       </p>
                     </div>
                   </div>
                   <div className="catalogHeaderBadge">
-                    <FontAwesomeIcon icon={faShieldAlt} style={{ marginRight: '6px' }} />
+                    <FontAwesomeIcon
+                      icon={faShieldAlt}
+                      style={{ marginRight: '6px' }}
+                    />
                     <span>
                       {catalogTotal > 0
                         ? `${catalogTotal.toLocaleString('pt-BR')} Jogos Disponíveis`
@@ -2442,19 +2991,30 @@ export default function ExternalGamesScreen() {
                 <div className="catalogGridHeader">
                   <h4>
                     <span>Jogos Encontrados</span>
-                    <span className="catalogCountBadge">({catalogGames.length})</span>
+                    <span className="catalogCountBadge">
+                      ({catalogGames.length})
+                    </span>
                   </h4>
                 </div>
 
                 {catalogLoading && catalogGames.length === 0 ? (
                   <div className="catalogLoadingState">
-                    <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '28px', color: '#00ffff' }} />
+                    <FontAwesomeIcon
+                      icon={faSpinner}
+                      spin
+                      style={{ fontSize: '28px', color: '#00ffff' }}
+                    />
                     <span>Carregando catálogo da loja...</span>
                   </div>
                 ) : catalogGames.length === 0 ? (
                   <div className="catalogEmptyState">
-                    <FontAwesomeIcon icon={faGamepad} style={{ fontSize: '32px', color: '#64748b' }} />
-                    <p>Nenhum jogo encontrado para esta letra ou filtro na loja.</p>
+                    <FontAwesomeIcon
+                      icon={faGamepad}
+                      style={{ fontSize: '32px', color: '#64748b' }}
+                    />
+                    <p>
+                      Nenhum jogo encontrado para esta letra ou filtro na loja.
+                    </p>
                   </div>
                 ) : (
                   <div className="catalogCardsGrid">
@@ -2468,7 +3028,9 @@ export default function ExternalGamesScreen() {
                           title={`${game.title} - Clique para ver detalhes e instalar`}
                         >
                           {displayVer && (
-                            <div className="catalogCardVersionBadge">{displayVer}</div>
+                            <div className="catalogCardVersionBadge">
+                              {displayVer}
+                            </div>
                           )}
                           <PreferredGameCover
                             game={game}
@@ -2477,10 +3039,20 @@ export default function ExternalGamesScreen() {
                             className="catalogCoverImg"
                           />
                           <div className="catalogCardMetaOverlay">
-                            <span className="catalogCardTitle">{game.title}</span>
+                            <span className="catalogCardTitle">
+                              {game.title}
+                            </span>
                             <div className="catalogCardSub">
-                              <span className="catalogCardGenre">{game.genre?.split(',')[0] || game.mode || 'PC Game'}</span>
-                              {game.size && <span className="catalogCardSize">{game.size}</span>}
+                              <span className="catalogCardGenre">
+                                {game.genre?.split(',')[0] ||
+                                  game.mode ||
+                                  'PC Game'}
+                              </span>
+                              {game.size && (
+                                <span className="catalogCardSize">
+                                  {game.size}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -2518,7 +3090,11 @@ export default function ExternalGamesScreen() {
             {/* JOGO NÃO ENCONTRADO */}
             {searched && !searchLoading && !games.length && (
               <div className="externalEmptyState">
-                <p>Nenhum jogo encontrado para &ldquo;{searchTerm || query}&rdquo;. Verifique o termo digitado ou ative mais fontes em Plugins.</p>
+                <p>
+                  Nenhum jogo encontrado para &ldquo;{searchTerm || query}
+                  &rdquo;. Verifique o termo digitado ou ative mais fontes em
+                  Plugins.
+                </p>
               </div>
             )}
 
@@ -2529,11 +3105,23 @@ export default function ExternalGamesScreen() {
                 sources={detailsCoverSources}
                 sourcesLoading={storesLoading}
                 sourcesFailed={storesFailed}
-                description={portugueseDescriptions[activeGroup.key] || activeSource.description || activeGroup.description || ''}
+                description={
+                  portugueseDescriptions[activeGroup.key] ||
+                  activeSource.description ||
+                  activeGroup.description ||
+                  ''
+                }
                 onGameplay={handleOpenYoutubeModal}
-                onSelectSource={source => {
-                  setProvider(resolveCanonicalPluginId(source.providerId, plugins))
-                  setSelectedGroupKey(externalTitleGroupKey(source.title, source.platform || 'windows'))
+                onSelectSource={(source) => {
+                  setProvider(
+                    resolveCanonicalPluginId(source.providerId, plugins)
+                  )
+                  setSelectedGroupKey(
+                    externalTitleGroupKey(
+                      source.title,
+                      source.platform || 'windows'
+                    )
+                  )
                   void details(source)
                 }}
               >
@@ -2543,7 +3131,9 @@ export default function ExternalGamesScreen() {
                   installedDirectory={installedDirectory}
                   installedSize={activeSource.installedSize}
                   busy={busy}
-                  isPlaying={currentInstStatus.status === 'installed_up_to_date'}
+                  isPlaying={
+                    currentInstStatus.status === 'installed_up_to_date'
+                  }
                   isReplacement={Boolean(currentInstStatus.installedGame)}
                   actionLabel={detailsAction.label}
                   actionIcon={detailsAction.icon}
@@ -2553,17 +3143,45 @@ export default function ExternalGamesScreen() {
                   onManage={() => handleOpenSettingsModal('pastas')}
                   onAction={() => void handlePrimaryAction()}
                 />
-                {installedDirectory && selectedInstallPath.trim().toLowerCase() !== installedDirectory.trim().toLowerCase() && (
-                  <p className="gdpInstallStatus">Nova pasta selecionada. A nova versão será instalada no diretório escolhido.</p>
-                )}
-                <details className="gdpOptions" key={`${activeSource.providerId}:${activeSource.id}`}>
-                  <summary>Opções de download · {sources.length} {sources.length === 1 ? 'servidor' : 'servidores'}</summary>
-                  {sources.length === 0 ? <p>A fonte ainda não retornou espelhos diretos. O botão principal consulta as opções disponíveis.</p> : sources.map(source => (
-                    <div className="gdpMirror" key={source.id}>
-                      <span>{source.name}</span>
-                      <button type="button" className="gdpButton" disabled={busy} onClick={() => void handleInstallFromSource(source.id)}><FontAwesomeIcon icon={faDownload} /> Baixar deste servidor</button>
-                    </div>
-                  ))}
+                {installedDirectory &&
+                  selectedInstallPath.trim().toLowerCase() !==
+                    installedDirectory.trim().toLowerCase() && (
+                    <p className="gdpInstallStatus">
+                      Nova pasta selecionada. A nova versão será instalada no
+                      diretório escolhido.
+                    </p>
+                  )}
+                <details
+                  className="gdpOptions"
+                  key={`${activeSource.providerId}:${activeSource.id}`}
+                >
+                  <summary>
+                    Opções de download · {sources.length}{' '}
+                    {sources.length === 1 ? 'servidor' : 'servidores'}
+                  </summary>
+                  {sources.length === 0 ? (
+                    <p>
+                      A fonte ainda não retornou espelhos diretos. O botão
+                      principal consulta as opções disponíveis.
+                    </p>
+                  ) : (
+                    sources.map((source) => (
+                      <div className="gdpMirror" key={source.id}>
+                        <span>{source.name}</span>
+                        <button
+                          type="button"
+                          className="gdpButton"
+                          disabled={busy}
+                          onClick={() =>
+                            void handleInstallFromSource(source.id)
+                          }
+                        >
+                          <FontAwesomeIcon icon={faDownload} /> Baixar deste
+                          servidor
+                        </button>
+                      </div>
+                    ))
+                  )}
                 </details>
               </GameDetailsPanel>
             )}
@@ -2599,7 +3217,9 @@ export default function ExternalGamesScreen() {
                           decoding="async"
                         />
                         <div className="otherGameMiniInfo">
-                          <h4 className="otherGameMiniTitle">{g.canonicalTitle}</h4>
+                          <h4 className="otherGameMiniTitle">
+                            {g.canonicalTitle}
+                          </h4>
                           <p className="otherGameMiniSub">
                             {g.allSources.length}{' '}
                             {g.allSources.length === 1 ? 'fonte' : 'fontes'} ·{' '}
@@ -2621,8 +3241,14 @@ export default function ExternalGamesScreen() {
                   onClick={() => handleOpenSettingsModal('instalados')}
                 >
                   <FontAwesomeIcon icon={faGamepad} />
-                  <span>Gerenciar jogos externos instalados ({state.installations.length})</span>
-                  <FontAwesomeIcon icon={faChevronRight} style={{ fontSize: '12px', opacity: 0.8 }} />
+                  <span>
+                    Gerenciar jogos externos instalados (
+                    {state.installations.length})
+                  </span>
+                  <FontAwesomeIcon
+                    icon={faChevronRight}
+                    style={{ fontSize: '12px', opacity: 0.8 }}
+                  />
                 </button>
               </div>
             )}
@@ -2631,20 +3257,33 @@ export default function ExternalGamesScreen() {
 
         {/* MODAL DO YOUTUBE GAMEPLAY (REGRA 12 FECHAMENTO) */}
         {youtubeModalOpen && activeGroup && (
-          <div className="ghostYoutubeModalOverlay" onClick={() => setYoutubeModalOpen(false)}>
-            <div className="ghostYoutubeModalCard" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="ghostYoutubeModalOverlay"
+            onClick={() => setYoutubeModalOpen(false)}
+          >
+            <div
+              className="ghostYoutubeModalCard"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="ghostYoutubeModalHeader">
                 <div className="ghostYoutubeModalTitle">
-                  <FontAwesomeIcon icon={faYoutube} style={{ color: '#ff0000', fontSize: '20px' }} />
+                  <FontAwesomeIcon
+                    icon={faYoutube}
+                    style={{ color: '#ff0000', fontSize: '20px' }}
+                  />
                   <span>Gameplay & Trailer — {activeGroup.canonicalTitle}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+                >
                   {currentVideoId && (
                     <button
                       type="button"
                       className="ghostYoutubeExternalBtn"
                       onClick={() =>
-                        window.api.openExternalUrl(`https://www.youtube.com/watch?v=${currentVideoId}`)
+                        window.api.openExternalUrl(
+                          `https://www.youtube.com/watch?v=${currentVideoId}`
+                        )
                       }
                       title="Abrir no navegador"
                     >
@@ -2665,7 +3304,11 @@ export default function ExternalGamesScreen() {
               <div className="ghostYoutubeVideoWrapper">
                 {youtubeLoading ? (
                   <div className="ghostYoutubeLoading">
-                    <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '36px', color: '#00ffff' }} />
+                    <FontAwesomeIcon
+                      icon={faSpinner}
+                      spin
+                      style={{ fontSize: '36px', color: '#00ffff' }}
+                    />
                     <p>Buscando trailer e gameplay oficial no YouTube...</p>
                   </div>
                 ) : currentVideoId ? (
@@ -2678,7 +3321,10 @@ export default function ExternalGamesScreen() {
                   />
                 ) : (
                   <div className="ghostYoutubeFallback">
-                    <FontAwesomeIcon icon={faYoutube} style={{ fontSize: '52px', color: '#ff4444' }} />
+                    <FontAwesomeIcon
+                      icon={faYoutube}
+                      style={{ fontSize: '52px', color: '#ff4444' }}
+                    />
                     <p>Prévia embutida não disponível diretamente.</p>
                     <button
                       type="button"
@@ -2701,8 +3347,6 @@ export default function ExternalGamesScreen() {
           </div>
         )}
 
-
-
         {replacementModal && replacementModal.isOpen && (
           <div
             className="ghostReplacementModalOverlay"
@@ -2715,7 +3359,11 @@ export default function ExternalGamesScreen() {
               <div className="ghostReplacementModalHeader">
                 <div className="ghostReplacementModalTitle">
                   <FontAwesomeIcon
-                    icon={replacementModal.operation === 'update' ? faSyncAlt : faExchangeAlt}
+                    icon={
+                      replacementModal.operation === 'update'
+                        ? faSyncAlt
+                        : faExchangeAlt
+                    }
                     style={{ color: '#00ffff' }}
                   />
                   <span>
@@ -2737,11 +3385,17 @@ export default function ExternalGamesScreen() {
               <div className="ghostReplacementCompareRow">
                 <div className="ghostReplacementGameCard oldSource">
                   <span className="sourceTag">Fonte Atual (Instalada)</span>
-                  <h4 className="gameTitle">{replacementModal.oldGame.title}</h4>
+                  <h4 className="gameTitle">
+                    {replacementModal.oldGame.title}
+                  </h4>
                   <div className="badgeRow">
-                    <span className="providerBadge">{replacementModal.oldGame.providerName}</span>
+                    <span className="providerBadge">
+                      {replacementModal.oldGame.providerName}
+                    </span>
                     {replacementModal.oldGame.version && (
-                      <span className="versionBadge">{replacementModal.oldGame.version}</span>
+                      <span className="versionBadge">
+                        {replacementModal.oldGame.version}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -2752,11 +3406,17 @@ export default function ExternalGamesScreen() {
 
                 <div className="ghostReplacementGameCard newSource">
                   <span className="sourceTag">Nova Fonte (Alvo)</span>
-                  <h4 className="gameTitle">{replacementModal.newGame.title}</h4>
+                  <h4 className="gameTitle">
+                    {replacementModal.newGame.title}
+                  </h4>
                   <div className="badgeRow">
-                    <span className="providerBadge new">{replacementModal.newGame.providerName}</span>
+                    <span className="providerBadge new">
+                      {replacementModal.newGame.providerName}
+                    </span>
                     {replacementModal.newGame.version && (
-                      <span className="versionBadge new">{replacementModal.newGame.version}</span>
+                      <span className="versionBadge new">
+                        {replacementModal.newGame.version}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -2769,16 +3429,29 @@ export default function ExternalGamesScreen() {
                 <div className="shieldContent">
                   <strong>🛡️ Proteção de Saves GhostShield Ativa</strong>
                   <p>
-                    Ao confirmar, o Ghost fará e verificará o backup dos saves e apagará a instalação antiga para liberar espaço antes de baixar o pacote. Se você cancelar depois da exclusão ou ocorrer uma falha, o jogo ficará indisponível até concluir a reinstalação. Mods e configurações não serão migrados. Confirme que se trata do mesmo jogo e de uma edição compatível. <strong>Os saves terão backup automático</strong>; a compatibilidade entre fontes depende do jogo.
+                    Ao confirmar, o Ghost fará e verificará o backup dos saves e
+                    apagará a instalação antiga para liberar espaço antes de
+                    baixar o pacote. Se você cancelar depois da exclusão ou
+                    ocorrer uma falha, o jogo ficará indisponível até concluir a
+                    reinstalação. Mods e configurações não serão migrados.
+                    Confirme que se trata do mesmo jogo e de uma edição
+                    compatível.{' '}
+                    <strong>Os saves terão backup automático</strong>; a
+                    compatibilidade entre fontes depende do jogo.
                   </p>
                 </div>
               </div>
 
-              {(replacementModal.targetDirectory || replacementModal.oldGame.directory) && (
+              {(replacementModal.targetDirectory ||
+                replacementModal.oldGame.directory) && (
                 <div className="ghostReplacementFolderInfo">
                   <FontAwesomeIcon icon={faFolderOpen} />
                   <span>
-                    Instalar em: <strong>{replacementModal.targetDirectory || replacementModal.oldGame.directory}</strong>
+                    Instalar em:{' '}
+                    <strong>
+                      {replacementModal.targetDirectory ||
+                        replacementModal.oldGame.directory}
+                    </strong>
                   </span>
                 </div>
               )}
@@ -2796,7 +3469,13 @@ export default function ExternalGamesScreen() {
                   className="ghostReplacementBtnConfirm"
                   onClick={handleConfirmReplacement}
                 >
-                  <FontAwesomeIcon icon={replacementModal.operation === 'update' ? faSyncAlt : faCheckCircle} />
+                  <FontAwesomeIcon
+                    icon={
+                      replacementModal.operation === 'update'
+                        ? faSyncAlt
+                        : faCheckCircle
+                    }
+                  />
                   <span>
                     {replacementModal.operation === 'update'
                       ? 'Atualizar e Preservar Saves'
@@ -2826,7 +3505,10 @@ export default function ExternalGamesScreen() {
                   </div>
                   <div className="ghostPathsModalTitles">
                     <h3>Configurações de Buscar Jogos</h3>
-                    <p>Gerencie pastas de instalação, loja de destino, integrações e jogos instalados.</p>
+                    <p>
+                      Gerencie pastas de instalação, loja de destino,
+                      integrações e jogos instalados.
+                    </p>
                   </div>
                 </div>
                 {/* Botão Fechar Regra 12: SVG faTimes sem moldura */}
@@ -2888,8 +3570,13 @@ export default function ExternalGamesScreen() {
                             <FontAwesomeIcon icon={faCheckCircle} />
                           </span>
                           <div className="installedDirTexts">
-                            <div className="installedDirTitle">Pasta Atual do Jogo (Detectada no Disco)</div>
-                            <div className="installedDirPath" title={installedDirectory}>
+                            <div className="installedDirTitle">
+                              Pasta Atual do Jogo (Detectada no Disco)
+                            </div>
+                            <div
+                              className="installedDirPath"
+                              title={installedDirectory}
+                            >
                               {installedDirectory}
                             </div>
                           </div>
@@ -2902,28 +3589,39 @@ export default function ExternalGamesScreen() {
                       <div className="ghostPathsListHeader">
                         <span className="ghostPathsListTitle">
                           Pastas Salvas no Histórico
-                          <span className="ghostPathsListCountBadge">{installPaths.length}</span>
+                          <span className="ghostPathsListCountBadge">
+                            {installPaths.length}
+                          </span>
                         </span>
-                        <span className="ghostPathsListHint">Clique na lixeira para remover</span>
+                        <span className="ghostPathsListHint">
+                          Clique na lixeira para remover
+                        </span>
                       </div>
 
                       <div className="ghostPathsListContainer">
                         {installPaths.length === 0 ? (
                           <div className="ghostPathsEmptyState">
                             <FontAwesomeIcon icon={faFolder} />
-                            <p>Nenhuma pasta personalizada cadastrada. O Ghost utilizará o diretório padrão.</p>
+                            <p>
+                              Nenhuma pasta personalizada cadastrada. O Ghost
+                              utilizará o diretório padrão.
+                            </p>
                           </div>
                         ) : (
                           installPaths.map((path) => {
                             const isCurrentSelected =
-                              selectedInstallPath.trim().toLowerCase() === path.trim().toLowerCase()
+                              selectedInstallPath.trim().toLowerCase() ===
+                              path.trim().toLowerCase()
                             return (
                               <div className="ghostPathItemRow" key={path}>
                                 <div className="ghostPathItemInfo">
                                   <span className="ghostPathItemIcon">
                                     <FontAwesomeIcon icon={faFolder} />
                                   </span>
-                                  <span className="ghostPathItemText" title={path}>
+                                  <span
+                                    className="ghostPathItemText"
+                                    title={path}
+                                  >
                                     {path}
                                   </span>
                                   {isCurrentSelected && (
@@ -2948,7 +3646,10 @@ export default function ExternalGamesScreen() {
                       </div>
                     </div>
 
-                    <div className="ghostPathsModalFooter" style={{ borderTop: 'none', padding: '16px 0 0 0' }}>
+                    <div
+                      className="ghostPathsModalFooter"
+                      style={{ borderTop: 'none', padding: '16px 0 0 0' }}
+                    >
                       <div className="ghostPathsFooterLeftActions">
                         <button
                           type="button"
@@ -2978,23 +3679,31 @@ export default function ExternalGamesScreen() {
                     <div className="ghostSettingsSectionHeader">
                       <h4>Loja Padrão para Jogos Baixados</h4>
                       <p>
-                        Selecione a loja da sua biblioteca onde todo jogo baixado ou instalado através do Buscar Jogos será automaticamente adicionado.
+                        Selecione a loja da sua biblioteca onde todo jogo
+                        baixado ou instalado através do Buscar Jogos será
+                        automaticamente adicionado.
                       </p>
                     </div>
 
                     <div className="ghostSettingsCardBox">
                       <label className="ghostSettingsLabel">
-                        <FontAwesomeIcon icon={faStore} /> Salvar jogos baixados automaticamente na loja:
+                        <FontAwesomeIcon icon={faStore} /> Salvar jogos baixados
+                        automaticamente na loja:
                       </label>
                       <select
                         className="ghostSettingsSelect"
                         value={selectedDefaultStore}
-                        onChange={(e) => handleSelectDefaultStore(e.target.value)}
+                        onChange={(e) =>
+                          handleSelectDefaultStore(e.target.value)
+                        }
                       >
                         {customStoresList.length > 0 ? (
                           customStoresList.map((st) => (
                             <option key={st.id} value={st.id}>
-                              {st.name} {st.id.toLowerCase().includes('pirata') ? '★ (Padrão Recomendado)' : ''}
+                              {st.name}{' '}
+                              {st.id.toLowerCase().includes('pirata')
+                                ? '★ (Padrão Recomendado)'
+                                : ''}
                             </option>
                           ))
                         ) : (
@@ -3004,18 +3713,25 @@ export default function ExternalGamesScreen() {
 
                       {storeSaveSuccess && (
                         <div className="ghostSettingsSuccessBadge">
-                          <FontAwesomeIcon icon={faCheck} /> Loja padrão configurada com sucesso! Novos downloads irão para esta loja.
+                          <FontAwesomeIcon icon={faCheck} /> Loja padrão
+                          configurada com sucesso! Novos downloads irão para
+                          esta loja.
                         </div>
                       )}
                     </div>
 
-                    <div className="ghostSettingsCardBox" style={{ marginTop: '16px' }}>
+                    <div
+                      className="ghostSettingsCardBox"
+                      style={{ marginTop: '16px' }}
+                    >
                       <div className="ghostSettingsSyncHeader">
                         <span className="ghostSettingsSyncTitle">
-                          <FontAwesomeIcon icon={faSyncAlt} /> Sincronização de Jogos Existentes
+                          <FontAwesomeIcon icon={faSyncAlt} /> Sincronização de
+                          Jogos Existentes
                         </span>
                         <p>
-                          Atribuir retroativamente todos os jogos já instalados de fontes externas para a loja selecionada acima.
+                          Atribuir retroativamente todos os jogos já instalados
+                          de fontes externas para a loja selecionada acima.
                         </p>
                       </div>
                       <button
@@ -3028,7 +3744,9 @@ export default function ExternalGamesScreen() {
                         }}
                       >
                         <FontAwesomeIcon icon={faSyncAlt} />
-                        <span>Sincronizar Jogos Instalados com esta Loja Agora</span>
+                        <span>
+                          Sincronizar Jogos Instalados com esta Loja Agora
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -3040,7 +3758,9 @@ export default function ExternalGamesScreen() {
                     <div className="ghostSettingsSectionHeader">
                       <h4>Integrações de Download de Alta Velocidade</h4>
                       <p>
-                        Configure sua conta oficial AnkerGames e a chave de API do TorBox Debrid. Estas opções sincronizam diretamente com as Configurações gerais do Ghost.
+                        Configure sua conta oficial AnkerGames e a chave de API
+                        do TorBox Debrid. Estas opções sincronizam diretamente
+                        com as Configurações gerais do Ghost.
                       </p>
                     </div>
 
@@ -3054,15 +3774,43 @@ export default function ExternalGamesScreen() {
                     <div className="ghostSettingsCardBox">
                       <div className="ghostIntegrationHeader">
                         <div className="ghostIntegrationTitle">
-                          <img src={ankerLogo} alt="AnkerGames" style={{ width: '22px', height: '22px', objectFit: 'contain' }} />
-                          <span style={{ fontWeight: 700, fontSize: '15px' }}>AnkerGames</span>
+                          <img
+                            src={ankerLogo}
+                            alt="AnkerGames"
+                            style={{
+                              width: '22px',
+                              height: '22px',
+                              objectFit: 'contain'
+                            }}
+                          />
+                          <span style={{ fontWeight: 700, fontSize: '15px' }}>
+                            AnkerGames
+                          </span>
                         </div>
-                        <span className={`ghostStatusPill ${integrationsState?.ankerConnected ? 'connected' : 'disconnected'}`}>
-                          <FontAwesomeIcon icon={integrationsState?.ankerConnected ? faCheckCircle : faTimes} />
-                          <span>{integrationsState?.ankerConnected ? 'Conectado' : 'Desconectado'}</span>
+                        <span
+                          className={`ghostStatusPill ${integrationsState?.ankerConnected ? 'connected' : 'disconnected'}`}
+                        >
+                          <FontAwesomeIcon
+                            icon={
+                              integrationsState?.ankerConnected
+                                ? faCheckCircle
+                                : faTimes
+                            }
+                          />
+                          <span>
+                            {integrationsState?.ankerConnected
+                              ? 'Conectado'
+                              : 'Desconectado'}
+                          </span>
                         </span>
                       </div>
-                      <p style={{ fontSize: '12px', color: '#94a3b8', margin: '8px 0 14px 0' }}>
+                      <p
+                        style={{
+                          fontSize: '12px',
+                          color: '#94a3b8',
+                          margin: '8px 0 14px 0'
+                        }}
+                      >
                         {integrationsState?.ankerConnected
                           ? 'Conta conectada nesta sessão. O launcher acessa os torrents oficiais de alta velocidade.'
                           : 'Conecte sua conta pela janela oficial do AnkerGames para baixar torrents e links diretos.'}
@@ -3072,15 +3820,26 @@ export default function ExternalGamesScreen() {
                           type="button"
                           className="ghostSettingsActionBtn"
                           disabled={integrationsBusy}
-                          onClick={() => void handleIntegrationsAct({ type: 'connect-anker' })}
+                          onClick={() =>
+                            void handleIntegrationsAct({
+                              type: 'connect-anker'
+                            })
+                          }
                         >
                           Conectar Conta AnkerGames
                         </button>
                         <button
                           type="button"
                           className="ghostSettingsActionBtn secondary"
-                          disabled={integrationsBusy || !integrationsState?.ankerConnected}
-                          onClick={() => void handleIntegrationsAct({ type: 'disconnect-anker' })}
+                          disabled={
+                            integrationsBusy ||
+                            !integrationsState?.ankerConnected
+                          }
+                          onClick={() =>
+                            void handleIntegrationsAct({
+                              type: 'disconnect-anker'
+                            })
+                          }
                         >
                           Desconectar
                         </button>
@@ -3088,18 +3847,44 @@ export default function ExternalGamesScreen() {
                     </div>
 
                     {/* CARD TORBOX */}
-                    <div className="ghostSettingsCardBox" style={{ marginTop: '16px' }}>
+                    <div
+                      className="ghostSettingsCardBox"
+                      style={{ marginTop: '16px' }}
+                    >
                       <div className="ghostIntegrationHeader">
                         <div className="ghostIntegrationTitle">
-                          <FontAwesomeIcon icon={faBolt} style={{ color: '#00ffff', fontSize: '18px' }} />
-                          <span style={{ fontWeight: 700, fontSize: '15px' }}>TorBox Debrid</span>
+                          <FontAwesomeIcon
+                            icon={faBolt}
+                            style={{ color: '#00ffff', fontSize: '18px' }}
+                          />
+                          <span style={{ fontWeight: 700, fontSize: '15px' }}>
+                            TorBox Debrid
+                          </span>
                         </div>
-                        <span className={`ghostStatusPill ${integrationsState?.torboxConfigured ? 'connected' : 'disconnected'}`}>
-                          <FontAwesomeIcon icon={integrationsState?.torboxConfigured ? faCheckCircle : faTimes} />
-                          <span>{integrationsState?.torboxConfigured ? 'Configurado' : 'Não Configurado'}</span>
+                        <span
+                          className={`ghostStatusPill ${integrationsState?.torboxConfigured ? 'connected' : 'disconnected'}`}
+                        >
+                          <FontAwesomeIcon
+                            icon={
+                              integrationsState?.torboxConfigured
+                                ? faCheckCircle
+                                : faTimes
+                            }
+                          />
+                          <span>
+                            {integrationsState?.torboxConfigured
+                              ? 'Configurado'
+                              : 'Não Configurado'}
+                          </span>
                         </span>
                       </div>
-                      <p style={{ fontSize: '12px', color: '#94a3b8', margin: '8px 0 14px 0' }}>
+                      <p
+                        style={{
+                          fontSize: '12px',
+                          color: '#94a3b8',
+                          margin: '8px 0 14px 0'
+                        }}
+                      >
                         {integrationsState?.torboxConfigured
                           ? 'Chave salva com proteção do sistema. Torrents e magnets são convertidos em downloads diretos de altíssima velocidade.'
                           : 'Informe sua chave de API pessoal do TorBox para desbloquear downloads ultra rápidos sem necessidade de seeders locais.'}
@@ -3121,9 +3906,13 @@ export default function ExternalGamesScreen() {
                             type="button"
                             className="ghostTorboxToggleBtn"
                             onClick={() => setShowTorboxKey(!showTorboxKey)}
-                            title={showTorboxKey ? 'Ocultar chave' : 'Mostrar chave'}
+                            title={
+                              showTorboxKey ? 'Ocultar chave' : 'Mostrar chave'
+                            }
                           >
-                            <FontAwesomeIcon icon={showTorboxKey ? faEyeSlash : faEye} />
+                            <FontAwesomeIcon
+                              icon={showTorboxKey ? faEyeSlash : faEye}
+                            />
                           </button>
                         </div>
 
@@ -3132,23 +3921,42 @@ export default function ExternalGamesScreen() {
                             type="button"
                             className="ghostSettingsActionBtn"
                             disabled={integrationsBusy || !torboxKey.trim()}
-                            onClick={() => void handleIntegrationsAct({ type: 'save-torbox', apiKey: torboxKey })}
+                            onClick={() =>
+                              void handleIntegrationsAct({
+                                type: 'save-torbox',
+                                apiKey: torboxKey
+                              })
+                            }
                           >
                             Salvar e Testar
                           </button>
                           <button
                             type="button"
                             className="ghostSettingsActionBtn secondary"
-                            disabled={integrationsBusy || !integrationsState?.torboxConfigured}
-                            onClick={() => void handleIntegrationsAct({ type: 'test-torbox' })}
+                            disabled={
+                              integrationsBusy ||
+                              !integrationsState?.torboxConfigured
+                            }
+                            onClick={() =>
+                              void handleIntegrationsAct({
+                                type: 'test-torbox'
+                              })
+                            }
                           >
                             Testar Conexão
                           </button>
                           <button
                             type="button"
                             className="ghostSettingsActionBtn secondary"
-                            disabled={integrationsBusy || !integrationsState?.torboxConfigured}
-                            onClick={() => void handleIntegrationsAct({ type: 'disconnect-torbox' })}
+                            disabled={
+                              integrationsBusy ||
+                              !integrationsState?.torboxConfigured
+                            }
+                            onClick={() =>
+                              void handleIntegrationsAct({
+                                type: 'disconnect-torbox'
+                              })
+                            }
                           >
                             Desconectar
                           </button>
@@ -3162,9 +3970,13 @@ export default function ExternalGamesScreen() {
                 {settingsActiveTab === 'instalados' && (
                   <div className="ghostSettingsTabPane">
                     <div className="ghostSettingsSectionHeader">
-                      <h4>Jogos Externos Instalados ({state.installations.length})</h4>
+                      <h4>
+                        Jogos Externos Instalados ({state.installations.length})
+                      </h4>
                       <p>
-                        Monitore suas instalações externas ativas. Você pode remover jogos desta lista individualmente a qualquer momento através do botão de lixeira.
+                        Monitore suas instalações externas ativas. Você pode
+                        remover jogos desta lista individualmente a qualquer
+                        momento através do botão de lixeira.
                       </p>
                     </div>
 
@@ -3172,7 +3984,9 @@ export default function ExternalGamesScreen() {
                       {state.installations.length === 0 ? (
                         <div className="ghostPathsEmptyState">
                           <FontAwesomeIcon icon={faGamepad} />
-                          <p>Nenhum jogo externo instalado encontrado na lista.</p>
+                          <p>
+                            Nenhum jogo externo instalado encontrado na lista.
+                          </p>
                         </div>
                       ) : (
                         state.installations.map((inst) => (
@@ -3180,17 +3994,27 @@ export default function ExternalGamesScreen() {
                             <div className="ghostInstCardHeader">
                               <div className="ghostInstInfoLeft">
                                 <span className="ghostInstProviderIcon">
-                                  {renderProviderIcon(inst.game.providerId, inst.game.providerName, undefined, 20)}
+                                  {renderProviderIcon(
+                                    inst.game.providerId,
+                                    inst.game.providerName,
+                                    undefined,
+                                    20
+                                  )}
                                 </span>
                                 <div className="ghostInstTitles">
                                   <h4>{inst.game.title}</h4>
                                   <div className="ghostInstBadges">
-                                    <span className="ghostInstBadgeStore">{inst.game.providerName}</span>
+                                    <span className="ghostInstBadgeStore">
+                                      {inst.game.providerName}
+                                    </span>
                                     {inst.game.version && (
-                                      <span className="ghostInstBadgeVer">v{inst.game.version}</span>
+                                      <span className="ghostInstBadgeVer">
+                                        v{inst.game.version}
+                                      </span>
                                     )}
                                     <span className="ghostInstBadgeShield">
-                                      <FontAwesomeIcon icon={faShieldAlt} /> GhostShield
+                                      <FontAwesomeIcon icon={faShieldAlt} />{' '}
+                                      GhostShield
                                     </span>
                                   </div>
                                 </div>
@@ -3199,7 +4023,12 @@ export default function ExternalGamesScreen() {
                                 type="button"
                                 className="ghostInstDeleteBtn"
                                 title="Remover este jogo da lista de jogos instalados"
-                                onClick={() => handleRemoveInstallation(inst.id, inst.game.title)}
+                                onClick={() =>
+                                  handleRemoveInstallation(
+                                    inst.id,
+                                    inst.game.title
+                                  )
+                                }
                               >
                                 <FontAwesomeIcon icon={faTrashAlt} />
                                 <span>Remover da Lista</span>
@@ -3208,12 +4037,28 @@ export default function ExternalGamesScreen() {
 
                             <div className="ghostInstPathsGrid">
                               <div className="ghostInstPathRow">
-                                <span className="pathLabel"><FontAwesomeIcon icon={faFolder} /> Pasta de Instalação:</span>
-                                <span className="pathValue" title={inst.directory}>{inst.directory || 'Não identificada'}</span>
+                                <span className="pathLabel">
+                                  <FontAwesomeIcon icon={faFolder} /> Pasta de
+                                  Instalação:
+                                </span>
+                                <span
+                                  className="pathValue"
+                                  title={inst.directory}
+                                >
+                                  {inst.directory || 'Não identificada'}
+                                </span>
                               </div>
                               <div className="ghostInstPathRow">
-                                <span className="pathLabel"><FontAwesomeIcon icon={faShieldAlt} /> Saves Protegidos:</span>
-                                <span className="pathValue" title={inst.savePath}>{inst.savePath || 'Automático GhostShield'}</span>
+                                <span className="pathLabel">
+                                  <FontAwesomeIcon icon={faShieldAlt} /> Saves
+                                  Protegidos:
+                                </span>
+                                <span
+                                  className="pathValue"
+                                  title={inst.savePath}
+                                >
+                                  {inst.savePath || 'Automático GhostShield'}
+                                </span>
                               </div>
                             </div>
 
@@ -3222,25 +4067,43 @@ export default function ExternalGamesScreen() {
                                 type="button"
                                 className="ghostInstActionBtn"
                                 disabled={busy}
-                                onClick={() => void action({ type: 'check-update', installationId: inst.id })}
+                                onClick={() =>
+                                  void action({
+                                    type: 'check-update',
+                                    installationId: inst.id
+                                  })
+                                }
                               >
-                                <FontAwesomeIcon icon={faSyncAlt} /> Verificar Atualização
+                                <FontAwesomeIcon icon={faSyncAlt} /> Verificar
+                                Atualização
                               </button>
                               <button
                                 type="button"
                                 className="ghostInstActionBtn"
                                 disabled={busy}
-                                onClick={() => void action({ type: 'configure-saves', installationId: inst.id })}
+                                onClick={() =>
+                                  void action({
+                                    type: 'configure-saves',
+                                    installationId: inst.id
+                                  })
+                                }
                               >
-                                <FontAwesomeIcon icon={faFolderOpen} /> Configurar Saves
+                                <FontAwesomeIcon icon={faFolderOpen} />{' '}
+                                Configurar Saves
                               </button>
                               <button
                                 type="button"
                                 className="ghostInstActionBtn"
                                 disabled={busy || !inst.savePath}
-                                onClick={() => void action({ type: 'backup', installationId: inst.id })}
+                                onClick={() =>
+                                  void action({
+                                    type: 'backup',
+                                    installationId: inst.id
+                                  })
+                                }
                               >
-                                <FontAwesomeIcon icon={faDownload} /> Fazer Backup
+                                <FontAwesomeIcon icon={faDownload} /> Fazer
+                                Backup
                               </button>
                             </div>
                           </div>

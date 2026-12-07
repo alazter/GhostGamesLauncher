@@ -51,7 +51,11 @@ export function directDownloadRecovery(
       if (received < highestBytes) {
         diagnostic('restart-blocked')
         stop()
-        fail(new Error('O servidor reiniciou o download do zero em vez de continuar. O Ghost interrompeu a repetição automática. Use Retomar para confirmar um novo link.'))
+        fail(
+          new Error(
+            'O servidor reiniciou o download do zero em vez de continuar. O Ghost interrompeu a repetição automática. Use Retomar para confirmar um novo link.'
+          )
+        )
         return
       }
       highestBytes = Math.max(highestBytes, received)

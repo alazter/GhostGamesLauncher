@@ -361,8 +361,9 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
             // 1. Se for manter ou apagar dados arquivados/overrides
             if (removeFromLibrary) {
               if (keepSavesAndData) {
-                const curOverrides =
-                  gameOverridesStore.get('overrides', {})[appName]
+                const curOverrides = gameOverridesStore.get('overrides', {})[
+                  appName
+                ]
                 archiveGameData(
                   game,
                   curOverrides,
@@ -391,7 +392,9 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
                 true
               )
               if (!delRes.success) {
-                errors.push(`${displayTitle}: ${delRes.error || 'Falha ao deletar arquivos'}`)
+                errors.push(
+                  `${displayTitle}: ${delRes.error || 'Falha ao deletar arquivos'}`
+                )
               }
             }
 
@@ -473,11 +476,11 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
                 art_cover:
                   override?.art_cover !== undefined
                     ? override.art_cover
-                    : game.overrides?.art_cover ?? game.art_cover,
+                    : (game.overrides?.art_cover ?? game.art_cover),
                 art_square:
                   override?.art_square !== undefined
                     ? override.art_square
-                    : game.overrides?.art_square ?? game.art_square
+                    : (game.overrides?.art_square ?? game.art_square)
               })
               clearAvailabilityCache(appName, game.runner)
               window.localStorage.removeItem(appName)
@@ -509,7 +512,9 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
         new CustomEvent('heroicToggleMassEdit', { detail: { active: false } })
       )
       window.dispatchEvent(
-        new CustomEvent('heroicSelectGameInline', { detail: { gameInfo: null } })
+        new CustomEvent('heroicSelectGameInline', {
+          detail: { gameInfo: null }
+        })
       )
 
       if (refreshLibrary) {
@@ -528,8 +533,8 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
           deleteFiles && !removeFromLibrary
             ? 'Arquivos Deletados do Computador'
             : removeFromLibrary && keepSavesAndData
-            ? 'Jogos Removidos (Dados Salvos)'
-            : 'Exclusão em Massa Concluída'
+              ? 'Jogos Removidos (Dados Salvos)'
+              : 'Exclusão em Massa Concluída'
         const body =
           deleteFiles && !removeFromLibrary
             ? `${items.length} jogo(s) deletado(s) do disco. As capas permanecem como "Arquivos indisponíveis" com saves protegidos.`
@@ -737,8 +742,8 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
             <div className="bulkGamesPanel">
               <div className="bulkPanelHeader">
                 <span className="bulkPanelHeader__label">
-                  🎮 Jogos Selecionados (
-                  <strong>{selectedItems.length}</strong>/{enrichedGames.length})
+                  🎮 Jogos Selecionados (<strong>{selectedItems.length}</strong>
+                  /{enrichedGames.length})
                 </span>
                 <button
                   type="button"
@@ -756,10 +761,10 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
                   const sizeLabel = !item.rootDir
                     ? '—'
                     : bytes === undefined
-                    ? '...'
-                    : typeof bytes === 'number' && bytes > 0
-                    ? formatBytesPT(bytes)
-                    : '—'
+                      ? '...'
+                      : typeof bytes === 'number' && bytes > 0
+                        ? formatBytesPT(bytes)
+                        : '—'
                   return (
                     <label
                       key={item.appName}
@@ -879,8 +884,8 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
                   summaryContent.variant === 'danger'
                     ? 'bulkSummaryBanner--danger'
                     : summaryContent.variant === 'warning'
-                    ? 'bulkSummaryBanner--warning'
-                    : ''
+                      ? 'bulkSummaryBanner--warning'
+                      : ''
                 }`}
               >
                 <span style={{ fontSize: '16px', lineHeight: 1.2 }}>
@@ -912,7 +917,9 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
         <div className="bulkUninstallFooter">
           <div className="bulkUninstallFooter__hint">
             <span>🛡️</span>
-            <span>Pastas-mãe (ex.: Alazter Games, Jogos) sempre protegidas</span>
+            <span>
+              Pastas-mãe (ex.: Alazter Games, Jogos) sempre protegidas
+            </span>
           </div>
           <div className="bulkUninstallFooter__actions">
             <button
@@ -930,9 +937,7 @@ const BulkUninstallModal: React.FC<BulkUninstallModalProps> = ({
               disabled={nothingActionable || isProcessing}
             >
               <FontAwesomeIcon icon={faTrashAlt} />
-              <span>
-                {isProcessing ? 'Processando...' : confirmButtonText}
-              </span>
+              <span>{isProcessing ? 'Processando...' : confirmButtonText}</span>
             </button>
           </div>
         </div>

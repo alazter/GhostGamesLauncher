@@ -5,7 +5,13 @@ import { join } from 'path'
 import { BrowserWindow, session } from 'electron'
 import { AnkerAccount, directDownloadManifest } from '../ankerAccount'
 import { NetworkGuard } from '../networkGuard'
-jest.mock('backend/constants/paths', () => ({ userDataPath: require('path').join(require('os').tmpdir(), 'ghost-direct-learning-unit'), directDownloadLearningPreloadPath: '/isolated/directDownloadLearning.js' }))
+jest.mock('backend/constants/paths', () => ({
+  userDataPath: require('path').join(
+    require('os').tmpdir(),
+    'ghost-direct-learning-unit'
+  ),
+  directDownloadLearningPreloadPath: '/isolated/directDownloadLearning.js'
+}))
 import { loadAnkerPage, evaluateAnkerPage } from '../ankerNavigation'
 import { resolveOnlineFixTorrentLink } from '../onlineFixTorrent'
 import { ROM_SOURCES, romSource } from '../romSources'
@@ -20,7 +26,9 @@ jest.mock('../ankerNavigation', () => ({
   loadAnkerPage: jest.fn().mockResolvedValue(undefined),
   evaluateAnkerPage: jest.fn().mockResolvedValue(undefined)
 }))
-jest.mock('../onlineFixTorrent', () => ({ resolveOnlineFixTorrentLink: jest.fn() }))
+jest.mock('../onlineFixTorrent', () => ({
+  resolveOnlineFixTorrentLink: jest.fn()
+}))
 jest.mock('electron', () => {
   const { EventEmitter } = jest.requireActual<typeof import('events')>('events')
   const isolated = Object.assign(new EventEmitter(), {
@@ -45,8 +53,12 @@ jest.mock('electron', () => {
         destroyed = true
       }),
       isVisible: () => visible,
-      show: jest.fn(() => { visible = true }),
-      hide: jest.fn(() => { visible = false }),
+      show: jest.fn(() => {
+        visible = true
+      }),
+      hide: jest.fn(() => {
+        visible = false
+      }),
       loadURL: jest.fn()
     })
   }
@@ -75,42 +87,65 @@ it('automatically follows the Online-Fix torrent directory on port 2053 and capt
   const folder = 'https://uploads.online-fix.me:2053/torrents/UNO/'
   const file = `${folder}UNO.Build.12012023-OFME.torrent`
   const task = OnlineFixAccount.torrent(page, destination, controller.signal)
-  const outcome = task.catch(error => error as Error)
+  const outcome = task.catch((error) => error as Error)
   try {
     for (let i = 0; i < 100 && constructor.mock.results.length === before; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+      await new Promise((resolve) => setTimeout(resolve, 5))
     const parent = constructor.mock.results[before].value as BrowserWindow
     expect(constructor.mock.calls[before][0]?.show).toBe(false)
     jest.mocked(parent.webContents.getURL).mockReturnValue(page)
-    jest.mocked(evaluateAnkerPage).mockResolvedValue({ url: page, html: `<a href="${folder}">Torrent</a>` })
+    jest
+      .mocked(evaluateAnkerPage)
+      .mockResolvedValue({ url: page, html: `<a href="${folder}">Torrent</a>` })
     jest.mocked(resolveOnlineFixTorrentLink).mockResolvedValue(folder)
     parent.webContents.emit('dom-ready')
-    for (let i = 0; i < 100 && !jest.mocked(parent.loadURL).mock.calls.length; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+    for (
+      let i = 0;
+      i < 100 && !jest.mocked(parent.loadURL).mock.calls.length;
+      i++
+    )
+      await new Promise((resolve) => setTimeout(resolve, 5))
     expect(parent.loadURL).toHaveBeenCalledWith(folder, { httpReferrer: page })
     expect(parent.webContents.executeJavaScript).not.toHaveBeenCalled()
-    const popup = jest.mocked(parent.webContents.setWindowOpenHandler).mock.calls[0][0]
+    const popup = jest.mocked(parent.webContents.setWindowOpenHandler).mock
+      .calls[0][0]
     const popupOptions = popup({ url: folder } as Electron.HandlerDetails)
     expect(popupOptions.action).toBe('allow')
     expect(popupOptions.overrideBrowserWindowOptions?.show).toBe(false)
     const gateway = 'https://loot-reward.com/t?cc=fixture'
-    expect(popup({ url: gateway } as Electron.HandlerDetails).action).toBe('deny')
+    expect(popup({ url: gateway } as Electron.HandlerDetails).action).toBe(
+      'deny'
+    )
     const navigation = { preventDefault: jest.fn() }
     parent.webContents.emit('will-navigate', navigation, gateway)
     expect(navigation.preventDefault).toHaveBeenCalled()
     const decision = jest.fn()
-    const request = jest.mocked(session.fromPartition('unused').webRequest.onBeforeRequest).mock.calls.at(-1)![0]
+    const request = jest
+      .mocked(session.fromPartition('unused').webRequest.onBeforeRequest)
+      .mock.calls.at(-1)![0]
     expect(request).not.toBeNull()
-    request!({ url: folder } as Electron.OnBeforeRequestListenerDetails, decision)
+    request!(
+      { url: folder } as Electron.OnBeforeRequestListenerDetails,
+      decision
+    )
     expect(decision).toHaveBeenCalledWith({ cancel: false })
-    request!({ url: gateway } as Electron.OnBeforeRequestListenerDetails, decision)
+    request!(
+      { url: gateway } as Electron.OnBeforeRequestListenerDetails,
+      decision
+    )
     expect(decision).toHaveBeenLastCalledWith({ cancel: true })
     const download = Object.assign(new EventEmitter(), {
-      getFilename: () => 'UNO.torrent', getURL: () => page,
-      getURLChain: () => [page, file], getTotalBytes: () => 100,
-      getReceivedBytes: () => 100, setSavePath: jest.fn(), cancel: jest.fn()
+      getFilename: () => 'UNO.torrent',
+      getURL: () => page,
+      getURLChain: () => [page, file],
+      getTotalBytes: () => 100,
+      getReceivedBytes: () => 100,
+      setSavePath: jest.fn(),
+      cancel: jest.fn()
     })
-    session.fromPartition('unused').emit('will-download', {}, download, parent.webContents)
+    session
+      .fromPartition('unused')
+      .emit('will-download', {}, download, parent.webContents)
     await writeFile(destination, 'd4:infod6:lengthi1e4:name8:game.zipee')
     download.emit('done', {}, 'completed')
     expect(Buffer.isBuffer(await outcome)).toBe(true)
@@ -129,19 +164,25 @@ it('reveals the official Online-Fix page only when automatic resolution needs ma
   const constructor = jest.mocked(BrowserWindow)
   const before = constructor.mock.results.length
   const page = 'https://online-fix.me/games/test.html'
-  const task = OnlineFixAccount.torrent(page, join(directory, 'source.torrent'), controller.signal)
-  const outcome = task.catch(error => error as Error)
+  const task = OnlineFixAccount.torrent(
+    page,
+    join(directory, 'source.torrent'),
+    controller.signal
+  )
+  const outcome = task.catch((error) => error as Error)
   try {
     for (let i = 0; i < 100 && constructor.mock.results.length === before; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+      await new Promise((resolve) => setTimeout(resolve, 5))
     const parent = constructor.mock.results[before].value as BrowserWindow
     jest.mocked(parent.webContents.getURL).mockReturnValue(page)
-    jest.mocked(evaluateAnkerPage).mockResolvedValue({ url: page, html: '<form>Login required</form>' })
+    jest
+      .mocked(evaluateAnkerPage)
+      .mockResolvedValue({ url: page, html: '<form>Login required</form>' })
     jest.mocked(resolveOnlineFixTorrentLink).mockResolvedValue(undefined)
     expect(parent.show).not.toHaveBeenCalled()
     parent.webContents.emit('dom-ready')
     for (let i = 0; i < 100 && !jest.mocked(parent.show).mock.calls.length; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+      await new Promise((resolve) => setTimeout(resolve, 5))
     expect(parent.show).toHaveBeenCalledTimes(1)
     expect(parent.loadURL).not.toHaveBeenCalled()
     controller.abort()
@@ -201,7 +242,8 @@ it.each([true, false])(
       parent.webContents.emit('did-create-window', child)
       const download = Object.assign(new EventEmitter(), {
         getFilename: () => 'game.torrent',
-        getURL: () => 'https://uploads.online-fix.me:2053/torrents/Test/game.torrent',
+        getURL: () =>
+          'https://uploads.online-fix.me:2053/torrents/Test/game.torrent',
         getTotalBytes: () => 100,
         getReceivedBytes: () => 100,
         setSavePath: jest.fn(),
@@ -250,11 +292,20 @@ it('scopes the observed Download Now relay to Anker without trusting lookalike h
 })
 
 it('shares the observed FileDitch relay across the native direct download sources', () => {
-  const file = 'https://blehpooffileditch.org/balpha4/fixture/Ball-x-Pit-SteamRIP.com.rar'
-  expect(NetworkGuard.validateUrl(file, directDownloadManifest(true)).allowed).toBe(true)
-  expect(NetworkGuard.validateUrl(file, directDownloadManifest(false)).allowed).toBe(true)
-  expect(NetworkGuard.validateUrl('https://blehpooffileditch.org.evil.test/game.rar',
-    directDownloadManifest(true)).allowed).toBe(false)
+  const file =
+    'https://blehpooffileditch.org/balpha4/fixture/Ball-x-Pit-SteamRIP.com.rar'
+  expect(
+    NetworkGuard.validateUrl(file, directDownloadManifest(true)).allowed
+  ).toBe(true)
+  expect(
+    NetworkGuard.validateUrl(file, directDownloadManifest(false)).allowed
+  ).toBe(true)
+  expect(
+    NetworkGuard.validateUrl(
+      'https://blehpooffileditch.org.evil.test/game.rar',
+      directDownloadManifest(true)
+    ).allowed
+  ).toBe(false)
 })
 
 it('permits the observed MegaDB file server only in the SteamRIP download manifest', () => {
@@ -276,21 +327,35 @@ it('permits the observed MegaDB file server only in the SteamRIP download manife
   }
 })
 
-it.each(['anker', 'steamrip', 'steamrip-fileditch', 'steamrip-megadb', ...ROM_SOURCES.map(source => source.id)])(
+it.each([
+  'anker',
+  'steamrip',
+  'steamrip-fileditch',
+  'steamrip-megadb',
+  ...ROM_SOURCES.map((source) => source.id)
+])(
   'captures a %s file from a permitted child window without replacing POST navigation',
   async (provider) => {
-    const actualProvider = provider.startsWith('steamrip-') ? 'steamrip' : provider
+    const actualProvider = provider.startsWith('steamrip-')
+      ? 'steamrip'
+      : provider
     const directory = await mkdtemp(join(tmpdir(), 'ghost-direct-test-'))
     const controller = new AbortController()
     const constructor = jest.mocked(BrowserWindow)
     const before = constructor.mock.results.length
     const progress = jest.fn()
     const rom = romSource(provider)
-    const extension = rom ? 'nsp' : provider.startsWith('steamrip-') ? 'rar' : 'zip'
+    const extension = rom
+      ? 'nsp'
+      : provider.startsWith('steamrip-')
+        ? 'rar'
+        : 'zip'
     const task = AnkerAccount.direct(
-      rom ? `https://${rom.domain}/test-game/` : provider === 'anker'
-        ? 'https://ankergames.net/game/test'
-        : 'https://steamrip.com/test/',
+      rom
+        ? `https://${rom.domain}/test-game/`
+        : provider === 'anker'
+          ? 'https://ankergames.net/game/test'
+          : 'https://steamrip.com/test/',
       directory,
       controller.signal,
       progress,
@@ -335,9 +400,9 @@ it.each(['anker', 'steamrip', 'steamrip-fileditch', 'steamrip-megadb', ...ROM_SO
         parent.webContents.emit('will-redirect', navigation, fileUrl)
         expect(navigation.preventDefault).not.toHaveBeenCalled()
         const httpUrl = fileUrl.replace('https:', 'http:')
-        expect(handler({ url: httpUrl } as Electron.HandlerDetails).action).toBe(
-          'deny'
-        )
+        expect(
+          handler({ url: httpUrl } as Electron.HandlerDetails).action
+        ).toBe('deny')
         requestGuard({ url: httpUrl, resourceType: 'mainFrame' }, decision)
         expect(decision).toHaveBeenLastCalledWith({ cancel: true })
       }
@@ -387,39 +452,87 @@ it('records blocked host dependencies and navigation failures without recording 
   const constructor = jest.mocked(BrowserWindow)
   const before = constructor.mock.results.length
   const diagnostic = jest.fn()
-  const task = AnkerAccount.direct('https://steamrip.com/test/', directory,
-    controller.signal, jest.fn(), 'steamrip', diagnostic).catch(error => error)
+  const task = AnkerAccount.direct(
+    'https://steamrip.com/test/',
+    directory,
+    controller.signal,
+    jest.fn(),
+    'steamrip',
+    diagnostic
+  ).catch((error) => error)
   try {
     for (let i = 0; i < 100 && constructor.mock.results.length === before; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+      await new Promise((resolve) => setTimeout(resolve, 5))
     const parent = constructor.mock.results[before].value as BrowserWindow
-    const requestGuard = jest.mocked(session.fromPartition('unused').webRequest.onBeforeRequest)
-      .mock.calls.at(-1)![0] as unknown as (details: object, callback: (result: object) => void) => void
+    const requestGuard = jest
+      .mocked(session.fromPartition('unused').webRequest.onBeforeRequest)
+      .mock.calls.at(-1)![0] as unknown as (
+      details: object,
+      callback: (result: object) => void
+    ) => void
     const decision = jest.fn()
-    const blocked = { url: 'https://blocked.test/script.js?token=private', resourceType: 'script' }
+    const blocked = {
+      url: 'https://blocked.test/script.js?token=private',
+      resourceType: 'script'
+    }
     requestGuard(blocked, decision)
     requestGuard(blocked, decision)
     expect(decision).toHaveBeenLastCalledWith({ cancel: true })
     expect(diagnostic).toHaveBeenCalledTimes(1)
-    expect(diagnostic).toHaveBeenCalledWith(expect.objectContaining({
-      event: 'request-blocked-script', host: 'blocked.test'
-    }))
-    requestGuard({ url: 'https://megadb.net/file', resourceType: 'mainFrame' }, decision)
+    expect(diagnostic).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'request-blocked-script',
+        host: 'blocked.test'
+      })
+    )
+    requestGuard(
+      { url: 'https://megadb.net/file', resourceType: 'mainFrame' },
+      decision
+    )
     expect(decision).toHaveBeenLastCalledWith({ cancel: false })
-    parent.webContents.emit('did-fail-load', {}, -3, 'aborted', 'https://megadb.net/file', true)
+    parent.webContents.emit(
+      'did-fail-load',
+      {},
+      -3,
+      'aborted',
+      'https://megadb.net/file',
+      true
+    )
     expect(diagnostic).toHaveBeenCalledTimes(1)
-    parent.webContents.emit('did-fail-load', {}, -105, 'private description', 'https://megadb.net/file?secret=private', true)
-    expect(diagnostic).toHaveBeenLastCalledWith(expect.objectContaining({
-      event: 'navigation-failed-main--105', host: 'megadb.net'
-    }))
-    expect(JSON.stringify(diagnostic.mock.calls)).not.toMatch(/private|secret|token|https:/)
-    diagnostic.mockImplementation(() => { throw new Error('logger failed') })
-    expect(() => requestGuard({ url: 'https://other.test/file', resourceType: 'xhr' }, decision)).not.toThrow()
+    parent.webContents.emit(
+      'did-fail-load',
+      {},
+      -105,
+      'private description',
+      'https://megadb.net/file?secret=private',
+      true
+    )
+    expect(diagnostic).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        event: 'navigation-failed-main--105',
+        host: 'megadb.net'
+      })
+    )
+    expect(JSON.stringify(diagnostic.mock.calls)).not.toMatch(
+      /private|secret|token|https:/
+    )
+    diagnostic.mockImplementation(() => {
+      throw new Error('logger failed')
+    })
+    expect(() =>
+      requestGuard(
+        { url: 'https://other.test/file', resourceType: 'xhr' },
+        decision
+      )
+    ).not.toThrow()
     expect(decision).toHaveBeenLastCalledWith({ cancel: true })
     controller.abort()
     await task
     const calls = diagnostic.mock.calls.length
-    requestGuard({ url: 'https://late.test/file', resourceType: 'script' }, decision)
+    requestGuard(
+      { url: 'https://late.test/file', resourceType: 'script' },
+      decision
+    )
     expect(diagnostic).toHaveBeenCalledTimes(calls)
   } finally {
     controller.abort()
@@ -430,57 +543,82 @@ it('records blocked host dependencies and navigation failures without recording 
 
 // O nativo só pausa depois que a hospedagem confirma partes (onAccepted):
 // pausar antes derrubaria hospedagens sem retomada (ex.: Filez).
-it.each([true, false, 'error'])('preserves the native download until the range attempt succeeds (%s)', async (supported) => {
-  const directory = await mkdtemp(join(tmpdir(), 'ghost-direct-range-test-'))
-  const controller = new AbortController()
-  const constructor = jest.mocked(BrowserWindow)
-  const before = constructor.mock.results.length
-  const ranged = jest.spyOn(rangeTransfer, 'rangedDownload').mockImplementation(async options => {
-    if (!supported) return false
-    expect(options.onAccepted?.()).toBe(true)
-    if (supported === 'error') throw new Error('Connection interrupted')
-    await writeFile(options.destination, 'segmented fixture')
-    options.progress(options.total)
-    return true
-  })
-  const task = AnkerAccount.direct('https://ankergames.net/game/test', directory, controller.signal, jest.fn())
-  try {
-    for (let i = 0; i < 100 && constructor.mock.results.length === before; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
-    const parent = constructor.mock.results[before].value as BrowserWindow
-    const item = Object.assign(new EventEmitter(), {
-      getFilename: () => 'game.zip', getURL: () => 'https://tunnel5.dlproxy.uk/game.zip',
-      getTotalBytes: () => 32 * 1024 * 1024, getReceivedBytes: () => 0,
-      getETag: () => '"fixture"', canResume: () => true, getState: () => 'progressing',
-      setSavePath: jest.fn(), pause: jest.fn(),
-      cancel: jest.fn((): void => { item.emit('done', {}, 'cancelled') }),
-      resume: jest.fn((): void => { item.emit('done', {}, 'completed') })
-    })
-    session.fromPartition('unused').emit('will-download', {}, item, parent.webContents)
-    if (supported === false) {
-      // Sem suporte a partes o nativo nunca parou e termina sozinho.
-      await new Promise(resolve => setTimeout(resolve, 20))
-      item.emit('done', {}, 'completed')
+it.each([true, false, 'error'])(
+  'preserves the native download until the range attempt succeeds (%s)',
+  async (supported) => {
+    const directory = await mkdtemp(join(tmpdir(), 'ghost-direct-range-test-'))
+    const controller = new AbortController()
+    const constructor = jest.mocked(BrowserWindow)
+    const before = constructor.mock.results.length
+    const ranged = jest
+      .spyOn(rangeTransfer, 'rangedDownload')
+      .mockImplementation(async (options) => {
+        if (!supported) return false
+        expect(options.onAccepted?.()).toBe(true)
+        if (supported === 'error') throw new Error('Connection interrupted')
+        await writeFile(options.destination, 'segmented fixture')
+        options.progress(options.total)
+        return true
+      })
+    const task = AnkerAccount.direct(
+      'https://ankergames.net/game/test',
+      directory,
+      controller.signal,
+      jest.fn()
+    )
+    try {
+      for (
+        let i = 0;
+        i < 100 && constructor.mock.results.length === before;
+        i++
+      )
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      const parent = constructor.mock.results[before].value as BrowserWindow
+      const item = Object.assign(new EventEmitter(), {
+        getFilename: () => 'game.zip',
+        getURL: () => 'https://tunnel5.dlproxy.uk/game.zip',
+        getTotalBytes: () => 32 * 1024 * 1024,
+        getReceivedBytes: () => 0,
+        getETag: () => '"fixture"',
+        canResume: () => true,
+        getState: () => 'progressing',
+        setSavePath: jest.fn(),
+        pause: jest.fn(),
+        cancel: jest.fn((): void => {
+          item.emit('done', {}, 'cancelled')
+        }),
+        resume: jest.fn((): void => {
+          item.emit('done', {}, 'completed')
+        })
+      })
+      session
+        .fromPartition('unused')
+        .emit('will-download', {}, item, parent.webContents)
+      if (supported === false) {
+        // Sem suporte a partes o nativo nunca parou e termina sozinho.
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        item.emit('done', {}, 'completed')
+      }
+      const path = await task
+      expect(item.pause).toHaveBeenCalledTimes(supported === false ? 0 : 1)
+      if (supported === false) {
+        expect(path).toContain('package.zip')
+        expect(item.cancel).not.toHaveBeenCalled()
+        expect(item.resume).not.toHaveBeenCalled()
+      } else if (supported === true) {
+        expect(path).toContain('package-ranged.zip')
+        expect(item.cancel).toHaveBeenCalledTimes(1)
+        expect(item.resume).not.toHaveBeenCalled()
+      } else {
+        expect(path).toContain('package.zip')
+        expect(item.cancel).not.toHaveBeenCalled()
+        expect(item.resume).toHaveBeenCalledTimes(1)
+      }
+    } finally {
+      controller.abort()
+      await task.catch(() => undefined)
+      ranged.mockRestore()
+      await rm(directory, { recursive: true, force: true })
     }
-    const path = await task
-    expect(item.pause).toHaveBeenCalledTimes(supported === false ? 0 : 1)
-    if (supported === false) {
-      expect(path).toContain('package.zip')
-      expect(item.cancel).not.toHaveBeenCalled()
-      expect(item.resume).not.toHaveBeenCalled()
-    } else if (supported === true) {
-      expect(path).toContain('package-ranged.zip')
-      expect(item.cancel).toHaveBeenCalledTimes(1)
-      expect(item.resume).not.toHaveBeenCalled()
-    } else {
-      expect(path).toContain('package.zip')
-      expect(item.cancel).not.toHaveBeenCalled()
-      expect(item.resume).toHaveBeenCalledTimes(1)
-    }
-  } finally {
-    controller.abort()
-    await task.catch(() => undefined)
-    ranged.mockRestore()
-    await rm(directory, { recursive: true, force: true })
   }
-})
+)

@@ -6,6 +6,7 @@ import { archivePathIsSafe, inside } from './externalPolicy'
 
 export function gameDirectoryName(title: string): string {
   const name = title
+    // eslint-disable-next-line no-control-regex -- matching control bytes on purpose
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '-')
     .replace(/[. ]+$/g, '')
     .trim()
@@ -32,7 +33,7 @@ export async function prepareNewInstallDirectory(
   let unwrappedSomething = true
   while (unwrappedSomething) {
     unwrappedSomething = false
-    let entries = await readdir(stage, { withFileTypes: true })
+    const entries = await readdir(stage, { withFileTypes: true })
 
     // Helper to identify cosmetic/junk files that shouldn't prevent unwrapping a single main folder
     const isCosmeticFile = (fileName: string) => {
@@ -51,7 +52,7 @@ export async function prepareNewInstallDirectory(
 
     const nonCosmeticEntries = entries.filter((e) => !isCosmeticFile(e.name))
 
-    let targetDir: typeof entries[0] | undefined
+    let targetDir: (typeof entries)[0] | undefined
 
     if (
       entries.length === 1 &&
@@ -73,7 +74,11 @@ export async function prepareNewInstallDirectory(
       const isDuplicateInner =
         outerWrapperName &&
         targetDir.name.toLowerCase() === outerWrapperName.toLowerCase()
-      if (outerWrapperName && !isDuplicateInner && targetDir.name !== '.ghost-content') {
+      if (
+        outerWrapperName &&
+        !isDuplicateInner &&
+        targetDir.name !== '.ghost-content'
+      ) {
         break
       }
       outerWrapperName = targetDir.name
@@ -91,9 +96,16 @@ export async function prepareNewInstallDirectory(
       }
       if (basename(root) !== '.ghost-content') {
         const candidateName = gameDirectoryName(basename(root))
-        if (title && gameDirectoryName(title).toLowerCase() === candidateName.toLowerCase()) {
+        if (
+          title &&
+          gameDirectoryName(title).toLowerCase() === candidateName.toLowerCase()
+        ) {
           name = gameDirectoryName(title)
-        } else if (outerWrapperName && gameDirectoryName(outerWrapperName).toLowerCase() === candidateName.toLowerCase()) {
+        } else if (
+          outerWrapperName &&
+          gameDirectoryName(outerWrapperName).toLowerCase() ===
+            candidateName.toLowerCase()
+        ) {
           name = gameDirectoryName(outerWrapperName)
         } else {
           name = candidateName
@@ -102,7 +114,9 @@ export async function prepareNewInstallDirectory(
       if (!nextCandidates.every((file) => inside(root, file))) {
         break
       }
-      const relativeCandidates = nextCandidates.map((file) => relative(root, file))
+      const relativeCandidates = nextCandidates.map((file) =>
+        relative(root, file)
+      )
       const children = await readdir(root)
       let temporary: string
       do {
@@ -111,12 +125,16 @@ export async function prepareNewInstallDirectory(
       await rename(root, temporary)
       const wrapper = join(stage, '.ghost-content')
       if (root !== wrapper && existsSync(wrapper)) {
-        try { await rmdir(wrapper) } catch {}
+        try {
+          await rmdir(wrapper)
+        } catch {}
       }
       for (const child of children) {
         await rename(join(temporary, child), join(stage, child))
       }
-      try { await rmdir(temporary) } catch {}
+      try {
+        await rmdir(temporary)
+      } catch {}
       nextCandidates = relativeCandidates.map((file) => join(stage, file))
       unwrappedSomething = true
     }

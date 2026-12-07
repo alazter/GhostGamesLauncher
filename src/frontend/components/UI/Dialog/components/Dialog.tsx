@@ -8,7 +8,6 @@ import React, {
 import {
   Dialog as MuiDialog,
   DialogContent,
-  IconButton,
   Paper,
   styled
 } from '@mui/material'

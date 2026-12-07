@@ -14,7 +14,7 @@ const safeDeserialize = (text: string) => {
   if (!clean) return {}
   try {
     return JSON.parse(clean)
-  } catch (err) {
+  } catch {
     const firstBrace = clean.indexOf('{')
     const firstBracket = clean.indexOf('[')
     const startIdx =

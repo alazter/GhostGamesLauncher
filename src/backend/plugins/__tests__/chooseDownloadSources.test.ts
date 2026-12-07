@@ -54,7 +54,8 @@ beforeEach(() => {
     configurable: true,
     value: {
       api: {
-        downloadIntegrationsState: () => Promise.resolve({ torboxConfigured: true }),
+        downloadIntegrationsState: () =>
+          Promise.resolve({ torboxConfigured: true }),
         pluginsGetDownloadSources: getSources,
         pluginsSearchSources: search
       }

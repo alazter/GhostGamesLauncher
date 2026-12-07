@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faCalendarDays,
@@ -152,15 +152,16 @@ export default function StremioCalendarView({
 
   // Upcoming episodes (today or future) across all series in the library
   const upcomingEpisodes = useMemo(() => {
-    return filteredEpisodes
-      .filter((ep) => ep.dateKey >= todayKey)
-      .slice(0, 15)
+    return filteredEpisodes.filter((ep) => ep.dateKey >= todayKey).slice(0, 15)
   }, [filteredEpisodes, todayKey])
 
   // If the currently viewed month has episodes and today has none, auto-select the closest episode day in the month on first load
   useEffect(() => {
     const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`
-    if (selectedDateKey.startsWith(monthPrefix) && episodesByDay.has(selectedDateKey)) {
+    if (
+      selectedDateKey.startsWith(monthPrefix) &&
+      episodesByDay.has(selectedDateKey)
+    ) {
       return
     }
     const monthDays = Array.from(episodesByDay.keys())
@@ -223,7 +224,10 @@ export default function StremioCalendarView({
     if (!calendar?.updatedAt) return ''
     try {
       const dt = new Date(calendar.updatedAt)
-      return dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      return dt.toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
     } catch {
       return ''
     }
@@ -235,14 +239,25 @@ export default function StremioCalendarView({
         <FontAwesomeIcon icon={faCalendarDays} className="empty-ico" />
         <h4>Nenhuma série ou anime na sua Biblioteca Stremio</h4>
         <p>
-          O Calendário acompanha automaticamente as datas de lançamento de novos episódios de todas as séries e animes adicionados à sua <strong>Biblioteca Stremio</strong>. Adicione suas séries em <strong>Explorar</strong> ou sincronize sua conta Stremio.
+          O Calendário acompanha automaticamente as datas de lançamento de novos
+          episódios de todas as séries e animes adicionados à sua{' '}
+          <strong>Biblioteca Stremio</strong>. Adicione suas séries em{' '}
+          <strong>Explorar</strong> ou sincronize sua conta Stremio.
         </p>
         <div className="empty-actions">
-          <button type="button" className="stremio-primary-btn" onClick={onGoDiscover}>
+          <button
+            type="button"
+            className="stremio-primary-btn"
+            onClick={onGoDiscover}
+          >
             <FontAwesomeIcon icon={faCompass} />
             <span>Adicionar Séries no Explorar</span>
           </button>
-          <button type="button" className="stremio-secondary-btn" onClick={onOpenAccountSync}>
+          <button
+            type="button"
+            className="stremio-secondary-btn"
+            onClick={onOpenAccountSync}
+          >
             <FontAwesomeIcon icon={faCloudArrowDown} />
             <span>Sincronizar Conta Stremio</span>
           </button>
@@ -255,7 +270,8 @@ export default function StremioCalendarView({
     <>
       <div className="stremio-calendar-header">
         <div style={{ fontSize: 12, color: 'var(--stremio-muted)' }}>
-          {seriesCount} {seriesCount === 1 ? 'série monitorada' : 'séries monitoradas'}
+          {seriesCount}{' '}
+          {seriesCount === 1 ? 'série monitorada' : 'séries monitoradas'}
           {updatedLabel && ` · Atualizado às ${updatedLabel}`}
         </div>
 
@@ -324,7 +340,10 @@ export default function StremioCalendarView({
 
           <div className="stremio-calendar-grid">
             {Array.from({ length: leadingEmptyDays }).map((_, idx) => (
-              <div key={`empty-${idx}`} className="stremio-calendar-cell-empty" />
+              <div
+                key={`empty-${idx}`}
+                className="stremio-calendar-cell-empty"
+              />
             ))}
 
             {Array.from({ length: daysInMonth }, (_, idx) => {
@@ -359,7 +378,9 @@ export default function StremioCalendarView({
                   }}
                 >
                   <div className="stremio-calendar-day-top">
-                    <span className={`stremio-day-num ${isToday ? 'is-today' : ''}`}>
+                    <span
+                      className={`stremio-day-num ${isToday ? 'is-today' : ''}`}
+                    >
                       {day}
                     </span>
                     {dayEpisodes.length > 1 && (
@@ -421,20 +442,29 @@ export default function StremioCalendarView({
                   lineHeight: 1.45
                 }}
               >
-                Nenhum episódio agendado para este dia nas séries da sua biblioteca.
+                Nenhum episódio agendado para este dia nas séries da sua
+                biblioteca.
               </div>
             ) : (
               <div className="stremio-day-episodes-list">
                 {selectedDayEpisodes.map((ep) => {
-                  const thumb = ep.thumbnail || ep.seriesBackground || ep.seriesPoster
+                  const thumb =
+                    ep.thumbnail || ep.seriesBackground || ep.seriesPoster
                   const isTodayEp = ep.dateKey === todayKey
-                  const localSeriesMatch = matchStremioItemToLocal(localMediaIndex, {
-                    id: ep.seriesId,
-                    type: ep.seriesType,
-                    name: ep.seriesName
-                  })
+                  const localSeriesMatch = matchStremioItemToLocal(
+                    localMediaIndex,
+                    {
+                      id: ep.seriesId,
+                      type: ep.seriesType,
+                      name: ep.seriesName
+                    }
+                  )
                   const localEpFiles = localSeriesMatch
-                    ? findLocalFilesForEpisode(localSeriesMatch.movies, ep.season, ep.episode)
+                    ? findLocalFilesForEpisode(
+                        localSeriesMatch.movies,
+                        ep.season,
+                        ep.episode
+                      )
                     : []
                   const hasLocalFile = localEpFiles.length > 0
                   return (
@@ -447,7 +477,11 @@ export default function StremioCalendarView({
                     >
                       <div className="stremio-cal-ep-thumb">
                         {thumb ? (
-                          <img src={thumb} alt={ep.episodeTitle} loading="lazy" />
+                          <img
+                            src={thumb}
+                            alt={ep.episodeTitle}
+                            loading="lazy"
+                          />
                         ) : (
                           <div className="thumb-fallback">
                             <FontAwesomeIcon icon={faTv} />
@@ -461,18 +495,25 @@ export default function StremioCalendarView({
                           </span>
                           {hasLocalFile && (
                             <span className="ep-status-pill local-pc">
-                              <FontAwesomeIcon icon={faHardDrive} style={{ marginRight: 3 }} />
+                              <FontAwesomeIcon
+                                icon={faHardDrive}
+                                style={{ marginRight: 3 }}
+                              />
                               NO PC
                             </span>
                           )}
                           {ep.isUpcoming && (
-                            <span className="ep-status-pill upcoming">Em breve</span>
+                            <span className="ep-status-pill upcoming">
+                              Em breve
+                            </span>
                           )}
                           {isTodayEp && (
                             <span className="ep-status-pill today">Hoje</span>
                           )}
                           {ep.isWatched && (
-                            <span className="ep-status-pill watched">✓ Assistido</span>
+                            <span className="ep-status-pill watched">
+                              ✓ Assistido
+                            </span>
                           )}
                         </div>
                         <div className="ep-series-name">{ep.seriesName}</div>
@@ -491,7 +532,10 @@ export default function StremioCalendarView({
               <h4>
                 <FontAwesomeIcon
                   icon={faClock}
-                  style={{ color: 'var(--stremio-purple-soft)', marginRight: 7 }}
+                  style={{
+                    color: 'var(--stremio-purple-soft)',
+                    marginRight: 7
+                  }}
                 />
                 Próximos Episódios
               </h4>
@@ -512,7 +556,10 @@ export default function StremioCalendarView({
                   : 'Nenhum episódio futuro anunciado ainda para as séries da biblioteca.'}
               </div>
             ) : (
-              <div className="stremio-day-episodes-list" style={{ maxHeight: 320 }}>
+              <div
+                className="stremio-day-episodes-list"
+                style={{ maxHeight: 320 }}
+              >
                 {upcomingEpisodes.map((ep) => (
                   <div
                     key={`up-${ep.id}`}

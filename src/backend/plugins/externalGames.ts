@@ -12,18 +12,19 @@ import { rangedResumeOffset } from './rangedCheckpoint'
 import { app, dialog, shell } from 'electron'
 
 function logGhost(message: string) {
-  void import('backend/logger').then(({ logInfo, LogPrefix }) => {
-    logInfo(message, LogPrefix.Backend)
-  }).catch(() => {
-    console.log(message)
-  })
+  void import('backend/logger')
+    .then(({ logInfo, LogPrefix }) => {
+      logInfo(message, LogPrefix.Backend)
+    })
+    .catch(() => {
+      console.log(message)
+    })
 }
 import {
   createWriteStream,
   existsSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   renameSync,
   statSync,
   unlinkSync,
@@ -53,7 +54,10 @@ import {
 import { selectWrappedPackage } from './wrappedPackage'
 import { archiveSize } from './archiveSize'
 import { planInstallSpace, sizeBytes, spaceReserve } from './installSpace'
-import { gameDirectoryName, prepareNewInstallDirectory } from './installDirectory'
+import {
+  gameDirectoryName,
+  prepareNewInstallDirectory
+} from './installDirectory'
 import type { GameInfo } from 'common/types'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'path'
 import { Readable, Transform } from 'stream'
@@ -64,7 +68,10 @@ import { libraryStore } from 'backend/storeManagers/sideload/electronStores'
 import { gameOverridesStore } from 'backend/game_overrides/electronStores'
 import { sameExternalGameIdentity } from 'common/externalGameIdentity'
 import { parseDateToIso, isNewerGameRelease } from 'common/utils'
-import { installedReleaseCandidate, isValidReleaseDate } from 'common/externalReleaseInfo'
+import {
+  installedReleaseCandidate,
+  isValidReleaseDate
+} from 'common/externalReleaseInfo'
 import { sendFrontendMessage } from 'backend/ipc'
 import type {
   ExternalActionResult,
@@ -81,15 +88,35 @@ import type {
   SaveDiscoveryResult
 } from 'common/types/plugins'
 import { NetworkGuard } from './networkGuard'
-import { AnkerAccount, ANKER_SOURCE_ID, ANKER_TORRENT_ID, ANKER_DIRECT_ID, ankerGameUrl, STEAMRIP_SOURCE_ID, STEAMRIP_DIRECT_ID, steamripGameUrl } from './ankerAccount'
+import {
+  AnkerAccount,
+  ANKER_SOURCE_ID,
+  ANKER_TORRENT_ID,
+  ANKER_DIRECT_ID,
+  ankerGameUrl,
+  STEAMRIP_SOURCE_ID,
+  STEAMRIP_DIRECT_ID,
+  steamripGameUrl
+} from './ankerAccount'
 import { ROM_DIRECT_ID, romSource, romPageUrl } from './romSources'
 import { PC_DIRECT_ID, PC_TORBOX_ID, pcSource, pcGameUrl } from './pcSources'
 import { pcMirrorLinks } from './pcTorboxLinks'
 import { isTorboxTransport } from 'common/torboxTransport'
-import { OnlineFixAccount, ONLINE_FIX_SOURCE_ID, ONLINE_FIX_TORRENT_ID, onlineFixGameUrl } from './onlineFixAccount'
+import {
+  OnlineFixAccount,
+  ONLINE_FIX_SOURCE_ID,
+  ONLINE_FIX_TORRENT_ID,
+  onlineFixGameUrl
+} from './onlineFixAccount'
 import { OnlineFixDirect } from './onlineFixDirect'
-import { ONLINE_FIX_DIRECT_ID, type OnlineFixDownloadedPackage } from './onlineFixHosters'
-import { applyOnlineFixPackages, onlineFixPackageRoots } from './onlineFixInstall'
+import {
+  ONLINE_FIX_DIRECT_ID,
+  type OnlineFixDownloadedPackage
+} from './onlineFixHosters'
+import {
+  applyOnlineFixPackages,
+  onlineFixPackageRoots
+} from './onlineFixInstall'
 import { TorboxClient, TorboxRejectedError } from './torboxClient'
 import { TORBOX_DOWNLOAD_DOMAINS } from './torboxDomains'
 import { torrentInfoHash } from './torrentMetadata'
@@ -140,7 +167,10 @@ interface StoredJob extends ExternalDownloadJob {
 }
 interface StoredState extends Omit<ExternalGamesState, 'jobs'> {
   jobs: StoredJob[]
-  torboxReferences?: Record<string, { hash: string; id?: number; recordedAt: number }>
+  torboxReferences?: Record<
+    string,
+    { hash: string; id?: number; recordedAt: number }
+  >
   lastUpdateCheckTime?: number
   releaseCheckRevision?: number
 }
@@ -171,7 +201,9 @@ async function safeRename(
 
 let onExternalQueueChangedCallback: (() => Promise<void> | void) | null = null
 
-export function setOnExternalQueueChanged(cb: () => Promise<void> | void): void {
+export function setOnExternalQueueChanged(
+  cb: () => Promise<void> | void
+): void {
   onExternalQueueChangedCallback = cb
 }
 
@@ -190,9 +222,15 @@ export function cleanGameTitle(rawTitle: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/['’]/g, '')
-    .replace(/[\[\(].*?[\]\)]/g, ' ')
-    .replace(/\b(?:remastered|deluxe edition|definitive edition|edition|version|versão|build)\b/gi, ' ')
-    .replace(/\b(?:ofme|rune|tenoke|codex|skidrow|flt|reloaded|hoodlum|empress|cpy|elamigos|fitgirl|dodi|goldberg|clean steam files|own csf)\b/gi, ' ')
+    .replace(/[[(].*?[\])]/g, ' ')
+    .replace(
+      /\b(?:remastered|deluxe edition|definitive edition|edition|version|versão|build)\b/gi,
+      ' '
+    )
+    .replace(
+      /\b(?:ofme|rune|tenoke|codex|skidrow|flt|reloaded|hoodlum|empress|cpy|elamigos|fitgirl|dodi|goldberg|clean steam files|own csf)\b/gi,
+      ' '
+    )
     .replace(/\b(?:build\s*)?\d{5,}\b/gi, ' ')
     .replace(/\b(?:v|ver|version)?\s*\d+(?:\.\d+)+\b/gi, ' ')
     .replace(/[^\w\s]/g, ' ')
@@ -204,11 +242,26 @@ export function normalizeTitleForDuplicate(rawTitle: string): string {
   if (!rawTitle) return ''
   let t = rawTitle.trim().toLowerCase()
   t = t.replace(/['’]/g, '')
-  t = t.replace(/\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi, '')
-  t = t.replace(/\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi, '')
-  t = t.replace(/\b(?:remastered|deluxe edition|definitive edition|directors cut|edition|version|versao)\b/gi, '')
-  t = t.replace(/[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi, '')
-  t = t.replace(/(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi, '')
+  t = t.replace(
+    /\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi,
+    ''
+  )
+  t = t.replace(
+    /\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi,
+    ''
+  )
+  t = t.replace(
+    /\b(?:remastered|deluxe edition|definitive edition|directors cut|edition|version|versao)\b/gi,
+    ''
+  )
+  t = t.replace(
+    /[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi,
+    ''
+  )
+  t = t.replace(
+    /(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi,
+    ''
+  )
   t = t.replace(/[._-]build[._-]\d+/gi, '')
   t = t.replace(/^path_nocd_/gi, '')
   return t.replace(/[^a-z0-9]/g, '')
@@ -238,7 +291,9 @@ export function findMatchingLibraryGame(
   }
   if (criteria.installationId) {
     const match = library.find(
-      (g) => g.app_name === criteria.installationId || g.app_name === `external-${criteria.installationId}`
+      (g) =>
+        g.app_name === criteria.installationId ||
+        g.app_name === `external-${criteria.installationId}`
     )
     if (match) return match
   }
@@ -247,9 +302,21 @@ export function findMatchingLibraryGame(
   if (criteria.directory) {
     const targetDirNorm = resolve(criteria.directory).toLowerCase()
     const match = library.find((g) => {
-      if (g.folder_name && resolve(g.folder_name).toLowerCase() === targetDirNorm) return true
-      if (g.install?.install_path && resolve(g.install.install_path).toLowerCase() === targetDirNorm) return true
-      if (g.install?.executable && resolve(dirname(g.install.executable)).toLowerCase() === targetDirNorm) return true
+      if (
+        g.folder_name &&
+        resolve(g.folder_name).toLowerCase() === targetDirNorm
+      )
+        return true
+      if (
+        g.install?.install_path &&
+        resolve(g.install.install_path).toLowerCase() === targetDirNorm
+      )
+        return true
+      if (
+        g.install?.executable &&
+        resolve(dirname(g.install.executable)).toLowerCase() === targetDirNorm
+      )
+        return true
       return false
     })
     if (match) return match
@@ -259,7 +326,11 @@ export function findMatchingLibraryGame(
   if (criteria.executable) {
     const targetExeNorm = resolve(criteria.executable).toLowerCase()
     const match = library.find((g) => {
-      if (g.install?.executable && resolve(g.install.executable).toLowerCase() === targetExeNorm) return true
+      if (
+        g.install?.executable &&
+        resolve(g.install.executable).toLowerCase() === targetExeNorm
+      )
+        return true
       return false
     })
     if (match) return match
@@ -269,7 +340,9 @@ export function findMatchingLibraryGame(
   if (criteria.title) {
     const normTitle = criteria.title.trim().toLowerCase()
     const match = library.find(
-      (g) => g.runner === 'sideload' && (g.title || '').trim().toLowerCase() === normTitle
+      (g) =>
+        g.runner === 'sideload' &&
+        (g.title || '').trim().toLowerCase() === normTitle
     )
     if (match) return match
   }
@@ -279,7 +352,9 @@ export function findMatchingLibraryGame(
     const cleanTarget = cleanGameTitle(criteria.title)
     if (cleanTarget.length > 1) {
       const match = library.find(
-        (g) => g.runner === 'sideload' && cleanGameTitle(g.title || '') === cleanTarget
+        (g) =>
+          g.runner === 'sideload' &&
+          cleanGameTitle(g.title || '') === cleanTarget
       )
       if (match) return match
     }
@@ -290,7 +365,9 @@ export function findMatchingLibraryGame(
     const dupTarget = normalizeTitleForDuplicate(criteria.title)
     if (dupTarget.length > 2) {
       const match = library.find(
-        (g) => g.runner === 'sideload' && normalizeTitleForDuplicate(g.title || '') === dupTarget
+        (g) =>
+          g.runner === 'sideload' &&
+          normalizeTitleForDuplicate(g.title || '') === dupTarget
       )
       if (match) return match
     }
@@ -305,7 +382,9 @@ export function findMatchingLibraryGame(
         const cleanG = cleanGameTitle(g.title || '')
         if (cleanG.length <= 3) return false
         if (cleanG.includes(cleanTarget) || cleanTarget.includes(cleanG)) {
-          const ratio = Math.min(cleanG.length, cleanTarget.length) / Math.max(cleanG.length, cleanTarget.length)
+          const ratio =
+            Math.min(cleanG.length, cleanTarget.length) /
+            Math.max(cleanG.length, cleanTarget.length)
           return ratio > 0.6
         }
         return false
@@ -336,12 +415,16 @@ export class ExternalGames {
     mkdirSync(this.root, { recursive: true })
     if (existsSync(this.statePath)) {
       try {
-        const raw = readFileSync(this.statePath, 'utf8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(this.statePath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         if (raw) {
           this.state = JSON.parse(raw) as StoredState
         }
       } catch (err) {
-        logGhost(`[ExternalGames] Arquivo state.json corrompido ou vazio em ${this.statePath}, restaurando padrão: ${err}`)
+        logGhost(
+          `[ExternalGames] Arquivo state.json corrompido ou vazio em ${this.statePath}, restaurando padrão: ${err}`
+        )
         this.state = { jobs: [], installations: [], backups: [] }
       }
     }
@@ -349,26 +432,31 @@ export class ExternalGames {
       this.state = { jobs: [], installations: [], backups: [] }
     }
     this.state.jobs = Array.isArray(this.state.jobs) ? this.state.jobs : []
-    this.state.installations = Array.isArray(this.state.installations) ? this.state.installations : []
-    this.state.backups = Array.isArray(this.state.backups) ? this.state.backups : []
+    this.state.installations = Array.isArray(this.state.installations)
+      ? this.state.installations
+      : []
+    this.state.backups = Array.isArray(this.state.backups)
+      ? this.state.backups
+      : []
     for (const job of this.state.jobs) {
       job.directWait = undefined
       if (job.removalStarted) {
         job.status = 'error'
-        job.error = 'A remoção foi interrompida. Retome para concluir a reinstalação; o backup foi preservado.'
+        job.error =
+          'A remoção foi interrompida. Retome para concluir a reinstalação; o backup foi preservado.'
       } else if (job.commitStarted) {
         this.recover(job)
       } else if (['downloading', 'queued'].includes(job.status))
         job.status = 'paused'
       else if (['extracting', 'installing'].includes(job.status)) {
         job.status = 'error'
-        job.error =
-          job.oldRemoved ? 'Reinstalação interrompida. O jogo está indisponível; o backup foi preservado.' : 'Operação interrompida. O jogo anterior e os backups foram preservados.'
+        job.error = job.oldRemoved
+          ? 'Reinstalação interrompida. O jogo está indisponível; o backup foi preservado.'
+          : 'Operação interrompida. O jogo anterior e os backups foram preservados.'
       }
     }
     const migrationFlagFile = join(this.root, '.ghost-defaults-enabled-v1')
     const needsMigration = !existsSync(migrationFlagFile)
-    let stateModified = false
 
     // Recheck cached notices using the installed source release date + version
     // pair rather than the previous version-first comparison policy.
@@ -376,49 +464,47 @@ export class ExternalGames {
       for (const installation of this.state.installations) {
         if (installation.availableUpdate) {
           installation.availableUpdate = undefined
-          installation.updateMessage = 'Confira novamente a fonte para verificar atualizações.'
+          installation.updateMessage =
+            'Confira novamente a fonte para verificar atualizações.'
         }
       }
       this.state.releaseCheckRevision = 2
       this.state.lastUpdateCheckTime = undefined
-      stateModified = true
     }
 
-    const initialGames = (libraryStore.get('games', []) || []) as GameInfo[]
-    if (this.healInstallations(initialGames)) {
-      stateModified = true
-    }
+    const initialGames = libraryStore.get('games', []) || []
+    this.healInstallations(initialGames)
 
     for (const installation of this.state.installations) {
       if (needsMigration) {
         installation.autoBackup = true
         installation.autoUpdate = true
-        stateModified = true
       } else {
         if (installation.autoBackup === undefined) {
           installation.autoBackup = true
-          stateModified = true
         }
         if (installation.autoUpdate === undefined) {
           installation.autoUpdate = true
-          stateModified = true
         }
       }
       if (installation.game.version && existsSync(installation.executable)) {
-        synchronizeExternalVersion(installation.appName, installation.game.version)
+        synchronizeExternalVersion(
+          installation.appName,
+          installation.game.version
+        )
       }
     }
 
     if (needsMigration) {
       try {
-        writeFileSync(migrationFlagFile, JSON.stringify({ migratedAt: new Date().toISOString() }))
+        writeFileSync(
+          migrationFlagFile,
+          JSON.stringify({ migratedAt: new Date().toISOString() })
+        )
       } catch {}
     }
 
     // Consolidado no this.save() final do construtor abaixo
-    if (false && stateModified) {
-      this.save()
-    }
     backendEvents.on('gameStatusUpdate', ({ runner, appName, status }) => {
       if (runner !== 'sideload') return
       if (status === 'playing' || status === 'launching')
@@ -474,11 +560,15 @@ export class ExternalGames {
   }
 
   private transferProgress(job: StoredJob) {
-    return downloadProgress(job.bytes, speed => {
-      job.speed = speed
-      sendFrontendMessage('external-games-updated', this.snapshot(false))
-      notifyExternalQueueChanged()
-    }, () => this.saveStateOnly())
+    return downloadProgress(
+      job.bytes,
+      (speed) => {
+        job.speed = speed
+        sendFrontendMessage('external-games-updated', this.snapshot(false))
+        notifyExternalQueueChanged()
+      },
+      () => this.saveStateOnly()
+    )
   }
 
   private recover(job: StoredJob) {
@@ -518,8 +608,9 @@ export class ExternalGames {
       if (job.old) this.state.installations.push(job.old)
       job.commitStarted = false
       job.status = existsSync(job.stage) ? 'ready' : 'error'
-      job.error =
-        job.oldRemoved ? 'Reinstalação interrompida. O jogo está indisponível; o backup foi preservado.' : 'Operação interrompida. A instalação anterior foi recuperada; os backups foram preservados.'
+      job.error = job.oldRemoved
+        ? 'Reinstalação interrompida. O jogo está indisponível; o backup foi preservado.'
+        : 'Operação interrompida. A instalação anterior foi recuperada; os backups foram preservados.'
     } catch {
       job.status = 'error'
       job.error =
@@ -528,13 +619,22 @@ export class ExternalGames {
   }
 
   canLaunch(appName: string): boolean {
-    if (this.state.jobs.some(job => job.old?.appName === appName && (job.removalStarted || job.oldRemoved) && job.status !== 'completed')) return false
+    if (
+      this.state.jobs.some(
+        (job) =>
+          job.old?.appName === appName &&
+          (job.removalStarted || job.oldRemoved) &&
+          job.status !== 'completed'
+      )
+    )
+      return false
     const installation = this.state.installations.find(
       (item) => item.appName === appName
     )
     return (
       !installation ||
-      (!this.locked.has(installation.id) && !this.finishing.has(installation.id) &&
+      (!this.locked.has(installation.id) &&
+        !this.finishing.has(installation.id) &&
         !this.state.jobs.some(
           (job) => job.installationId === installation.id && job.commitStarted
         ))
@@ -542,12 +642,24 @@ export class ExternalGames {
   }
 
   setInstalledVersion(appName: string, version: string): void {
-    const installation = this.state.installations.find(item => item.appName === appName)
+    const installation = this.state.installations.find(
+      (item) => item.appName === appName
+    )
     if (!installation) return
-    if (this.locked.has(installation.id) || this.finishing.has(installation.id) ||
-        this.state.jobs.some(job => job.installationId === installation.id && !['completed', 'cancelled', 'error'].includes(job.status)))
+    if (
+      this.locked.has(installation.id) ||
+      this.finishing.has(installation.id) ||
+      this.state.jobs.some(
+        (job) =>
+          job.installationId === installation.id &&
+          !['completed', 'cancelled', 'error'].includes(job.status)
+      )
+    )
       throw new Error('Aguarde a instalação terminar antes de editar a versão.')
-    installation.game = { ...installation.game, version: version.trim() || undefined }
+    installation.game = {
+      ...installation.game,
+      version: version.trim() || undefined
+    }
     installation.availableUpdate = undefined
     installation.updateMessage = undefined
     synchronizeExternalVersion(appName, installation.game.version)
@@ -567,25 +679,52 @@ export class ExternalGames {
   setInstalledReleaseDate(id: string, sourceDate: string): void {
     if (!isValidReleaseDate(sourceDate))
       throw new Error('Informe uma data válida para o LAST UPDATE.')
-    const installation = this.state.installations.find(item => item.id === id)
+    const installation = this.state.installations.find((item) => item.id === id)
     if (!installation) throw new Error('Instalação externa não encontrada.')
-    if (this.locked.has(id) || this.finishing.has(id) ||
-        this.state.jobs.some(job => job.installationId === id &&
-          (job.commitStarted || !['completed', 'cancelled', 'error'].includes(job.status))))
-      throw new Error('Aguarde a instalação terminar antes de editar a data da release.')
+    if (
+      this.locked.has(id) ||
+      this.finishing.has(id) ||
+      this.state.jobs.some(
+        (job) =>
+          job.installationId === id &&
+          (job.commitStarted ||
+            !['completed', 'cancelled', 'error'].includes(job.status))
+      )
+    )
+      throw new Error(
+        'Aguarde a instalação terminar antes de editar a data da release.'
+      )
 
-    const targetDir = installation.directory && existsSync(installation.directory)
-      ? installation.directory
-      : installation.executable && existsSync(installation.executable) ? dirname(installation.executable) : undefined
+    const targetDir =
+      installation.directory && existsSync(installation.directory)
+        ? installation.directory
+        : installation.executable && existsSync(installation.executable)
+          ? dirname(installation.executable)
+          : undefined
     const found = targetDir ? findManifestForExecutable(targetDir) : null
     if (found && found.manifest.ghostAppId !== installation.appName)
-      throw new Error('O manifesto pertence a outro jogo. Verifique a pasta da instalação.')
-    if (found && !writeGhostManifest(found.manifestDir, { ...found.manifest, sourceDate }))
-      throw new Error('Não foi possível salvar a data no manifesto do jogo. Verifique a permissão da pasta.')
+      throw new Error(
+        'O manifesto pertence a outro jogo. Verifique a pasta da instalação.'
+      )
+    if (
+      found &&
+      !writeGhostManifest(found.manifestDir, { ...found.manifest, sourceDate })
+    )
+      throw new Error(
+        'Não foi possível salvar a data no manifesto do jogo. Verifique a permissão da pasta.'
+      )
 
-    const previous = { game: installation.game, update: installation.availableUpdate,
-      message: installation.updateMessage, checkTime: this.state.lastUpdateCheckTime }
-    installation.game = { ...installation.game, sourceDate, uploadDate: sourceDate }
+    const previous = {
+      game: installation.game,
+      update: installation.availableUpdate,
+      message: installation.updateMessage,
+      checkTime: this.state.lastUpdateCheckTime
+    }
+    installation.game = {
+      ...installation.game,
+      sourceDate,
+      uploadDate: sourceDate
+    }
     installation.availableUpdate = undefined
     installation.updateMessage = undefined
     this.state.lastUpdateCheckTime = undefined
@@ -647,9 +786,12 @@ export class ExternalGames {
       if (uploadDate && !installation.game.uploadDate) {
         installation.game.uploadDate = uploadDate
       }
-      const targetDir = installation.directory && existsSync(installation.directory)
-        ? installation.directory
-        : (installation.executable && existsSync(installation.executable) ? dirname(installation.executable) : null)
+      const targetDir =
+        installation.directory && existsSync(installation.directory)
+          ? installation.directory
+          : installation.executable && existsSync(installation.executable)
+            ? dirname(installation.executable)
+            : null
       if (targetDir) {
         const found = findManifestForExecutable(targetDir)
         if (found) {
@@ -712,9 +854,14 @@ export class ExternalGames {
           if (!existing.game.version && manifestResult.manifest.version) {
             existing.game.version = manifestResult.manifest.version
           }
-          if ((!existing.game.providerId || existing.game.providerId === 'sideload') && manifestResult.manifest.storeId) {
+          if (
+            (!existing.game.providerId ||
+              existing.game.providerId === 'sideload') &&
+            manifestResult.manifest.storeId
+          ) {
             existing.game.providerId = manifestResult.manifest.storeId
-            existing.game.providerName = manifestResult.manifest.storeName || existing.game.providerName
+            existing.game.providerName =
+              manifestResult.manifest.storeName || existing.game.providerName
           }
         }
       }
@@ -733,10 +880,14 @@ export class ExternalGames {
     }
 
     const libraryGames = libraryStore.get('games', [])
-    const foundGame = libraryGames.find((g) => g.app_name === appName) || gameInfo
+    const foundGame =
+      libraryGames.find((g) => g.app_name === appName) || gameInfo
     const title = foundGame?.title || appName
     const executable = foundGame?.install?.executable || ''
-    const directory = foundGame?.install?.install_path || foundGame?.folder_name || (executable ? dirname(executable) : '')
+    const directory =
+      foundGame?.install?.install_path ||
+      foundGame?.folder_name ||
+      (executable ? dirname(executable) : '')
 
     let manifestResult: ReturnType<typeof findManifestForExecutable> = null
     if (executable && existsSync(executable)) {
@@ -753,7 +904,8 @@ export class ExternalGames {
         id: appName,
         title: manifestResult?.manifest.title || title,
         providerId: manifestResult?.manifest.storeId || 'sideload',
-        providerName: manifestResult?.manifest.storeName || 'Sideload / Piratas',
+        providerName:
+          manifestResult?.manifest.storeName || 'Sideload / Piratas',
         platform: 'windows',
         version: manifestResult?.manifest.version || foundGame?.version,
         pageUrl: manifestResult?.manifest.storePageUrl,
@@ -761,7 +913,8 @@ export class ExternalGames {
       },
       directory: manifestResult?.manifestDir || directory,
       executable,
-      installedAt: manifestResult?.manifest.installedAt || new Date().toISOString(),
+      installedAt:
+        manifestResult?.manifest.installedAt || new Date().toISOString(),
       savePath: undefined,
       autoBackup: true,
       autoUpdate: true,
@@ -774,11 +927,15 @@ export class ExternalGames {
         ghostAppId: appName,
         title: newInstallation.game.title,
         version: newInstallation.game.version,
-        sourceDate: newInstallation.game.sourceDate || parseDateToIso(newInstallation.game.uploadDate),
+        sourceDate:
+          newInstallation.game.sourceDate ||
+          parseDateToIso(newInstallation.game.uploadDate),
         storeId: newInstallation.game.providerId,
         storeName: newInstallation.game.providerName,
         storePageUrl: newInstallation.game.pageUrl,
-        executableRelPath: executable ? relative(newInstallation.directory, executable) : undefined,
+        executableRelPath: executable
+          ? relative(newInstallation.directory, executable)
+          : undefined,
         installedAt: newInstallation.installedAt,
         coverUrl: newInstallation.game.coverUrl
       })
@@ -827,7 +984,10 @@ export class ExternalGames {
       })
 
       try {
-        const installation = await this.getOrCreateInstallation(game.app_name, game)
+        const installation = await this.getOrCreateInstallation(
+          game.app_name,
+          game
+        )
         const discovery = await this.discoverSavePathEnhanced(installation)
 
         if (discovery?.path) {
@@ -852,7 +1012,10 @@ export class ExternalGames {
             backupId = backup.id
             result.backedUp++
           } catch (bErr) {
-            console.warn(`[GhostShield] Falha ao criar snapshot para ${game.title}:`, bErr)
+            console.warn(
+              `[GhostShield] Falha ao criar snapshot para ${game.title}:`,
+              bErr
+            )
           }
         } else if (discovery?.existsOnDisk) {
           result.existingOnDisk++
@@ -862,7 +1025,8 @@ export class ExternalGames {
           appName: game.app_name,
           title: game.title,
           savePath: discovery?.path || '',
-          detectionType: discovery?.details || discovery?.detectionType || 'desconhecido',
+          detectionType:
+            discovery?.details || discovery?.detectionType || 'desconhecido',
           hasFiles: Boolean(discovery?.hasFiles),
           backupCreated,
           backupId,
@@ -941,8 +1105,15 @@ export class ExternalGames {
     installationId: string,
     backupId: string
   ): Promise<ExternalActionResult> {
-    if (this.state.jobs.some(job => job.backupId === backupId && job.status !== 'completed'))
-      return { success: false, error: 'Este backup protege uma reinstalação pendente.' }
+    if (
+      this.state.jobs.some(
+        (job) => job.backupId === backupId && job.status !== 'completed'
+      )
+    )
+      return {
+        success: false,
+        error: 'Este backup protege uma reinstalação pendente.'
+      }
     const backupIndex = this.state.backups.findIndex(
       (b) => b.id === backupId && b.installationId === installationId
     )
@@ -967,13 +1138,20 @@ export class ExternalGames {
 
     // 1. Prioridade: mesmo caminho relativo da instalação anterior
     if (job.old?.executable && job.old?.directory) {
-      const oldRel = relative(job.old.directory, job.old.executable).replace(/\\/g, '/')
-      const exactMatch = job.candidates.find((c) => c.replace(/\\/g, '/') === oldRel)
+      const oldRel = relative(job.old.directory, job.old.executable).replace(
+        /\\/g,
+        '/'
+      )
+      const exactMatch = job.candidates.find(
+        (c) => c.replace(/\\/g, '/') === oldRel
+      )
       if (exactMatch) return exactMatch
 
       // 2. Prioridade: mesmo nome de executável anterior
       const oldBase = basename(job.old.executable).toLowerCase()
-      const baseMatch = job.candidates.find((c) => basename(c).toLowerCase() === oldBase)
+      const baseMatch = job.candidates.find(
+        (c) => basename(c).toLowerCase() === oldBase
+      )
       if (baseMatch) return baseMatch
     }
 
@@ -984,14 +1162,20 @@ export class ExternalGames {
 
     // 4. Filtrar binários utilitários
     const cleanCandidates = job.candidates.filter(
-      (c) => !/(?:unins\w*|setup|install|crash|report|vcredist|dxsetup|patch|updater)\.exe$/i.test(c)
+      (c) =>
+        !/(?:unins\w*|setup|install|crash|report|vcredist|dxsetup|patch|updater)\.exe$/i.test(
+          c
+        )
     )
     if (cleanCandidates.length === 1) {
       return cleanCandidates[0]
     }
 
     // 5. Comparar similaridade com o título do jogo
-    const titleWords = job.game.title.toLowerCase().split(/\s+/).filter((w) => w.length > 2)
+    const titleWords = job.game.title
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
     let bestCandidate: string | undefined
     let bestScore = -1
     const pool = cleanCandidates.length > 0 ? cleanCandidates : job.candidates
@@ -1026,7 +1210,9 @@ export class ExternalGames {
         const libGame = games.find(
           (g) =>
             (g.app_name === appName ||
-              (g.title && job.game?.title && norm(g.title) === norm(job.game.title))) &&
+              (g.title &&
+                job.game?.title &&
+                norm(g.title) === norm(job.game.title))) &&
             g.runner === 'sideload' &&
             g.is_installed !== false
         )
@@ -1066,7 +1252,11 @@ export class ExternalGames {
 
     // 2. Reconstitui instalações a partir de jogos sideload com prefixo 'external-' cujo executável exista
     for (const g of games) {
-      if (g.runner === 'sideload' && g.app_name?.startsWith('external-') && g.is_installed !== false) {
+      if (
+        g.runner === 'sideload' &&
+        g.app_name?.startsWith('external-') &&
+        g.is_installed !== false
+      ) {
         const instId = g.app_name.replace(/^external-/, '')
         const exists = this.state.installations.some(
           (i) => i.appName === g.app_name || i.id === instId
@@ -1075,9 +1265,7 @@ export class ExternalGames {
           const executable = g.install?.executable || ''
           if (!executable || !existsSync(executable)) continue
           const directory =
-            g.install?.install_path ||
-            g.folder_name ||
-            dirname(executable)
+            g.install?.install_path || g.folder_name || dirname(executable)
           this.state.installations.push({
             id: instId,
             appName: g.app_name,
@@ -1110,10 +1298,13 @@ export class ExternalGames {
         if (manifestResult) {
           const { manifest, manifestDir } = manifestResult
           const existingInst = this.state.installations.find(
-            (i) => i.appName === g.app_name || i.id === g.app_name.replace(/^external-/, '')
+            (i) =>
+              i.appName === g.app_name ||
+              i.id === g.app_name.replace(/^external-/, '')
           )
           if (!existingInst) {
-            const instId = manifest.ghostAppId.replace(/^external-/, '') || randomUUID()
+            const instId =
+              manifest.ghostAppId.replace(/^external-/, '') || randomUUID()
             this.state.installations.push({
               id: instId,
               appName: g.app_name,
@@ -1145,9 +1336,14 @@ export class ExternalGames {
               existingInst.game.sourceDate = manifest.sourceDate
               modified = true
             }
-            if ((!existingInst.game.providerId || existingInst.game.providerId === 'sideload') && manifest.storeId) {
+            if (
+              (!existingInst.game.providerId ||
+                existingInst.game.providerId === 'sideload') &&
+              manifest.storeId
+            ) {
               existingInst.game.providerId = manifest.storeId
-              existingInst.game.providerName = manifest.storeName || existingInst.game.providerName
+              existingInst.game.providerName =
+                manifest.storeName || existingInst.game.providerName
               modified = true
             }
           }
@@ -1157,14 +1353,20 @@ export class ExternalGames {
 
     // 4. Blindagem retroativa: assegura gravação do .ghost-manifest.json no HD para instalações ativas
     for (const inst of this.state.installations) {
-      if (inst.directory && existsSync(inst.directory) && inst.executable && existsSync(inst.executable)) {
+      if (
+        inst.directory &&
+        existsSync(inst.directory) &&
+        inst.executable &&
+        existsSync(inst.executable)
+      ) {
         const hasManifest = readGhostManifest(inst.directory)
         if (!hasManifest) {
           writeGhostManifest(inst.directory, {
             ghostAppId: inst.appName,
             title: inst.game.title,
             version: inst.game.version,
-            sourceDate: inst.game.sourceDate || parseDateToIso(inst.game.uploadDate),
+            sourceDate:
+              inst.game.sourceDate || parseDateToIso(inst.game.uploadDate),
             storeId: inst.game.providerId,
             storeName: inst.game.providerName,
             storePageUrl: inst.game.pageUrl,
@@ -1178,18 +1380,25 @@ export class ExternalGames {
 
     // 5. Autocura de versões espúrias de DirectX (ex: v9.0 em White Knuckle)
     for (const inst of this.state.installations) {
-      if (inst.game?.title && norm(inst.game.title).includes('whiteknuckle') && (inst.game.version === 'v9.0' || !inst.game.version)) {
+      if (
+        inst.game?.title &&
+        norm(inst.game.title).includes('whiteknuckle') &&
+        (inst.game.version === 'v9.0' || !inst.game.version)
+      ) {
         inst.game.version = 'v0.61d'
         if (inst.directory && existsSync(inst.directory)) {
           writeGhostManifest(inst.directory, {
             ghostAppId: inst.appName,
             title: inst.game.title,
             version: 'v0.61d',
-            sourceDate: inst.game.sourceDate || parseDateToIso(inst.game.uploadDate),
+            sourceDate:
+              inst.game.sourceDate || parseDateToIso(inst.game.uploadDate),
             storeId: inst.game.providerId,
             storeName: inst.game.providerName,
             storePageUrl: inst.game.pageUrl,
-            executableRelPath: inst.executable ? relative(inst.directory, inst.executable) : undefined,
+            executableRelPath: inst.executable
+              ? relative(inst.directory, inst.executable)
+              : undefined,
             installedAt: inst.installedAt || new Date().toISOString(),
             coverUrl: inst.game.coverUrl
           })
@@ -1198,7 +1407,11 @@ export class ExternalGames {
       }
     }
     for (const job of this.state.jobs) {
-      if (job.game?.title && norm(job.game.title).includes('whiteknuckle') && (job.game.version === 'v9.0' || !job.game.version)) {
+      if (
+        job.game?.title &&
+        norm(job.game.title).includes('whiteknuckle') &&
+        (job.game.version === 'v9.0' || !job.game.version)
+      ) {
         job.game.version = 'v0.61d'
         modified = true
       }
@@ -1215,16 +1428,22 @@ export class ExternalGames {
       }
 
       // Sincroniza bidirecionalmente com o manifesto físico (.ghost-manifest.json) gravado no HD/SSD do jogo
-      const targetDir = inst.directory && existsSync(inst.directory)
-        ? inst.directory
-        : (inst.executable && existsSync(inst.executable) ? dirname(inst.executable) : null)
+      const targetDir =
+        inst.directory && existsSync(inst.directory)
+          ? inst.directory
+          : inst.executable && existsSync(inst.executable)
+            ? dirname(inst.executable)
+            : null
       if (targetDir) {
         const manifestResult = findManifestForExecutable(targetDir)
         if (manifestResult) {
           if (!inst.game.sourceDate && manifestResult.manifest.sourceDate) {
             inst.game.sourceDate = manifestResult.manifest.sourceDate
             modified = true
-          } else if (inst.game.sourceDate && manifestResult.manifest.sourceDate !== inst.game.sourceDate) {
+          } else if (
+            inst.game.sourceDate &&
+            manifestResult.manifest.sourceDate !== inst.game.sourceDate
+          ) {
             writeGhostManifest(manifestResult.manifestDir, {
               ...manifestResult.manifest,
               version: inst.game.version || manifestResult.manifest.version,
@@ -1248,7 +1467,7 @@ export class ExternalGames {
   }
 
   snapshot(heal = true): ExternalGamesState {
-    const games = (libraryStore.get('games', []) || []) as GameInfo[]
+    const games = libraryStore.get('games', []) || []
     let stateChanged = false
 
     if (heal) {
@@ -1266,9 +1485,19 @@ export class ExternalGames {
         const beforeCount = this.state.installations.length
         this.state.installations = this.state.installations.filter((inst) => {
           if (!inst.appName) return true
-          if (this.state.jobs.some(job => job.installationId === inst.id && job.commitStarted)) return true
+          if (
+            this.state.jobs.some(
+              (job) => job.installationId === inst.id && job.commitStarted
+            )
+          )
+            return true
           if (!Array.isArray(games)) return true
-          const libGame = games.find((g) => g.app_name === inst.appName && g.runner === 'sideload' && g.is_installed !== false)
+          const libGame = games.find(
+            (g) =>
+              g.app_name === inst.appName &&
+              g.runner === 'sideload' &&
+              g.is_installed !== false
+          )
           if (!libGame) return false
           // Preservação canônica da loja e diretório: NUNCA expurgar se o jogo existe na biblioteca,
           // mesmo que os arquivos executáveis tenham sido excluídos do disco ("Arquivos indisponíveis" ou durante update)!
@@ -1340,9 +1569,13 @@ export class ExternalGames {
         const hasActiveJobForInst = this.state.jobs.some(
           (job) =>
             job.installationId === inst.id &&
-            ['queued', 'downloading', 'extracting', 'installing', 'paused'].includes(
-              job.status
-            )
+            [
+              'queued',
+              'downloading',
+              'extracting',
+              'installing',
+              'paused'
+            ].includes(job.status)
         )
         if (
           inst.availableUpdate &&
@@ -1383,7 +1616,24 @@ export class ExternalGames {
         remoteStatus: job.remoteStatus,
         oldRemoved: job.oldRemoved || job.removalStarted,
         spacePlan: job.spacePlan,
-        canResume: ['paused', 'error', 'cancelled'].includes(job.status) && !job.commitStarted && (this.canRetryPackage(job) || (!existsSync(job.stage) && Boolean(job.oldRemoved || job.removalStarted || ['torbox', 'torbox-web', 'anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '')))),
+        canResume:
+          ['paused', 'error', 'cancelled'].includes(job.status) &&
+          !job.commitStarted &&
+          (this.canRetryPackage(job) ||
+            (!existsSync(job.stage) &&
+              Boolean(
+                job.oldRemoved ||
+                job.removalStarted ||
+                [
+                  'torbox',
+                  'torbox-web',
+                  'anker-direct',
+                  'steamrip-direct',
+                  'pc-direct',
+                  'rom-direct',
+                  'online-fix-direct'
+                ].includes(job.transport || '')
+              ))),
         candidates: job.candidates
       })),
       installations: this.state.installations,
@@ -1436,7 +1686,9 @@ export class ExternalGames {
   }
 
   localCandidates(): LocalCandidateGame[] {
-    const registered = new Set(this.state.installations.map((item) => item.appName))
+    const registered = new Set(
+      this.state.installations.map((item) => item.appName)
+    )
     return libraryStore
       .get('games', [])
       .filter(
@@ -1444,7 +1696,8 @@ export class ExternalGames {
           game.runner === 'sideload' &&
           game.is_installed &&
           game.install?.platform === 'Windows' &&
-          !!game.install?.executable && existsSync(game.install.executable) &&
+          !!game.install?.executable &&
+          existsSync(game.install.executable) &&
           !registered.has(game.app_name)
       )
       .map((game) => {
@@ -1559,7 +1812,8 @@ export class ExternalGames {
       const match = this.state.installations.find(
         (item) =>
           item.id === id &&
-          (resolve(item.directory) === resolve(directory) || item.linkedExisting)
+          (resolve(item.directory) === resolve(directory) ||
+            item.linkedExisting)
       )
       if (match) {
         if (!existsSync(directory)) {
@@ -1569,33 +1823,40 @@ export class ExternalGames {
             // ignore
           }
         }
-        await writeFile(markerFile, JSON.stringify({ id }), 'utf8').catch(() => undefined)
+        await writeFile(markerFile, JSON.stringify({ id }), 'utf8').catch(
+          () => undefined
+        )
         return
       }
       throw new Error('Pasta não pertence a esta instalação do Ghost.')
     }
     try {
-      const marker = JSON.parse(
-        await readFile(markerFile, 'utf8')
-      ) as { id: string }
+      const marker = JSON.parse(await readFile(markerFile, 'utf8')) as {
+        id: string
+      }
       if (
         marker.id !== id &&
         !this.state.installations.some(
           (item) =>
             item.id === id &&
-            (resolve(item.directory) === resolve(directory) || item.linkedExisting)
+            (resolve(item.directory) === resolve(directory) ||
+              item.linkedExisting)
         )
       ) {
         throw new Error('Pasta não pertence a esta instalação do Ghost.')
       }
     } catch (e) {
-      if (e instanceof Error && e.message === 'Pasta não pertence a esta instalação do Ghost.') {
+      if (
+        e instanceof Error &&
+        e.message === 'Pasta não pertence a esta instalação do Ghost.'
+      ) {
         throw e
       }
       const match = this.state.installations.find(
         (item) =>
           item.id === id &&
-          (resolve(item.directory) === resolve(directory) || item.linkedExisting)
+          (resolve(item.directory) === resolve(directory) ||
+            item.linkedExisting)
       )
       if (match) {
         if (!existsSync(directory)) {
@@ -1605,7 +1866,9 @@ export class ExternalGames {
             // ignore
           }
         }
-        await writeFile(markerFile, JSON.stringify({ id }), 'utf8').catch(() => undefined)
+        await writeFile(markerFile, JSON.stringify({ id }), 'utf8').catch(
+          () => undefined
+        )
         return
       }
       throw new Error('Pasta não pertence a esta instalação do Ghost.')
@@ -1623,27 +1886,49 @@ export class ExternalGames {
     confirmed = false,
     chooseDirectory = false
   ): Promise<ExternalActionResult> {
-    let previous = replaceId ? this.state.installations.find(item => item.id === replaceId || item.appName === replaceId) : undefined
+    let previous = replaceId
+      ? this.state.installations.find(
+          (item) => item.id === replaceId || item.appName === replaceId
+        )
+      : undefined
     if (!previous && replaceId) {
-      const libMatch = libraryStore.get('games', []).find((g) => g.app_name === replaceId)
+      const libMatch = libraryStore
+        .get('games', [])
+        .find((g) => g.app_name === replaceId)
       if (libMatch) {
-        previous = await this.getOrCreateInstallation(libMatch.app_name, libMatch)
+        previous = await this.getOrCreateInstallation(
+          libMatch.app_name,
+          libMatch
+        )
         replaceId = previous.id
       }
     }
     if (!previous && !replaceId) {
-      const matchedLib = findMatchingLibraryGame(libraryStore.get('games', []), {
-        directory: targetDirectory,
-        title: game.title
-      })
+      const matchedLib = findMatchingLibraryGame(
+        libraryStore.get('games', []),
+        {
+          directory: targetDirectory,
+          title: game.title
+        }
+      )
       if (matchedLib) {
-        previous = await this.getOrCreateInstallation(matchedLib.app_name, matchedLib)
+        previous = await this.getOrCreateInstallation(
+          matchedLib.app_name,
+          matchedLib
+        )
         replaceId = previous.id
       } else {
         const matchedInst = this.state.installations.find((inst) => {
           if (sameExternalGameIdentity(inst.game, game)) return true
-          if (cleanGameTitle(inst.game.title) === cleanGameTitle(game.title)) return true
-          if (targetDirectory && inst.directory && resolve(inst.directory).toLowerCase() === resolve(targetDirectory).toLowerCase()) return true
+          if (cleanGameTitle(inst.game.title) === cleanGameTitle(game.title))
+            return true
+          if (
+            targetDirectory &&
+            inst.directory &&
+            resolve(inst.directory).toLowerCase() ===
+              resolve(targetDirectory).toLowerCase()
+          )
+            return true
           return false
         })
         if (matchedInst) {
@@ -1662,18 +1947,31 @@ export class ExternalGames {
     if (replaceId && !previous) replaceId = undefined
     const old = replaceId ? this.installation(replaceId) : undefined
     const viaTorbox = source.type === 'torbox'
-    const isAnkerDirect = (manifest.id === ANKER_SOURCE_ID || manifest.id === 'ankergames') && source.id === ANKER_DIRECT_ID
-    const isSteamripDirect = (manifest.id === STEAMRIP_SOURCE_ID || manifest.id === 'steamrip') && source.id === STEAMRIP_DIRECT_ID
-    const isRomDirect = Boolean(romSource(manifest.id)) && source.id === ROM_DIRECT_ID
-    const isPcDirect = Boolean(pcSource(manifest.id)) && source.id === PC_DIRECT_ID
-    const isOnlineFixDirect = manifest.id === ONLINE_FIX_SOURCE_ID && source.id === ONLINE_FIX_DIRECT_ID
-    const viaBrowser = isAnkerDirect || isSteamripDirect || isPcDirect || isRomDirect || isOnlineFixDirect
+    const isAnkerDirect =
+      (manifest.id === ANKER_SOURCE_ID || manifest.id === 'ankergames') &&
+      source.id === ANKER_DIRECT_ID
+    const isSteamripDirect =
+      (manifest.id === STEAMRIP_SOURCE_ID || manifest.id === 'steamrip') &&
+      source.id === STEAMRIP_DIRECT_ID
+    const isRomDirect =
+      Boolean(romSource(manifest.id)) && source.id === ROM_DIRECT_ID
+    const isPcDirect =
+      Boolean(pcSource(manifest.id)) && source.id === PC_DIRECT_ID
+    const isOnlineFixDirect =
+      manifest.id === ONLINE_FIX_SOURCE_ID && source.id === ONLINE_FIX_DIRECT_ID
+    const viaBrowser =
+      isAnkerDirect ||
+      isSteamripDirect ||
+      isPcDirect ||
+      isRomDirect ||
+      isOnlineFixDirect
     if (isAnkerDirect) ankerGameUrl(source.url)
     if (isSteamripDirect) steamripGameUrl(source.url)
     if (isPcDirect) pcGameUrl(manifest.id, source.url)
     if (isRomDirect) romPageUrl(manifest.id, source.url)
     if (isOnlineFixDirect) onlineFixGameUrl(source.url)
-    const isPcTorbox = viaTorbox && Boolean(pcSource(manifest.id)) && source.id === PC_TORBOX_ID
+    const isPcTorbox =
+      viaTorbox && Boolean(pcSource(manifest.id)) && source.id === PC_TORBOX_ID
     if (viaTorbox) {
       if (isPcTorbox) pcGameUrl(manifest.id, source.url)
       else this.torrentProvider(manifest.id, source.id, source.url)
@@ -1688,8 +1986,9 @@ export class ExternalGames {
       automatic &&
       (!old?.autoUpdate ||
         operation !== 'update' ||
-        (!viaTorbox && (source.type !== 'direct' ||
-        !['zip', 'rar', '7z', 'tar'].includes(source.archive || 'zip'))))
+        (!viaTorbox &&
+          (source.type !== 'direct' ||
+            !['zip', 'rar', '7z', 'tar'].includes(source.archive || 'zip'))))
     )
       throw new Error('Atualização automática indisponível para esta fonte.')
     if (
@@ -1712,26 +2011,28 @@ export class ExternalGames {
           old.savePath = autoSave
           this.save()
         } else {
-          logGhost(`[ExternalGames] Nenhum save prévio localizado para "${old.game.title}". Prosseguindo conforme consentimento do usuário.`)
+          logGhost(
+            `[ExternalGames] Nenhum save prévio localizado para "${old.game.title}". Prosseguindo conforme consentimento do usuário.`
+          )
         }
       }
-      const answer = automatic || confirmed
-        ? { response: 1 }
-        : await dialog.showMessageBox({
-            type: 'question',
-            buttons: ['Cancelar', 'Reinstalar e atualizar'],
-            defaultId: 0,
-            cancelId: 0,
-            title:
-              operation === 'update'
-                ? 'Atualizar jogo externo'
-                : 'Trocar fonte',
-            message: `${old.game.title} (${old.game.providerName}) → ${game.title} (${game.providerName})`,
-            detail:
-              old.savePath
+      const answer =
+        automatic || confirmed
+          ? { response: 1 }
+          : await dialog.showMessageBox({
+              type: 'question',
+              buttons: ['Cancelar', 'Reinstalar e atualizar'],
+              defaultId: 0,
+              cancelId: 0,
+              title:
+                operation === 'update'
+                  ? 'Atualizar jogo externo'
+                  : 'Trocar fonte',
+              message: `${old.game.title} (${old.game.providerName}) → ${game.title} (${game.providerName})`,
+              detail: old.savePath
                 ? 'Confirme que se trata do mesmo jogo e de uma edição compatível. A reinstalação será limpa: mods e configurações não serão migrados. Os saves terão backup seguro pelo GhostShield.'
                 : 'Atenção: nenhum save prévio foi localizado automaticamente para este jogo. O Ghost atualizará os arquivos normalmente sem backup de saves. Deseja prosseguir com a instalação?'
-          })
+            })
       if (answer.response !== 1) return { success: false }
     }
 
@@ -1741,7 +2042,8 @@ export class ExternalGames {
         defaultPath: targetDirectory,
         properties: ['openDirectory', 'createDirectory']
       })
-      if (selection.canceled || !selection.filePaths[0]) return { success: false }
+      if (selection.canceled || !selection.filePaths[0])
+        return { success: false }
       targetDirectory = selection.filePaths[0]
     }
     const installationId = old?.id || randomUUID()
@@ -1757,15 +2059,24 @@ export class ExternalGames {
       }
     }
     if (old?.directory) {
-      if (targetDirectory && resolve(targetDirectory) !== resolve(old.directory)) {
+      if (
+        targetDirectory &&
+        resolve(targetDirectory) !== resolve(old.directory)
+      ) {
         parent = targetDirectory
-        finalDirectory = join(parent, basename(old.directory) || `ghost-${installationId}`)
+        finalDirectory = join(
+          parent,
+          basename(old.directory) || `ghost-${installationId}`
+        )
       } else {
         parent = dirname(old.directory)
         finalDirectory = old.directory
       }
     } else if (targetDirectory) {
-      if (basename(targetDirectory).toLowerCase() === gameDirectoryName(game.title).toLowerCase()) {
+      if (
+        basename(targetDirectory).toLowerCase() ===
+        gameDirectoryName(game.title).toLowerCase()
+      ) {
         parent = dirname(targetDirectory)
         finalDirectory = targetDirectory
       } else {
@@ -1781,7 +2092,10 @@ export class ExternalGames {
         return { success: false }
       }
       parent = selection.filePaths[0]
-      if (basename(parent).toLowerCase() === gameDirectoryName(game.title).toLowerCase()) {
+      if (
+        basename(parent).toLowerCase() ===
+        gameDirectoryName(game.title).toLowerCase()
+      ) {
         finalDirectory = parent
         parent = dirname(parent)
       } else {
@@ -1796,8 +2110,17 @@ export class ExternalGames {
 
     const id = randomUUID()
     const work = join(this.root, 'downloads', id)
-    const archiveExt = source.archive === '7z' ? '.7z' : source.archive === 'rar' ? '.rar' : source.archive === 'tar' ? '.tar' : '.zip'
-    const isDirectArchive = source.type === 'direct' && ['zip', 'rar', '7z', 'tar'].includes(source.archive || 'zip')
+    const archiveExt =
+      source.archive === '7z'
+        ? '.7z'
+        : source.archive === 'rar'
+          ? '.rar'
+          : source.archive === 'tar'
+            ? '.tar'
+            : '.zip'
+    const isDirectArchive =
+      source.type === 'direct' &&
+      ['zip', 'rar', '7z', 'tar'].includes(source.archive || 'zip')
     const job: StoredJob = {
       id,
       game,
@@ -1811,8 +2134,23 @@ export class ExternalGames {
       directory: finalDirectory,
       stage: join(parent, `.ghost-stage-${id}`),
       archive: join(work, `package${archiveExt}`),
-      status: isDirectArchive || viaTorbox || viaBrowser ? 'queued' : 'awaiting-file',
-      transport: viaTorbox ? (isPcTorbox ? 'torbox-web' : 'torbox') : isOnlineFixDirect ? 'online-fix-direct' : isSteamripDirect ? 'steamrip-direct' : isPcDirect ? 'pc-direct' : isRomDirect ? 'rom-direct' : viaBrowser ? 'anker-direct' : undefined,
+      status:
+        isDirectArchive || viaTorbox || viaBrowser ? 'queued' : 'awaiting-file',
+      transport: viaTorbox
+        ? isPcTorbox
+          ? 'torbox-web'
+          : 'torbox'
+        : isOnlineFixDirect
+          ? 'online-fix-direct'
+          : isSteamripDirect
+            ? 'steamrip-direct'
+            : isPcDirect
+              ? 'pc-direct'
+              : isRomDirect
+                ? 'rom-direct'
+                : viaBrowser
+                  ? 'anker-direct'
+                  : undefined,
       bytes: 0,
       speed: 0,
       candidates: [],
@@ -1827,11 +2165,16 @@ export class ExternalGames {
       try {
         await this.prepareReplacement(job)
         if (await this.checkReplacementSpace(job))
-          job.status = isDirectArchive || viaTorbox || viaBrowser ? 'queued' : 'awaiting-file'
+          job.status =
+            isDirectArchive || viaTorbox || viaBrowser
+              ? 'queued'
+              : 'awaiting-file'
       } catch (error) {
         job.status = 'error'
         job.error = `${externalErrorMessage(error)}${job.oldRemoved || job.removalStarted ? ' O jogo está indisponível até concluir a reinstalação. O backup foi preservado.' : ''}`
-      } finally { this.locked.delete(installationId) }
+      } finally {
+        this.locked.delete(installationId)
+      }
     }
     this.save()
     if (job.status === 'awaiting-file') {
@@ -1847,26 +2190,54 @@ export class ExternalGames {
   private async prepareReplacement(job: StoredJob) {
     if (job.replacementPrepared) return
     const old = job.old!
-    if (this.playing.has(old.appName)) throw new Error('Feche o jogo antes de reinstalar.')
+    if (this.playing.has(old.appName))
+      throw new Error('Feche o jogo antes de reinstalar.')
     const directory = resolve(old.directory)
-    if (directory === dirname(directory) || directory.toLowerCase() === resolve(this.root).toLowerCase() || inside(directory, this.root) || inside(this.root, directory) ||
-        inside(directory, dirname(job.directory)) ||
-        libraryStore.get('games', []).some(game => game.app_name !== old.appName && game.install?.install_path &&
-          (resolve(game.install.install_path) === directory || inside(directory, game.install.install_path))) ||
-        this.state.installations.some(item => item.id !== old.id &&
-          (resolve(item.directory) === directory || inside(directory, item.directory))))
-      throw new Error('A pasta contém outros dados gerenciados e não pode ser apagada.')
+    if (
+      directory === dirname(directory) ||
+      directory.toLowerCase() === resolve(this.root).toLowerCase() ||
+      inside(directory, this.root) ||
+      inside(this.root, directory) ||
+      inside(directory, dirname(job.directory)) ||
+      libraryStore
+        .get('games', [])
+        .some(
+          (game) =>
+            game.app_name !== old.appName &&
+            game.install?.install_path &&
+            (resolve(game.install.install_path) === directory ||
+              inside(directory, game.install.install_path))
+        ) ||
+      this.state.installations.some(
+        (item) =>
+          item.id !== old.id &&
+          (resolve(item.directory) === directory ||
+            inside(directory, item.directory))
+      )
+    )
+      throw new Error(
+        'A pasta contém outros dados gerenciados e não pode ser apagada.'
+      )
     if (existsSync(directory)) {
-      if (resolve(await realpath(directory)).toLowerCase() !== directory.toLowerCase())
+      if (
+        resolve(await realpath(directory)).toLowerCase() !==
+        directory.toLowerCase()
+      )
         throw new Error('A pasta da instalação foi redirecionada.')
-      const marker = JSON.parse(await readFile(join(directory, '.ghost-install.json'), 'utf8')) as { id: string }
-      if (marker.id !== old.id) throw new Error('Marcador da instalação inválido.')
+      const marker = JSON.parse(
+        await readFile(join(directory, '.ghost-install.json'), 'utf8')
+      ) as { id: string }
+      if (marker.id !== old.id)
+        throw new Error('Marcador da instalação inválido.')
       const files = await regularFiles(directory)
       if (!job.installedEstimate) {
         let footprint = 0
         for (const file of files) footprint += (await stat(file)).size
-        job.packageEstimate = sizeBytes(job.source.size) || sizeBytes(job.game.size) || footprint
-        job.installedEstimate = sizeBytes(job.game.installedSize) || Math.max(footprint, job.packageEstimate * 3)
+        job.packageEstimate =
+          sizeBytes(job.source.size) || sizeBytes(job.game.size) || footprint
+        job.installedEstimate =
+          sizeBytes(job.game.installedSize) ||
+          Math.max(footprint, job.packageEstimate * 3)
       }
     }
     if (!job.backupId) {
@@ -1877,11 +2248,18 @@ export class ExternalGames {
         if (files.length > 0) {
           hasSavesToProtect = true
         } else {
-          logGhost(`[ExternalGames] Pasta de saves ${resolvedSavePath} está vazia. Prosseguindo com update sem backup de saves.`)
+          logGhost(
+            `[ExternalGames] Pasta de saves ${resolvedSavePath} está vazia. Prosseguindo com update sem backup de saves.`
+          )
         }
       } else {
         const discovered = await this.discoverSavePathEnhanced(old)
-        if (discovered.path && discovered.existsOnDisk && (discovered.hasFiles || (await regularFiles(discovered.path)).length > 0)) {
+        if (
+          discovered.path &&
+          discovered.existsOnDisk &&
+          (discovered.hasFiles ||
+            (await regularFiles(discovered.path)).length > 0)
+        ) {
           resolvedSavePath = discovered.path
           old.savePath = discovered.path
           old.saveDetectionType = discovered.detectionType
@@ -1900,58 +2278,101 @@ export class ExternalGames {
           this.save()
           hasSavesToProtect = true
         } else {
-          logGhost(`[ExternalGames] Nenhum save prévio localizado para "${old.game.title}". Prosseguindo com update sem backup de saves.`)
+          logGhost(
+            `[ExternalGames] Nenhum save prévio localizado para "${old.game.title}". Prosseguindo com update sem backup de saves.`
+          )
         }
       }
       if (hasSavesToProtect && resolvedSavePath) {
-        job.backupId = (await this.backup({ ...old, savePath: resolvedSavePath })).id
+        job.backupId = (
+          await this.backup({ ...old, savePath: resolvedSavePath })
+        ).id
       }
     }
     // Verify every persisted backup byte again before any destructive operation.
     if (job.backupId) {
       const backupPath = join(this.root, 'backups', job.backupId)
-      const snapshot = JSON.parse(await readFile(join(backupPath, '.ghost-save-manifest.json'), 'utf8')) as { files: Array<{ path: string; sha256: string }> }
+      const snapshot = JSON.parse(
+        await readFile(join(backupPath, '.ghost-save-manifest.json'), 'utf8')
+      ) as { files: Array<{ path: string; sha256: string }> }
       if (!snapshot.files.length) throw new Error('O backup está vazio.')
       for (const file of snapshot.files) {
         const path = resolve(backupPath, file.path)
-        if (!inside(backupPath, path) || await hashFile(path) !== file.sha256)
-          throw new Error('O backup não passou na verificação. A exclusão foi bloqueada.')
+        if (!inside(backupPath, path) || (await hashFile(path)) !== file.sha256)
+          throw new Error(
+            'O backup não passou na verificação. A exclusão foi bloqueada.'
+          )
       }
     }
     const removal = join(dirname(directory), `.ghost-remove-${job.id}`)
     if (existsSync(removal) && (!job.removalStarted || existsSync(directory)))
-      throw new Error('A pasta de remoção já existe. Nenhuma pasta adicional foi apagada.')
-    if (!job.removalStarted) job.installedEstimate = (job.installedEstimate || 0) + (this.state.backups.find(item => item.id === job.backupId)?.bytes || 0)
+      throw new Error(
+        'A pasta de remoção já existe. Nenhuma pasta adicional foi apagada.'
+      )
+    if (!job.removalStarted)
+      job.installedEstimate =
+        (job.installedEstimate || 0) +
+        (this.state.backups.find((item) => item.id === job.backupId)?.bytes ||
+          0)
     job.removalStarted = true
     this.save()
     if (existsSync(directory)) await safeRename(directory, removal)
     if (existsSync(removal)) {
-      if (resolve(await realpath(removal)).toLowerCase() !== resolve(removal).toLowerCase())
+      if (
+        resolve(await realpath(removal)).toLowerCase() !==
+        resolve(removal).toLowerCase()
+      )
         throw new Error('A pasta de remoção foi redirecionada.')
       await rm(removal, { recursive: true, force: true })
     }
     job.oldRemoved = true
     job.removalStarted = false
     job.replacementPrepared = true
-    libraryStore.set('games', libraryStore.get('games', []).map(game =>
-      game.app_name === old.appName ? { ...game, is_installed: false } : game))
+    libraryStore.set(
+      'games',
+      libraryStore
+        .get('games', [])
+        .map((game) =>
+          game.app_name === old.appName
+            ? { ...game, is_installed: false }
+            : game
+        )
+    )
     this.save()
     sendFrontendMessage('refreshLibrary', 'sideload')
   }
 
-  private async checkReplacementSpace(job: StoredJob, acceptAlternative = false): Promise<boolean> {
-    const plan = await planInstallSpace(dirname(job.directory), job.id,
-      job.packageEstimate || 0, job.installedEstimate || 0,
-      !sizeBytes(job.game.installedSize) || !(sizeBytes(job.source.size) || sizeBytes(job.game.size)))
+  private async checkReplacementSpace(
+    job: StoredJob,
+    acceptAlternative = false
+  ): Promise<boolean> {
+    const plan = await planInstallSpace(
+      dirname(job.directory),
+      job.id,
+      job.packageEstimate || 0,
+      job.installedEstimate || 0,
+      !sizeBytes(job.game.installedSize) ||
+        !(sizeBytes(job.source.size) || sizeBytes(job.game.size))
+    )
     if (job.temporaryDirectory) {
       const disk = await statfs(job.temporaryDirectory)
-      const sameDisk = (await stat(job.temporaryDirectory)).dev === (await stat(dirname(job.directory))).dev
-      const required = Math.max(0, plan.packageBytes - job.bytes) + spaceReserve + (sameDisk ? plan.installedBytes : 0)
+      const sameDisk =
+        (await stat(job.temporaryDirectory)).dev ===
+        (await stat(dirname(job.directory))).dev
+      const required =
+        Math.max(0, plan.packageBytes - job.bytes) +
+        spaceReserve +
+        (sameDisk ? plan.installedBytes : 0)
       if (!plan.missingDestination && disk.bavail * disk.bsize >= required) {
         job.spacePlan = undefined
         return true
       }
-      if (acceptAlternative && plan.temporaryDirectory && plan.temporaryDirectory !== job.temporaryDirectory && !plan.missingDestination) {
+      if (
+        acceptAlternative &&
+        plan.temporaryDirectory &&
+        plan.temporaryDirectory !== job.temporaryDirectory &&
+        !plan.missingDestination
+      ) {
         await this.cleanTemporaryPackage(job)
         job.temporaryDirectory = undefined
         job.bytes = 0
@@ -1959,11 +2380,22 @@ export class ExternalGames {
         job.rangeCheckpointRequired = false
       }
     }
-    if (!job.temporaryDirectory && (!plan.missingOriginal || (acceptAlternative && plan.temporaryDirectory && !plan.missingDestination))) {
-      const folder = plan.missingOriginal ? plan.temporaryDirectory! : join(dirname(job.directory), `.ghost-download-${job.id}`)
+    if (
+      !job.temporaryDirectory &&
+      (!plan.missingOriginal ||
+        (acceptAlternative &&
+          plan.temporaryDirectory &&
+          !plan.missingDestination))
+    ) {
+      const folder = plan.missingOriginal
+        ? plan.temporaryDirectory!
+        : join(dirname(job.directory), `.ghost-download-${job.id}`)
       // Only a freshly created, marked folder can become a cleanup target.
       await mkdir(folder)
-      await writeFile(join(folder, '.ghost-download.json'), JSON.stringify({ id: job.id }))
+      await writeFile(
+        join(folder, '.ghost-download.json'),
+        JSON.stringify({ id: job.id })
+      )
       job.temporaryDirectory = folder
       job.archive = join(folder, basename(job.archive))
       job.spacePlan = undefined
@@ -1979,11 +2411,17 @@ export class ExternalGames {
   private async cleanTemporaryPackage(job: StoredJob) {
     const folder = job.temporaryDirectory!
     if (!existsSync(folder)) return
-    if (basename(folder) !== `.ghost-download-${job.id}` ||
-        resolve(await realpath(folder)).toLowerCase() !== resolve(folder).toLowerCase())
+    if (
+      basename(folder) !== `.ghost-download-${job.id}` ||
+      resolve(await realpath(folder)).toLowerCase() !==
+        resolve(folder).toLowerCase()
+    )
       throw new Error('Pasta temporária redirecionada ou inválida.')
-    const marker = JSON.parse(await readFile(join(folder, '.ghost-download.json'), 'utf8')) as { id: string }
-    if (marker.id !== job.id) throw new Error('Pasta temporária não pertence a esta tarefa.')
+    const marker = JSON.parse(
+      await readFile(join(folder, '.ghost-download.json'), 'utf8')
+    ) as { id: string }
+    if (marker.id !== job.id)
+      throw new Error('Pasta temporária não pertence a esta tarefa.')
     await rm(folder, { recursive: true, force: true })
   }
 
@@ -2002,22 +2440,41 @@ export class ExternalGames {
             await this.retryPackage(job)
             continue
           }
-          if (job.oldRemoved && !(await this.checkReplacementSpace(job))) continue
-          if (job.oldRemoved && job.source.type === 'external' && !job.transport) {
+          if (job.oldRemoved && !(await this.checkReplacementSpace(job)))
+            continue
+          if (
+            job.oldRemoved &&
+            job.source.type === 'external' &&
+            !job.transport
+          ) {
             job.status = 'awaiting-file'
             this.save()
             await shell.openExternal(job.source.url)
             continue
           }
           if (job.transport === 'torbox') await this.downloadTorbox(job)
-          else if (job.transport === 'torbox-web') await this.downloadTorboxWeb(job)
-          else if (job.transport === 'online-fix-direct') await this.downloadOnlineFixDirect(job)
-          else if (['anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct'].includes(job.transport || '')) await this.downloadBrowserDirect(job)
+          else if (job.transport === 'torbox-web')
+            await this.downloadTorboxWeb(job)
+          else if (job.transport === 'online-fix-direct')
+            await this.downloadOnlineFixDirect(job)
+          else if (
+            [
+              'anker-direct',
+              'steamrip-direct',
+              'pc-direct',
+              'rom-direct'
+            ].includes(job.transport || '')
+          )
+            await this.downloadBrowserDirect(job)
           else await this.download(job)
         } catch (error) {
           if (!['paused', 'cancelled'].includes(job.status)) {
             job.status = 'error'
-            job.error = (externalErrorMessage(error)) + (job.oldRemoved ? ' O jogo está indisponível até concluir a reinstalação; o backup foi preservado.' : '')
+            job.error =
+              externalErrorMessage(error) +
+              (job.oldRemoved
+                ? ' O jogo está indisponível até concluir a reinstalação; o backup foi preservado.'
+                : '')
           }
         } finally {
           if (job.status === 'cancelled')
@@ -2046,23 +2503,32 @@ export class ExternalGames {
     job.total = undefined
     this.save()
     const report = this.transferProgress(job)
-    const packages = await OnlineFixDirect.download(job.source.url, dirname(job.archive), controller.signal,
+    const packages = await OnlineFixDirect.download(
+      job.source.url,
+      dirname(job.archive),
+      controller.signal,
       (bytes, total) => {
         const started = job.transferPhase !== 'local' || bytes < job.bytes
         job.bytes = bytes
         job.total = total || undefined
         job.transferPhase = 'local'
         report(bytes, started)
-      }, files => {
+      },
+      (files) => {
         job.onlineFixPackages = files
         this.save()
-      }, job.onlineFixPackages, state => {
+      },
+      job.onlineFixPackages,
+      (state) => {
         job.directWait = state
         this.save()
-      })
+      }
+    )
     controller.signal.throwIfAborted()
     job.onlineFixPackages = packages
-    job.archive = onlineFixPackageRoots(packages).find(file => file.role === 'game')!.archive
+    job.archive = onlineFixPackageRoots(packages).find(
+      (file) => file.role === 'game'
+    )!.archive
     job.packageDownloaded = true
     this.save()
     await this.prepare(job, job.archive)
@@ -2079,25 +2545,45 @@ export class ExternalGames {
     job.total = undefined
     this.save()
     const report = this.transferProgress(job)
-    const provider = job.transport === 'steamrip-direct' || job.manifest.id === STEAMRIP_SOURCE_ID || job.source.id === STEAMRIP_DIRECT_ID
-      ? 'steamrip'
-      : romSource(job.manifest.id) || pcSource(job.manifest.id) ? job.manifest.id : 'anker'
-    const archive = await AnkerAccount.direct(job.source.url, dirname(job.archive), controller.signal, (bytes, total, path) => {
-      const started = job.transferPhase !== 'local' || job.archive !== path
-      job.bytes = bytes
-      job.total = total || undefined
-      job.archive = path
-      job.transferPhase = 'local'
-      report(bytes, started)
-    }, provider, diagnostic => {
-      // Only connection transitions, never per-chunk logging or signed URLs.
-      void import('backend/logger').then(({ logInfo, LogPrefix }) => {
-        logInfo(JSON.stringify({ jobId: job.id, provider, ...diagnostic }), LogPrefix.DownloadManager)
-      }).catch(() => { /* Diagnostics must never interrupt a transfer. */ })
-    }, state => {
-      job.directWait = state
-      this.save()
-    })
+    const provider =
+      job.transport === 'steamrip-direct' ||
+      job.manifest.id === STEAMRIP_SOURCE_ID ||
+      job.source.id === STEAMRIP_DIRECT_ID
+        ? 'steamrip'
+        : romSource(job.manifest.id) || pcSource(job.manifest.id)
+          ? job.manifest.id
+          : 'anker'
+    const archive = await AnkerAccount.direct(
+      job.source.url,
+      dirname(job.archive),
+      controller.signal,
+      (bytes, total, path) => {
+        const started = job.transferPhase !== 'local' || job.archive !== path
+        job.bytes = bytes
+        job.total = total || undefined
+        job.archive = path
+        job.transferPhase = 'local'
+        report(bytes, started)
+      },
+      provider,
+      (diagnostic) => {
+        // Only connection transitions, never per-chunk logging or signed URLs.
+        void import('backend/logger')
+          .then(({ logInfo, LogPrefix }) => {
+            logInfo(
+              JSON.stringify({ jobId: job.id, provider, ...diagnostic }),
+              LogPrefix.DownloadManager
+            )
+          })
+          .catch(() => {
+            /* Diagnostics must never interrupt a transfer. */
+          })
+      },
+      (state) => {
+        job.directWait = state
+        this.save()
+      }
+    )
     controller.signal.throwIfAborted()
     report(job.bytes, true)
     job.archive = archive
@@ -2108,9 +2594,18 @@ export class ExternalGames {
 
   private torrentProvider(providerId: string, sourceId: string, url: string) {
     if (providerId === ANKER_SOURCE_ID && sourceId === ANKER_TORRENT_ID)
-      return { page: ankerGameUrl(url), torrent: AnkerAccount.torrent.bind(AnkerAccount) }
-    if (providerId === ONLINE_FIX_SOURCE_ID && sourceId === ONLINE_FIX_TORRENT_ID)
-      return { page: onlineFixGameUrl(url), torrent: OnlineFixAccount.torrent.bind(OnlineFixAccount) }
+      return {
+        page: ankerGameUrl(url),
+        torrent: AnkerAccount.torrent.bind(AnkerAccount)
+      }
+    if (
+      providerId === ONLINE_FIX_SOURCE_ID &&
+      sourceId === ONLINE_FIX_TORRENT_ID
+    )
+      return {
+        page: onlineFixGameUrl(url),
+        torrent: OnlineFixAccount.torrent.bind(OnlineFixAccount)
+      }
     throw new Error('Fonte TorBox não reconhecida.')
   }
 
@@ -2120,29 +2615,61 @@ export class ExternalGames {
     this.controllers.set(job.id, controller)
     const signal = controller.signal
     const client = await TorboxClient.saved()
-    const provider = this.torrentProvider(job.manifest.id, job.source.id, job.source.url)
+    const provider = this.torrentProvider(
+      job.manifest.id,
+      job.source.id,
+      job.source.url
+    )
     const referenceKey = (item: StoredJob) => {
-      try { return JSON.stringify([item.game.providerId, this.torrentProvider(item.manifest.id, item.source.id, item.source.url).page, item.game.version || '', item.game.edition || '']) }
-      catch { return undefined }
+      try {
+        return JSON.stringify([
+          item.game.providerId,
+          this.torrentProvider(
+            item.manifest.id,
+            item.source.id,
+            item.source.url
+          ).page,
+          item.game.version || '',
+          item.game.edition || ''
+        ])
+      } catch {
+        return undefined
+      }
     }
     const key = referenceKey(job)!
     this.state.torboxReferences ??= {}
     if (job.torboxId === undefined) {
-      const previous = [...this.state.jobs].reverse().find(item =>
-        item.id !== job.id && item.transport === 'torbox' && item.torrentHash && referenceKey(item) === key
-      )
+      const previous = [...this.state.jobs]
+        .reverse()
+        .find(
+          (item) =>
+            item.id !== job.id &&
+            item.transport === 'torbox' &&
+            item.torrentHash &&
+            referenceKey(item) === key
+        )
       const reference = this.state.torboxReferences[key]
       // Unversioned pages can change in place; only reuse recent associations.
-      const reusable = reference && (job.game.version || Date.now() - reference.recordedAt < 3600000)
+      const reusable =
+        reference &&
+        (job.game.version || Date.now() - reference.recordedAt < 3600000)
       if (!job.torrentHash && reusable) job.torrentHash = reference.hash
-      else if (!job.torrentHash && previous && job.game.version) job.torrentHash = previous.torrentHash
+      else if (!job.torrentHash && previous && job.game.version)
+        job.torrentHash = previous.torrentHash
       if (job.torrentHash) {
         job.transferPhase = 'remote'
         job.remoteStatus = 'Consultando o arquivo já enviado ao TorBox'
         this.save()
         const knownId = reusable ? reference.id : previous?.torboxId
-        let match = knownId === undefined ? undefined : (await client.list(signal, knownId)).find(item => item.hash?.toLowerCase() === job.torrentHash)
-        match ??= (await client.list(signal)).find(item => item.hash?.toLowerCase() === job.torrentHash)
+        let match =
+          knownId === undefined
+            ? undefined
+            : (await client.list(signal, knownId)).find(
+                (item) => item.hash?.toLowerCase() === job.torrentHash
+              )
+        match ??= (await client.list(signal)).find(
+          (item) => item.hash?.toLowerCase() === job.torrentHash
+        )
         if (match) job.torboxId = match.id
       }
     }
@@ -2157,20 +2684,29 @@ export class ExternalGames {
       job.transferPhase = 'remote'
       job.remoteStatus = 'Verificando o torrent na conta TorBox'
       job.remoteProgress = undefined
-      this.state.torboxReferences[key] = { hash: job.torrentHash, recordedAt: Date.now() }
+      this.state.torboxReferences[key] = {
+        hash: job.torrentHash,
+        recordedAt: Date.now()
+      }
       this.save()
-      const existing = (await client.list(signal)).find((item) => item.hash?.toLowerCase() === job.torrentHash)
+      const existing = (await client.list(signal)).find(
+        (item) => item.hash?.toLowerCase() === job.torrentHash
+      )
       if (existing) job.torboxId = existing.id
       else {
         if (job.torboxSubmissionPending)
-          throw new Error('O envio anterior ao TorBox não foi confirmado. Aguarde e tente novamente para evitar duplicar o torrent.')
+          throw new Error(
+            'O envio anterior ao TorBox não foi confirmado. Aguarde e tente novamente para evitar duplicar o torrent.'
+          )
         job.torboxSubmissionPending = true
         job.remoteStatus = 'Enviando o torrent ao TorBox'
         this.save()
         // Persist uncertainty before the mutation; retries reconcile by info hash.
-        try { job.torboxId = await client.create(torrent, signal) }
-        catch (error) {
-          if (error instanceof TorboxRejectedError) job.torboxSubmissionPending = false
+        try {
+          job.torboxId = await client.create(torrent, signal)
+        } catch (error) {
+          if (error instanceof TorboxRejectedError)
+            job.torboxSubmissionPending = false
           throw error
         }
       }
@@ -2178,21 +2714,31 @@ export class ExternalGames {
       this.save()
     }
     if (job.torrentHash) {
-      this.state.torboxReferences[key] = { hash: job.torrentHash, id: job.torboxId, recordedAt: Date.now() }
+      this.state.torboxReferences[key] = {
+        hash: job.torrentHash,
+        id: job.torboxId,
+        recordedAt: Date.now()
+      }
     }
     job.transferPhase = 'remote'
-    job.remoteStatus = 'Aguardando o TorBox concluir o download para iniciar a transferência para o PC'
+    job.remoteStatus =
+      'Aguardando o TorBox concluir o download para iniciar a transferência para o PC'
     job.remoteProgress = undefined
     this.save()
     let missingSince: number | undefined
     while (true) {
       signal.throwIfAborted()
-      const remote = (await client.list(signal, job.torboxId)).find((item) => item.id === job.torboxId)
+      const remote = (await client.list(signal, job.torboxId)).find(
+        (item) => item.id === job.torboxId
+      )
       if (!remote) {
         missingSince ??= Date.now()
         if (Date.now() - missingSince >= 600000)
-          throw new Error('O TorBox confirmou o envio, mas ainda não retornou os dados do torrent. Use Retomar para consultar novamente, sem reenviar o arquivo.')
-        job.remoteStatus = 'Aguardando o TorBox disponibilizar os dados do torrent'
+          throw new Error(
+            'O TorBox confirmou o envio, mas ainda não retornou os dados do torrent. Use Retomar para consultar novamente, sem reenviar o arquivo.'
+          )
+        job.remoteStatus =
+          'Aguardando o TorBox disponibilizar os dados do torrent'
         job.remoteProgress = undefined
         this.save()
         await waitForRemote(15000, undefined, { signal })
@@ -2200,15 +2746,30 @@ export class ExternalGames {
       }
       missingSince = undefined
       if (!job.torrentHash || remote.hash?.toLowerCase() !== job.torrentHash)
-        throw new Error('O torrent desta conta não corresponde ao jogo. Confira a conta TorBox conectada.')
-      job.remoteProgress = Number.isFinite(remote.progress) ? Math.max(0, Math.min(1, remote.progress)) : undefined
+        throw new Error(
+          'O torrent desta conta não corresponde ao jogo. Confira a conta TorBox conectada.'
+        )
+      job.remoteProgress = Number.isFinite(remote.progress)
+        ? Math.max(0, Math.min(1, remote.progress))
+        : undefined
       job.remoteStatus = remote.download_state
       this.save()
       if (remote.download_finished && remote.download_present) {
-        if (!Array.isArray(remote.files) || !remote.files.length || remote.files.some(file => !Number.isSafeInteger(file.id) || typeof file.name !== 'string'))
-          throw new Error('O TorBox ainda não disponibilizou uma lista válida de arquivos.')
+        if (
+          !Array.isArray(remote.files) ||
+          !remote.files.length ||
+          remote.files.some(
+            (file) =>
+              !Number.isSafeInteger(file.id) || typeof file.name !== 'string'
+          )
+        )
+          throw new Error(
+            'O TorBox ainda não disponibilizou uma lista válida de arquivos.'
+          )
         const single = remote.files?.length === 1 ? remote.files[0] : undefined
-        const format = single?.name.match(/\.(zip|rar|7z|tar)$/i)?.[1]?.toLowerCase() as GhostDownloadSource['archive']
+        const format = single?.name
+          .match(/\.(zip|rar|7z|tar)$/i)?.[1]
+          ?.toLowerCase() as GhostDownloadSource['archive']
         // A loose directory or multipart package is transferred as a TorBox ZIP.
         job.torboxWrapped = !format
         const extension = format || 'zip'
@@ -2216,25 +2777,51 @@ export class ExternalGames {
         job.transferPhase = 'local'
         job.remoteProgress = 1
         this.save()
-        const manifest = { ...job.manifest, permissions: ['network'] as PluginManifest['permissions'], allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS] }
+        const manifest = {
+          ...job.manifest,
+          permissions: ['network'] as PluginManifest['permissions'],
+          allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS]
+        }
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            const url = await client.link(job.torboxId!, signal, format ? single?.id : undefined)
+            const url = await client.link(
+              job.torboxId,
+              signal,
+              format ? single?.id : undefined
+            )
             await this.download(job, { url, manifest }, controller)
             return
           } catch (error) {
             signal.throwIfAborted()
-            const cause = error as { message?: string; cause?: { code?: string; errors?: Array<{ code?: string }> } }
-            if (cause.message === 'fetch failed' || cause.cause?.code || cause.cause?.errors) {
+            const cause = error as {
+              message?: string
+              cause?: { code?: string; errors?: Array<{ code?: string }> }
+            }
+            if (
+              cause.message === 'fetch failed' ||
+              cause.cause?.code ||
+              cause.cause?.errors
+            ) {
               if (attempt < 2) {
                 job.remoteStatus = `Reconectando ao servidor de arquivos do TorBox (${attempt + 1}/2)`
                 this.save()
                 await waitForRemote(1000 * (attempt + 1), undefined, { signal })
                 continue
               }
-              const codes = [cause.cause?.code, ...(cause.cause?.errors?.map(item => item.code) || [])]
-              const code = codes.find(value => value && /^(?:E(?:CONNRESET|CONNREFUSED|NETUNREACH|HOSTUNREACH|TIMEDOUT|NOTFOUND|AI_AGAIN)|UND_ERR_(?:CONNECT_TIMEOUT|SOCKET)|CERT_HAS_EXPIRED|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/.test(value))
-              throw new Error(`Falha na conexão com o servidor de arquivos do TorBox${code ? ` (${code})` : ''}. O torrent continua registrado. Use Retomar para obter um novo link, sem baixar nem reenviar o torrent.`)
+              const codes = [
+                cause.cause?.code,
+                ...(cause.cause?.errors?.map((item) => item.code) || [])
+              ]
+              const code = codes.find(
+                (value) =>
+                  value &&
+                  /^(?:E(?:CONNRESET|CONNREFUSED|NETUNREACH|HOSTUNREACH|TIMEDOUT|NOTFOUND|AI_AGAIN)|UND_ERR_(?:CONNECT_TIMEOUT|SOCKET)|CERT_HAS_EXPIRED|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/.test(
+                    value
+                  )
+              )
+              throw new Error(
+                `Falha na conexão com o servidor de arquivos do TorBox${code ? ` (${code})` : ''}. O torrent continua registrado. Use Retomar para obter um novo link, sem baixar nem reenviar o torrent.`
+              )
             }
             throw error
           }
@@ -2242,7 +2829,9 @@ export class ExternalGames {
         return
       }
       if (/error|missingfiles/i.test(remote.download_state || ''))
-        throw new Error('O TorBox informou falha no torrent. Confira a tarefa na sua conta.')
+        throw new Error(
+          'O TorBox informou falha no torrent. Confira a tarefa na sua conta.'
+        )
       // Only active jobs poll; never a global idle timer. Pausing aborts this wait.
       await waitForRemote(15000, undefined, { signal })
     }
@@ -2254,10 +2843,27 @@ export class ExternalGames {
    * Se um espelho falhar no TorBox, Retomar tenta o próximo.
    */
   /** Etapas do TorBox Web Download no log, sem token nem links assinados. */
-  private torboxWebLog(job: StoredJob, event: string, details: Record<string, unknown> = {}) {
-    void import('backend/logger').then(({ logInfo, LogPrefix }) => {
-      logInfo(JSON.stringify({ jobId: job.id, provider: job.manifest.id, transport: 'torbox-web', event, ...details }), LogPrefix.DownloadManager)
-    }).catch(() => { /* Diagnóstico nunca interrompe o download. */ })
+  private torboxWebLog(
+    job: StoredJob,
+    event: string,
+    details: Record<string, unknown> = {}
+  ) {
+    void import('backend/logger')
+      .then(({ logInfo, LogPrefix }) => {
+        logInfo(
+          JSON.stringify({
+            jobId: job.id,
+            provider: job.manifest.id,
+            transport: 'torbox-web',
+            event,
+            ...details
+          }),
+          LogPrefix.DownloadManager
+        )
+      })
+      .catch(() => {
+        /* Diagnóstico nunca interrompe o download. */
+      })
   }
 
   private async downloadTorboxWeb(job: StoredJob) {
@@ -2274,26 +2880,46 @@ export class ExternalGames {
       this.save()
       const supported = await client.webHosters(signal).catch(() => undefined)
       const failed = new Set(job.torboxWebFailed || [])
-      const mirrors = (await pcMirrorLinks(job.manifest.id, page, signal, supported)).filter((link) => !failed.has(link))
+      const mirrors = (
+        await pcMirrorLinks(job.manifest.id, page, signal, supported)
+      ).filter((link) => !failed.has(link))
       this.torboxWebLog(job, 'mirrors', {
         supportedHosters: supported?.length ?? 'indisponível',
         mirrors: mirrors.map((link) => new URL(link).hostname),
-        skipped: [...failed].map((link) => { try { return new URL(link).hostname } catch { return '?' } })
+        skipped: [...failed].map((link) => {
+          try {
+            return new URL(link).hostname
+          } catch {
+            return '?'
+          }
+        })
       })
       if (!mirrors.length)
-        throw new Error(failed.size
-          ? 'Todos os espelhos compatíveis já falharam no TorBox. Use o download direto desta fonte.'
-          : 'Nenhum espelho desta página é aceito pelo TorBox. Use o download direto desta fonte.')
+        throw new Error(
+          failed.size
+            ? 'Todos os espelhos compatíveis já falharam no TorBox. Use o download direto desta fonte.'
+            : 'Nenhum espelho desta página é aceito pelo TorBox. Use o download direto desta fonte.'
+        )
       // Reaproveita um envio anterior do mesmo espelho (Retomar/reinstalação).
-      const existing = (await client.listWeb(signal).catch(() => [])).find((item) =>
-        item.original_url && mirrors.includes(item.original_url) && !/error|failed/i.test(item.download_state || ''))
+      const existing = (await client.listWeb(signal).catch(() => [])).find(
+        (item) =>
+          item.original_url &&
+          mirrors.includes(item.original_url) &&
+          !/error|failed/i.test(item.download_state || '')
+      )
       if (existing) {
         job.torboxId = existing.id
         job.torboxWebLink = existing.original_url
-        this.torboxWebLog(job, 'reused', { webId: existing.id, host: new URL(existing.original_url!).hostname, state: existing.download_state })
+        this.torboxWebLog(job, 'reused', {
+          webId: existing.id,
+          host: new URL(existing.original_url!).hostname,
+          state: existing.download_state
+        })
       } else {
         if (job.torboxSubmissionPending)
-          throw new Error('O envio anterior ao TorBox não foi confirmado. Aguarde e tente novamente para evitar duplicar o download.')
+          throw new Error(
+            'O envio anterior ao TorBox não foi confirmado. Aguarde e tente novamente para evitar duplicar o download.'
+          )
         let refused: unknown
         for (const link of mirrors) {
           signal.throwIfAborted()
@@ -2304,11 +2930,18 @@ export class ExternalGames {
             const created = await client.createWeb(link, signal)
             job.torboxId = created.id
             job.torboxWebLink = link
-            this.torboxWebLog(job, 'created', { webId: created.id, host: new URL(link).hostname })
+            this.torboxWebLog(job, 'created', {
+              webId: created.id,
+              host: new URL(link).hostname
+            })
             break
           } catch (error) {
             job.torboxSubmissionPending = false
-            this.torboxWebLog(job, 'create-failed', { host: new URL(link).hostname, rejected: error instanceof TorboxRejectedError, error: (error as Error)?.message })
+            this.torboxWebLog(job, 'create-failed', {
+              host: new URL(link).hostname,
+              rejected: error instanceof TorboxRejectedError,
+              error: (error as Error)?.message
+            })
             if (!(error instanceof TorboxRejectedError)) throw error
             refused = error
             failed.add(link)
@@ -2318,58 +2951,109 @@ export class ExternalGames {
         }
         job.torboxSubmissionPending = false
         if (job.torboxId === undefined)
-          throw new Error(`O TorBox recusou os espelhos desta página${refused instanceof Error ? ` (${refused.message})` : ''}. Use o download direto desta fonte.`)
+          throw new Error(
+            `O TorBox recusou os espelhos desta página${refused instanceof Error ? ` (${refused.message})` : ''}. Use o download direto desta fonte.`
+          )
       }
       this.save()
     }
     job.transferPhase = 'remote'
-    job.remoteStatus = 'Aguardando o TorBox baixar da hospedagem para iniciar a transferência para o PC'
+    job.remoteStatus =
+      'Aguardando o TorBox baixar da hospedagem para iniciar a transferência para o PC'
     job.remoteProgress = undefined
     this.save()
     let missingSince: number | undefined
     while (true) {
       signal.throwIfAborted()
-      const remote = (await client.listWeb(signal, job.torboxId)).find((item) => item.id === job.torboxId)
+      const remote = (await client.listWeb(signal, job.torboxId)).find(
+        (item) => item.id === job.torboxId
+      )
       if (!remote) {
         missingSince ??= Date.now()
         if (Date.now() - missingSince >= 600000)
-          throw new Error('O TorBox confirmou o envio, mas não retornou os dados do download. Use Retomar para consultar novamente.')
-        job.remoteStatus = 'Aguardando o TorBox disponibilizar os dados do download'
+          throw new Error(
+            'O TorBox confirmou o envio, mas não retornou os dados do download. Use Retomar para consultar novamente.'
+          )
+        job.remoteStatus =
+          'Aguardando o TorBox disponibilizar os dados do download'
         this.save()
         await waitForRemote(15000, undefined, { signal })
         continue
       }
       missingSince = undefined
-      job.remoteProgress = Number.isFinite(remote.progress) ? Math.max(0, Math.min(1, remote.progress)) : undefined
+      job.remoteProgress = Number.isFinite(remote.progress)
+        ? Math.max(0, Math.min(1, remote.progress))
+        : undefined
       if (remote.download_state !== job.remoteStatus)
-        this.torboxWebLog(job, 'state', { webId: job.torboxId, state: remote.download_state, progress: job.remoteProgress,
-          finished: remote.download_finished, present: remote.download_present })
+        this.torboxWebLog(job, 'state', {
+          webId: job.torboxId,
+          state: remote.download_state,
+          progress: job.remoteProgress,
+          finished: remote.download_finished,
+          present: remote.download_present
+        })
       job.remoteStatus = remote.download_state
       this.save()
       if (remote.download_finished && remote.download_present) {
-        if (!Array.isArray(remote.files) || !remote.files.length || remote.files.some((file) => !Number.isSafeInteger(file.id) || typeof file.name !== 'string'))
-          throw new Error('O TorBox ainda não disponibilizou uma lista válida de arquivos.')
+        if (
+          !Array.isArray(remote.files) ||
+          !remote.files.length ||
+          remote.files.some(
+            (file) =>
+              !Number.isSafeInteger(file.id) || typeof file.name !== 'string'
+          )
+        )
+          throw new Error(
+            'O TorBox ainda não disponibilizou uma lista válida de arquivos.'
+          )
         const single = remote.files.length === 1 ? remote.files[0] : undefined
-        this.torboxWebLog(job, 'ready', { webId: job.torboxId, files: remote.files.length,
-          names: remote.files.slice(0, 5).map((file) => file.name), bytes: remote.files.reduce((sum, file) => sum + (Number(file.size) || 0), 0) })
-        const format = single?.name.match(/\.(zip|rar|7z|tar)$/i)?.[1]?.toLowerCase() as GhostDownloadSource['archive']
+        this.torboxWebLog(job, 'ready', {
+          webId: job.torboxId,
+          files: remote.files.length,
+          names: remote.files.slice(0, 5).map((file) => file.name),
+          bytes: remote.files.reduce(
+            (sum, file) => sum + (Number(file.size) || 0),
+            0
+          )
+        })
+        const format = single?.name
+          .match(/\.(zip|rar|7z|tar)$/i)?.[1]
+          ?.toLowerCase() as GhostDownloadSource['archive']
         job.torboxWrapped = !format
         job.archive = join(dirname(job.archive), `package.${format || 'zip'}`)
         job.transferPhase = 'local'
         job.remoteProgress = 1
         this.save()
-        const manifest = { ...job.manifest, permissions: ['network'] as PluginManifest['permissions'], allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS] }
+        const manifest = {
+          ...job.manifest,
+          permissions: ['network'] as PluginManifest['permissions'],
+          allowedDomains: [...TORBOX_DOWNLOAD_DOMAINS]
+        }
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            const url = await client.webLink(job.torboxId!, signal, format ? single?.id : undefined)
-            this.torboxWebLog(job, 'transfer-start', { host: new URL(url).hostname, zip: !format, attempt: attempt + 1 })
+            const url = await client.webLink(
+              job.torboxId,
+              signal,
+              format ? single?.id : undefined
+            )
+            this.torboxWebLog(job, 'transfer-start', {
+              host: new URL(url).hostname,
+              zip: !format,
+              attempt: attempt + 1
+            })
             await this.download(job, { url, manifest }, controller)
             this.torboxWebLog(job, 'transfer-done', { bytes: job.bytes })
             return
           } catch (error) {
             signal.throwIfAborted()
-            const cause = error as { message?: string; cause?: { code?: string } }
-            if ((cause.message === 'fetch failed' || cause.cause?.code) && attempt < 2) {
+            const cause = error as {
+              message?: string
+              cause?: { code?: string }
+            }
+            if (
+              (cause.message === 'fetch failed' || cause.cause?.code) &&
+              attempt < 2
+            ) {
               job.remoteStatus = `Reconectando ao servidor de arquivos do TorBox (${attempt + 1}/2)`
               this.save()
               await waitForRemote(1000 * (attempt + 1), undefined, { signal })
@@ -2381,20 +3065,34 @@ export class ExternalGames {
         return
       }
       if (/error|failed|missing/i.test(remote.download_state || '')) {
-        this.torboxWebLog(job, 'remote-failed', { webId: job.torboxId, state: remote.download_state,
-          host: job.torboxWebLink ? new URL(job.torboxWebLink).hostname : undefined })
+        this.torboxWebLog(job, 'remote-failed', {
+          webId: job.torboxId,
+          state: remote.download_state,
+          host: job.torboxWebLink
+            ? new URL(job.torboxWebLink).hostname
+            : undefined
+        })
         // Próximo Retomar tenta outro espelho em vez de repetir o que falhou.
-        if (job.torboxWebLink) job.torboxWebFailed = [...new Set([...(job.torboxWebFailed || []), job.torboxWebLink])]
+        if (job.torboxWebLink)
+          job.torboxWebFailed = [
+            ...new Set([...(job.torboxWebFailed || []), job.torboxWebLink])
+          ]
         job.torboxId = undefined
         job.torboxWebLink = undefined
         this.save()
-        throw new Error('O TorBox não conseguiu baixar deste espelho. Use Retomar para tentar o próximo espelho.')
+        throw new Error(
+          'O TorBox não conseguiu baixar deste espelho. Use Retomar para tentar o próximo espelho.'
+        )
       }
       await waitForRemote(15000, undefined, { signal })
     }
   }
 
-  private async download(job: StoredJob, resolved?: { url: string; manifest: PluginManifest }, activeController?: AbortController) {
+  private async download(
+    job: StoredJob,
+    resolved?: { url: string; manifest: PluginManifest },
+    activeController?: AbortController
+  ) {
     job.packageDownloaded = false
     job.status = 'downloading'
     const controller = activeController || new AbortController()
@@ -2407,11 +3105,19 @@ export class ExternalGames {
         )
       : 0
     if (job.rangeCheckpointRequired) {
-      offset = job.etag && job.total ? rangedResumeOffset(job.archive, job.total, job.etag) : 0
+      offset =
+        job.etag && job.total
+          ? rangedResumeOffset(job.archive, job.total, job.etag)
+          : 0
       if (existsSync(job.archive)) await truncate(job.archive, offset)
       if (job.total && offset === job.total) {
-        if (job.source.sha256 && (await hashFile(job.archive)) !== job.source.sha256.toLowerCase())
-          throw new Error('O checksum do pacote não corresponde ao informado pela fonte.')
+        if (
+          job.source.sha256 &&
+          (await hashFile(job.archive)) !== job.source.sha256.toLowerCase()
+        )
+          throw new Error(
+            'O checksum do pacote não corresponde ao informado pela fonte.'
+          )
         job.bytes = offset
         job.packageDownloaded = true
         this.save()
@@ -2453,9 +3159,12 @@ export class ExternalGames {
       if (
         !range ||
         Number(range[1]) !== offset ||
-        !Number.isSafeInteger(Number(range[3])) || Number(range[3]) <= offset ||
+        !Number.isSafeInteger(Number(range[3])) ||
+        Number(range[3]) <= offset ||
         Number(range[2]) !== Number(range[3]) - 1 ||
-        (offset > 0 && job.total !== undefined && Number(range[3]) !== job.total) ||
+        (offset > 0 &&
+          job.total !== undefined &&
+          Number(range[3]) !== job.total) ||
         (job.etag && response.headers.get('etag') !== job.etag)
       ) {
         await response.body.cancel()
@@ -2500,17 +3209,38 @@ export class ExternalGames {
         job.rangeCheckpointRequired = true
         this.save()
         segmented = await rangedDownload({
-          destination: job.archive, total: job.total, etag: job.etag,
-          resumeFrom: offset, signal: controller.signal,
-          fetch: (rangeHeaders, signal) => NetworkGuard.fetchResponse(resolved.url, resolved.manifest, signal, { ...headers, ...rangeHeaders }, true),
-          progress: bytes => { job.bytes = bytes; report(bytes) },
-          event: event => {
-            job.remoteStatus = event === 'ranged-started' ? 'Baixando por partes' : event === 'ranged-retry-single-connection' ? 'Recuperando parte interrompida' : job.remoteStatus
+          destination: job.archive,
+          total: job.total,
+          etag: job.etag,
+          resumeFrom: offset,
+          signal: controller.signal,
+          fetch: (rangeHeaders, signal) =>
+            NetworkGuard.fetchResponse(
+              resolved.url,
+              resolved.manifest,
+              signal,
+              { ...headers, ...rangeHeaders },
+              true
+            ),
+          progress: (bytes) => {
+            job.bytes = bytes
+            report(bytes)
+          },
+          event: (event) => {
+            job.remoteStatus =
+              event === 'ranged-started'
+                ? 'Baixando por partes'
+                : event === 'ranged-retry-single-connection'
+                  ? 'Recuperando parte interrompida'
+                  : job.remoteStatus
           }
         })
       } catch (error) {
         await response.body.cancel().catch(() => undefined)
-        job.bytes = await stat(job.archive).then(file => file.size, () => offset)
+        job.bytes = await stat(job.archive).then(
+          (file) => file.size,
+          () => offset
+        )
         this.save()
         controller.signal.throwIfAborted()
         throw error
@@ -2523,12 +3253,18 @@ export class ExternalGames {
         report(offset, true)
       }
     }
-    if (!segmented) await pipeline(
-      Readable.fromWeb(response.body as never, { highWaterMark: 1024 * 1024 }),
-      progress,
-      createWriteStream(job.archive, { flags: offset ? 'a' : 'w', highWaterMark: 1024 * 1024 }),
-      { signal: controller.signal }
-    )
+    if (!segmented)
+      await pipeline(
+        Readable.fromWeb(response.body as never, {
+          highWaterMark: 1024 * 1024
+        }),
+        progress,
+        createWriteStream(job.archive, {
+          flags: offset ? 'a' : 'w',
+          highWaterMark: 1024 * 1024
+        }),
+        { signal: controller.signal }
+      )
     if (job.total && job.bytes !== job.total)
       throw new Error('O download terminou incompleto.')
     if (
@@ -2544,44 +3280,92 @@ export class ExternalGames {
   }
 
   private canRetryPackage(job: StoredJob): boolean {
-    if (!['torbox', 'torbox-web', 'anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '') || job.commitStarted || job.removalStarted) return false
+    if (
+      ![
+        'torbox',
+        'torbox-web',
+        'anker-direct',
+        'steamrip-direct',
+        'pc-direct',
+        'rom-direct',
+        'online-fix-direct'
+      ].includes(job.transport || '') ||
+      job.commitStarted ||
+      job.removalStarted
+    )
+      return false
     try {
-      if (job.rangeCheckpointRequired && (!job.total || !job.etag || rangedResumeOffset(job.archive, job.total, job.etag) !== job.total)) return false
+      if (
+        job.rangeCheckpointRequired &&
+        (!job.total ||
+          !job.etag ||
+          rangedResumeOffset(job.archive, job.total, job.etag) !== job.total)
+      )
+        return false
       if (job.transport === 'online-fix-direct') {
         const packages = job.onlineFixPackages
-        return job.packageDownloaded === true && Boolean(packages?.some(file => file.role === 'game') &&
-          packages?.some(file => file.role === 'fix') && packages.every(file => {
-            const info = statSync(file.archive)
-            return info.isFile() && info.size > 0 && info.size === file.bytes
-          }))
+        return (
+          job.packageDownloaded === true &&
+          Boolean(
+            packages?.some((file) => file.role === 'game') &&
+            packages?.some((file) => file.role === 'fix') &&
+            packages.every((file) => {
+              const info = statSync(file.archive)
+              return info.isFile() && info.size > 0 && info.size === file.bytes
+            })
+          )
+        )
       }
       const file = statSync(job.archive)
-      return file.isFile() && file.size > 0 && (!job.total || file.size === job.total) && (job.packageDownloaded === true || job.rangeCheckpointRequired === true ||
-        (isTorboxTransport(job.transport) && job.transferPhase === 'local' && Boolean(job.total) && job.bytes === job.total && file.size === job.total))
-    } catch { return false }
+      return (
+        file.isFile() &&
+        file.size > 0 &&
+        (!job.total || file.size === job.total) &&
+        (job.packageDownloaded === true ||
+          job.rangeCheckpointRequired === true ||
+          (isTorboxTransport(job.transport) &&
+            job.transferPhase === 'local' &&
+            Boolean(job.total) &&
+            job.bytes === job.total &&
+            file.size === job.total))
+      )
+    } catch {
+      return false
+    }
   }
 
   private async retryPackage(job: StoredJob) {
-    if (!this.canRetryPackage(job)) throw new Error('O pacote local está incompleto ou indisponível.')
-    const downloadFolder = job.temporaryDirectory || join(this.root, 'downloads', job.id)
-    if (resolve(dirname(job.archive)) !== resolve(downloadFolder) ||
-        !inside(await realpath(downloadFolder), await realpath(job.archive)) ||
-        resolve(job.stage) !== resolve(dirname(job.directory), `.ghost-stage-${job.id}`))
+    if (!this.canRetryPackage(job))
+      throw new Error('O pacote local está incompleto ou indisponível.')
+    const downloadFolder =
+      job.temporaryDirectory || join(this.root, 'downloads', job.id)
+    if (
+      resolve(dirname(job.archive)) !== resolve(downloadFolder) ||
+      !inside(await realpath(downloadFolder), await realpath(job.archive)) ||
+      resolve(job.stage) !==
+        resolve(dirname(job.directory), `.ghost-stage-${job.id}`)
+    )
       throw new Error('Caminho de pacote temporário inválido.')
     for (const file of job.onlineFixPackages || []) {
-      if (resolve(dirname(file.archive)) !== resolve(downloadFolder) ||
-          !inside(await realpath(downloadFolder), await realpath(file.archive)))
+      if (
+        resolve(dirname(file.archive)) !== resolve(downloadFolder) ||
+        !inside(await realpath(downloadFolder), await realpath(file.archive))
+      )
         throw new Error('Caminho de pacote Online-Fix temporário inválido.')
     }
     if (existsSync(job.stage)) {
-      if (resolve(await realpath(job.stage)).toLowerCase() !== resolve(job.stage).toLowerCase())
+      if (
+        resolve(await realpath(job.stage)).toLowerCase() !==
+        resolve(job.stage).toLowerCase()
+      )
         throw new Error('A pasta de extração foi redirecionada.')
       await rm(job.stage, { recursive: true, force: true })
     }
     job.candidates = []
     job.error = undefined
-    try { await this.prepare(job, job.archive) }
-    catch (error) {
+    try {
+      await this.prepare(job, job.archive)
+    } catch (error) {
       job.status = 'error'
       job.error = externalErrorMessage(error)
       this.save()
@@ -2590,18 +3374,37 @@ export class ExternalGames {
   }
 
   private async prepare(job: StoredJob, archive: string) {
-    const password = /online[- ]?fix/i.test(job.game.providerId + ' ' + job.game.providerName) ? 'online-fix.me' : undefined
+    const password = /online[- ]?fix/i.test(
+      job.game.providerId + ' ' + job.game.providerName
+    )
+      ? 'online-fix.me'
+      : undefined
     if (job.oldRemoved) {
-      const roots = job.transport === 'online-fix-direct' && job.onlineFixPackages
-        ? onlineFixPackageRoots(job.onlineFixPackages).map(file => file.archive) : [archive]
+      const roots =
+        job.transport === 'online-fix-direct' && job.onlineFixPackages
+          ? onlineFixPackageRoots(job.onlineFixPackages).map(
+              (file) => file.archive
+            )
+          : [archive]
       let unpackedBytes = 0
-      for (const file of roots) unpackedBytes += await archiveSize(file, password)
-      const saveBytes = this.state.backups.find(item => item.id === job.backupId)?.bytes || 0
+      for (const file of roots)
+        unpackedBytes += await archiveSize(file, password)
+      const saveBytes =
+        this.state.backups.find((item) => item.id === job.backupId)?.bytes || 0
       job.installedEstimate = unpackedBytes + saveBytes
       const disk = await statfs(dirname(job.directory))
       if (disk.bavail * disk.bsize < job.installedEstimate + spaceReserve) {
         job.pendingArchive = archive
-        job.spacePlan = { ...await planInstallSpace(dirname(job.directory), job.id, 0, job.installedEstimate, false), packageReady: true }
+        job.spacePlan = {
+          ...(await planInstallSpace(
+            dirname(job.directory),
+            job.id,
+            0,
+            job.installedEstimate,
+            false
+          )),
+          packageReady: true
+        }
         job.status = 'paused'
         this.save()
         return
@@ -2618,40 +3421,78 @@ export class ExternalGames {
     let candidates = await extractGame(archive, job.stage, password)
     if (!candidates.length && job.torboxWrapped) {
       const files = await regularFiles(job.stage)
-      const mainPackage = selectWrappedPackage(files, job.stage, Boolean(password))
+      const mainPackage = selectWrappedPackage(
+        files,
+        job.stage,
+        Boolean(password)
+      )
       // Keep multipart siblings together for the extractor, with output in a new child.
       const unpacked = join(job.stage, '.ghost-content')
-      if (existsSync(unpacked)) throw new Error('O pacote contém uma pasta reservada pelo instalador.')
+      if (existsSync(unpacked))
+        throw new Error('O pacote contém uma pasta reservada pelo instalador.')
       candidates = await extractGame(mainPackage, unpacked, password)
       if (candidates.length) {
         // These are verified regular files in this job's staging folder, not installed data.
         for (const file of files) await rm(file)
         // Remove only empty wrapper folders, retaining the extracted game tree.
-        const removeEmptyWrappers = async (directory: string): Promise<void> => {
-          for (const entry of await readdir(directory, { withFileTypes: true })) {
+        const removeEmptyWrappers = async (
+          directory: string
+        ): Promise<void> => {
+          for (const entry of await readdir(directory, {
+            withFileTypes: true
+          })) {
             const child = join(directory, entry.name)
-            if (entry.isDirectory() && !entry.isSymbolicLink() && child !== unpacked)
+            if (
+              entry.isDirectory() &&
+              !entry.isSymbolicLink() &&
+              child !== unpacked
+            )
               await removeEmptyWrappers(child)
           }
-          if (directory !== job.stage && !(await readdir(directory)).length) await rmdir(directory)
+          if (directory !== job.stage && !(await readdir(directory)).length)
+            await rmdir(directory)
         }
         await removeEmptyWrappers(job.stage)
       }
     }
     if ((!job.old || job.old.packageRootLayout) && candidates.length) {
-      const allowExisting = Boolean(job.old || job.cleanReplace || (job.directory && existsSync(job.directory)))
-      const prepared = await prepareNewInstallDirectory(job.stage, dirname(job.directory), job.game.title, candidates,
-        this.state.jobs.filter(item => item.id !== job.id && !['cancelled', 'error', 'completed'].includes(item.status)).map(item => item.directory),
-        allowExisting)
+      const allowExisting = Boolean(
+        job.old ||
+        job.cleanReplace ||
+        (job.directory && existsSync(job.directory))
+      )
+      const prepared = await prepareNewInstallDirectory(
+        job.stage,
+        dirname(job.directory),
+        job.game.title,
+        candidates,
+        this.state.jobs
+          .filter(
+            (item) =>
+              item.id !== job.id &&
+              !['cancelled', 'error', 'completed'].includes(item.status)
+          )
+          .map((item) => item.directory),
+        allowExisting
+      )
       if (!job.old && !job.cleanReplace) job.directory = prepared.directory
       candidates = prepared.candidates
     }
     if (job.transport === 'online-fix-direct' && job.onlineFixPackages)
-      candidates = await applyOnlineFixPackages(job.onlineFixPackages, job.stage, candidates)
+      candidates = await applyOnlineFixPackages(
+        job.onlineFixPackages,
+        job.stage,
+        candidates
+      )
     job.candidates = candidates.map((file) => relative(job.stage, file))
     if (!job.candidates.length)
-      throw new Error('Nenhum executável de jogo encontrado no arquivo baixado.')
-    confirmDirectDownloadLearning(archive, ...(job.onlineFixPackages?.map(file => file.archive) || []))
+      throw new Error(
+        'Nenhum executável de jogo encontrado no arquivo baixado.'
+      )
+    confirmDirectDownloadLearning(
+      archive,
+      ...(job.onlineFixPackages?.map((file) => file.archive) || [])
+    )
     job.status = 'ready'
     job.error = undefined
     this.save()
@@ -2685,7 +3526,9 @@ export class ExternalGames {
         ghostAppId: installation.appName,
         title: installation.game.title,
         version: installation.game.version,
-        sourceDate: installation.game.sourceDate || parseDateToIso(installation.game.uploadDate),
+        sourceDate:
+          installation.game.sourceDate ||
+          parseDateToIso(installation.game.uploadDate),
         storeId: installation.game.providerId,
         storeName: installation.game.providerName,
         storePageUrl: installation.game.pageUrl,
@@ -2694,7 +3537,10 @@ export class ExternalGames {
         coverUrl: installation.game.coverUrl
       })
     } catch (err) {
-      console.warn('[Ghost]: Falha não impeditiva ao gravar manifesto no backup de saves:', err)
+      console.warn(
+        '[Ghost]: Falha não impeditiva ao gravar manifesto no backup de saves:',
+        err
+      )
     }
     const backup: ExternalSaveBackup = {
       id,
@@ -2710,10 +3556,14 @@ export class ExternalGames {
   }
 
   private async finish(job: StoredJob, executable: string) {
-    if (this.finishing.has(job.installationId)) throw new Error('Instalação já em andamento.')
+    if (this.finishing.has(job.installationId))
+      throw new Error('Instalação já em andamento.')
     this.finishing.add(job.installationId)
-    try { await this.commitInstallation(job, executable) }
-    finally { this.finishing.delete(job.installationId) }
+    try {
+      await this.commitInstallation(job, executable)
+    } finally {
+      this.finishing.delete(job.installationId)
+    }
   }
 
   private async commitInstallation(job: StoredJob, executable: string) {
@@ -2723,12 +3573,25 @@ export class ExternalGames {
       !inside(job.stage, join(job.stage, executable))
     )
       throw new Error('Selecione um executável da instalação preparada.')
-    const old = job.oldRemoved ? job.old : job.old ? this.installation(job.installationId) : undefined
-    if (old && resolve(old.directory) !== resolve(job.directory) && existsSync(job.directory))
-      throw new Error('A pasta de destino já existe. Escolha uma pasta vazia para a nova instalação.')
+    const old = job.oldRemoved
+      ? job.old
+      : job.old
+        ? this.installation(job.installationId)
+        : undefined
+    if (
+      old &&
+      resolve(old.directory) !== resolve(job.directory) &&
+      existsSync(job.directory)
+    )
+      throw new Error(
+        'A pasta de destino já existe. Escolha uma pasta vazia para a nova instalação.'
+      )
     if (old && !job.oldRemoved) {
       await this.owned(old.directory, old.id)
-      const filesDeleted = !old.executable || !existsSync(old.executable) || !existsSync(old.directory)
+      const _filesDeleted =
+        !old.executable ||
+        !existsSync(old.executable) ||
+        !existsSync(old.directory)
       let resolvedSavePath = old.savePath
       let hasSavesToProtect = false
       if (resolvedSavePath && existsSync(resolvedSavePath)) {
@@ -2736,11 +3599,18 @@ export class ExternalGames {
         if (files.length > 0) {
           hasSavesToProtect = true
         } else {
-          logGhost(`[ExternalGames] Pasta de saves vazia em commitInstallation. Prosseguindo com instalação.`)
+          logGhost(
+            `[ExternalGames] Pasta de saves vazia em commitInstallation. Prosseguindo com instalação.`
+          )
         }
       } else {
         const discovered = await this.discoverSavePathEnhanced(old)
-        if (discovered.path && discovered.existsOnDisk && (discovered.hasFiles || (await regularFiles(discovered.path)).length > 0)) {
+        if (
+          discovered.path &&
+          discovered.existsOnDisk &&
+          (discovered.hasFiles ||
+            (await regularFiles(discovered.path)).length > 0)
+        ) {
           resolvedSavePath = discovered.path
           old.savePath = discovered.path
           old.saveDetectionType = discovered.detectionType
@@ -2759,15 +3629,21 @@ export class ExternalGames {
           this.save()
           hasSavesToProtect = true
         } else {
-          logGhost(`[ExternalGames] Nenhum save prévio localizado para "${old.game.title}" em commitInstallation. Prosseguindo com instalação sem backup.`)
+          logGhost(
+            `[ExternalGames] Nenhum save prévio localizado para "${old.game.title}" em commitInstallation. Prosseguindo com instalação sem backup.`
+          )
         }
       }
       if (!job.backupId && hasSavesToProtect && resolvedSavePath) {
-        job.backupId = (await this.backup({ ...old, savePath: resolvedSavePath })).id
+        job.backupId = (
+          await this.backup({ ...old, savePath: resolvedSavePath })
+        ).id
       }
     }
-    const restoredSavePath = old?.savePath && inside(old.directory, old.savePath)
-      ? join(job.directory, relative(old.directory, old.savePath)) : old?.savePath
+    const restoredSavePath =
+      old?.savePath && inside(old.directory, old.savePath)
+        ? join(job.directory, relative(old.directory, old.savePath))
+        : old?.savePath
     if (job.cleanReplace && !job.backupId && existsSync(job.directory)) {
       try {
         const dummyInst: ExternalInstallation = {
@@ -2819,13 +3695,15 @@ export class ExternalGames {
       await safeRename(job.stage, job.directory)
       movedNew = true
       if (
-        ((old?.savePath && (job.oldRemoved || inside(old.directory, old.savePath))) || job.cleanReplace) &&
+        ((old?.savePath &&
+          (job.oldRemoved || inside(old.directory, old.savePath))) ||
+          job.cleanReplace) &&
         job.backupId &&
         restoredSavePath
       ) {
         await restoreSaveSnapshot(
           join(this.root, 'backups', job.backupId),
-          restoredSavePath!
+          restoredSavePath
         )
       }
       const library = libraryStore.get('games', [])
@@ -2842,13 +3720,21 @@ export class ExternalGames {
         throw new Error('Jogos de lojas oficiais não podem ser substituídos.')
 
       // O appName canônico da instalação DEVE ser o do jogo existente na biblioteca para preservar tudo!
-      const targetAppName = previous?.app_name || old?.appName || (job.installationId ? `external-${job.installationId}` : `external-${randomUUID()}`)
+      const targetAppName =
+        previous?.app_name ||
+        old?.appName ||
+        (job.installationId
+          ? `external-${job.installationId}`
+          : `external-${randomUUID()}`)
 
       const installed: ExternalInstallation = {
         packageRootLayout: job.old ? Boolean(job.old.packageRootLayout) : true,
         id: old?.id || job.installationId,
         appName: targetAppName,
-        game: { ...job.game, sourceDate: job.game.sourceDate || parseDateToIso(job.game.uploadDate) },
+        game: {
+          ...job.game,
+          sourceDate: job.game.sourceDate || parseDateToIso(job.game.uploadDate)
+        },
         directory: job.directory,
         executable: join(job.directory, executable),
         installedAt: new Date().toISOString(),
@@ -2870,8 +3756,12 @@ export class ExternalGames {
         ]
       }
 
-      const overridesRecord = (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
-      const userOverride = overridesRecord[targetAppName] || (previous ? overridesRecord[previous.app_name] : undefined) || {}
+      const overridesRecord =
+        (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
+      const userOverride =
+        overridesRecord[targetAppName] ||
+        (previous ? overridesRecord[previous.app_name] : undefined) ||
+        {}
 
       // A capa e o título do card devem permanecer EXATAMENTE como configurados pelo usuário!
       // Atualiza apenas os conteúdos internos (executável, diretório, versão, status de instalação).
@@ -2930,12 +3820,32 @@ export class ExternalGames {
         if (g.app_name === targetAppName) return false
         if (previous && g.app_name === previous.app_name) return false
         if (job.old?.appName && g.app_name === job.old.appName) return false
-        if (job.installationId && g.app_name === `external-${job.installationId}`) return false
+        if (
+          job.installationId &&
+          g.app_name === `external-${job.installationId}`
+        )
+          return false
         if (g.runner === 'sideload') {
-          if (g.folder_name && resolve(g.folder_name).toLowerCase() === targetDirNorm) return false
-          if (g.install?.install_path && resolve(g.install.install_path).toLowerCase() === targetDirNorm) return false
-          if (cleanTargetTitle && cleanGameTitle(g.title || '') === cleanTargetTitle) return false
-          if (dupTargetTitle && normalizeTitleForDuplicate(g.title || '') === dupTargetTitle) return false
+          if (
+            g.folder_name &&
+            resolve(g.folder_name).toLowerCase() === targetDirNorm
+          )
+            return false
+          if (
+            g.install?.install_path &&
+            resolve(g.install.install_path).toLowerCase() === targetDirNorm
+          )
+            return false
+          if (
+            cleanTargetTitle &&
+            cleanGameTitle(g.title || '') === cleanTargetTitle
+          )
+            return false
+          if (
+            dupTargetTitle &&
+            normalizeTitleForDuplicate(g.title || '') === dupTargetTitle
+          )
+            return false
         }
         return true
       })
@@ -2955,13 +3865,18 @@ export class ExternalGames {
           ghostAppId: targetAppName,
           title: preservedTitle,
           version: job.game.version,
-          sourceDate: job.game.sourceDate || parseDateToIso(job.game.uploadDate),
+          sourceDate:
+            job.game.sourceDate || parseDateToIso(job.game.uploadDate),
           storeId: job.game.providerId,
           storeName: job.game.providerName,
           storePageUrl: job.game.pageUrl,
-          executableRelPath: relative(installed.directory, installed.executable),
+          executableRelPath: relative(
+            installed.directory,
+            installed.executable
+          ),
           installedAt: installed.installedAt,
-          downloadSource: job.source?.name || job.manifest?.name || job.game.providerName,
+          downloadSource:
+            job.source?.name || job.manifest?.name || job.game.providerName,
           transport: job.source?.type || 'direct',
           coverUrl: preservedCover,
           saveBackupId: job.backupId
@@ -2974,7 +3889,8 @@ export class ExternalGames {
               ghostAppId: targetAppName,
               title: preservedTitle,
               version: job.game.version,
-              sourceDate: job.game.sourceDate || parseDateToIso(job.game.uploadDate),
+              sourceDate:
+                job.game.sourceDate || parseDateToIso(job.game.uploadDate),
               storeId: job.game.providerId,
               storeName: job.game.providerName,
               storePageUrl: job.game.pageUrl,
@@ -2986,11 +3902,16 @@ export class ExternalGames {
           }
         }
       } catch (err) {
-        console.warn('[Ghost]: Falha não impeditiva ao gravar manifesto oficial:', err)
+        console.warn(
+          '[Ghost]: Falha não impeditiva ao gravar manifesto oficial:',
+          err
+        )
       }
 
       this.state.installations = [
-        ...this.state.installations.filter((item) => item.id !== installed.id && item.appName !== targetAppName),
+        ...this.state.installations.filter(
+          (item) => item.id !== installed.id && item.appName !== targetAppName
+        ),
         installed
       ]
       synchronizeExternalVersion(installed.appName, installed.game.version)
@@ -3001,10 +3922,21 @@ export class ExternalGames {
       sendFrontendMessage('refreshLibrary', 'sideload')
 
       // Atribuição seletiva à loja "Piratas" exclusivamente para SteamRIP, AnkerGames e Online-Fix
-      const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames', 'gamebounty', 'zeigames', 'kryo', 'astralgames', 'steamunderground']
-      const isPiratasEligible = piratasSources.some((s) =>
-        (job.game.providerId || '').toLowerCase().includes(s) ||
-        (job.game.providerName || '').toLowerCase().includes(s)
+      const piratasSources = [
+        'anker',
+        'steamrip',
+        'online-fix',
+        'ankergames',
+        'gamebounty',
+        'zeigames',
+        'kryo',
+        'astralgames',
+        'steamunderground'
+      ]
+      const isPiratasEligible = piratasSources.some(
+        (s) =>
+          (job.game.providerId || '').toLowerCase().includes(s) ||
+          (job.game.providerName || '').toLowerCase().includes(s)
       )
       if (isPiratasEligible) {
         sendFrontendMessage('external-games-assign-piratas', {
@@ -3013,7 +3945,10 @@ export class ExternalGames {
       }
     } catch (error) {
       if (movedNew) await safeRename(job.directory, job.stage).catch(() => {})
-      if (movedOld) await safeRename(rollback, old?.directory || job.directory).catch(() => {})
+      if (movedOld)
+        await safeRename(rollback, old?.directory || job.directory).catch(
+          () => {}
+        )
       this.state.installations = this.state.installations.filter(
         (item) => item.id !== job.installationId
       )
@@ -3041,7 +3976,13 @@ export class ExternalGames {
           'Instalação concluída. A cópia anterior ainda ocupa espaço em disco.'
       })
     }
-    if (job.temporaryDirectory) await this.cleanTemporaryPackage(job).catch(() => { job.error = 'Instalação concluída. Não foi possível remover a pasta temporária: ' + job.temporaryDirectory; this.save() })
+    if (job.temporaryDirectory)
+      await this.cleanTemporaryPackage(job).catch(() => {
+        job.error =
+          'Instalação concluída. Não foi possível remover a pasta temporária: ' +
+          job.temporaryDirectory
+        this.save()
+      })
     if (inside(join(this.root, 'downloads'), dirname(job.archive)))
       await rm(dirname(job.archive), { recursive: true, force: true }).catch(
         () => {}
@@ -3062,7 +4003,8 @@ export class ExternalGames {
     )
       throw new Error('A pasta temporária foi redirecionada.')
     try {
-      if (existsSync(job.stage)) await rm(job.stage, { recursive: true, force: true })
+      if (existsSync(job.stage))
+        await rm(job.stage, { recursive: true, force: true })
     } catch {}
     if (job.temporaryDirectory) {
       try {
@@ -3070,7 +4012,10 @@ export class ExternalGames {
       } catch {}
     }
     const downloadFolder = join(this.root, 'downloads', job.id)
-    if (inside(join(this.root, 'downloads'), downloadFolder) && existsSync(downloadFolder)) {
+    if (
+      inside(join(this.root, 'downloads'), downloadFolder) &&
+      existsSync(downloadFolder)
+    ) {
       try {
         await rm(downloadFolder, { recursive: true, force: true })
       } catch {}
@@ -3092,10 +4037,10 @@ export class ExternalGames {
         ? this.state.jobs.find((item) => item.id === action.jobId)
             ?.installationId
         : 'installationId' in action
-        ? action.installationId
-        : action.type === 'sync-piratas-saves'
-        ? 'sync-piratas-saves'
-        : undefined
+          ? action.installationId
+          : action.type === 'sync-piratas-saves'
+            ? 'sync-piratas-saves'
+            : undefined
     if (!lockId || this.locked.has(lockId) || this.finishing.has(lockId))
       return {
         success: false,
@@ -3105,15 +4050,31 @@ export class ExternalGames {
     try {
       if ('jobId' in action) {
         const job = this.state.jobs.find((item) => item.id === action.jobId)!
-        if (job.removalStarted && action.type === 'import-archive') throw new Error('Retome a tarefa para concluir a remoção interrompida primeiro.')
-        if (action.type === 'space-proceed' || action.type === 'space-recheck') {
-          if (!job.spacePlan || job.status !== 'paused') throw new Error('A verificação de espaço não está pendente.')
+        if (job.removalStarted && action.type === 'import-archive')
+          throw new Error(
+            'Retome a tarefa para concluir a remoção interrompida primeiro.'
+          )
+        if (
+          action.type === 'space-proceed' ||
+          action.type === 'space-recheck'
+        ) {
+          if (!job.spacePlan || job.status !== 'paused')
+            throw new Error('A verificação de espaço não está pendente.')
           if (job.pendingArchive) {
             await this.prepare(job, job.pendingArchive)
             if (job.status !== 'paused') job.spacePlan = undefined
-          } else if (await this.checkReplacementSpace(job, action.type === 'space-proceed')) {
-            job.status = job.source.type === 'external' && !job.transport ? 'awaiting-file' : 'queued'
-            if (job.status === 'awaiting-file') await shell.openExternal(job.source.url)
+          } else if (
+            await this.checkReplacementSpace(
+              job,
+              action.type === 'space-proceed'
+            )
+          ) {
+            job.status =
+              job.source.type === 'external' && !job.transport
+                ? 'awaiting-file'
+                : 'queued'
+            if (job.status === 'awaiting-file')
+              await shell.openExternal(job.source.url)
             job.error = undefined
             void this.pump()
           }
@@ -3123,13 +4084,36 @@ export class ExternalGames {
         ) {
           job.status = 'paused'
           this.controllers.get(job.id)?.abort()
-        } else if (action.type === 'resume' && ['error', 'paused'].includes(job.status) && this.canRetryPackage(job)) {
-          if (this.controllers.has(job.id)) throw new Error('Aguarde a transferência terminar.')
+        } else if (
+          action.type === 'resume' &&
+          ['error', 'paused'].includes(job.status) &&
+          this.canRetryPackage(job)
+        ) {
+          if (this.controllers.has(job.id))
+            throw new Error('Aguarde a transferência terminar.')
           await this.retryPackage(job)
-        } else if (action.type === 'resume' && (job.status === 'paused' || (job.status === 'cancelled' && job.oldRemoved) || (job.status === 'error' && (job.oldRemoved || job.removalStarted || ['torbox', 'torbox-web', 'anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct', 'online-fix-direct'].includes(job.transport || '')) && !existsSync(job.stage)))) {
+        } else if (
+          action.type === 'resume' &&
+          (job.status === 'paused' ||
+            (job.status === 'cancelled' && job.oldRemoved) ||
+            (job.status === 'error' &&
+              (job.oldRemoved ||
+                job.removalStarted ||
+                [
+                  'torbox',
+                  'torbox-web',
+                  'anker-direct',
+                  'steamrip-direct',
+                  'pc-direct',
+                  'rom-direct',
+                  'online-fix-direct'
+                ].includes(job.transport || '')) &&
+              !existsSync(job.stage)))
+        ) {
           if (this.controllers.has(job.id))
             throw new Error('Aguarde a pausa terminar.')
-          if (job.spacePlan) throw new Error('Use as opções de espaço disponíveis nesta tarefa.')
+          if (job.spacePlan)
+            throw new Error('Use as opções de espaço disponíveis nesta tarefa.')
           job.status = 'queued'
           job.error = undefined
           void this.pump()
@@ -3143,9 +4127,14 @@ export class ExternalGames {
             try {
               await this.cleanupJob(job)
             } catch (cleanErr) {
-              console.warn('[ExternalGames] Falha ao limpar arquivos no cancel/dismiss:', cleanErr)
+              console.warn(
+                '[ExternalGames] Falha ao limpar arquivos no cancel/dismiss:',
+                cleanErr
+              )
             }
-            this.state.jobs = this.state.jobs.filter((item) => item.id !== job.id)
+            this.state.jobs = this.state.jobs.filter(
+              (item) => item.id !== job.id
+            )
           } else {
             job.status = 'cancelled'
             this.controllers.get(job.id)?.abort()
@@ -3153,20 +4142,28 @@ export class ExternalGames {
               try {
                 await this.cleanupJob(job)
               } catch (cleanErr) {
-                console.warn('[ExternalGames] Falha ao limpar arquivos no cancel:', cleanErr)
+                console.warn(
+                  '[ExternalGames] Falha ao limpar arquivos no cancel:',
+                  cleanErr
+                )
               }
             }
           }
         } else if (
           action.type === 'dismiss' &&
-          ['completed', 'cancelled', 'error', 'paused', 'queued'].includes(job.status) &&
+          ['completed', 'cancelled', 'error', 'paused', 'queued'].includes(
+            job.status
+          ) &&
           !job.commitStarted
         ) {
           this.controllers.get(job.id)?.abort()
           try {
             await this.cleanupJob(job)
           } catch (cleanErr) {
-            console.warn('[ExternalGames] Falha ao limpar arquivos no dismiss:', cleanErr)
+            console.warn(
+              '[ExternalGames] Falha ao limpar arquivos no dismiss:',
+              cleanErr
+            )
           }
           this.state.jobs = this.state.jobs.filter((item) => item.id !== job.id)
         } else if (
@@ -3175,10 +4172,14 @@ export class ExternalGames {
           !job.commitStarted
         ) {
           const file = await dialog.showOpenDialog({
-            title: 'Selecione o arquivo baixado do jogo (ZIP, RAR, 7Z, TAR, ISO)',
+            title:
+              'Selecione o arquivo baixado do jogo (ZIP, RAR, 7Z, TAR, ISO)',
             properties: ['openFile'],
             filters: [
-              { name: 'Pacote Compactado (ZIP, RAR, 7Z, TAR, ISO)', extensions: ['zip', 'rar', '7z', 'tar', 'iso'] },
+              {
+                name: 'Pacote Compactado (ZIP, RAR, 7Z, TAR, ISO)',
+                extensions: ['zip', 'rar', '7z', 'tar', 'iso']
+              },
               { name: 'Todos os arquivos', extensions: ['*'] }
             ]
           })
@@ -3186,12 +4187,22 @@ export class ExternalGames {
           if (job.status === 'error' && existsSync(job.stage)) {
             // Retry only this task's failed staging directory. Never remove an
             // installation, redirected folder or the archive selected by user.
-            const expected = resolve(dirname(job.directory), `.ghost-stage-${job.id}`)
+            const expected = resolve(
+              dirname(job.directory),
+              `.ghost-stage-${job.id}`
+            )
             const selected = await realpath(file.filePaths[0])
-            if (resolve(job.stage) !== expected || !inside(resolve(dirname(job.directory)), expected) ||
-                resolve(await realpath(job.stage)).toLowerCase() !== expected.toLowerCase() ||
-                inside(expected, selected) || resolve(selected).toLowerCase() === expected.toLowerCase())
-              throw new Error('A pasta temporária não pôde ser reutilizada com segurança. Selecione o pacote fora dela ou inicie uma nova instalação.')
+            if (
+              resolve(job.stage) !== expected ||
+              !inside(resolve(dirname(job.directory)), expected) ||
+              resolve(await realpath(job.stage)).toLowerCase() !==
+                expected.toLowerCase() ||
+              inside(expected, selected) ||
+              resolve(selected).toLowerCase() === expected.toLowerCase()
+            )
+              throw new Error(
+                'A pasta temporária não pôde ser reutilizada com segurança. Selecione o pacote fora dela ou inicie uma nova instalação.'
+              )
             await rm(expected, { recursive: true, force: true })
             job.candidates = []
             job.error = undefined
@@ -3201,11 +4212,17 @@ export class ExternalGames {
           if (job.status === 'completed') return { success: true }
           await this.finish(job, action.executable)
         } else if (action.type === 'browse-executable') {
-          if (job.status !== 'ready') throw new Error('A tarefa não está aguardando seleção de executável.')
+          if (job.status !== 'ready')
+            throw new Error(
+              'A tarefa não está aguardando seleção de executável.'
+            )
           const isSwitch = job.game.platform === 'switch'
           const filters = isSwitch
             ? [
-                { name: 'ROMs do Nintendo Switch (*.nsp, *.xci)', extensions: ['nsp', 'xci'] },
+                {
+                  name: 'ROMs do Nintendo Switch (*.nsp, *.xci)',
+                  extensions: ['nsp', 'xci']
+                },
                 { name: 'Todos os arquivos', extensions: ['*'] }
               ]
             : [
@@ -3216,8 +4233,8 @@ export class ExternalGames {
           const defaultPath = existsSync(job.stage)
             ? job.stage
             : existsSync(job.directory)
-            ? job.directory
-            : undefined
+              ? job.directory
+              : undefined
 
           const file = await dialog.showOpenDialog({
             title: `Selecione o executável principal de ${job.game.title}`,
@@ -3232,7 +4249,10 @@ export class ExternalGames {
           let relPath: string
           if (inside(job.stage, chosenPath)) {
             relPath = relative(job.stage, chosenPath)
-          } else if (existsSync(job.directory) && inside(job.directory, chosenPath)) {
+          } else if (
+            existsSync(job.directory) &&
+            inside(job.directory, chosenPath)
+          ) {
             relPath = relative(job.directory, chosenPath)
           } else {
             const dest = join(job.stage, basename(chosenPath))
@@ -3258,19 +4278,36 @@ export class ExternalGames {
 
           const manifest = job.manifest
           const viaTorbox = newSource.type === 'torbox'
-          const isAnkerDirect = (manifest.id === ANKER_SOURCE_ID || manifest.id === 'ankergames') && newSource.id === ANKER_DIRECT_ID
-          const isSteamripDirect = (manifest.id === STEAMRIP_SOURCE_ID || manifest.id === 'steamrip') && newSource.id === STEAMRIP_DIRECT_ID
-          const isRomDirect = Boolean(romSource(manifest.id)) && newSource.id === ROM_DIRECT_ID
-          const isPcDirect = Boolean(pcSource(manifest.id)) && newSource.id === PC_DIRECT_ID
-          const isOnlineFixDirect = manifest.id === ONLINE_FIX_SOURCE_ID && newSource.id === ONLINE_FIX_DIRECT_ID
-          const viaBrowser = isAnkerDirect || isSteamripDirect || isPcDirect || isRomDirect || isOnlineFixDirect
+          const isAnkerDirect =
+            (manifest.id === ANKER_SOURCE_ID || manifest.id === 'ankergames') &&
+            newSource.id === ANKER_DIRECT_ID
+          const isSteamripDirect =
+            (manifest.id === STEAMRIP_SOURCE_ID ||
+              manifest.id === 'steamrip') &&
+            newSource.id === STEAMRIP_DIRECT_ID
+          const isRomDirect =
+            Boolean(romSource(manifest.id)) && newSource.id === ROM_DIRECT_ID
+          const isPcDirect =
+            Boolean(pcSource(manifest.id)) && newSource.id === PC_DIRECT_ID
+          const isOnlineFixDirect =
+            manifest.id === ONLINE_FIX_SOURCE_ID &&
+            newSource.id === ONLINE_FIX_DIRECT_ID
+          const viaBrowser =
+            isAnkerDirect ||
+            isSteamripDirect ||
+            isPcDirect ||
+            isRomDirect ||
+            isOnlineFixDirect
 
           if (isAnkerDirect) ankerGameUrl(newSource.url)
           if (isSteamripDirect) steamripGameUrl(newSource.url)
           if (isPcDirect) pcGameUrl(manifest.id, newSource.url)
           if (isRomDirect) romPageUrl(manifest.id, newSource.url)
           if (isOnlineFixDirect) onlineFixGameUrl(newSource.url)
-          const isPcTorbox = viaTorbox && Boolean(pcSource(manifest.id)) && newSource.id === PC_TORBOX_ID
+          const isPcTorbox =
+            viaTorbox &&
+            Boolean(pcSource(manifest.id)) &&
+            newSource.id === PC_TORBOX_ID
           if (viaTorbox) {
             if (isPcTorbox) pcGameUrl(manifest.id, newSource.url)
             else this.torrentProvider(manifest.id, newSource.id, newSource.url)
@@ -3283,18 +4320,20 @@ export class ExternalGames {
           job.packageDownloaded = false
           job.source = newSource
           job.transport = viaTorbox
-            ? (isPcTorbox ? 'torbox-web' : 'torbox')
+            ? isPcTorbox
+              ? 'torbox-web'
+              : 'torbox'
             : isOnlineFixDirect
-            ? 'online-fix-direct'
-            : isSteamripDirect
-            ? 'steamrip-direct'
-            : isPcDirect
-            ? 'pc-direct'
-            : isRomDirect
-            ? 'rom-direct'
-            : viaBrowser
-            ? 'anker-direct'
-            : undefined
+              ? 'online-fix-direct'
+              : isSteamripDirect
+                ? 'steamrip-direct'
+                : isPcDirect
+                  ? 'pc-direct'
+                  : isRomDirect
+                    ? 'rom-direct'
+                    : viaBrowser
+                      ? 'anker-direct'
+                      : undefined
 
           job.transferPhase = undefined
           job.remoteProgress = undefined
@@ -3307,7 +4346,14 @@ export class ExternalGames {
           job.error = undefined
           job.canResume = true
 
-          const archiveExt = newSource.archive === '7z' ? '.7z' : newSource.archive === 'rar' ? '.rar' : newSource.archive === 'tar' ? '.tar' : '.zip'
+          const archiveExt =
+            newSource.archive === '7z'
+              ? '.7z'
+              : newSource.archive === 'rar'
+                ? '.rar'
+                : newSource.archive === 'tar'
+                  ? '.tar'
+                  : '.zip'
           const work = join(this.root, 'downloads', job.id)
           job.archive = join(work, `package${archiveExt}`)
 
@@ -3317,8 +4363,13 @@ export class ExternalGames {
             }
           } catch {}
 
-          const isDirectArchive = newSource.type === 'direct' && ['zip', 'rar', '7z', 'tar'].includes(newSource.archive || 'zip')
-          job.status = isDirectArchive || viaTorbox || viaBrowser ? 'queued' : 'awaiting-file'
+          const isDirectArchive =
+            newSource.type === 'direct' &&
+            ['zip', 'rar', '7z', 'tar'].includes(newSource.archive || 'zip')
+          job.status =
+            isDirectArchive || viaTorbox || viaBrowser
+              ? 'queued'
+              : 'awaiting-file'
 
           this.save()
 
@@ -3331,16 +4382,24 @@ export class ExternalGames {
 
           void this.pump()
           return { success: true }
-        }
-        else throw new Error('Ação indisponível nesta etapa.')
+        } else throw new Error('Ação indisponível nesta etapa.')
       } else if (action.type === 'sync-piratas-saves') {
-        const syncResult = await this.syncPiratasSaves({ autoBackup: action.autoBackup !== false })
+        const syncResult = await this.syncPiratasSaves({
+          autoBackup: action.autoBackup !== false
+        })
         return {
           success: true,
           piratasSyncResult: syncResult
         }
       } else {
-        if (action.type === 'delete-backup' && this.state.jobs.some(job => job.backupId === action.backupId && job.status !== 'completed')) throw new Error('Este backup protege uma reinstalação pendente.')
+        if (
+          action.type === 'delete-backup' &&
+          this.state.jobs.some(
+            (job) =>
+              job.backupId === action.backupId && job.status !== 'completed'
+          )
+        )
+          throw new Error('Este backup protege uma reinstalação pendente.')
         const installation = this.installation(action.installationId)
         if (action.type === 'configure-saves') {
           const directory = await dialog.showOpenDialog({
@@ -3371,7 +4430,9 @@ export class ExternalGames {
             installation.autoBackup ??= true
             installation.autoUpdate ??= true
           } else {
-            throw new Error('Nenhuma pasta de saves conhecida foi encontrada automaticamente para este jogo.')
+            throw new Error(
+              'Nenhuma pasta de saves conhecida foi encontrada automaticamente para este jogo.'
+            )
           }
           this.save()
           return { success: true, saveDiscovery: discovery }
@@ -3463,7 +4524,9 @@ export class ExternalGames {
         (item) =>
           item.appName === appName ||
           item.id === appName ||
-          (normOld && item.directory && resolve(item.directory).toLowerCase() === normOld)
+          (normOld &&
+            item.directory &&
+            resolve(item.directory).toLowerCase() === normOld)
       )
       if (!installation) {
         return { updated: false, newExecutable }
@@ -3481,7 +4544,11 @@ export class ExternalGames {
         }
       }
 
-      if (installation.savePath && prevDir && inside(prevDir, installation.savePath)) {
+      if (
+        installation.savePath &&
+        prevDir &&
+        inside(prevDir, installation.savePath)
+      ) {
         const relSave = relative(prevDir, installation.savePath)
         if (!relSave.startsWith('..') && !isAbsolute(relSave)) {
           installation.savePath = join(newDir, relSave)
@@ -3560,9 +4627,8 @@ export class ExternalGames {
 
         // Encerra o processo do jogo caso esteja em execução para liberar locks de arquivo no Windows
         try {
-          const { default: SideloadGame } = await import(
-            '../storeManagers/sideload/games'
-          )
+          const { default: SideloadGame } =
+            await import('../storeManagers/sideload/games')
           await new SideloadGame(appName).stop()
         } catch {}
 
@@ -3691,7 +4757,10 @@ export class ExternalGames {
         title: 'Selecionar pacote do jogo (ZIP, RAR, 7Z, TAR)',
         properties: ['openFile'],
         filters: [
-          { name: 'Pacotes Compactados', extensions: ['zip', 'rar', '7z', 'tar'] },
+          {
+            name: 'Pacotes Compactados',
+            extensions: ['zip', 'rar', '7z', 'tar']
+          },
           { name: 'Todos os Arquivos', extensions: ['*'] }
         ]
       })
@@ -3700,7 +4769,10 @@ export class ExternalGames {
       }
 
       const archivePath = filePaths[0]
-      const pkgName = basename(archivePath).replace(/\.(?:zip|rar|7z|tar)$/i, '')
+      const pkgName = basename(archivePath).replace(
+        /\.(?:zip|rar|7z|tar)$/i,
+        ''
+      )
       const id = randomUUID()
       const targetDir = join(this.root, 'games', pkgName)
       const stage = join(this.root, 'games', `.ghost-stage-${id}`)

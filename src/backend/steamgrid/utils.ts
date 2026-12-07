@@ -65,7 +65,8 @@ export async function getGrids(
   } else {
     params.styles = 'alternate,white_logo,material,no_logo'
   }
-  const types = args.types && args.types.length > 0 ? args.types : ['static', 'animated']
+  const types =
+    args.types && args.types.length > 0 ? args.types : ['static', 'animated']
   params.types = types.join(',')
   if (args.nsfw) {
     params.nsfw = args.nsfw
@@ -122,7 +123,11 @@ export async function getGridsBySteamAppId(
       }
     )
 
-    if (response.data?.success && response.data.data && response.data.data.length > 0) {
+    if (
+      response.data?.success &&
+      response.data.data &&
+      response.data.data.length > 0
+    ) {
       const grids = response.data.data
       return grids.slice().sort((a: any, b: any) => {
         const scoreA = a.score ?? 0
@@ -158,7 +163,8 @@ export async function getHeroes(
   if (args.styles && args.styles.length > 0) {
     params.styles = args.styles.join(',')
   }
-  const types = args.types && args.types.length > 0 ? args.types : ['static', 'animated']
+  const types =
+    args.types && args.types.length > 0 ? args.types : ['static', 'animated']
   params.types = types.join(',')
   if (args.nsfw) {
     params.nsfw = args.nsfw

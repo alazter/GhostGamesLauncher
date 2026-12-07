@@ -6,7 +6,10 @@
   border: 1.5px solid rgba(0, 229, 255, 0.45);
   border-radius: 18px;
   padding: 0;
-  box-shadow: 0 0 25px rgba(0, 229, 255, 0.2), 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(0, 229, 255, 0.2);
+  box-shadow:
+    0 0 25px rgba(0, 229, 255, 0.2),
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(0, 229, 255, 0.2);
   display: flex;
   flex-direction: row;
   align-items: stretch;
@@ -21,7 +24,9 @@
 
 .dmActiveCard:hover {
   border-color: rgba(0, 255, 255, 0.65);
-  box-shadow: 0 0 32px rgba(0, 255, 255, 0.3), 0 18px 44px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 32px rgba(0, 255, 255, 0.3),
+    0 18px 44px rgba(0, 0, 0, 0.6);
 }
 
 .dmActiveCard:hover .dmActiveCoverWrapper {
@@ -66,8 +71,18 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: radial-gradient(ellipse at 70% 50%, rgba(0, 180, 255, 0.04) 0%, transparent 60%),
-              linear-gradient(90deg, rgba(10, 16, 26, 0.65) 0%, rgba(10, 16, 26, 0.35) 50%, rgba(10, 16, 26, 0.15) 100%);
+  background:
+    radial-gradient(
+      ellipse at 70% 50%,
+      rgba(0, 180, 255, 0.04) 0%,
+      transparent 60%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(10, 16, 26, 0.65) 0%,
+      rgba(10, 16, 26, 0.35) 50%,
+      rgba(10, 16, 26, 0.15) 100%
+    );
   pointer-events: none;
   z-index: 1;
 }
@@ -173,7 +188,9 @@
 .dmProgressBarFill {
   height: 100%;
   background: #00f2fe;
-  box-shadow: 0 0 3px rgba(0, 242, 254, 0.6), 0 0 7px rgba(0, 242, 254, 0.25);
+  box-shadow:
+    0 0 3px rgba(0, 242, 254, 0.6),
+    0 0 7px rgba(0, 242, 254, 0.25);
   border-radius: 999px;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -227,7 +244,9 @@
   padding: 0 !important;
   margin: 0 !important;
   flex-shrink: 0;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
 }
 
 .dmStoreLogoFloating:hover {
@@ -279,7 +298,9 @@
   border-radius: 50%;
   cursor: pointer;
   outline: none !important;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
   box-sizing: border-box;
 }
 
@@ -317,7 +338,8 @@
 }
 
 .dmNeonPauseBtn:hover .dmNeonBtnSvg {
-  filter: drop-shadow(0 0 9px rgba(0, 255, 255, 0.95)) drop-shadow(0 0 16px rgba(0, 255, 255, 0.6));
+  filter: drop-shadow(0 0 9px rgba(0, 255, 255, 0.95))
+    drop-shadow(0 0 16px rgba(0, 255, 255, 0.6));
 }
 
 .dmNeonCancelBtn {
@@ -334,7 +356,8 @@
 }
 
 .dmNeonCancelBtn:hover .dmNeonBtnSvg {
-  filter: drop-shadow(0 0 9px rgba(255, 83, 118, 0.95)) drop-shadow(0 0 16px rgba(255, 83, 118, 0.6));
+  filter: drop-shadow(0 0 9px rgba(255, 83, 118, 0.95))
+    drop-shadow(0 0 16px rgba(255, 83, 118, 0.6));
 }
 
 .dmCircularBtn {
@@ -361,28 +384,36 @@
   background: rgba(0, 229, 255, 0.08);
   border: 1.5px solid #00e5ff;
   color: #00e5ff;
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.45), inset 0 0 6px rgba(0, 229, 255, 0.2);
+  box-shadow:
+    0 0 12px rgba(0, 229, 255, 0.45),
+    inset 0 0 6px rgba(0, 229, 255, 0.2);
 }
 
 .dmPauseBtn:hover {
   background: rgba(0, 229, 255, 0.22);
   border-color: #00ffff;
   color: #00ffff;
-  box-shadow: 0 0 18px rgba(0, 255, 255, 0.8), inset 0 0 8px rgba(0, 255, 255, 0.35);
+  box-shadow:
+    0 0 18px rgba(0, 255, 255, 0.8),
+    inset 0 0 8px rgba(0, 255, 255, 0.35);
 }
 
 .dmCancelBtn {
   background: rgba(255, 77, 109, 0.08);
   border: 1.5px solid #ff4d6d;
   color: #ff4d6d;
-  box-shadow: 0 0 12px rgba(255, 77, 109, 0.45), inset 0 0 6px rgba(255, 77, 109, 0.2);
+  box-shadow:
+    0 0 12px rgba(255, 77, 109, 0.45),
+    inset 0 0 6px rgba(255, 77, 109, 0.2);
 }
 
 .dmCancelBtn:hover {
   background: rgba(255, 77, 109, 0.22);
   border-color: #ff4d6d;
   color: #ff4d6d;
-  box-shadow: 0 0 18px rgba(255, 77, 109, 0.8), inset 0 0 8px rgba(255, 77, 109, 0.35);
+  box-shadow:
+    0 0 18px rgba(255, 77, 109, 0.8),
+    inset 0 0 8px rgba(255, 77, 109, 0.35);
 }
 
 /* Queue Card (Right Column) - Frosted Glass with Game Hero Background */
@@ -397,7 +428,10 @@
   align-items: stretch;
   justify-content: space-between;
   gap: 16px;
-  box-shadow: 0 0 25px rgba(0, 229, 255, 0.2), 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(0, 229, 255, 0.2);
+  box-shadow:
+    0 0 25px rgba(0, 229, 255, 0.2),
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(0, 229, 255, 0.2);
   transition: all 0.25s ease;
   height: 82px;
   min-height: 82px;
@@ -410,7 +444,9 @@
 
 .dmQueueCard:hover {
   border-color: rgba(0, 255, 255, 0.65);
-  box-shadow: 0 0 32px rgba(0, 255, 255, 0.3), 0 18px 44px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 32px rgba(0, 255, 255, 0.3),
+    0 18px 44px rgba(0, 0, 0, 0.6);
   transform: translateY(-2px);
 }
 
@@ -517,7 +553,10 @@
   align-items: stretch;
   justify-content: space-between;
   gap: 0;
-  box-shadow: 0 0 25px rgba(0, 229, 255, 0.2), 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(0, 229, 255, 0.2);
+  box-shadow:
+    0 0 25px rgba(0, 229, 255, 0.2),
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(0, 229, 255, 0.2);
   transition: all 0.25s ease;
   height: 150px;
   min-height: 150px;
@@ -529,7 +568,9 @@
 
 .dmFinishedCard:hover {
   border-color: rgba(0, 255, 255, 0.65);
-  box-shadow: 0 0 32px rgba(0, 255, 255, 0.3), 0 18px 44px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 32px rgba(0, 255, 255, 0.3),
+    0 18px 44px rgba(0, 0, 0, 0.6);
   transform: translateY(-2px);
 }
 
@@ -669,7 +710,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.22) 0%, rgba(37, 99, 235, 0.35) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(0, 229, 255, 0.22) 0%,
+    rgba(37, 99, 235, 0.35) 100%
+  );
   border: 1.5px solid #00ffff;
   color: #ffffff;
   font-size: 13px;
@@ -678,22 +723,40 @@
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.22s ease;
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 0 14px rgba(0, 229, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   letter-spacing: 0.5px;
   text-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
 }
 
 .dmPlayBtn:hover {
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.38) 0%, rgba(37, 99, 235, 0.48) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(0, 229, 255, 0.38) 0%,
+    rgba(37, 99, 235, 0.48) 100%
+  );
   border-color: #3cf2e6;
   color: #ffffff;
-  box-shadow: 0 0 22px rgba(0, 229, 255, 0.65), 0 0 35px rgba(0, 229, 255, 0.3);
+  box-shadow:
+    0 0 22px rgba(0, 229, 255, 0.65),
+    0 0 35px rgba(0, 229, 255, 0.3);
   transform: scale(1.04);
 }
 
 /* Empty State Card */
 .dmEmptyCard {
-  background: radial-gradient(ellipse at 50% 50%, rgba(0, 180, 255, 0.08) 0%, transparent 70%), linear-gradient(135deg, rgba(30, 42, 65, 0.55) 0%, rgba(15, 20, 32, 0.8) 100%);
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(0, 180, 255, 0.08) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(30, 42, 65, 0.55) 0%,
+      rgba(15, 20, 32, 0.8) 100%
+    );
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1.5px dashed rgba(0, 229, 255, 0.45);
@@ -710,13 +773,18 @@
   text-align: center;
   height: 100%;
   box-sizing: border-box;
-  box-shadow: 0 0 25px rgba(0, 229, 255, 0.15), 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(0, 229, 255, 0.18);
+  box-shadow:
+    0 0 25px rgba(0, 229, 255, 0.15),
+    0 16px 40px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(0, 229, 255, 0.18);
   transition: all 0.25s ease;
 }
 
 .dmEmptyCard:hover {
   border-color: rgba(0, 255, 255, 0.65);
-  box-shadow: 0 0 32px rgba(0, 255, 255, 0.25), 0 18px 44px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    0 0 32px rgba(0, 255, 255, 0.25),
+    0 18px 44px rgba(0, 0, 0, 0.55);
 }
 
 .dmEmptyIcon {
@@ -724,5 +792,3 @@
   color: rgba(0, 255, 255, 0.6);
   filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.4));
 }
-
-

@@ -83,7 +83,10 @@ function skidrowAnnouncement(
     (e) => e.name === 'link' && e.attribs.rel === 'canonical',
     root.children
   )[0]?.attribs.href
-  if (!canonical || normalizeUrlForCompare(canonical) !== normalizeUrlForCompare(url))
+  if (
+    !canonical ||
+    normalizeUrlForCompare(canonical) !== normalizeUrlForCompare(url)
+  )
     return undefined
   const post = DomUtils.findAll(
     (e) =>
@@ -202,10 +205,16 @@ export function findDrmSiteGames(
     name === 'SkidrowReloaded'
       ? [
           ...allLinks.filter(
-            (el) => el.parent && DomUtils.isTag(el.parent) && el.parent.name === 'h2'
+            (el) =>
+              el.parent && DomUtils.isTag(el.parent) && el.parent.name === 'h2'
           ),
           ...allLinks.filter(
-            (el) => !(el.parent && DomUtils.isTag(el.parent) && el.parent.name === 'h2')
+            (el) =>
+              !(
+                el.parent &&
+                DomUtils.isTag(el.parent) &&
+                el.parent.name === 'h2'
+              )
           )
         ]
       : allLinks

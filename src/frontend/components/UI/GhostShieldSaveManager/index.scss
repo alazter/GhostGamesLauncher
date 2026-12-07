@@ -33,7 +33,9 @@
   background: #131a20 !important;
   border: 1.5px solid rgba(0, 255, 255, 0.4);
   border-radius: 16px;
-  box-shadow: 0 0 40px rgba(0, 255, 255, 0.2), 0 24px 60px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    0 0 40px rgba(0, 255, 255, 0.2),
+    0 24px 60px rgba(0, 0, 0, 0.95);
   padding: 24px;
   color: #fff;
   display: flex;
@@ -220,13 +222,21 @@
   }
 
   &.ghostNeonBtnPrimary {
-    background: linear-gradient(135deg, rgba(0, 255, 255, 0.25), rgba(0, 200, 255, 0.15));
+    background: linear-gradient(
+      135deg,
+      rgba(0, 255, 255, 0.25),
+      rgba(0, 200, 255, 0.15)
+    );
     border: 1px solid #00ffff;
     color: #ffffff;
     box-shadow: 0 0 12px rgba(0, 255, 255, 0.2);
 
     &:hover:not(:disabled) {
-      background: linear-gradient(135deg, rgba(0, 255, 255, 0.4), rgba(0, 200, 255, 0.25));
+      background: linear-gradient(
+        135deg,
+        rgba(0, 255, 255, 0.4),
+        rgba(0, 200, 255, 0.25)
+      );
       box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
     }
   }
@@ -432,13 +442,23 @@
 }
 
 @keyframes ghostFadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Banner de Destaque da Varredura IA */
 .ghostPiratasSyncBanner {
-  background: linear-gradient(135deg, rgba(13, 18, 23, 0.95), rgba(20, 30, 45, 0.95));
+  background: linear-gradient(
+    135deg,
+    rgba(13, 18, 23, 0.95),
+    rgba(20, 30, 45, 0.95)
+  );
   border: 1px solid rgba(0, 255, 255, 0.35);
   border-radius: 12px;
   padding: 10px 14px;
@@ -479,7 +499,11 @@
   }
 
   .ghostNeonBtnSpecial {
-    background: linear-gradient(135deg, rgba(0, 255, 255, 0.3), rgba(99, 102, 241, 0.3));
+    background: linear-gradient(
+      135deg,
+      rgba(0, 255, 255, 0.3),
+      rgba(99, 102, 241, 0.3)
+    );
     border: 1px solid #00ffff;
     color: #ffffff;
     font-weight: 700;
@@ -487,7 +511,11 @@
     white-space: nowrap;
 
     &:hover:not(:disabled) {
-      background: linear-gradient(135deg, rgba(0, 255, 255, 0.45), rgba(99, 102, 241, 0.45));
+      background: linear-gradient(
+        135deg,
+        rgba(0, 255, 255, 0.45),
+        rgba(99, 102, 241, 0.45)
+      );
       box-shadow: 0 0 22px rgba(0, 255, 255, 0.6);
       transform: translateY(-1px);
     }
@@ -495,7 +523,8 @@
 }
 
 @keyframes brainPulse {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     filter: drop-shadow(0 0 6px rgba(0, 255, 255, 0.6));
   }
@@ -578,7 +607,9 @@
   background: #131a20 !important;
   border: 1.5px solid rgba(0, 255, 255, 0.5);
   border-radius: 16px;
-  box-shadow: 0 0 45px rgba(0, 255, 255, 0.25), 0 24px 60px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    0 0 45px rgba(0, 255, 255, 0.25),
+    0 24px 60px rgba(0, 0, 0, 0.95);
   padding: 24px;
   color: #fff;
   display: flex;
@@ -701,17 +732,23 @@
 
     &.highlightGreen {
       border-color: rgba(16, 185, 129, 0.4);
-      .statValue { color: #10b981; }
+      .statValue {
+        color: #10b981;
+      }
     }
 
     &.highlightCyan {
       border-color: rgba(0, 255, 255, 0.4);
-      .statValue { color: #00ffff; }
+      .statValue {
+        color: #00ffff;
+      }
     }
 
     &.highlightGold {
       border-color: rgba(234, 179, 8, 0.4);
-      .statValue { color: #eab308; }
+      .statValue {
+        color: #eab308;
+      }
     }
   }
 }
@@ -857,4 +894,3 @@
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
-

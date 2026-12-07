@@ -403,4 +403,3 @@ export function ChooseDownloadModalWrapper() {
     </div>
   )
 }
-export default ChooseDownloadModalWrapper

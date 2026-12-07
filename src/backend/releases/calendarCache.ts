@@ -10,7 +10,7 @@ import type {
 import { isReleaseCatalog } from 'common/releaseValidation'
 import { mergeReleaseProducts } from 'common/releaseCatalog'
 
-export interface CalendarSnapshot {
+interface CalendarSnapshot {
   at: number
   value: ReleaseCatalog
 }
@@ -27,7 +27,7 @@ function exactDay(value: string): boolean {
   )
 }
 
-export function calendarTarget(
+function calendarTarget(
   query: ReleaseQuery,
   today = calendarDay()
 ): { year: number; day?: string } | undefined {
@@ -58,7 +58,7 @@ export function annualCalendarYear(
 }
 
 /** Use source filters, including cursor filters, rather than trusting a second copy from the renderer. */
-export function calendarScope(query: ReleaseQuery, sourceUrl: string): string {
+function calendarScope(query: ReleaseQuery, sourceUrl: string): string {
   const url = new URL(sourceUrl)
   const category = query.cursor
     ? url.searchParams.get('Category') || 'all'

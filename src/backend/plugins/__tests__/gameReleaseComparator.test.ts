@@ -37,9 +37,15 @@ describe('Universal Date Parser and Composite Release Comparator', () => {
     })
 
     it('sanitizes prefixes and trailing times', () => {
-      expect(parseDateToIso('Last Updated: September 29, 2026 at 15:30:00')).toBe('2026-09-29')
-      expect(parseDateToIso('Updated on 29 September 2026 às 18:45')).toBe('2026-09-29')
-      expect(parseDateToIso('Data de atualização: 29/09/2026')).toBe('2026-09-29')
+      expect(
+        parseDateToIso('Last Updated: September 29, 2026 at 15:30:00')
+      ).toBe('2026-09-29')
+      expect(parseDateToIso('Updated on 29 September 2026 às 18:45')).toBe(
+        '2026-09-29'
+      )
+      expect(parseDateToIso('Data de atualização: 29/09/2026')).toBe(
+        '2026-09-29'
+      )
     })
 
     it('returns undefined for invalid or empty inputs', () => {
@@ -63,23 +69,45 @@ describe('Universal Date Parser and Composite Release Comparator', () => {
       ['v1.0', undefined, 'v1.1', undefined, true, 'version'],
       ['v0.61d', undefined, 'v0.61e', undefined, true, 'version'],
       ['v0.61e', undefined, 'v0.61d', undefined, false, 'version'],
-      ['v1.0 (Build 100)', undefined, 'v1.0 (Build 101)', undefined, true, 'version'],
+      [
+        'v1.0 (Build 100)',
+        undefined,
+        'v1.0 (Build 101)',
+        undefined,
+        true,
+        'version'
+      ],
       ['Build 100', undefined, 'Build 101', undefined, true, 'version'],
       ['Build 100', undefined, 'v1.1', undefined, false, 'unknown']
-    ])('compares %s / %s to %s / %s', (version, sourceDate, nextVersion, nextDate, isNewer, reason) => {
-      expect(isNewerGameRelease({ version, sourceDate }, { version: nextVersion, sourceDate: nextDate }))
-        .toEqual({ isNewer, reason })
-    })
+    ])(
+      'compares %s / %s to %s / %s',
+      (version, sourceDate, nextVersion, nextDate, isNewer, reason) => {
+        expect(
+          isNewerGameRelease(
+            { version, sourceDate },
+            { version: nextVersion, sourceDate: nextDate }
+          )
+        ).toEqual({ isNewer, reason })
+      }
+    )
 
     it('uses recorded upload dates when canonical release dates are absent', () => {
-      expect(isNewerGameRelease({ version: 'v1.0', uploadDate: 'July 24, 2026' },
-        { version: 'v0.9', uploadDate: 'October 16, 2026' })).toEqual({ isNewer: true, reason: 'date' })
+      expect(
+        isNewerGameRelease(
+          { version: 'v1.0', uploadDate: 'July 24, 2026' },
+          { version: 'v0.9', uploadDate: 'October 16, 2026' }
+        )
+      ).toEqual({ isNewer: true, reason: 'date' })
     })
 
     it('does not use installation timestamps as source release dates', () => {
       const installed = { version: 'v1.0', installedAt: '2026-10-17' }
-      expect(isNewerGameRelease(installed, { version: 'v1.1', sourceDate: '2026-10-16' }))
-        .toEqual({ isNewer: true, reason: 'version' })
+      expect(
+        isNewerGameRelease(installed, {
+          version: 'v1.1',
+          sourceDate: '2026-10-16'
+        })
+      ).toEqual({ isNewer: true, reason: 'version' })
     })
   })
 })

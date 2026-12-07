@@ -5,7 +5,7 @@ import { join } from 'path'
 import { userDataPath } from 'backend/constants/paths'
 import { TORBOX_DOWNLOAD_DOMAINS } from './torboxDomains'
 
-export interface TorboxTorrent {
+interface TorboxTorrent {
   id: number
   hash: string
   progress: number
@@ -15,7 +15,7 @@ export interface TorboxTorrent {
   files: Array<{ id: number; name: string; size: number }>
 }
 /** Web Download (debrid): o TorBox baixa direto de uma hospedagem (Gofile, DataNodes…). */
-export interface TorboxWebDownload {
+interface TorboxWebDownload {
   id: number
   hash?: string
   name?: string
@@ -122,11 +122,21 @@ export class TorboxClient {
     return this.rows<TorboxTorrent>('torrents', signal, id)
   }
   /** Lista de Web Downloads (mesmo formato da lista de torrents). */
-  async listWeb(signal?: AbortSignal, id?: number): Promise<TorboxWebDownload[]> {
+  async listWeb(
+    signal?: AbortSignal,
+    id?: number
+  ): Promise<TorboxWebDownload[]> {
     return this.rows<TorboxWebDownload>('webdl', signal, id)
   }
-  private async rows<T extends { id: number; files: Array<{ id: number; name: string; size: number }> }>(
-    kind: 'torrents' | 'webdl', signal?: AbortSignal, id?: number
+  private async rows<
+    T extends {
+      id: number
+      files: Array<{ id: number; name: string; size: number }>
+    }
+  >(
+    kind: 'torrents' | 'webdl',
+    signal?: AbortSignal,
+    id?: number
   ): Promise<T[]> {
     const data = await this.request<T[] | T | null>(
       `${kind}/mylist?bypass_cache=true${id === undefined ? '' : `&id=${id}`}`,
@@ -192,31 +202,49 @@ export class TorboxClient {
     })
     if (fileId === undefined) query.set('zip_link', 'true')
     else query.set('file_id', String(fileId))
-    return this.validatedLink(await this.request<string>(
-      `torrents/requestdl?${query}`,
-      signal
-    ))
+    return this.validatedLink(
+      await this.request<string>(`torrents/requestdl?${query}`, signal)
+    )
   }
   /**
    * Envia o link de uma hospedagem ao TorBox. A API responde
    * `data.webdownload_id` (string) — não `id`/`webdl_id`.
    */
-  async createWeb(link: string, signal: AbortSignal): Promise<{ id: number; hash?: string }> {
+  async createWeb(
+    link: string,
+    signal: AbortSignal
+  ): Promise<{ id: number; hash?: string }> {
     const form = new FormData()
     form.append('link', link)
-    const data = await this.request<{ webdownload_id?: string | number; id?: string | number; hash?: string }>(
-      'webdl/createwebdownload', signal, form)
+    const data = await this.request<{
+      webdownload_id?: string | number
+      id?: string | number
+      hash?: string
+    }>('webdl/createwebdownload', signal, form)
     const id = data?.webdownload_id ?? data?.id
     if (!/^\d+$/.test(String(id)) || !Number.isSafeInteger(Number(id)))
       throw new Error('TorBox não confirmou o identificador do download.')
-    return { id: Number(id), hash: typeof data.hash === 'string' ? data.hash : undefined }
+    return {
+      id: Number(id),
+      hash: typeof data.hash === 'string' ? data.hash : undefined
+    }
   }
   /** Link de download de um Web Download (arquivo único ou ZIP do conjunto). */
-  async webLink(id: number, signal: AbortSignal, fileId?: number): Promise<string> {
-    const query = new URLSearchParams({ token: this.key, web_id: String(id), redirect: 'false' })
+  async webLink(
+    id: number,
+    signal: AbortSignal,
+    fileId?: number
+  ): Promise<string> {
+    const query = new URLSearchParams({
+      token: this.key,
+      web_id: String(id),
+      redirect: 'false'
+    })
     if (fileId === undefined) query.set('zip_link', 'true')
     else query.set('file_id', String(fileId))
-    return this.validatedLink(await this.request<string>(`webdl/requestdl?${query}`, signal))
+    return this.validatedLink(
+      await this.request<string>(`webdl/requestdl?${query}`, signal)
+    )
   }
   /** Domínios de hospedagens aceitas pelo Web Download da conta (lista oficial). */
   async webHosters(signal?: AbortSignal): Promise<string[]> {
@@ -232,7 +260,12 @@ export class TorboxClient {
       ]
       for (const value of values) {
         if (typeof value !== 'string') continue
-        const host = value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0]
+        const host = value
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .replace(/^www\./, '')
+          .split(/[/?#]/)[0]
         if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) domains.add(host)
       }
     }

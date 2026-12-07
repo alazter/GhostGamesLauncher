@@ -26,7 +26,12 @@ export default function MetadataSettings({ settings, onSaved }: Props) {
     setLanguage(settings?.language || 'pt-BR')
     setTitleSource(settings?.titleSource || 'file')
     setUseStremioArtwork(settings?.useStremioArtwork ?? true)
-  }, [settings?.autoFetch, settings?.language, settings?.titleSource, settings?.useStremioArtwork])
+  }, [
+    settings?.autoFetch,
+    settings?.language,
+    settings?.titleSource,
+    settings?.useStremioArtwork
+  ])
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
     setBusy(true)
@@ -178,8 +183,8 @@ export default function MetadataSettings({ settings, onSaved }: Props) {
                 borderRadius: '4px'
               }}
             >
-              🛡️ Se o arquivo tiver nome genérico ("video.mp4", "01.mkv"), usará
-              a pasta automaticamente.
+              🛡️ Se o arquivo tiver nome genérico (&quot;video.mp4&quot;,
+              &quot;01.mkv&quot;), usará a pasta automaticamente.
             </div>
           </div>
 
@@ -255,8 +260,8 @@ export default function MetadataSettings({ settings, onSaved }: Props) {
                 borderRadius: '4px'
               }}
             >
-              🛡️ Se a pasta for raiz ou genérica ("Filmes", "Downloads"),
-              usará o arquivo automaticamente.
+              🛡️ Se a pasta for raiz ou genérica (&quot;Filmes&quot;,
+              &quot;Downloads&quot;), usará o arquivo automaticamente.
             </div>
           </div>
         </div>
@@ -277,10 +282,9 @@ export default function MetadataSettings({ settings, onSaved }: Props) {
         >
           <span>🧠</span>
           <span>
-            <strong>Proteção Inteligente Ativa:</strong> Se ambos forem
-            válidos, sua definição acima prevalece. Se a opção escolhida não
-            contiver um título válido, o plugin não comete erros e usa a fonte
-            disponível.
+            <strong>Proteção Inteligente Ativa:</strong> Se ambos forem válidos,
+            sua definição acima prevalece. Se a opção escolhida não contiver um
+            título válido, o plugin não comete erros e usa a fonte disponível.
           </span>
         </div>
       </div>
@@ -299,7 +303,8 @@ export default function MetadataSettings({ settings, onSaved }: Props) {
           checked={useStremioArtwork}
           onChange={(event) => setUseStremioArtwork(event.target.checked)}
         />{' '}
-        Permitir capas e títulos oficiais do Stremio / Cinemeta (não requer token TMDB)
+        Permitir capas e títulos oficiais do Stremio / Cinemeta (não requer
+        token TMDB)
       </label>
       <label>
         Idioma das informações

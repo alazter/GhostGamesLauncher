@@ -33,6 +33,8 @@ const labels: Record<ExternalDownloadJob['status'], string> = {
   error: 'Falha'
 }
 
+// Not imported anywhere yet
+// ts-prune-ignore-next
 export default function ExternalDownloads({
   hideWhenEmpty = false
 }: {
@@ -69,7 +71,8 @@ export default function ExternalDownloads({
           JOGOS EXTERNOS ({state.jobs.length})
         </h5>
         <Link to="/external-games" className="externalSearchLink">
-          <FontAwesomeIcon icon={faSearch} style={{ marginRight: '5px' }} /> Buscar jogos
+          <FontAwesomeIcon icon={faSearch} style={{ marginRight: '5px' }} />{' '}
+          Buscar jogos
         </Link>
       </div>
       {(message || error) && (
@@ -111,23 +114,58 @@ export default function ExternalDownloads({
               alt=""
             />
             <div className="externalDownloadBody">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '6px'
+                }}
+              >
                 <SourceBadge
                   name={job.game.providerName}
                   icon={job.game.providerIcon}
                 />
                 {job.operation === 'switch-source' && (
-                  <span style={{ fontSize: '11px', color: '#ffb703', fontWeight: 'bold', background: 'rgba(255,183,3,0.15)', padding: '2px 8px', borderRadius: '6px', border: '1px solid rgba(255,183,3,0.3)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: '#ffb703',
+                      fontWeight: 'bold',
+                      background: 'rgba(255,183,3,0.15)',
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      border: '1px solid rgba(255,183,3,0.3)'
+                    }}
+                  >
                     🔄 Troca de Loja
                   </span>
                 )}
                 {job.operation === 'update' && (
-                  <span style={{ fontSize: '11px', color: '#00ffff', fontWeight: 'bold', background: 'rgba(0,255,255,0.15)', padding: '2px 8px', borderRadius: '6px', border: '1px solid rgba(0,255,255,0.3)' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: '#00ffff',
+                      fontWeight: 'bold',
+                      background: 'rgba(0,255,255,0.15)',
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      border: '1px solid rgba(0,255,255,0.3)'
+                    }}
+                  >
                     ⚡ Atualização
                   </span>
                 )}
                 {job.operation === 'install' && (
-                  <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(255,255,255,0.08)', padding: '2px 8px', borderRadius: '6px' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: '#94a3b8',
+                      background: 'rgba(255,255,255,0.08)',
+                      padding: '2px 8px',
+                      borderRadius: '6px'
+                    }}
+                  >
                     📥 Instalação Inicial
                   </span>
                 )}
@@ -140,47 +178,93 @@ export default function ExternalDownloads({
                   : job.operation === 'update'
                     ? `Atualizando via ${job.game.providerName}`
                     : `Fonte: ${job.game.providerName}`}{' '}
-                · {isTorboxTransport(job.transport) ? 'via TorBox · ' : ''}{labels[job.status]}
+                · {isTorboxTransport(job.transport) ? 'via TorBox · ' : ''}
+                {labels[job.status]}
               </p>
-              {isTorboxTransport(job.transport) && !['completed', 'cancelled'].includes(job.status) && (
-                <p>Pausar ou cancelar interrompe a transferência no Ghost. A tarefa na nuvem permanece na sua conta TorBox.</p>
-              )}
-              {['anker-direct', 'steamrip-direct', 'pc-direct', 'rom-direct'].includes(job.transport || '') && (
-                <p>Download direto pelo Ghost. {job.status === 'downloading' && !job.transferPhase ? 'Obtendo o pacote automaticamente. A janela só aparece se precisar de intervenção.' : 'Ao retomar, o Ghost busca o link novamente; a transferência poderá reiniciar.'}</p>
+              {isTorboxTransport(job.transport) &&
+                !['completed', 'cancelled'].includes(job.status) && (
+                  <p>
+                    Pausar ou cancelar interrompe a transferência no Ghost. A
+                    tarefa na nuvem permanece na sua conta TorBox.
+                  </p>
+                )}
+              {[
+                'anker-direct',
+                'steamrip-direct',
+                'pc-direct',
+                'rom-direct'
+              ].includes(job.transport || '') && (
+                <p>
+                  Download direto pelo Ghost.{' '}
+                  {job.status === 'downloading' && !job.transferPhase
+                    ? 'Obtendo o pacote automaticamente. A janela só aparece se precisar de intervenção.'
+                    : 'Ao retomar, o Ghost busca o link novamente; a transferência poderá reiniciar.'}
+                </p>
               )}
               {job.transport === 'online-fix-direct' && (
-                <p role="status">Download do jogo e do fix pelo Ghost. Ao retomar, os arquivos já concluídos são preservados.</p>
+                <p role="status">
+                  Download do jogo e do fix pelo Ghost. Ao retomar, os arquivos
+                  já concluídos são preservados.
+                </p>
               )}
-              {job.status === 'downloading' && job.transferPhase === 'torrent' && <p role="status">Obtendo o torrent de {job.game.providerName}… Na janela do site, entre na conta se necessário e escolha Torrent.</p>}
-              {job.status === 'downloading' && job.transferPhase === 'remote' && <>
-                <p role="status">{torboxTransferMessage(job)}{job.remoteProgress !== undefined ? ` · ${Math.round(job.remoteProgress * 100)}%` : ''}{job.remoteStatus ? ` · ${job.remoteStatus}` : ''}</p>
-                <progress aria-label="Preparação no TorBox" max={1} value={job.remoteProgress} />
-              </>}
-              {job.status === 'downloading' && (!job.transferPhase || job.transferPhase === 'local') && (
-                <>
-                  <progress
-                    aria-label={`Download de ${job.game.title}`}
-                    max={100}
-                    value={progress}
-                  />
-                  <p>
-                    {bytes(job.bytes)}
-                    {job.total ? ` / ${bytes(job.total)} · ${progress}%` : ''}
-                    {job.speed
-                      ? ` · ${bytes(job.speed)}/s${job.total ? ` · ${Math.ceil((job.total - job.bytes) / job.speed / 60)} min restantes` : ''}`
-                      : ''}
+              {job.status === 'downloading' &&
+                job.transferPhase === 'torrent' && (
+                  <p role="status">
+                    Obtendo o torrent de {job.game.providerName}… Na janela do
+                    site, entre na conta se necessário e escolha Torrent.
                   </p>
-                </>
-              )}
+                )}
+              {job.status === 'downloading' &&
+                job.transferPhase === 'remote' && (
+                  <>
+                    <p role="status">
+                      {torboxTransferMessage(job)}
+                      {job.remoteProgress !== undefined
+                        ? ` · ${Math.round(job.remoteProgress * 100)}%`
+                        : ''}
+                      {job.remoteStatus ? ` · ${job.remoteStatus}` : ''}
+                    </p>
+                    <progress
+                      aria-label="Preparação no TorBox"
+                      max={1}
+                      value={job.remoteProgress}
+                    />
+                  </>
+                )}
+              {job.status === 'downloading' &&
+                (!job.transferPhase || job.transferPhase === 'local') && (
+                  <>
+                    <progress
+                      aria-label={`Download de ${job.game.title}`}
+                      max={100}
+                      value={progress}
+                    />
+                    <p>
+                      {bytes(job.bytes)}
+                      {job.total ? ` / ${bytes(job.total)} · ${progress}%` : ''}
+                      {job.speed
+                        ? ` · ${bytes(job.speed)}/s${job.total ? ` · ${Math.ceil((job.total - job.bytes) / job.speed / 60)} min restantes` : ''}`
+                        : ''}
+                    </p>
+                  </>
+                )}
               {job.error && (
                 <p role="status" className="externalNotice">
                   {job.error}
                 </p>
               )}
               {job.status === 'awaiting-file' && (
-                <p className="externalMuted" style={{ color: '#00ffff', fontWeight: 500 }}>
-                  <FontAwesomeIcon icon={faFolderOpen} style={{ marginRight: '6px' }} />
-                  Conclua o download no navegador e selecione o arquivo baixado (.zip, .rar, .7z). O Ghost automatizará a extração, instalação e proteção dos saves.
+                <p
+                  className="externalMuted"
+                  style={{ color: '#00ffff', fontWeight: 500 }}
+                >
+                  <FontAwesomeIcon
+                    icon={faFolderOpen}
+                    style={{ marginRight: '6px' }}
+                  />
+                  Conclua o download no navegador e selecione o arquivo baixado
+                  (.zip, .rar, .7z). O Ghost automatizará a extração, instalação
+                  e proteção dos saves.
                 </p>
               )}
               <div className="externalActions">
@@ -208,7 +292,8 @@ export default function ExternalDownloads({
                     </svg>
                   </button>
                 )}
-                {(job.status === 'paused' || (job.status === 'error' && job.canResume)) && (
+                {(job.status === 'paused' ||
+                  (job.status === 'error' && job.canResume)) && (
                   <button
                     disabled={disabled}
                     onClick={() =>
@@ -218,18 +303,22 @@ export default function ExternalDownloads({
                     Continuar
                   </button>
                 )}
-                {['awaiting-file', 'error'].includes(job.status) && !isTorboxTransport(job.transport) && (
-                  <button
-                    className="externalSelectArchiveBtn"
-                    disabled={disabled}
-                    onClick={() =>
-                      void action({ type: 'import-archive', jobId: job.id })
-                    }
-                  >
-                    <FontAwesomeIcon icon={faFolderOpen} style={{ marginRight: '6px' }} />
-                    Selecionar Arquivo Baixado (ZIP, RAR, 7Z)
-                  </button>
-                )}
+                {['awaiting-file', 'error'].includes(job.status) &&
+                  !isTorboxTransport(job.transport) && (
+                    <button
+                      className="externalSelectArchiveBtn"
+                      disabled={disabled}
+                      onClick={() =>
+                        void action({ type: 'import-archive', jobId: job.id })
+                      }
+                    >
+                      <FontAwesomeIcon
+                        icon={faFolderOpen}
+                        style={{ marginRight: '6px' }}
+                      />
+                      Selecionar Arquivo Baixado (ZIP, RAR, 7Z)
+                    </button>
+                  )}
                 {job.status === 'ready' && (
                   <>
                     <select
@@ -242,7 +331,11 @@ export default function ExternalDownloads({
                         })
                       }
                     >
-                      <option value="">{job.game.platform === 'switch' ? 'Escolha a ROM do jogo base' : 'Escolha o executável'}</option>
+                      <option value="">
+                        {job.game.platform === 'switch'
+                          ? 'Escolha a ROM do jogo base'
+                          : 'Escolha o executável'}
+                      </option>
                       {job.candidates.map((candidate) => (
                         <option key={candidate}>{candidate}</option>
                       ))}
@@ -329,7 +422,10 @@ export default function ExternalDownloads({
                       }
                     }}
                   >
-                    <FontAwesomeIcon icon={faPlay} style={{ marginRight: '6px' }} />
+                    <FontAwesomeIcon
+                      icon={faPlay}
+                      style={{ marginRight: '6px' }}
+                    />
                     Jogar
                   </button>
                 )}

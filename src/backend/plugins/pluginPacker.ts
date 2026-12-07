@@ -1,5 +1,15 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, lstatSync, copyFileSync, rmSync } from 'graceful-fs'
-import { join, resolve, relative, dirname, basename, isAbsolute, sep } from 'path'
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  lstatSync,
+  copyFileSync,
+  rmSync
+} from 'graceful-fs'
+import { join, resolve, relative, dirname, isAbsolute, sep } from 'path'
 import { createHash } from 'crypto'
 import { deflateRawSync, inflateRawSync } from 'zlib'
 import type { PluginManifest, PluginPackResult } from 'common/types/plugins'
@@ -29,7 +39,9 @@ export class PluginPacker {
       throw new Error('plugin.json is missing or not a valid JSON object.')
     }
     if (!raw.id || typeof raw.id !== 'string' || !ID_REGEX.test(raw.id)) {
-      throw new Error(`Invalid plugin id "${raw.id}". Plugin ID must contain only letters, numbers, dots, dashes, and underscores.`)
+      throw new Error(
+        `Invalid plugin id "${raw.id}". Plugin ID must contain only letters, numbers, dots, dashes, and underscores.`
+      )
     }
     if (!raw.name || typeof raw.name !== 'string') {
       throw new Error('Plugin manifest must contain a valid "name".')
@@ -37,9 +49,19 @@ export class PluginPacker {
     if (!raw.version || typeof raw.version !== 'string') {
       throw new Error('Plugin manifest must contain a valid "version".')
     }
-    const validTypes = ['ui', 'theme', 'layout', 'game-source', 'utility', 'metadata', 'media']
+    const validTypes = [
+      'ui',
+      'theme',
+      'layout',
+      'game-source',
+      'utility',
+      'metadata',
+      'media'
+    ]
     if (!validTypes.includes(raw.type)) {
-      throw new Error(`Invalid plugin type "${raw.type}". Valid types: ${validTypes.join(', ')}`)
+      throw new Error(
+        `Invalid plugin type "${raw.type}". Valid types: ${validTypes.join(', ')}`
+      )
     }
     if (!Array.isArray(raw.permissions)) {
       raw.permissions = []
@@ -56,14 +78,18 @@ export class PluginPacker {
       style: raw.style,
       icon: raw.icon,
       permissions: raw.permissions,
-      allowedDomains: Array.isArray(raw.allowedDomains) ? raw.allowedDomains : [],
+      allowedDomains: Array.isArray(raw.allowedDomains)
+        ? raw.allowedDomains
+        : [],
       tier: raw.tier === 1 ? 1 : 2,
       homepage: raw.homepage,
       minGhostVersion: raw.minGhostVersion
     }
   }
 
-  static createZipBuffer(files: Array<{ name: string; content: Buffer }>): Buffer {
+  static createZipBuffer(
+    files: Array<{ name: string; content: Buffer }>
+  ): Buffer {
     const localHeaders: Buffer[] = []
     const centralHeaders: Buffer[] = []
     let offset = 0
@@ -143,7 +169,11 @@ export class PluginPacker {
         const nameLen = zipBuffer.readUInt16LE(offset + 26)
         const extraLen = zipBuffer.readUInt16LE(offset + 28)
 
-        const fileName = zipBuffer.toString('utf8', offset + 30, offset + 30 + nameLen)
+        const fileName = zipBuffer.toString(
+          'utf8',
+          offset + 30,
+          offset + 30 + nameLen
+        )
         const dataStart = offset + 30 + nameLen + extraLen
         const dataEnd = dataStart + compSize
         if (dataStart > zipBuffer.length || dataEnd > zipBuffer.length) {
@@ -153,9 +183,15 @@ export class PluginPacker {
 
         // Zip Slip Security Protection
         const filePath = resolve(resolvedDest, fileName)
-      const relativePath = relative(resolvedDest, filePath)
-      if (relativePath === '..' || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath)) {
-          throw new Error(`[GhostShield Security Alert] Malicious path traversal detected: "${fileName}"`)
+        const relativePath = relative(resolvedDest, filePath)
+        if (
+          relativePath === '..' ||
+          relativePath.startsWith(`..${sep}`) ||
+          isAbsolute(relativePath)
+        ) {
+          throw new Error(
+            `[GhostShield Security Alert] Malicious path traversal detected: "${fileName}"`
+          )
         }
 
         if (fileName.endsWith('/')) {
@@ -183,11 +219,17 @@ export class PluginPacker {
     }
   }
 
-  static async pack(sourceDir: string, outputPath?: string): Promise<PluginPackResult> {
+  static async pack(
+    sourceDir: string,
+    outputPath?: string
+  ): Promise<PluginPackResult> {
     try {
       const manifestPath = join(sourceDir, 'plugin.json')
       if (!existsSync(manifestPath)) {
-        return { success: false, error: 'Directory does not contain a "plugin.json" manifest.' }
+        return {
+          success: false,
+          error: 'Directory does not contain a "plugin.json" manifest.'
+        }
       }
 
       const rawManifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
@@ -199,14 +241,21 @@ export class PluginPacker {
       function scan(currentDir: string, baseDir: string) {
         const entries = readdirSync(currentDir)
         for (const entry of entries) {
-          if (entry === 'node_modules' || entry === '.git' || entry === 'checksum.json' || entry.endsWith('.ghost')) {
+          if (
+            entry === 'node_modules' ||
+            entry === '.git' ||
+            entry === 'checksum.json' ||
+            entry.endsWith('.ghost')
+          ) {
             continue
           }
           const fullPath = join(currentDir, entry)
           const relPath = relative(baseDir, fullPath).replace(/\\/g, '/')
           const stat = lstatSync(fullPath)
           if (stat.isSymbolicLink()) {
-            throw new Error('O plugin contém um link para outra pasta ou arquivo. Use arquivos locais no pacote para compartilhar.')
+            throw new Error(
+              'O plugin contém um link para outra pasta ou arquivo. Use arquivos locais no pacote para compartilhar.'
+            )
           }
           if (stat.isDirectory()) {
             scan(fullPath, baseDir)
@@ -222,11 +271,16 @@ export class PluginPacker {
       scan(sourceDir, sourceDir)
 
       // Add checksum.json
-      const checksumBuf = Buffer.from(JSON.stringify(fileChecksums, null, 2), 'utf8')
+      const checksumBuf = Buffer.from(
+        JSON.stringify(fileChecksums, null, 2),
+        'utf8'
+      )
       filesToPack.push({ name: 'checksum.json', content: checksumBuf })
 
       const zipBuf = this.createZipBuffer(filesToPack)
-      const targetPath = outputPath || join(sourceDir, `${manifest.id}-v${manifest.version}.ghost`)
+      const targetPath =
+        outputPath ||
+        join(sourceDir, `${manifest.id}-v${manifest.version}.ghost`)
       mkdirSync(dirname(targetPath), { recursive: true })
       writeFileSync(targetPath, zipBuf)
 
@@ -236,7 +290,10 @@ export class PluginPacker {
     }
   }
 
-  static unpack(ghostFilePath: string, destDir: string): { manifest: PluginManifest; checksum: string } {
+  static unpack(
+    ghostFilePath: string,
+    destDir: string
+  ): { manifest: PluginManifest; checksum: string } {
     if (!existsSync(ghostFilePath)) {
       throw new Error(`File not found: "${ghostFilePath}"`)
     }
@@ -245,7 +302,10 @@ export class PluginPacker {
     return this.unpackFromBuffer(zipBuffer, destDir)
   }
 
-  static unpackFromBuffer(zipBuffer: Buffer, destDir: string): { manifest: PluginManifest; checksum: string } {
+  static unpackFromBuffer(
+    zipBuffer: Buffer,
+    destDir: string
+  ): { manifest: PluginManifest; checksum: string } {
     if (existsSync(destDir)) {
       rmSync(destDir, { recursive: true, force: true })
     }
@@ -255,7 +315,9 @@ export class PluginPacker {
 
     const manifestPath = join(destDir, 'plugin.json')
     if (!existsSync(manifestPath)) {
-      throw new Error('Unpacked package does not contain a "plugin.json" manifest.')
+      throw new Error(
+        'Unpacked package does not contain a "plugin.json" manifest.'
+      )
     }
 
     const rawManifest = JSON.parse(readFileSync(manifestPath, 'utf8'))

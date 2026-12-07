@@ -49,7 +49,8 @@ async function install({
   branch,
   showDialogModal
 }: InstallArgs) {
-  if (gameInfo.accountProvider) return window.api.openAccountGame(gameInfo.app_name)
+  if (gameInfo.accountProvider)
+    return window.api.openAccountGame(gameInfo.app_name)
   if (!installPath) {
     return
   }
@@ -160,10 +161,15 @@ const launch = async ({
   args,
   notPlayableOffline
 }: LaunchOptions): Promise<{ status: 'done' | 'error' | 'abort' }> => {
-  const accountGame = runner === 'sideload' ? await getGameInfo(appName, runner) : undefined
+  const accountGame =
+    runner === 'sideload' ? await getGameInfo(appName, runner) : undefined
   if (accountGame?.accountProvider) {
-    try { await window.api.openAccountGame(appName); return { status: 'done' } }
-    catch { return { status: 'error' } }
+    try {
+      await window.api.openAccountGame(appName)
+      return { status: 'done' }
+    } catch {
+      return { status: 'error' }
+    }
   }
   markGameAsPlayed(appName, runner)
   const proceedToLaunch = async () => {
@@ -476,9 +482,14 @@ const updateGame = async (args: UpdateParams) => {
   if (args.runner === 'sideload') {
     try {
       const extState = await window.api.externalGamesState()
-      const targetFolder = args.gameInfo?.folder_name || args.gameInfo?.install?.install_path
+      const targetFolder =
+        args.gameInfo?.folder_name || args.gameInfo?.install?.install_path
       const inst = extState.installations.find(
-        (i) => i.appName === args.appName || (targetFolder && i.directory && i.directory.toLowerCase() === targetFolder.toLowerCase())
+        (i) =>
+          i.appName === args.appName ||
+          (targetFolder &&
+            i.directory &&
+            i.directory.toLowerCase() === targetFolder.toLowerCase())
       )
       if (inst && inst.availableUpdate) {
         await openChooseDownloadModal({
@@ -486,8 +497,10 @@ const updateGame = async (args: UpdateParams) => {
           title: inst.game.title,
           version: inst.availableUpdate.version,
           cover: inst.availableUpdate.coverUrl || inst.game.coverUrl,
-          providerName: inst.availableUpdate.providerName || inst.game.providerName,
-          providerIcon: inst.availableUpdate.providerIcon || inst.game.providerIcon,
+          providerName:
+            inst.availableUpdate.providerName || inst.game.providerName,
+          providerIcon:
+            inst.availableUpdate.providerIcon || inst.game.providerIcon,
           providerId: inst.availableUpdate.providerId || inst.game.providerId,
           replaceInstallationId: inst.id,
           targetDirectory: inst.directory
@@ -495,7 +508,10 @@ const updateGame = async (args: UpdateParams) => {
         return
       }
     } catch (err) {
-      console.error('Erro ao atualizar jogo sideload no updateGame helper:', err)
+      console.error(
+        'Erro ao atualizar jogo sideload no updateGame helper:',
+        err
+      )
     }
   }
   const res = await window.api.updateGame(args)
@@ -510,27 +526,32 @@ export const normalizeTitle = (title: string) => {
 export const normalizeTitleForDuplicateCheck = (rawTitle: string): string => {
   if (!rawTitle) return ''
   let t = rawTitle.trim()
-  t = t.replace(/\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi, '')
-  t = t.replace(/\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi, '')
-  t = t.replace(/[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi, '')
-  t = t.replace(/(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi, '')
+  t = t.replace(
+    /\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi,
+    ''
+  )
+  t = t.replace(
+    /\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi,
+    ''
+  )
+  t = t.replace(
+    /[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi,
+    ''
+  )
+  t = t.replace(
+    /(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi,
+    ''
+  )
   t = t.replace(/[._-]build[._-]\d+/gi, '')
   t = t.replace(/^path_nocd_/gi, '')
   return t.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
-export const isOfficialStoreGame = (game: any): boolean => {
+const isOfficialStoreGame = (game: any): boolean => {
   if (!game) return false
   if (game.accountProvider) return true
   const runner = (game.runner || '').toLowerCase()
   return runner !== 'sideload' && runner !== 'sideloaded'
-}
-
-export const isManualSideloadGame = (game: any): boolean => {
-  if (!game) return false
-  if (game.accountProvider) return false
-  const runner = (game.runner || '').toLowerCase()
-  return runner === 'sideload' || runner === 'sideloaded'
 }
 
 export const getDuplicateGameIds = (allGames: any[]): Set<string> => {
@@ -549,7 +570,12 @@ export const getDuplicateGameIds = (allGames: any[]): Set<string> => {
 
   const map = new Map<
     string,
-    Array<{ gameId: string; appName: string; isOfficial: boolean; isManual: boolean }>
+    Array<{
+      gameId: string
+      appName: string
+      isOfficial: boolean
+      isManual: boolean
+    }>
   >()
 
   allGames.forEach((game) => {

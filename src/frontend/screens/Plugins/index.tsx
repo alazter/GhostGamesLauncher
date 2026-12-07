@@ -32,13 +32,23 @@ import { builtinGameSources } from 'common/builtinGameSources'
 import '../ExternalGames/index.css'
 
 export default function PluginsScreen() {
-  const [configuringSource, setConfiguringSource] = useState<{ id: string; name: string }>()
-  const [configuringAlazterflix, setConfiguringAlazterflix] = useState<false | 'folders' | 'playback'>(false)
-  const [activeTab, setActiveTab] = useState<'installed' | 'store' | 'dev'>('installed')
+  const [configuringSource, setConfiguringSource] = useState<{
+    id: string
+    name: string
+  }>()
+  const [configuringAlazterflix, setConfiguringAlazterflix] = useState<
+    false | 'folders' | 'playback'
+  >(false)
+  const [activeTab, setActiveTab] = useState<'installed' | 'store' | 'dev'>(
+    'installed'
+  )
   const [plugins, setPlugins] = useState<PluginInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [isDragOver, setIsDragOver] = useState(false)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    text: string
+  } | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | PluginType>('all')
   const [sharingPlugin, setSharingPlugin] = useState<string | null>(null)
@@ -50,12 +60,18 @@ export default function PluginsScreen() {
     try {
       const result = await window.api.pluginsShare(plugin.id)
       if (result.success && result.outputPath) {
-        setFeedback({ type: 'success', text: `Arquivo salvo em: ${result.outputPath}. Envie o .ghost ao seu amigo. No Ghost dele, basta clicar em “Instalar plugin ou motor” e selecionar o arquivo.` })
+        setFeedback({
+          type: 'success',
+          text: `Arquivo salvo em: ${result.outputPath}. Envie o .ghost ao seu amigo. No Ghost dele, basta clicar em “Instalar plugin ou motor” e selecionar o arquivo.`
+        })
       } else if (result.error) {
         setFeedback({ type: 'error', text: result.error })
       }
     } catch {
-      setFeedback({ type: 'error', text: 'Não foi possível compartilhar o plugin. Tente novamente.' })
+      setFeedback({
+        type: 'error',
+        text: 'Não foi possível compartilhar o plugin. Tente novamente.'
+      })
     } finally {
       setSharingPlugin(null)
     }
@@ -67,7 +83,10 @@ export default function PluginsScreen() {
       const list = await window.api.pluginsGetList()
       setPlugins(list || [])
     } catch (err: any) {
-      setFeedback({ type: 'error', text: err.message || 'Falha ao carregar plugins.' })
+      setFeedback({
+        type: 'error',
+        text: err.message || 'Falha ao carregar plugins.'
+      })
     } finally {
       setLoading(false)
     }
@@ -99,7 +118,10 @@ export default function PluginsScreen() {
     try {
       const res = await window.api.pluginsToggle(plugin.id, !plugin.isEnabled)
       if (res.success) {
-        showFeedback('success', `Plugin "${plugin.name}" ${!plugin.isEnabled ? 'ativado' : 'desativado'} com sucesso.`)
+        showFeedback(
+          'success',
+          `Plugin "${plugin.name}" ${!plugin.isEnabled ? 'ativado' : 'desativado'} com sucesso.`
+        )
         loadPlugins()
       } else {
         showFeedback('error', res.error || 'Erro ao alterar estado do plugin.')
@@ -110,14 +132,19 @@ export default function PluginsScreen() {
   }
 
   const handleUninstall = async (plugin: PluginInfo) => {
-    if (!window.confirm(`Deseja realmente desinstalar o plugin "${plugin.name}"?`)) {
+    if (
+      !window.confirm(`Deseja realmente desinstalar o plugin "${plugin.name}"?`)
+    ) {
       return
     }
 
     try {
       const res = await window.api.pluginsUninstall(plugin.id)
       if (res.success) {
-        showFeedback('success', `Plugin "${plugin.name}" desinstalado com sucesso.`)
+        showFeedback(
+          'success',
+          `Plugin "${plugin.name}" desinstalado com sucesso.`
+        )
         loadPlugins()
       } else {
         showFeedback('error', res.error || 'Erro ao desinstalar plugin.')
@@ -133,10 +160,16 @@ export default function PluginsScreen() {
     try {
       const res = await window.api.pluginsInstall()
       if (res.success && res.engine) {
-        showFeedback('success', `Motor ${res.engine.id === 'scrapling' ? 'Scrapling' : 'Obscura'} ${res.engine.version} instalado, testado e ativado!`)
+        showFeedback(
+          'success',
+          `Motor ${res.engine.id === 'scrapling' ? 'Scrapling' : 'Obscura'} ${res.engine.version} instalado, testado e ativado!`
+        )
         setEngineRevision((value) => value + 1)
       } else if (res.success && res.plugin) {
-        showFeedback('success', `Plugin "${res.plugin.name}" instalado e ativado!`)
+        showFeedback(
+          'success',
+          `Plugin "${res.plugin.name}" instalado e ativado!`
+        )
         loadPlugins()
       } else if (res.error && res.error !== 'Instalação cancelada.') {
         showFeedback('error', res.error)
@@ -154,13 +187,19 @@ export default function PluginsScreen() {
     try {
       const res = await window.api.pluginsLoadUnpacked()
       if (res.success && res.plugin) {
-        showFeedback('success', `Plugin "${res.plugin.name}" carregado em Modo Desenvolvedor!`)
+        showFeedback(
+          'success',
+          `Plugin "${res.plugin.name}" carregado em Modo Desenvolvedor!`
+        )
         loadPlugins()
       } else if (res.error && res.error !== 'Ação cancelada.') {
         showFeedback('error', res.error)
       }
     } catch (err: any) {
-      showFeedback('error', err.message || 'Erro ao carregar pasta descompactada.')
+      showFeedback(
+        'error',
+        err.message || 'Erro ao carregar pasta descompactada.'
+      )
     }
   }
 
@@ -168,7 +207,10 @@ export default function PluginsScreen() {
     try {
       const res = await window.api.pluginsPack()
       if (res.success && res.outputPath) {
-        showFeedback('success', `Pacote .ghost gerado com sucesso em: ${res.outputPath}`)
+        showFeedback(
+          'success',
+          `Pacote .ghost gerado com sucesso em: ${res.outputPath}`
+        )
       } else if (res.error && res.error !== 'Operação cancelada.') {
         showFeedback('error', res.error)
       }
@@ -200,7 +242,10 @@ export default function PluginsScreen() {
 
     const file = files[0]
     if (!file.name.endsWith('.ghost') && !file.name.endsWith('.zip')) {
-      showFeedback('error', 'Por favor, arraste um arquivo com extensão .ghost ou .zip')
+      showFeedback(
+        'error',
+        'Por favor, arraste um arquivo com extensão .ghost ou .zip'
+      )
       return
     }
 
@@ -209,16 +254,28 @@ export default function PluginsScreen() {
       const base64 = Buffer.from(arrayBuffer).toString('base64')
       const res = await window.api.pluginsInstallFromBuffer(file.name, base64)
       if (res.success && res.engine) {
-        showFeedback('success', `Motor ${res.engine.id === 'scrapling' ? 'Scrapling' : 'Obscura'} ${res.engine.version} instalado, testado e ativado!`)
+        showFeedback(
+          'success',
+          `Motor ${res.engine.id === 'scrapling' ? 'Scrapling' : 'Obscura'} ${res.engine.version} instalado, testado e ativado!`
+        )
         setEngineRevision((value) => value + 1)
       } else if (res.success && res.plugin) {
-        showFeedback('success', `Plugin "${res.plugin.name}" instalado via Drag & Drop!`)
+        showFeedback(
+          'success',
+          `Plugin "${res.plugin.name}" instalado via Drag & Drop!`
+        )
         loadPlugins()
       } else {
-        showFeedback('error', res.error || 'Falha ao instalar arquivo arrastado.')
+        showFeedback(
+          'error',
+          res.error || 'Falha ao instalar arquivo arrastado.'
+        )
       }
     } catch (err: any) {
-      showFeedback('error', err.message || 'Erro ao processar arquivo arrastado.')
+      showFeedback(
+        'error',
+        err.message || 'Erro ao processar arquivo arrastado.'
+      )
     }
   }
 
@@ -262,7 +319,8 @@ export default function PluginsScreen() {
   }
 
   const filteredPlugins = plugins.filter((p) => {
-    if (p.id === 'com.ghost.iptv' || p.id === 'com.nuvio.player.addon') return false
+    if (p.id === 'com.ghost.iptv' || p.id === 'com.nuvio.player.addon')
+      return false
     const matchesSearch =
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -283,7 +341,12 @@ export default function PluginsScreen() {
         'Catálogo completo de filmes ao estilo Jellyfin, player de vídeo acelerado por hardware e suporte integral a todos os Addons do Stremio Protocol v3.',
       tier: 1,
       permissions: ['ui:inject-css', 'network', 'storage', 'media'],
-      allowedDomains: ['v3-cinemeta.strem.io', '*.strem.io', '*.strem.fun', 'images.metahub.space']
+      allowedDomains: [
+        'v3-cinemeta.strem.io',
+        '*.strem.io',
+        '*.strem.fun',
+        'images.metahub.space'
+      ]
     },
     {
       id: 'com.ghost.cyber-neon-expanded',
@@ -332,9 +395,15 @@ export default function PluginsScreen() {
       {isDragOver && (
         <div className="ghost-plugins-drag-overlay">
           <div className="ghost-plugins-drag-card">
-            <FontAwesomeIcon icon={faCloudUploadAlt} className="ghost-plugins-drag-icon" />
+            <FontAwesomeIcon
+              icon={faCloudUploadAlt}
+              className="ghost-plugins-drag-icon"
+            />
             <h2>Solte o arquivo .ghost aqui</h2>
-            <p>O GhostShield irá validar a integridade e instalar o plugin instantaneamente!</p>
+            <p>
+              O GhostShield irá validar a integridade e instalar o plugin
+              instantaneamente!
+            </p>
           </div>
         </div>
       )}
@@ -343,23 +412,43 @@ export default function PluginsScreen() {
       <div className="ghost-plugins-header">
         <div className="ghost-plugins-title-area">
           <div className="ghost-plugins-title-row">
-            <FontAwesomeIcon icon={faPuzzlePiece} className="ghost-plugins-main-icon" />
+            <FontAwesomeIcon
+              icon={faPuzzlePiece}
+              className="ghost-plugins-main-icon"
+            />
             <h1>Ecossistema de Plugins do Ghost</h1>
             <span className="ghost-shield-pill">
-              <FontAwesomeIcon icon={faShieldHalved} /> GhostShield Sandbox Ativo
+              <FontAwesomeIcon icon={faShieldHalved} /> GhostShield Sandbox
+              Ativo
             </span>
           </div>
           <p className="ghost-plugins-subtitle">
-            Liberdade criativa total para a comunidade: <b>Personalização de Layout, Capas e Botões</b> •{' '}
-            <b>Fontes de Jogos</b> • <b>Utilitários e Estabilidade do Sistema</b>.
+            Liberdade criativa total para a comunidade:{' '}
+            <b>Personalização de Layout, Capas e Botões</b> •{' '}
+            <b>Fontes de Jogos</b> •{' '}
+            <b>Utilitários e Estabilidade do Sistema</b>.
           </p>
         </div>
 
         <div className="ghost-plugins-header-actions">
-          {plugins.some((plugin) => plugin.type === 'game-source' && plugin.isEnabled) && <Link className="button" to="/external-games"><FontAwesomeIcon icon={faSearch} /> Buscar jogos</Link>}
-          <button className="ghost-btn-primary" onClick={handleInstallFile} disabled={installing}>
+          {plugins.some(
+            (plugin) => plugin.type === 'game-source' && plugin.isEnabled
+          ) && (
+            <Link className="button" to="/external-games">
+              <FontAwesomeIcon icon={faSearch} /> Buscar jogos
+            </Link>
+          )}
+          <button
+            className="ghost-btn-primary"
+            onClick={handleInstallFile}
+            disabled={installing}
+          >
             <FontAwesomeIcon icon={faCloudUploadAlt} />
-            <span>{installing ? 'Instalando...' : 'Instalar plugin ou motor (.ghost)'}</span>
+            <span>
+              {installing
+                ? 'Instalando...'
+                : 'Instalar plugin ou motor (.ghost)'}
+            </span>
           </button>
         </div>
       </div>
@@ -367,24 +456,61 @@ export default function PluginsScreen() {
       {/* Feedback Toast */}
       {feedback && (
         <div className={`ghost-plugins-feedback ${feedback.type}`}>
-          <FontAwesomeIcon icon={feedback.type === 'success' ? faCheckCircle : faExclamationTriangle} />
+          <FontAwesomeIcon
+            icon={
+              feedback.type === 'success'
+                ? faCheckCircle
+                : faExclamationTriangle
+            }
+          />
           <span>{feedback.text}</span>
         </div>
       )}
 
-        <details className="externalPanel">
-          <summary>Fontes de jogos disponíveis</summary>
-          <p>Adaptadores experimentais: catálogo público e download pelo site. Instalação ZIP para Windows; fontes de Switch disponíveis para consulta.</p>
-          <div className="externalActions">{builtinGameSources.map((source) => <button key={source.id} className="ghost-btn-primary" disabled={loading || plugins.some((plugin) => plugin.id === source.id)} onClick={async () => {
-            setLoading(true)
-            try {
-              const result = await window.api.pluginsInstallBuiltinSource(source.id)
-              if (result.success) { showFeedback('success', `${source.name} instalado.`); await loadPlugins() }
-              else showFeedback('error', result.error || 'Não foi possível instalar a fonte.')
-            } catch (error) { showFeedback('error', String(error)) }
-            finally { setLoading(false) }
-          }}>{source.name}{plugins.some((plugin) => plugin.id === source.id) ? ' · Instalado' : ' · Instalar'}</button>)}</div>
-        </details>
+      <details className="externalPanel">
+        <summary>Fontes de jogos disponíveis</summary>
+        <p>
+          Adaptadores experimentais: catálogo público e download pelo site.
+          Instalação ZIP para Windows; fontes de Switch disponíveis para
+          consulta.
+        </p>
+        <div className="externalActions">
+          {builtinGameSources.map((source) => (
+            <button
+              key={source.id}
+              className="ghost-btn-primary"
+              disabled={
+                loading || plugins.some((plugin) => plugin.id === source.id)
+              }
+              onClick={async () => {
+                setLoading(true)
+                try {
+                  const result = await window.api.pluginsInstallBuiltinSource(
+                    source.id
+                  )
+                  if (result.success) {
+                    showFeedback('success', `${source.name} instalado.`)
+                    await loadPlugins()
+                  } else
+                    showFeedback(
+                      'error',
+                      result.error || 'Não foi possível instalar a fonte.'
+                    )
+                } catch (error) {
+                  showFeedback('error', String(error))
+                } finally {
+                  setLoading(false)
+                }
+              }}
+            >
+              {source.name}
+              {plugins.some((plugin) => plugin.id === source.id)
+                ? ' · Instalado'
+                : ' · Instalar'}
+            </button>
+          ))}
+        </div>
+      </details>
       {/* Navigation Tabs */}
       <div className="ghost-plugins-tabs-bar">
         <button
@@ -392,7 +518,16 @@ export default function PluginsScreen() {
           onClick={() => setActiveTab('installed')}
         >
           <FontAwesomeIcon icon={faPuzzlePiece} />
-          <span>Plugins Instalados ({plugins.filter((p) => p.id !== 'com.ghost.iptv' && p.id !== 'com.nuvio.player.addon').length})</span>
+          <span>
+            Plugins Instalados (
+            {
+              plugins.filter(
+                (p) =>
+                  p.id !== 'com.ghost.iptv' && p.id !== 'com.nuvio.player.addon'
+              ).length
+            }
+            )
+          </span>
         </button>
 
         <button
@@ -416,8 +551,9 @@ export default function PluginsScreen() {
       {activeTab === 'installed' && (
         <div className="ghost-tab-content">
           <p className="ghost-plugins-subtitle">
-            Use <b>Compartilhar</b> no plugin para salvar um arquivo <b>.ghost</b> e enviá-lo ao seu amigo.
-            {' '}Para instalar um arquivo recebido, use o botão acima ou arraste o .ghost para esta página.
+            Use <b>Compartilhar</b> no plugin para salvar um arquivo{' '}
+            <b>.ghost</b> e enviá-lo ao seu amigo. Para instalar um arquivo
+            recebido, use o botão acima ou arraste o .ghost para esta página.
           </p>
           {/* Filter and Search Bar */}
           <div className="ghost-plugins-controls-bar">
@@ -460,16 +596,21 @@ export default function PluginsScreen() {
           </div>
 
           {loading ? (
-            <div className="ghost-plugins-loading">Carregando ecossistema de plugins...</div>
+            <div className="ghost-plugins-loading">
+              Carregando ecossistema de plugins...
+            </div>
           ) : filteredPlugins.length === 0 ? (
             <div className="ghost-plugins-empty-state">
               <FontAwesomeIcon icon={faPuzzlePiece} className="empty-icon" />
               <h3>Nenhum plugin instalado encontrado</h3>
               <p>
-                Arraste e solte um arquivo <code>.ghost</code> aqui ou explore os plugins verificados na{' '}
-                <b>Loja da Comunidade</b>.
+                Arraste e solte um arquivo <code>.ghost</code> aqui ou explore
+                os plugins verificados na <b>Loja da Comunidade</b>.
               </p>
-              <button className="ghost-btn-secondary" onClick={() => setActiveTab('store')}>
+              <button
+                className="ghost-btn-secondary"
+                onClick={() => setActiveTab('store')}
+              >
                 <FontAwesomeIcon icon={faStore} />
                 <span>Explorar Loja da Comunidade</span>
               </button>
@@ -489,13 +630,22 @@ export default function PluginsScreen() {
                     <div className="ghost-plugin-header-titles">
                       <div className="ghost-plugin-title-row">
                         <h3>{plugin.name}</h3>
-                        <span className="ghost-plugin-version">v{plugin.version}</span>
+                        <span className="ghost-plugin-version">
+                          v{plugin.version}
+                        </span>
                       </div>
-                      <span className="ghost-plugin-author">por {plugin.author}</span>
+                      <span className="ghost-plugin-author">
+                        por {plugin.author}
+                      </span>
                     </div>
 
                     {/* Switch Toggle */}
-                    <label className="ghost-plugin-switch" title={plugin.isEnabled ? 'Desativar Plugin' : 'Ativar Plugin'}>
+                    <label
+                      className="ghost-plugin-switch"
+                      title={
+                        plugin.isEnabled ? 'Desativar Plugin' : 'Ativar Plugin'
+                      }
+                    >
                       <input
                         type="checkbox"
                         checked={plugin.isEnabled}
@@ -512,17 +662,27 @@ export default function PluginsScreen() {
                     </span>
 
                     {plugin.tier === 1 ? (
-                      <span className="ghost-badge-tier verified" title="Código auditado e aprovado pela comunidade e admin">
+                      <span
+                        className="ghost-badge-tier verified"
+                        title="Código auditado e aprovado pela comunidade e admin"
+                      >
                         <FontAwesomeIcon icon={faShieldHalved} /> 🛡️ Verificado
                       </span>
                     ) : (
-                      <span className="ghost-badge-tier sideload" title="Instalado manualmente via pacote externo">
-                        <FontAwesomeIcon icon={faExclamationTriangle} /> ⚠️ Sideload
+                      <span
+                        className="ghost-badge-tier sideload"
+                        title="Instalado manualmente via pacote externo"
+                      >
+                        <FontAwesomeIcon icon={faExclamationTriangle} /> ⚠️
+                        Sideload
                       </span>
                     )}
 
                     {plugin.isDev && (
-                      <span className="ghost-badge-dev" title="Plugin em modo de desenvolvimento">
+                      <span
+                        className="ghost-badge-dev"
+                        title="Plugin em modo de desenvolvimento"
+                      >
                         <FontAwesomeIcon icon={faCode} /> Dev
                       </span>
                     )}
@@ -531,14 +691,18 @@ export default function PluginsScreen() {
                       <a
                         href={
                           plugin.homepage ||
-                          (plugin.repository && plugin.repository.startsWith('http')
+                          (plugin.repository &&
+                          plugin.repository.startsWith('http')
                             ? plugin.repository
                             : 'https://github.com/' + plugin.repository)
                         }
                         target="_blank"
                         rel="noopener noreferrer"
                         className="ghost-badge-dev"
-                        title={'Repositório / Homepage oficial: ' + (plugin.repository || plugin.homepage)}
+                        title={
+                          'Repositório / Homepage oficial: ' +
+                          (plugin.repository || plugin.homepage)
+                        }
                         style={{
                           textDecoration: 'none',
                           color: '#f5c518',
@@ -546,12 +710,15 @@ export default function PluginsScreen() {
                           background: 'rgba(245, 197, 24, 0.12)'
                         }}
                       >
-                        <FontAwesomeIcon icon={faExternalLinkAlt} /> {plugin.repository || 'GitHub'}
+                        <FontAwesomeIcon icon={faExternalLinkAlt} />{' '}
+                        {plugin.repository || 'GitHub'}
                       </a>
                     )}
                   </div>
 
-                  <p className="ghost-plugin-description">{plugin.description}</p>
+                  <p className="ghost-plugin-description">
+                    {plugin.description}
+                  </p>
 
                   {/* Permissions & Safeguards */}
                   <div className="ghost-plugin-permissions">
@@ -559,11 +726,13 @@ export default function PluginsScreen() {
                     <div className="perm-tags">
                       {plugin.permissions.map((perm) => (
                         <span key={perm} className="perm-tag">
-                          {perm === 'ui:inject-css' && '🎨 Injeção de CSS / Layout'}
+                          {perm === 'ui:inject-css' &&
+                            '🎨 Injeção de CSS / Layout'}
                           {perm === 'ui:widgets' && '🧩 Widgets de Interface'}
                           {perm === 'network' && '🌐 Acesso à Rede'}
                           {perm === 'storage' && '💾 Armazenamento Escopado'}
-                          {perm === 'game-lifecycle' && '🎮 Hooks de Ciclo de Jogo'}
+                          {perm === 'game-lifecycle' &&
+                            '🎮 Hooks de Ciclo de Jogo'}
                           {perm === 'game-sources' && '📦 Fontes de Download'}
                         </span>
                       ))}
@@ -571,12 +740,17 @@ export default function PluginsScreen() {
                   </div>
 
                   {/* Allowed Domains */}
-                  {plugin.allowedDomains && plugin.allowedDomains.length > 0 && (
-                    <div className="ghost-plugin-domains">
-                      <span className="domain-label">Domínios Autorizados:</span>
-                      <span className="domain-list">{plugin.allowedDomains.join(', ')}</span>
-                    </div>
-                  )}
+                  {plugin.allowedDomains &&
+                    plugin.allowedDomains.length > 0 && (
+                      <div className="ghost-plugin-domains">
+                        <span className="domain-label">
+                          Domínios Autorizados:
+                        </span>
+                        <span className="domain-list">
+                          {plugin.allowedDomains.join(', ')}
+                        </span>
+                      </div>
+                    )}
 
                   <div className="ghost-plugin-card-footer">
                     <button
@@ -586,15 +760,40 @@ export default function PluginsScreen() {
                       title={`Salvar ${plugin.name} como arquivo .ghost para compartilhar`}
                     >
                       <FontAwesomeIcon icon={faShareNodes} />
-                      <span>{sharingPlugin === plugin.id ? 'Gerando arquivo...' : 'Compartilhar'}</span>
+                      <span>
+                        {sharingPlugin === plugin.id
+                          ? 'Gerando arquivo...'
+                          : 'Compartilhar'}
+                      </span>
                     </button>
-                    {builtinGameSources.some(source => source.id === plugin.id) && (
-                      <button className="ghost-btn-primary" onClick={() => setConfiguringSource({ id: plugin.id, name: plugin.name })}>
+                    {builtinGameSources.some(
+                      (source) => source.id === plugin.id
+                    ) && (
+                      <button
+                        className="ghost-btn-primary"
+                        onClick={() =>
+                          setConfiguringSource({
+                            id: plugin.id,
+                            name: plugin.name
+                          })
+                        }
+                      >
                         <FontAwesomeIcon icon={faSlidersH} /> Configurar
                       </button>
                     )}
-                    {(plugin.id === 'com.ghost.alazterflix' || plugin.id === 'com.ghost.cinema' || plugin.id === 'com.nuvio.player.addon') && (
-                      <button className="ghost-btn-primary" onClick={() => setConfiguringAlazterflix(plugin.id === 'com.nuvio.player.addon' ? 'playback' : 'folders')}>
+                    {(plugin.id === 'com.ghost.alazterflix' ||
+                      plugin.id === 'com.ghost.cinema' ||
+                      plugin.id === 'com.nuvio.player.addon') && (
+                      <button
+                        className="ghost-btn-primary"
+                        onClick={() =>
+                          setConfiguringAlazterflix(
+                            plugin.id === 'com.nuvio.player.addon'
+                              ? 'playback'
+                              : 'folders'
+                          )
+                        }
+                      >
                         <FontAwesomeIcon icon={faSlidersH} /> Configurar
                       </button>
                     )}
@@ -614,9 +813,22 @@ export default function PluginsScreen() {
         </div>
       )}
 
-      <SourceEnginesPanel onInstall={handleInstallFile} refreshKey={engineRevision} />
-      {configuringSource && <SourceSettingsDialog {...configuringSource} close={() => setConfiguringSource(undefined)} />}
-      {configuringAlazterflix && <AlazterflixSettingsDialog initialSubTab={configuringAlazterflix} close={() => setConfiguringAlazterflix(false)} />}
+      <SourceEnginesPanel
+        onInstall={handleInstallFile}
+        refreshKey={engineRevision}
+      />
+      {configuringSource && (
+        <SourceSettingsDialog
+          {...configuringSource}
+          close={() => setConfiguringSource(undefined)}
+        />
+      )}
+      {configuringAlazterflix && (
+        <AlazterflixSettingsDialog
+          initialSubTab={configuringAlazterflix}
+          close={() => setConfiguringAlazterflix(false)}
+        />
+      )}
 
       {/* TAB 2: COMMUNITY STORE */}
       {activeTab === 'store' && (
@@ -625,7 +837,8 @@ export default function PluginsScreen() {
             <div className="ghost-store-banner-text">
               <h2>Loja Oficial de Plugins da Comunidade Ghost</h2>
               <p>
-                Todos os plugins abaixo são <b>auditados abertamente no GitHub</b> pela comunidade e
+                Todos os plugins abaixo são{' '}
+                <b>auditados abertamente no GitHub</b> pela comunidade e
                 validados com o selo <b>🛡️ Tier 1 Verificado</b>.
               </p>
             </div>
@@ -645,9 +858,13 @@ export default function PluginsScreen() {
                     <div className="ghost-plugin-header-titles">
                       <div className="ghost-plugin-title-row">
                         <h3>{item.name}</h3>
-                        <span className="ghost-plugin-version">v{item.version}</span>
+                        <span className="ghost-plugin-version">
+                          v{item.version}
+                        </span>
                       </div>
-                      <span className="ghost-plugin-author">por {item.author}</span>
+                      <span className="ghost-plugin-author">
+                        por {item.author}
+                      </span>
                     </div>
                   </div>
 
@@ -669,7 +886,8 @@ export default function PluginsScreen() {
                     <div className="perm-tags">
                       {item.permissions.map((perm) => (
                         <span key={perm} className="perm-tag">
-                          {perm === 'ui:inject-css' && '🎨 Injeção de CSS / Layout'}
+                          {perm === 'ui:inject-css' &&
+                            '🎨 Injeção de CSS / Layout'}
                           {perm === 'ui:widgets' && '🧩 Widgets de Interface'}
                           {perm === 'network' && '🌐 Acesso à Rede'}
                           {perm === 'storage' && '💾 Armazenamento Escopado'}
@@ -713,7 +931,8 @@ export default function PluginsScreen() {
           <div className="ghost-dev-header">
             <h2>🛠️ Central do Desenvolvedor de Plugins</h2>
             <p>
-              Crie, teste e empacote plugins para a comunidade com facilidade e ferramentas dedicadas.
+              Crie, teste e empacote plugins para a comunidade com facilidade e
+              ferramentas dedicadas.
             </p>
           </div>
 
@@ -724,10 +943,14 @@ export default function PluginsScreen() {
               </div>
               <h3>Carregar Pasta Descompactada</h3>
               <p>
-                Abra a pasta do seu código em desenvolvimento. O Ghost carrega o <code>plugin.json</code>{' '}
-                e executa em tempo real, permitindo testes instantâneos.
+                Abra a pasta do seu código em desenvolvimento. O Ghost carrega o{' '}
+                <code>plugin.json</code> e executa em tempo real, permitindo
+                testes instantâneos.
               </p>
-              <button className="ghost-btn-secondary" onClick={handleLoadUnpacked}>
+              <button
+                className="ghost-btn-secondary"
+                onClick={handleLoadUnpacked}
+              >
                 <FontAwesomeIcon icon={faFolderOpen} />
                 <span>Selecionar Pasta de Código</span>
               </button>
@@ -739,8 +962,9 @@ export default function PluginsScreen() {
               </div>
               <h3>Empacotar em Formato Oficial .ghost</h3>
               <p>
-                Gera o arquivo <code>.ghost</code> final com cálculo de checksum SHA-256 de todos os
-                arquivos e validação rigorosa de segurança do GhostShield.
+                Gera o arquivo <code>.ghost</code> final com cálculo de checksum
+                SHA-256 de todos os arquivos e validação rigorosa de segurança
+                do GhostShield.
               </p>
               <button className="ghost-btn-primary" onClick={handlePackPlugin}>
                 <FontAwesomeIcon icon={faBoxArchive} />
@@ -752,7 +976,7 @@ export default function PluginsScreen() {
           <div className="ghost-dev-docs-box">
             <h3>📖 Estrutura Mínima de um Plugin do Ghost</h3>
             <pre>
-{`meu-plugin/
+              {`meu-plugin/
 ├── plugin.json        # Manifesto obrigatório com id, nome, versão e permissões
 ├── index.js           # Código JavaScript executado na Sandbox GhostShield
 ├── theme.css          # (Opcional) Estilos CSS injetados para layout, capas e botões
@@ -761,7 +985,7 @@ export default function PluginsScreen() {
 
             <h3>🛡️ Segurança e APIs Disponíveis (`ghost.*`)</h3>
             <pre>
-{`// 1. Modificação de Layout, Formato de Capas e Botões
+              {`// 1. Modificação de Layout, Formato de Capas e Botões
 ghost.ui.injectCSS(\`
   .primary { border-radius: 20px !important; box-shadow: 0 0 15px #00ffff !important; }
   .games-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; }

@@ -1,4 +1,7 @@
-import { findLocalMediaFile, buildMediaDestinationPath } from '../cinemaDownloader'
+import {
+  findLocalMediaFile,
+  buildMediaDestinationPath
+} from '../cinemaDownloader'
 import { join } from 'path'
 import { mkdirSync, writeFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
@@ -28,13 +31,18 @@ describe('Stremio Local Media Detection & Playback Options', () => {
     })
 
     expect(dest.folderPath).toContain(join('Breaking Bad', 'Temporada 1'))
-    expect(dest.filePath).toContain('Breaking Bad - S01E02 - Cat\'s in the Bag....mkv')
+    expect(dest.filePath).toContain(
+      "Breaking Bad - S01E02 - Cat's in the Bag....mkv"
+    )
   })
 
   it('findLocalMediaFile finds physically present series episode file', () => {
     const showFolder = join(testSeriesDir, 'Demon Slayer', 'Temporada 1')
     mkdirSync(showFolder, { recursive: true })
-    const epPath = join(showFolder, 'Demon Slayer - S01E05 - Final Selection.mkv')
+    const epPath = join(
+      showFolder,
+      'Demon Slayer - S01E05 - Final Selection.mkv'
+    )
     writeFileSync(epPath, 'dummy video content')
 
     // Find local file using findLocalMediaFile

@@ -101,17 +101,25 @@ describe('NuvioScraperService', () => {
     `
 
     const fetchMock = jest.fn(async (input: any, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input?.url || String(input)
+      const url =
+        typeof input === 'string' ? input : input?.url || String(input)
       if (url.includes('v3-cinemeta.strem.io/meta/movie/tt1375666.json')) {
         return {
           ok: true,
           status: 200,
           json: async () => ({
-            meta: { id: 'tt1375666', moviedb_id: 27205, name: 'Inception', year: '2010' }
+            meta: {
+              id: 'tt1375666',
+              moviedb_id: 27205,
+              name: 'Inception',
+              year: '2010'
+            }
           })
         } as any
       }
-      if (url === 'https://raw.githubusercontent.com/example/providers/mock.js') {
+      if (
+        url === 'https://raw.githubusercontent.com/example/providers/mock.js'
+      ) {
         return {
           ok: true,
           status: 200,
@@ -126,10 +134,19 @@ describe('NuvioScraperService', () => {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ id: 27205, title: 'A Origem', original_title: 'Inception' })
+          json: async () => ({
+            id: 27205,
+            title: 'A Origem',
+            original_title: 'Inception'
+          })
         } as any
       }
-      return { ok: false, status: 404, json: async () => ({}), text: async () => '' } as any
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+        text: async () => ''
+      } as any
     })
 
     const svc = new NuvioScraperService({
@@ -152,7 +169,8 @@ describe('NuvioScraperService', () => {
           {
             id: 'mock--all-1080p-pt-br',
             name: 'MockPTBR',
-            filename: 'https://raw.githubusercontent.com/example/providers/mock.js',
+            filename:
+              'https://raw.githubusercontent.com/example/providers/mock.js',
             supportedTypes: ['movie', 'tv'],
             enabled: true
           }
@@ -164,6 +182,8 @@ describe('NuvioScraperService', () => {
     expect(streams).toHaveLength(1)
     expect(streams[0].url).toBe('https://stream.example.com/origem.mp4')
     expect(streams[0].title).toContain('A Origem 1080p Dublado [sandbox-ok]')
-    expect(streams[0].behaviorHints?.headers?.Referer).toBe('https://player.example.com/')
+    expect(streams[0].behaviorHints?.headers?.Referer).toBe(
+      'https://player.example.com/'
+    )
   })
 })

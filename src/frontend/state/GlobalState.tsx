@@ -41,7 +41,6 @@ import {
   zoomInstalledGamesStore,
   zoomLibraryStore,
   steamConfigStore,
-  steamInstalledGamesStore,
   steamLibraryStore,
   gameOverridesStore
 } from '../helpers/electronStores'
@@ -316,7 +315,7 @@ export class GlobalState extends PureComponent<Props> {
         ? this.loadSteamLibrary()
         : [],
       username: steamConfigStore.get('isLoggedIn', false)
-        ? (steamConfigStore.get_nodefault('username') || 'Alazter')
+        ? steamConfigStore.get_nodefault('username') || 'Alazter'
         : undefined,
       steamId: steamConfigStore.get('isLoggedIn', false)
         ? steamConfigStore.get_nodefault('steamId')
@@ -708,7 +707,9 @@ export class GlobalState extends PureComponent<Props> {
     this.setCurrentCustomCategories(newCurrentCustomCategories)
   }
 
-  setCustomCategoriesBatch = (newCustomCategories: Record<string, string[]>) => {
+  setCustomCategoriesBatch = (
+    newCustomCategories: Record<string, string[]>
+  ) => {
     this.setState({
       customCategories: newCustomCategories
     })
@@ -979,7 +980,7 @@ export class GlobalState extends PureComponent<Props> {
     steamLibraryStore.set('games', [])
     try {
       await window.api.steamLogout()
-      await window.api.logoutSteam()
+      window.api.logoutSteam()
     } catch {}
     this.setState({
       steam: {
@@ -1118,7 +1119,9 @@ export class GlobalState extends PureComponent<Props> {
       }
     }
 
-    const updatedSideload = deduplicateSideloadGames(sideloadLibrary.get('games', []))
+    const updatedSideload = deduplicateSideloadGames(
+      sideloadLibrary.get('games', [])
+    )
 
     this.setState({
       epic: {
@@ -1157,7 +1160,14 @@ export class GlobalState extends PureComponent<Props> {
     }
 
     try {
-      syncAutoStoreAssignments(epicLibrary, gogLibrary, amazonLibrary, zoomLibrary, steamLibrary, updatedSideload)
+      syncAutoStoreAssignments(
+        epicLibrary,
+        gogLibrary,
+        amazonLibrary,
+        zoomLibrary,
+        steamLibrary,
+        updatedSideload
+      )
     } catch (e) {
       console.error('Error syncing auto store assignments:', e)
     }
@@ -1170,7 +1180,10 @@ export class GlobalState extends PureComponent<Props> {
   }: RefreshOptions): Promise<void> => {
     if (this.state.refreshing) return
 
-    if (library === 'steam' && (!this.state.steam.username || !steamConfigStore.get('isLoggedIn', false))) {
+    if (
+      library === 'steam' &&
+      (!this.state.steam.username || !steamConfigStore.get('isLoggedIn', false))
+    ) {
       return
     }
 
@@ -1329,7 +1342,8 @@ export class GlobalState extends PureComponent<Props> {
     window.api.handleRefreshLibrary((e, runner) => {
       if (
         runner === 'steam' &&
-        (!this.state.steam.username || !steamConfigStore.get('isLoggedIn', false))
+        (!this.state.steam.username ||
+          !steamConfigStore.get('isLoggedIn', false))
       ) {
         return
       }
@@ -1434,7 +1448,9 @@ export class GlobalState extends PureComponent<Props> {
     const gogUser = gogConfigStore.has('userData')
     let amazonUser = nileConfigStore.has('userData')
     const zoomUser = zoomConfigStore.has('isLoggedIn')
-    const steamUser = steamConfigStore.get('isLoggedIn', false) && Boolean(steamConfigStore.get_nodefault('username'))
+    const steamUser =
+      steamConfigStore.get('isLoggedIn', false) &&
+      Boolean(steamConfigStore.get_nodefault('username'))
 
     if (legendaryUser) {
       await window.api.getUserInfo()
@@ -1514,11 +1530,19 @@ export class GlobalState extends PureComponent<Props> {
         }
       })
       .catch((error) => {
-        window.api.logError(`External game update state failed: ${String(error)}`)
+        window.api.logError(
+          `External game update state failed: ${String(error)}`
+        )
       })
     void this.refreshGameUpdates()
 
-    if (legendaryUser || gogUser || amazonUser || (zoom.enabled && zoomUser) || steamUser) {
+    if (
+      legendaryUser ||
+      gogUser ||
+      amazonUser ||
+      (zoom.enabled && zoomUser) ||
+      steamUser
+    ) {
       this.refreshLibrary({
         checkForUpdates: true,
         runInBackground:
@@ -1539,10 +1563,7 @@ export class GlobalState extends PureComponent<Props> {
       )
       this.setState({ activeController: e.detail.controllerId })
     }) as EventListener
-    window.addEventListener(
-      'controller-changed',
-      this.handleControllerChanged
-    )
+    window.addEventListener('controller-changed', this.handleControllerChanged)
 
     // listen to custom connectivity-changed event to update state
     window.api.onConnectivityChanged((_, connectivity) => {
@@ -1578,46 +1599,77 @@ export class GlobalState extends PureComponent<Props> {
       ;(configStore as any).set('backup.lastModified', Date.now())
       window.dispatchEvent(new Event('backupStateChanged'))
     }
-    window.addEventListener('heroicSettingsChanged', this.handleBackupStateDirty)
+    window.addEventListener(
+      'heroicSettingsChanged',
+      this.handleBackupStateDirty
+    )
     window.addEventListener('customBgChanged', this.handleBackupStateDirty)
 
     // Delayed daily automatic upload routine (runs after 2 minutes of startup)
     this.autoBackupTimer = setTimeout(() => {
       const runAutoBackup = async () => {
         try {
-          const settings = (configStore as any).get('settings', {}) as any
+          const settings = (configStore as any).get('settings', {})
           const provider = settings?.cloudBackupProvider || 'none'
           if (provider === 'none') return
 
-          const lastSuccess = (configStore as any).get('backup.lastSuccess', 0) as number
-          const lastModified = (configStore as any).get('backup.lastModified', 0) as number
+          const lastSuccess = (configStore as any).get(
+            'backup.lastSuccess',
+            0
+          ) as number
+          const lastModified = (configStore as any).get(
+            'backup.lastModified',
+            0
+          ) as number
 
           if (lastModified > lastSuccess) {
             const oneDay = 24 * 60 * 60 * 1000
             if (Date.now() - lastSuccess >= oneDay) {
-              window.api.logInfo('[Cloud Backup] Running daily automatic background backup upload...')
-              window.dispatchEvent(new CustomEvent('backupStateChanged', { detail: { uploading: true } }))
-              
+              window.api.logInfo(
+                '[Cloud Backup] Running daily automatic background backup upload...'
+              )
+              window.dispatchEvent(
+                new CustomEvent('backupStateChanged', {
+                  detail: { uploading: true }
+                })
+              )
+
               await syncLocalStorageToBackend()
 
               const res = await window.api.uploadBackupToCloud()
               if (res.success) {
-                window.api.logInfo('[Cloud Backup] Daily automatic background backup completed successfully')
+                window.api.logInfo(
+                  '[Cloud Backup] Daily automatic background backup completed successfully'
+                )
               } else {
-                window.api.logError(`[Cloud Backup] Daily automatic backup failed: ${res.error}`)
+                window.api.logError(
+                  `[Cloud Backup] Daily automatic backup failed: ${res.error}`
+                )
               }
-              
-              window.dispatchEvent(new CustomEvent('backupStateChanged', { detail: { uploading: false } }))
+
+              window.dispatchEvent(
+                new CustomEvent('backupStateChanged', {
+                  detail: { uploading: false }
+                })
+              )
             }
           }
         } catch (err) {
-          window.api.logError(`[Cloud Backup] Failed during auto-backup checks: ${err}`)
-          window.dispatchEvent(new CustomEvent('backupStateChanged', { detail: { uploading: false } }))
+          window.api.logError(
+            `[Cloud Backup] Failed during auto-backup checks: ${err}`
+          )
+          window.dispatchEvent(
+            new CustomEvent('backupStateChanged', {
+              detail: { uploading: false }
+            })
+          )
         }
       }
 
       if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        ;(window as any).requestIdleCallback(() => void runAutoBackup(), { timeout: 10000 })
+        ;(window as any).requestIdleCallback(() => void runAutoBackup(), {
+          timeout: 10000
+        })
       } else {
         void runAutoBackup()
       }
@@ -1645,10 +1697,16 @@ export class GlobalState extends PureComponent<Props> {
       window.removeEventListener('focus', this.handleWindowFocus)
     }
     if (this.handleControllerChanged) {
-      window.removeEventListener('controller-changed', this.handleControllerChanged)
+      window.removeEventListener(
+        'controller-changed',
+        this.handleControllerChanged
+      )
     }
     if (this.handleBackupStateDirty) {
-      window.removeEventListener('heroicSettingsChanged', this.handleBackupStateDirty)
+      window.removeEventListener(
+        'heroicSettingsChanged',
+        this.handleBackupStateDirty
+      )
       window.removeEventListener('customBgChanged', this.handleBackupStateDirty)
     }
     if (this.autoBackupTimer) {

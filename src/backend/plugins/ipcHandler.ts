@@ -23,7 +23,9 @@ import { resolveImdbCoverImage } from './imdbImageResolver'
 export function registerPluginsIPC(): void {
   const manager = PluginManager.getInstance()
   addHandler('pluginsResolveGameCover', (_event, request) =>
-    resolveExternalGameCover(request, () => manager.findAnkerCoverGames(request.title, request.platform))
+    resolveExternalGameCover(request, () =>
+      manager.findAnkerCoverGames(request.title, request.platform)
+    )
   )
   addHandler('pluginsSourceEnginesState', async () => sourceEnginesState())
   addHandler('pluginsSourceEngineAction', async (_event, action) => {
@@ -125,10 +127,19 @@ export function registerPluginsIPC(): void {
     manager.linkExternalGame(appName, game)
   )
   addHandler('externalGamesSearch', async (event, query, requestId) =>
-    manager.searchExternalGames(query, requestId ? progress => {
-      if (!event.sender.isDestroyed())
-        event.sender.send('external-games-search-progress', requestId, progress)
-    } : undefined)
+    manager.searchExternalGames(
+      query,
+      requestId
+        ? (progress) => {
+            if (!event.sender.isDestroyed())
+              event.sender.send(
+                'external-games-search-progress',
+                requestId,
+                progress
+              )
+          }
+        : undefined
+    )
   )
   addHandler(
     'externalGamesGetCatalog',
@@ -173,12 +184,18 @@ export function registerPluginsIPC(): void {
     'externalGamesSetReleaseDate',
     async (_event, installationId, sourceDate) => {
       try {
-        ExternalGames.getInstance().setInstalledReleaseDate(installationId, sourceDate)
+        ExternalGames.getInstance().setInstalledReleaseDate(
+          installationId,
+          sourceDate
+        )
         return { success: true }
       } catch (error) {
         return {
           success: false,
-          error: error instanceof Error ? error.message : 'Não foi possível salvar a data da release.'
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível salvar a data da release.'
         }
       }
     }
@@ -226,8 +243,12 @@ export function registerPluginsIPC(): void {
     }
   )
 
-  addHandler('pluginsShare', async (_event, pluginId) => manager.sharePlugin(pluginId))
-  addHandler('pluginsShareSourceEngine', async (_event, id) => manager.shareSourceEngine(id))
+  addHandler('pluginsShare', async (_event, pluginId) =>
+    manager.sharePlugin(pluginId)
+  )
+  addHandler('pluginsShareSourceEngine', async (_event, id) =>
+    manager.shareSourceEngine(id)
+  )
 
   addHandler('pluginsInstall', async (event, filePath?: string) => {
     return await manager.installPlugin(filePath)
@@ -342,12 +363,19 @@ export function registerPluginsIPC(): void {
     return await provider.removeFolder(folderPath)
   })
 
-  addHandler('cinemaScanFolders', async (_event, folders?: string[], options?: { skipMetadata?: boolean; fullScan?: boolean }) => {
-    const provider = manager.getMediaProvider()
-    if (!provider)
-      throw new Error('Plugin Ghost Cinema & Filmes não está ativo.')
-    return await provider.scanFolders(folders, options)
-  })
+  addHandler(
+    'cinemaScanFolders',
+    async (
+      _event,
+      folders?: string[],
+      options?: { skipMetadata?: boolean; fullScan?: boolean }
+    ) => {
+      const provider = manager.getMediaProvider()
+      if (!provider)
+        throw new Error('Plugin Ghost Cinema & Filmes não está ativo.')
+      return await provider.scanFolders(folders, options)
+    }
+  )
 
   addHandler('cinemaRevalidatePaths', async (_event, folders?: string[]) => {
     const provider = manager.getMediaProvider()
@@ -359,15 +387,20 @@ export function registerPluginsIPC(): void {
     return await provider.scanFolders(folders, { skipMetadata: true })
   })
 
-  addHandler('cinemaRevalidateWithStremio', async (_event, movieId?: string) => {
-    const provider = manager.getMediaProvider()
-    if (!provider)
-      throw new Error('Plugin Ghost Cinema & Filmes não está ativo.')
-    if (typeof (provider as any).revalidateWithStremio !== 'function') {
-      throw new Error('Atualize o plugin Alazterflix para revalidar com o Stremio.')
+  addHandler(
+    'cinemaRevalidateWithStremio',
+    async (_event, movieId?: string) => {
+      const provider = manager.getMediaProvider()
+      if (!provider)
+        throw new Error('Plugin Ghost Cinema & Filmes não está ativo.')
+      if (typeof (provider as any).revalidateWithStremio !== 'function') {
+        throw new Error(
+          'Atualize o plugin Alazterflix para revalidar com o Stremio.'
+        )
+      }
+      return await (provider as any).revalidateWithStremio(movieId)
     }
-    return await (provider as any).revalidateWithStremio(movieId)
-  })
+  )
 
   addHandler(
     'cinemaSaveProgress',
@@ -386,7 +419,9 @@ export function registerPluginsIPC(): void {
   addHandler('cinemaClearContinueWatching', async () => {
     const provider = manager.getMediaProvider()
     if (!provider?.clearContinueWatching)
-      throw new Error('Atualize o plugin Alazterflix para limpar a lista de continuação.')
+      throw new Error(
+        'Atualize o plugin Alazterflix para limpar a lista de continuação.'
+      )
     return await provider.clearContinueWatching()
   })
 
@@ -512,7 +547,12 @@ export function registerPluginsIPC(): void {
   })
 
   addHandler('cinemaOpenAddonsFolder', async () => {
-    const dir = join(app.getPath('userData'), 'plugins', 'com.ghost.alazterflix', 'addons')
+    const dir = join(
+      app.getPath('userData'),
+      'plugins',
+      'com.ghost.alazterflix',
+      'addons'
+    )
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true })
     }
@@ -564,17 +604,26 @@ export function registerPluginsIPC(): void {
           try {
             const addons = await provider.stremioGetAddons()
             const hasNuvio = addons.some(
-              (a) => a.isEnabled !== false && a.pluginFormat === 'nuvio-scrapers'
+              (a) =>
+                a.isEnabled !== false && a.pluginFormat === 'nuvio-scrapers'
             )
             if (!hasNuvio) return []
-            const { getNuvioScraperService } = await import('./nuvioScraperService')
-            return await getNuvioScraperService().getStreamsFromAddons(addons, type, id)
+            const { getNuvioScraperService } =
+              await import('./nuvioScraperService')
+            return await getNuvioScraperService().getStreamsFromAddons(
+              addons,
+              type,
+              id
+            )
           } catch {
             return []
           }
         })()
       ])
-      return [...(Array.isArray(stremioStreams) ? stremioStreams : []), ...nuvioStreams]
+      return [
+        ...(Array.isArray(stremioStreams) ? stremioStreams : []),
+        ...nuvioStreams
+      ]
     }
   )
 
@@ -653,7 +702,7 @@ export function registerPluginsIPC(): void {
     return svc.logoutAccount()
   })
 
-    addHandler('cinemaGetDownloadDirectories', async () => {
+  addHandler('cinemaGetDownloadDirectories', async () => {
     const { getCinemaDownloadDirectories } = await import('./cinemaDownloader')
     return getCinemaDownloadDirectories()
   })
@@ -727,17 +776,18 @@ export function registerPluginsIPC(): void {
   })
 
   addHandler('cinemaSaveStremioMedia', async (_event, payload) => {
-    const { saveStremioMediaToLibrary, getCinemaDownloadDirectories } = await import('./cinemaDownloader')
+    const { saveStremioMediaToLibrary, getCinemaDownloadDirectories } =
+      await import('./cinemaDownloader')
     const res = await saveStremioMediaToLibrary(payload)
     try {
       const dirs = getCinemaDownloadDirectories()
-      const targetDir = payload.targetDir || (
-        payload.type === 'anime'
-          ? (dirs.animesDir || dirs.seriesDir || dirs.moviesDir)
+      const targetDir =
+        payload.targetDir ||
+        (payload.type === 'anime'
+          ? dirs.animesDir || dirs.seriesDir || dirs.moviesDir
           : payload.type === 'series'
-            ? (dirs.seriesDir || dirs.moviesDir)
-            : dirs.moviesDir
-      )
+            ? dirs.seriesDir || dirs.moviesDir
+            : dirs.moviesDir)
       const provider = manager.getMediaProvider()
       if (provider && targetDir) {
         await provider.addFolder(targetDir).catch(() => {})
@@ -871,7 +921,8 @@ export function registerPluginsIPC(): void {
 
   addHandler('cinemaTvSavePlaylists', async (_event, playlists) => {
     const provider = manager.getMediaProvider()
-    if (!provider || typeof provider.tvSavePlaylists !== 'function') return false
+    if (!provider || typeof provider.tvSavePlaylists !== 'function')
+      return false
     return await provider.tvSavePlaylists(playlists)
   })
 
@@ -908,7 +959,8 @@ export function registerPluginsIPC(): void {
 
   addHandler('cinemaTvSaveEpgSources', async (_event, sources) => {
     const provider = manager.getMediaProvider()
-    if (!provider || typeof provider.tvSaveEpgSources !== 'function') return false
+    if (!provider || typeof provider.tvSaveEpgSources !== 'function')
+      return false
     return await provider.tvSaveEpgSources(sources)
   })
 
@@ -922,21 +974,25 @@ export function registerPluginsIPC(): void {
 
   addHandler('cinemaTvGetEpgAssignments', async () => {
     const provider = manager.getMediaProvider()
-    if (!provider || typeof provider.tvGetEpgAssignments !== 'function') return {}
+    if (!provider || typeof provider.tvGetEpgAssignments !== 'function')
+      return {}
     return await provider.tvGetEpgAssignments()
   })
 
-  addHandler('cinemaSetStreamHeaders', async (_event, url: string, headers: Record<string, string>) => {
-    if (!url || !headers) return false
-    const { StreamHeaderStore } = await import('../streamHeaders')
-    StreamHeaderStore.getInstance().setStreamHeaders(url, headers)
-    return true
-  })
+  addHandler(
+    'cinemaSetStreamHeaders',
+    async (_event, url: string, headers: Record<string, string>) => {
+      if (!url || !headers) return false
+      const { StreamHeaderStore } = await import('../streamHeaders')
+      StreamHeaderStore.getInstance().setStreamHeaders(url, headers)
+      return true
+    }
+  )
 
   addHandler('cinemaTvSaveEpgAssignments', async (_event, assignments) => {
     const provider = manager.getMediaProvider()
-    if (!provider || typeof provider.tvSaveEpgAssignments !== 'function') return false
+    if (!provider || typeof provider.tvSaveEpgAssignments !== 'function')
+      return false
     return await provider.tvSaveEpgAssignments(assignments)
   })
-
 }

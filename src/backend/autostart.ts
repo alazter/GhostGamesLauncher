@@ -62,7 +62,7 @@ export function getPermanentAppExecutable(): string {
       'Ghost Games Launcher'
     )
     if (existsSync(programsDir)) {
-      const files = readdirSync(programsDir) as string[]
+      const files = readdirSync(programsDir)
       const ghostExe = files.find(
         (f) =>
           f.toLowerCase().endsWith('.exe') && f.toLowerCase().includes('ghost')

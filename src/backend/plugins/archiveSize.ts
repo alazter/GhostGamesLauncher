@@ -23,7 +23,7 @@ export async function archiveSize(
             try {
               zip.close()
             } catch {}
-            reject(err)
+            reject(err as Error)
           })
           zip.on('entry', (entry: Entry) => {
             const type = (entry.externalFileAttributes >>> 16) & 0o170000

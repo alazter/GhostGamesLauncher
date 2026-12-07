@@ -89,7 +89,10 @@
   text-align: start;
   border-radius: 16px;
   overflow: hidden;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .externalGameCardCoverWrapper {
   width: 100%;
@@ -277,7 +280,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
 }
 .externalDownloads .dmNeonCircleBtn:hover {
   transform: scale(1.1);
@@ -354,7 +359,9 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  transition: color 0.2s ease, text-shadow 0.2s ease;
+  transition:
+    color 0.2s ease,
+    text-shadow 0.2s ease;
 }
 .externalSearchLink:hover {
   color: #ffffff !important;
@@ -413,7 +420,11 @@
 }
 
 .neonUpdateBtn {
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.3), rgba(37, 99, 235, 0.4)) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 229, 255, 0.3),
+    rgba(37, 99, 235, 0.4)
+  ) !important;
   color: #00ffff !important;
   border: 1px solid #00ffff !important;
   box-shadow: 0 0 14px rgba(0, 229, 255, 0.35) !important;
@@ -421,7 +432,11 @@
 }
 
 .neonMigrateBtn {
-  background: linear-gradient(135deg, rgba(255, 183, 3, 0.3), rgba(234, 88, 12, 0.4)) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 183, 3, 0.3),
+    rgba(234, 88, 12, 0.4)
+  ) !important;
   color: #ffb703 !important;
   border: 1px solid #ffb703 !important;
   box-shadow: 0 0 14px rgba(255, 183, 3, 0.35) !important;
@@ -476,19 +491,42 @@
   border-radius: 12px;
 }
 
-.externalSearchStatus > svg { margin-top: 3px; flex-shrink: 0; }
-.externalSearchStatusText { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.externalSearchStatusText strong { color: #fff; overflow-wrap: anywhere; }
-.externalSearchStatusText span, .externalSearchStatusText small { color: #a8c1d0; }
-.externalSearchStatusText progress { width: min(340px, 100%); height: 6px; accent-color: #00ffff; }
+.externalSearchStatus > svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.externalSearchStatusText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.externalSearchStatusText strong {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.externalSearchStatusText span,
+.externalSearchStatusText small {
+  color: #a8c1d0;
+}
+.externalSearchStatusText progress {
+  width: min(340px, 100%);
+  height: 6px;
+  accent-color: #00ffff;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .externalSearchStatus .fa-spin, .externalSearchIconBtn .fa-spin { animation: none; }
+  .externalSearchStatus .fa-spin,
+  .externalSearchIconBtn .fa-spin {
+    animation: none;
+  }
 }
 
 .externalUnifiedSearchRow:focus-within {
   border-color: rgba(0, 255, 255, 0.5);
-  box-shadow: 0 0 24px rgba(0, 255, 255, 0.2), 0 8px 30px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 24px rgba(0, 255, 255, 0.2),
+    0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
 /* Botão de Início (Home) - Apenas Ícone Vetorial Sem Fundo */
@@ -678,7 +716,11 @@
   right: -80px;
   width: 360px;
   height: 360px;
-  background: radial-gradient(circle, rgba(0, 255, 255, 0.09) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(0, 255, 255, 0.09) 0%,
+    transparent 70%
+  );
   pointer-events: none;
 }
 
@@ -688,7 +730,11 @@
   left: -80px;
   width: 360px;
   height: 360px;
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.09) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(168, 85, 247, 0.09) 0%,
+    transparent 70%
+  );
   pointer-events: none;
 }
 
@@ -707,7 +753,9 @@
   border-radius: 18px;
   overflow: hidden;
   border: 2px solid #00ffff;
-  box-shadow: 0 0 24px rgba(0, 255, 255, 0.38), inset 0 0 10px rgba(0, 255, 255, 0.15);
+  box-shadow:
+    0 0 24px rgba(0, 255, 255, 0.38),
+    inset 0 0 10px rgba(0, 255, 255, 0.15);
   background: #080c10;
   display: flex;
   align-items: center;
@@ -894,10 +942,18 @@
   flex-shrink: 0;
 }
 
-.smartStatusBox.update .smartStatusIconWrapper { color: #00ffff; }
-.smartStatusBox.migrate .smartStatusIconWrapper { color: #ffb703; }
-.smartStatusBox.upToDate .smartStatusIconWrapper { color: #00ff88; }
-.smartStatusBox.notInstalled .smartStatusIconWrapper { color: #38bdf8; }
+.smartStatusBox.update .smartStatusIconWrapper {
+  color: #00ffff;
+}
+.smartStatusBox.migrate .smartStatusIconWrapper {
+  color: #ffb703;
+}
+.smartStatusBox.upToDate .smartStatusIconWrapper {
+  color: #00ff88;
+}
+.smartStatusBox.notInstalled .smartStatusIconWrapper {
+  color: #38bdf8;
+}
 
 .smartStatusTextWrapper {
   display: flex;
@@ -1304,7 +1360,8 @@
 
 .ghostYoutubeModalCloseBtn:hover {
   color: #00ffff !important;
-  filter: drop-shadow(0 0 3px #00ffff) drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
+  filter: drop-shadow(0 0 3px #00ffff)
+    drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
   transform: scale(1.1);
 }
 
@@ -1571,7 +1628,9 @@
   backdrop-filter: blur(20px);
   border: 1px solid rgba(0, 229, 255, 0.35);
   border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 229, 255, 0.15);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.8),
+    0 0 20px rgba(0, 229, 255, 0.15);
   overflow: hidden;
   z-index: 200;
   animation: suggestionsFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1699,7 +1758,12 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #0a0e14 0%, rgba(10, 14, 20, 0.4) 50%, transparent 100%);
+  background: linear-gradient(
+    0deg,
+    #0a0e14 0%,
+    rgba(10, 14, 20, 0.4) 50%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 
@@ -2104,7 +2168,10 @@
   overflow: hidden;
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
   user-select: none;
 }
 
@@ -2114,25 +2181,33 @@
 
 .modernStoreCard.theme-anker:hover {
   border-color: #00ffff;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 20px rgba(0, 229, 255, 0.35);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(0, 229, 255, 0.35);
   transform: translateY(-5px);
 }
 
 .modernStoreCard.theme-steamrip:hover {
   border-color: #a855f7;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 20px rgba(168, 85, 247, 0.35);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(168, 85, 247, 0.35);
   transform: translateY(-5px);
 }
 
 .modernStoreCard.theme-onlinefix:hover {
   border-color: #0ea5e9;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 20px rgba(14, 165, 233, 0.35);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(14, 165, 233, 0.35);
   transform: translateY(-5px);
 }
 
 .modernStoreCard.theme-switch:hover {
   border-color: #ef4444;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 20px rgba(239, 68, 68, 0.35);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(239, 68, 68, 0.35);
   transform: translateY(-5px);
 }
 
@@ -2479,7 +2554,9 @@
   border-radius: 16px;
   width: 92%;
   max-width: 620px;
-  box-shadow: 0 0 35px rgba(0, 255, 255, 0.25), 0 24px 60px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    0 0 35px rgba(0, 255, 255, 0.25),
+    0 24px 60px rgba(0, 0, 0, 0.95);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2518,7 +2595,8 @@
 
 .ghostReplacementModalCloseBtn:hover {
   color: #00ffff !important;
-  filter: drop-shadow(0 0 3px #00ffff) drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
+  filter: drop-shadow(0 0 3px #00ffff)
+    drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
   transform: scale(1.12);
 }
 
@@ -2746,7 +2824,9 @@
   border-radius: 16px;
   width: 92%;
   max-width: 600px;
-  box-shadow: 0 0 35px rgba(0, 255, 255, 0.25), 0 24px 60px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    0 0 35px rgba(0, 255, 255, 0.25),
+    0 24px 60px rgba(0, 0, 0, 0.95);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2811,7 +2891,8 @@
 
 .ghostPathsModalCloseBtn:hover {
   color: #00ffff !important;
-  filter: drop-shadow(0 0 3px #00ffff) drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
+  filter: drop-shadow(0 0 3px #00ffff)
+    drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
   transform: scale(1.12);
 }
 
@@ -3604,10 +3685,17 @@
   cursor: not-allowed;
 }
 
-
-
-.ghostTransportChoices { display: flex; flex-direction: column; gap: 14px; margin: 24px 0; }
-.ghostTransportChoices button { width: 100%; justify-content: flex-start; text-align: left; }
+.ghostTransportChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 24px 0;
+}
+.ghostTransportChoices button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
 
 /* ========================================================================== */
 /* CATÁLOGO "ALL GAMES" DA LOJA                                               */
@@ -3621,12 +3709,22 @@
 }
 
 @keyframes fadeInCatalog {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .catalogHeaderBanner {
-  background: linear-gradient(135deg, rgba(0, 255, 255, 0.08) 0%, rgba(18, 24, 38, 0.8) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(0, 255, 255, 0.08) 0%,
+    rgba(18, 24, 38, 0.8) 100%
+  );
   border: 1px solid rgba(0, 255, 255, 0.25);
   border-radius: 14px;
   padding: 16px 22px;
@@ -3817,7 +3915,9 @@
 
 .catalogGameCard:hover {
   border-color: #00ffff;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9), 0 0 18px rgba(0, 255, 255, 0.35);
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, 0.9),
+    0 0 18px rgba(0, 255, 255, 0.35);
   transform: translateY(-4px) scale(1.02);
 }
 
@@ -3854,7 +3954,12 @@
   left: 0;
   right: 0;
   padding: 35px 12px 12px 12px;
-  background: linear-gradient(to top, rgba(11, 15, 25, 0.95) 0%, rgba(11, 15, 25, 0.7) 60%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(11, 15, 25, 0.95) 0%,
+    rgba(11, 15, 25, 0.7) 60%,
+    transparent 100%
+  );
   display: flex;
   flex-direction: column;
   gap: 4px;

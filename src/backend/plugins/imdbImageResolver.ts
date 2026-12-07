@@ -160,8 +160,8 @@ export async function resolveImdbCoverImage(
       const inspectDom = async () => {
         if (!win || win.isDestroyed() || settled) return
         try {
-          const extracted: { isWaf?: boolean; url?: string } | null =
-            await win.webContents.executeJavaScript(`
+          const extracted: { isWaf?: boolean; url?: string } | null = await win
+            .webContents.executeJavaScript(`
             (() => {
               const html = document.documentElement.outerHTML || ''
               if (html.includes('awsWafCookieDomainList') && html.length < 5000) {

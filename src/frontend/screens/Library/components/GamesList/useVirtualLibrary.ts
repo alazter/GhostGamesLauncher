@@ -227,7 +227,8 @@ export default function useVirtualLibrary(
       pageRows: Math.max(
         1,
         Math.floor(
-          geometry.viewportHeight / Math.max(1, geometry.rowHeight + geometry.gap)
+          geometry.viewportHeight /
+            Math.max(1, geometry.rowHeight + geometry.gap)
         )
       ),
       focus: focusIndex

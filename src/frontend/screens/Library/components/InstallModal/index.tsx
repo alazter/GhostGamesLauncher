@@ -296,7 +296,9 @@ export function InstallGameWrapper() {
   }
 
   if (installGameModalState.runner === 'steam') {
-    void window.api.openExternalUrl(`steam://install/${installGameModalState.appName}`)
+    void window.api.openExternalUrl(
+      `steam://install/${installGameModalState.appName}`
+    )
     closeInstallGameModal()
     return <></>
   }

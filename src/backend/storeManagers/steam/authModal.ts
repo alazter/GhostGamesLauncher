@@ -44,11 +44,12 @@ export class SteamAuthModal {
           const cookies = await steamSession.cookies.get({
             domain: 'steamcommunity.com'
           })
-          const loginSecure = cookies.find(
-            (c) => c.name === 'steamLoginSecure'
-          )
+          const loginSecure = cookies.find((c) => c.name === 'steamLoginSecure')
           if (loginSecure && loginSecure.value) {
-            logInfo('Steam login session cookie captured successfully', LogPrefix.Steam)
+            logInfo(
+              'Steam login session cookie captured successfully',
+              LogPrefix.Steam
+            )
             const account = await SteamUser.getDetectedAccount()
             ;(configStore as any).set({
               sessionCookie: encryptSteamSecret(loginSecure.value),
