@@ -285,6 +285,10 @@ test('real library cards remain bounded through scroll, filters, focus and menus
           )
       )
       .toBe(2)
+    // An inline grid change does not always resize the list, so the virtual
+    // library may keep its old column count. Fire the same resize the app gets
+    // from a window or zoom change so it measures the new grid.
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')))
     await control('goToStart')
     // wait for the start card to take focus before moving from it
     await expect(page.locator('[data-app-name="game-0"]')).toBeFocused()
