@@ -90,9 +90,16 @@ electronTest('webview', async (app) => {
 
     // it looks like we can't simulate mouse buttons INSIDE the webview to also test those
 
-    // go back twice to end up in the library
-    await page.getByTitle('Go back').click()
-    await page.getByTitle('Go back').click()
-    await expect(page.getByText('All Games')).toBeVisible()
+    // keep going back until we leave the webview and reach the library.
+    // GitHub redirects can add extra entries to the webview history, so the
+    // number of steps is not fixed.
+    const library = page.getByText('All Games')
+    for (let step = 0; step < 6 && !(await library.isVisible()); step++) {
+      const goBack = page.getByTitle('Go back')
+      if (!(await goBack.isVisible())) break
+      await goBack.click()
+      await page.waitForTimeout(600)
+    }
+    await expect(library).toBeVisible()
   })
 })
