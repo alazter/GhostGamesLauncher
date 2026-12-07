@@ -1,5 +1,5 @@
 import { supportedLanguages } from '../src/common/languages'
-import { test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { electronTest } from './helpers'
 
 // ensure heroic always render correctly for all languages when library is empty
@@ -27,4 +27,7 @@ electronTest('Settings', async (app, page) => {
   await page.locator('.settingsWrapper').isVisible()
   await page.locator('#languageSelector').click()
   await page.locator('li[data-value="en"]').click()
+  await expect(
+    page.locator('.Sidebar a[href="#/settings/general"]')
+  ).toContainText('Settings')
 })
