@@ -1,86 +1,96 @@
-# Heroic Games Launcher — Copilot Instructions
+# Ghost Games Launcher — Instruções para assistentes de código
 
-## Architecture Overview
+## Visão geral
 
-Heroic is an Electron app (TypeScript, React, electron-vite) that launches games from Epic Games Store, GOG, and Amazon Games. It wraps CLI tools (legendary, gogdl, nile) behind a unified **Runner** abstraction.
+O Ghost Games Launcher é um app Electron (TypeScript, React, electron-vite) para **Windows**, distribuído como **executável portátil** (`electron-builder --win portable`). É um fork do Heroic Games Launcher (GPLv3): a base de lojas, IPC e downloads vem do Heroic, e o Ghost acrescenta Steam, plugins de fontes externas, Lançamentos com DRM, Alazterflix, Ghost IPTV, GhostShield e o visual Cyber Neon.
 
-The codebase has four layers — never import across boundaries except through the defined IPC bridge:
+Ainda existem no código partes herdadas do Heroic para Linux e macOS (Wine/Proton, Flatpak, scripts `dist:linux`/`dist:mac`), mas o alvo do projeto é Windows. Não invista em caminhos exclusivos de Linux/macOS sem pedido explícito.
 
-| Layer        | Path            | Runs in                                            |
-| ------------ | --------------- | -------------------------------------------------- |
-| **Backend**  | `src/backend/`  | Main (Node.js) process                             |
-| **Preload**  | `src/preload/`  | Preload scripts — bridge between main ↔ renderer   |
-| **Frontend** | `src/frontend/` | Renderer (React) process                           |
-| **Common**   | `src/common/`   | Shared types/utils only — no process-specific code |
+O código tem quatro camadas. Nunca importe entre elas fora da ponte de IPC:
 
-## IPC Communication (Critical Pattern)
+| Camada       | Caminho         | Roda em                                                    |
+| ------------ | --------------- | ---------------------------------------------------------- |
+| **Backend**  | `src/backend/`  | Processo principal (Node.js)                               |
+| **Preload**  | `src/preload/`  | Scripts de preload, ponte main ↔ renderer                  |
+| **Frontend** | `src/frontend/` | Processo de renderização (React)                           |
+| **Common**   | `src/common/`   | Tipos e utilitários compartilhados, sem código de processo |
 
-All frontend↔backend communication goes through a **fully type-safe IPC system**. Direct `ipcMain`/`ipcRenderer` imports are **banned by ESLint** — use the typed wrappers instead.
+## Regras do projeto (leia antes de mexer)
 
-1. **Define the channel** in `src/common/types/ipc.ts` — add to `SyncIPCFunctions` (fire-and-forget) or `AsyncIPCFunctions` (request/response) or `FrontendMessages` (backend→frontend push)
-2. **Register the handler** in `src/backend/` using helpers from `src/backend/ipc.ts`: `addHandler()`, `addListener()`, or `sendFrontendMessage()`
-3. **Expose to frontend** in `src/preload/api/` using factory functions from `src/preload/ipc.ts`: `makeHandlerInvoker()`, `makeListenerCaller()`, or `frontendListenerSlot()`
-4. **Call from frontend** via `window.api.yourFunction()`
+- **Regra Canônica 62**: nunca altere tamanho, largura, altura ou proporção (`aspect-ratio: 173/275`) das capas da Biblioteca sem pedido explícito e confirmação do usuário.
+- **Regra Canônica 197**: toda alteração de código é registrada em `alterações.md` com data e hora (`[DD/MM/AAAA às HH:MM]`), motivação, o que foi feito, arquivos e impacto. Consulte o arquivo antes de programar para reaproveitar padrões.
+- O resumo diário das mudanças fica em `review.md`. Regras de release e de agentes ficam em `.agents/AGENTS.md`.
+- Nada de diálogos nativos brancos do Windows (`dialog.showMessageBox`) em fluxos novos: use os modais Cyber Neon do app.
+- Textos de interface, documentação e commits de docs são em **português (pt-BR)**.
 
-## Store Manager Pattern
+## Comunicação por IPC (padrão crítico)
 
-Game store backends are abstracted via two interfaces in `src/common/types/`: `GameManager` (per-game ops: install, launch, update, repair, etc.) and `LibraryManager` (library-level: getGameInfo, listUpdateableGames, etc.).
+Toda comunicação frontend↔backend passa por um sistema de **IPC tipado**. Importar `ipcMain`/`ipcRenderer` diretamente é **proibido pelo ESLint**.
 
-Each runner (`legendary`, `gog`, `nile`, `sideload`, `zoom`) implements these as **module-level exported functions** (not classes). They are aggregated into `gameManagerMap` and `libraryManagerMap` in `src/backend/storeManagers/index.ts` for polymorphic dispatch by `Runner` key.
+1. **Defina o canal** em `src/common/types/ipc.ts`: `SyncIPCFunctions` (sem resposta), `AsyncIPCFunctions` (pedido/resposta) ou `FrontendMessages` (backend → frontend)
+2. **Registre o handler** em `src/backend/` com `addHandler()`, `addListener()` ou `sendFrontendMessage()` de `src/backend/ipc.ts`
+3. **Exponha ao frontend** em `src/preload/api/` com `makeHandlerInvoker()`, `makeListenerCaller()` ou `frontendListenerSlot()` de `src/preload/ipc.ts`
+4. **Chame no frontend** via `window.api.suaFuncao()`
 
-> **Zoom runner** (`src/backend/storeManagers/zoom/`) is **experimental and Linux-only**, gated behind a feature flag. Unlike the other runners which wrap CLI tools, Zoom directly calls the ZOOM Platform REST API via HTTP. Several operations (update, repair, import) are stubs. Always check the feature flag before enabling Zoom-related code paths.
+## Lojas (Store Managers)
 
-## Wine/Proton Management (Linux & macOS)
+As lojas são abstraídas por duas interfaces em `src/common/types/`: `GameManager` (instalar, abrir, atualizar, reparar etc.) e `LibraryManager` (informações da biblioteca, updates).
 
-Wine/Proton handling is a major subsystem in `src/backend/wine/` and `src/backend/tools/`:
+Cada runner tem sua pasta em `src/backend/storeManagers/` e é agregado em `gameManagerMap` e `libraryManagerMap` (`src/backend/storeManagers/index.ts`):
 
-- **Wine discovery** (`src/backend/wine/manager/utils.ts`): scans the system for installed Wine/Proton/CrossOver/GPTK versions — checks `$PATH`, `~/.local/share/lutris/`, Steam `compatibilitytools.d/`, and platform-specific paths.
-- **Wine downloading** (`src/backend/wine/manager/`): downloads and installs Wine-GE, GE-Proton, Wine-Lutris, Wine-Crossover, etc. from GitHub releases. Sources defined in `downloader/constants.ts`.
-- **DXVK/VKD3D tools** (`src/backend/tools/index.ts`): manages DirectX translation layers — downloads and installs DXVK, VKD3D, DXVK-NVAPI DLLs into Wine prefixes.
-- **umu-launcher** (`src/backend/wiki_game_info/umu/`): on Linux, [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) is the preferred way to run games with Proton outside Steam. Heroic resolves the `umu-run` binary (system `$PATH` first, then a bundled Lutris runtime fallback), looks up each game's `GAMEID` via the `umu.openwinecomponents.org` API, and passes it as `GAMEID` env var so umu-launcher can apply game-specific Proton fixes. The umu path is togglable per-game.
+- `legendary` (Epic), `gog`, `nile` (Amazon), `sideload` (jogos e programas adicionados manualmente), `steam` (conta Steam, downloads monitorados por `queueWatcher`/`processWatcher`) e `zoom` (experimental, herdado do Heroic, atrás de feature flag).
+- `connectedAccounts/` guarda integrações de contas extras, como o cache local do Ubisoft Connect.
 
-## Frontend Conventions
+## Áreas próprias do Ghost
 
-- **Components** live in `src/frontend/components/UI/`, each in its own folder with `index.tsx` + `index.css`/`index.scss`. Re-exported via barrel file.
-- **Screens** in `src/frontend/screens/` (Library, Game, Settings, Login, etc.)
-- **State**: Legacy `GlobalState.tsx` (React Context class component) coexists with newer **Zustand** slices in `GlobalStateV2.ts`. Prefer Zustand for new state.
-- **Styling**: Plain CSS/SCSS imports (no CSS Modules). Use the spacing system (`--space-*`) and text scale variables from the design system (see `doc/frontend_design_system.md`).
-- **Path aliases**: Import as `'backend/...'`, `'frontend/...'`, `'common/...'` — never use deep relative paths across layers.
+- **Plugins e fontes externas** (`src/backend/plugins/`, pacotes em `plugins/`): sandbox de plugins (`pluginManager.ts`, `pluginHost.ts`, `networkGuard.ts`), fontes PC e Switch (`pcSources.ts`, `romSources.ts`), TorBox (`torboxClient.ts`), downloads segmentados (`rangedDownload.ts`), Online-Fix, extração (`archiveTools.ts`), saves GhostShield (`piratasSaveKnowledge.ts`) e motores Scrapling/Obscura (`sourceEngines.ts`). Plugins são empacotados em `.ghost` (`pluginPacker.ts`).
+- **Lançamentos** (`src/backend/releases/`, tela `src/frontend/screens/Releases/`): coleta do Releases.com, arquivo local (`archive.ts`) e checagem de DRM (`drm*.ts`). Ao mexer na sidebar, siga `docs/RELEASES_SIDEBAR_GUIDE.md`.
+- **Alazterflix / Ghost IPTV / Stremio**: tela `src/frontend/screens/Alazterflix/`, servidor IPTV em `ghostIptvServer.ts`, Stremio em `stremioLibraryService.ts`.
+- **Backup**: `src/backend/backup/` (arquivo `.GhostBackup` e backup em nuvem no Google Drive).
+- Documentação de cada subsistema fica em `docs/` (ex.: `EXTERNAL_GAMES.md`, `SOURCE_ENGINES.md`, `PLUGIN_SHARING.md`).
 
-## Logging
+## Convenções do frontend
 
-Use the logger from `backend/logger`:
+- **Componentes** em `src/frontend/components/UI/`, cada um na sua pasta com `index.tsx` + `index.css`/`index.scss`.
+- **Telas** em `src/frontend/screens/` (Library, Game, Settings, Personalization, ExternalGames, Releases, Plugins, Alazterflix, DownloadManager etc.).
+- **Estado**: `GlobalState.tsx` (Context legado) convive com slices **Zustand** em `GlobalStateV2.ts`. Prefira Zustand para estado novo.
+- **Estilo**: CSS/SCSS simples (sem CSS Modules), seguindo a paleta Cyber Neon (ciano `#00ffff`, fundo `#131a20`) e as variáveis do sistema de design (`doc/frontend_design_system.md`). Muitas preferências visuais ficam no `localStorage` com prefixo `heroic_` e são editadas na tela de Personalização.
+- **Aliases**: importe como `'backend/...'`, `'frontend/...'`, `'common/...'`, nunca com caminhos relativos longos entre camadas.
 
-````ts
+## Logs
+
+Use o logger de `backend/logger`:
+
+```ts
 import { logInfo, logWarning, logError, LogPrefix } from 'backend/logger'
+```
 
-First arg is a string or array; second is a `LogPrefix` for categorization.
+O primeiro argumento é string ou array; o segundo é um `LogPrefix`.
 
-## Development Workflow
+## Fluxo de desenvolvimento
 
 ```bash
-git clone <repo>
 pnpm install
 pnpm download-helper-binaries
-pnpm start                             # dev mode with HMR
-````
+pnpm start                 # modo dev com HMR
+```
 
-- **Type-check**: `pnpm codecheck` (runs `tsc --noEmit`)
+- **Tipos**: `pnpm codecheck` (`tsc --noEmit`)
 - **Lint**: `pnpm lint`
-- **Unit tests**: `pnpm test` (Jest, ts-jest). Tests live in `__tests__/` folders alongside source.
-- **E2E tests**: `pnpm test:e2e` (Playwright). Tests in `e2e/`.
-- **Build**: `pnpm dist:linux`, `pnpm dist:win`, `pnpm dist:mac`
+- **Testes unitários**: `pnpm test` (Jest). Testes ficam em `__tests__/` ao lado do código.
+- **E2E**: `pnpm test:e2e` (Playwright, pasta `e2e/`)
+- **Build portátil Windows**: `pnpm dist:win`; release publicada: `pnpm release:win`
+- **Branches**: o trabalho do dia vai em `heroic_launcher_WIP/AAAA-MM-DD` e depois entra na `main`. Releases seguem `.agents/AGENTS.md` (título `👻 Ghost vX.Y.Z`).
 
-## Testing Notes
+## Testes
 
-- Backend tests use `jest.clearAllMocks()` in `beforeEach`.
-- Currently only backend unit tests are configured in Jest (`projects: ['<rootDir>/src/backend']`); there are no frontend unit tests or `src/frontend/__mocks__/electron.js` in this codebase. If you later add frontend tests, ensure `window.api` calls and any `ipcRenderer.invoke` channels are properly mocked so tests do not hang on unresolved promises.
-- Prefer small, reusable test helper functions or fixture factories for common setup/teardown logic.
-- E2E tests use `CI=e2e` env to enable test-only IPC stubs (`addTestOnlyListener`).
+- Testes do backend usam `jest.clearAllMocks()` no `beforeEach`.
+- O Jest está configurado só para o backend (`projects: ['<rootDir>/src/backend']`). Se criar testes de frontend, faça mock de `window.api` para os testes não travarem em promises sem resposta.
+- E2E usa `CI=e2e` para habilitar stubs de IPC de teste (`addTestOnlyListener`).
 
-## Key Conventions
+## Convenções gerais
 
-- **Runner type**: `'legendary' | 'gog' | 'nile' | 'sideload' | 'zoom'` — always use this union, never hardcode store-specific logic without the manager maps.
-- **Persistence**: `electron-store` with typed wrappers (`TypeCheckedStoreBackend`/`TypeCheckedStoreFrontend`). Store schema is the `StoreStructure` interface in `src/common/types/electron_store.ts`; `src/backend/schemas.ts` only contains the Zod schema for validating file paths.
-- **i18n**: `i18next` — backend uses `i18next-fs-backend`, frontend uses `i18next-http-backend`. 50+ locales in `public/locales/`.
-- **No direct Electron imports in frontend** — everything goes through `window.api` (enforced by ESLint `no-restricted-imports`).
+- **Runner**: `'legendary' | 'gog' | 'sideload' | 'nile' | 'zoom' | 'steam'`. Use sempre esse tipo e os mapas de managers, sem lógica de loja espalhada.
+- **Persistência**: `electron-store` com wrappers tipados (`TypeCheckedStoreBackend`/`TypeCheckedStoreFrontend`). O schema é a interface `StoreStructure` em `src/common/types/electron_store.ts`. Evite gravações repetidas (o app protege o SSD com dirty-check e escrita em lote).
+- **i18n**: `i18next`, com locales em `public/locales/`. Os idiomas principais do Ghost são `pt_BR` e `en`.
+- **Sem imports diretos do Electron no frontend**: tudo passa por `window.api` (regra `no-restricted-imports` do ESLint).

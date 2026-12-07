@@ -79,7 +79,8 @@ beforeEach(() => {
   })
 })
 afterEach(async () => {
-  await syncLocalStorageToBackend()
+  // Flush any debounced snapshot immediately so no timer leaks between tests.
+  await syncLocalStorageToBackend(true)
 })
 
 it('monitors by platform and region and excludes estimates from due-day alerts', () => {
@@ -150,24 +151,60 @@ it('does not let a metadata refresh resurrect a removed follow', async () => {
 })
 
 it('confirms backend persistence before reporting a successful snapshot', async () => {
-  let finish!: () => void
-  ;(window.api.syncLocalStorageBackup as jest.Mock).mockImplementationOnce(
-    () =>
-      new Promise<void>((resolve) => {
-        finish = resolve
-      })
-  )
-  let done = false
-  const pending = syncLocalStorageToBackend().then(() => {
-    done = true
-  })
-  await Promise.resolve()
-  await Promise.resolve()
-  await Promise.resolve()
-  expect(done).toBe(false)
-  finish()
-  await pending
-  expect(done).toBe(true)
+  jest.useFakeTimers()
+  try {
+    let finish!: () => void
+    ;(window.api.syncLocalStorageBackup as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    let done = false
+    const pending = syncLocalStorageToBackend().then(() => {
+      done = true
+    })
+    // Debounced: nothing is written before the delay elapses.
+    expect(window.api.syncLocalStorageBackup).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(1500)
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(window.api.syncLocalStorageBackup).toHaveBeenCalledTimes(1)
+    expect(done).toBe(false)
+    finish()
+    await pending
+    expect(done).toBe(true)
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('settles every debounced caller with one backend write', async () => {
+  jest.useFakeTimers()
+  try {
+    const first = syncLocalStorageToBackend()
+    const second = syncLocalStorageToBackend()
+    jest.advanceTimersByTime(1500)
+    await Promise.all([first, second])
+    expect(window.api.syncLocalStorageBackup).toHaveBeenCalledTimes(1)
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('rejects debounced callers when the backend write fails', async () => {
+  jest.useFakeTimers()
+  try {
+    ;(window.api.syncLocalStorageBackup as jest.Mock).mockRejectedValueOnce(
+      new Error('disk full')
+    )
+    const waiting = syncLocalStorageToBackend()
+    jest.advanceTimersByTime(1500)
+    await expect(waiting).rejects.toThrow('disk full')
+  } finally {
+    jest.useRealTimers()
+  }
 })
 
 it('preserves existing dates when a refresh returns incomplete data and records a warning', () => {

@@ -4,59 +4,96 @@
 [![GitHub all releases](https://img.shields.io/github/downloads-pre/alazter/GhostGamesLauncher/total?style=for-the-badge&color=00B000)](https://github.com/alazter/GhostGamesLauncher/releases/)
 [![GPLv3 license](https://img.shields.io/github/license/alazter/GhostGamesLauncher?style=for-the-badge&color=blue)](https://github.com/alazter/GhostGamesLauncher/blob/main/COPYING)
 
-Ghost Games Launcher is an Open Source Game Launcher for Windows based on [Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher).
+O **Ghost Games Launcher** é um launcher de jogos de código aberto para **Windows**, distribuído como **executável portátil** (sem instalador). Ele nasceu como um fork do [Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher) e hoje reúne em um só lugar as suas lojas de jogos, fontes externas de download, um calendário de lançamentos com checagem de DRM e uma central de filmes, séries e TV.
 
-## Features available right now
+**Versão atual:** `0.4.9-beta` (05/12/2026). Veja as [releases](https://github.com/alazter/GhostGamesLauncher/releases) e o [CHANGELOG](CHANGELOG.md).
 
-- Login with an existing Epic Games, GOG or Amazon account
-- Install, uninstall, update, repair and move Games
-- Import an already installed game
-- Play Epic games online [AntiCheat on macOS and on Linux depends on the game]
-- Play games using Wine or Proton [Linux]
-- Play games using Crossover [macOS]
-- Download custom Wine and Proton versions [Linux]
-- Access to Epic, GOG and Amazon Games stores directly from Heroic
-- Search for the game on ProtonDB for compatibility information [Linux]
-- Show ProtonDB and Steam Deck compatibility information [Linux]
-- Sync installed games with an existing Epic Games Store installation
-- Sync saves with the cloud
-- Custom Theming Support
-- Download queue
-- Add Games and Applications outside GOG, Epic Games and Amazon Games
-- Define your categories to organize your collection
-- Games release date
+## Download
 
-- English
-- Portuguese (Brazil)
+Baixe o arquivo `Ghost Games Launcher-<versão>-Portable-x64.exe` na página de [releases](https://github.com/alazter/GhostGamesLauncher/releases/latest) e execute. O próprio launcher avisa quando há uma versão nova e baixa a atualização sem precisar abrir o GitHub.
 
-## Credits
+## Funcionalidades
 
-[![jump](https://img.shields.io/badge/Back%20to%20top-%20?style=flat&color=grey&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjRweCIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMjRweCIgZmlsbD0iI0ZGRkZGRiI+PHBhdGggZD0iTTAgMGgyNHYyNEgwVjB6IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTQgMTJsMS40MSAxLjQxTDExIDcuODNWMjBoMlY3LjgzbDUuNTggNS41OUwyMCAxMmwtOC04LTggOHoiLz48L3N2Zz4=)](#heroic-games-launcher)
+### Biblioteca e lojas
 
-### Tools We Use
+- Login com contas **Epic Games**, **GOG**, **Amazon Games** e **Steam** (biblioteca, horas jogadas, downloads da Steam acompanhados em tempo real)
+- Instalar, desinstalar, atualizar, reparar e mover jogos, inclusive o modal **"Mover Jogo de HD"** com uso de disco por unidade
+- Adicionar jogos e programas de fora das lojas (sideload), com scanner automático de jogos locais e limpeza de nomes
+- **Lojas personalizadas** (ex.: Softwares, Nintendo Switch) e categorias automáticas por loja
+- Filtros por loja, alfabeto (A–Z), HD/unidade, recentes, mais jogados e adicionados recentemente
+- Biblioteca virtualizada que aguenta 900+ jogos sem travar
+- Desinstalação em massa com cálculo real de espaço e proteção de saves
+- Capas automáticas via SteamGridDB, com escolha manual de capa e congelamento de capas animadas quando o Ghost está em segundo plano
 
-Ghost Games Launcher would not be possible without the work done in many other projects:
+### Buscar Jogos (fontes externas por plugins)
 
-- Heroic Games Launcher - https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher
-- Localization platform - https://weblate.org/en/
-- Gamepad prompts images - https://thoseawesomeguys.com/prompts/
-- Release.com - https://www.releases.com/
-- Heroic Games Launcher: https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher
-- Legendary: https://github.com/derrod/legendary (we use [a fork of it](https://github.com/Heroic-Games-Launcher/legendary))
+- Sistema de **plugins de fontes** em sandbox, instaláveis e compartilháveis em pacotes `.ghost`
+- Fontes PC e Switch como SteamRIP, AnkerGames, Online-Fix, GameBounty, ZeiGames, Kryoto, AstralGames, SteamUnderground, NXBrew, NSWGF e RomsLab
+- Integração com **TorBox** (torrents, magnets e espelhos web) e downloads diretos segmentados que retomam de onde pararam
+- Extração automática com 7-Zip / UnRAR, comparação entre fontes e verificação de updates pela data de LAST UPDATE da fonte
+- Motores de coleta **Scrapling** e **Obscura** para sites protegidos, com atualização automática
+
+### Lançamentos
+
+- Calendário de lançamentos (Releases.com) com histórico, trailers e notificações dos jogos do dia
+- **Checagem de DRM** (Denuvo, quebras) a partir de várias fontes, como r/CrackWatch, SkidrowReloaded e IsItCracked, com status manual definido pelo usuário
+- Busca direta do lançamento nas fontes do "Buscar Jogos" com 1 clique
+
+### Alazterflix e Ghost IPTV
+
+- **Alazterflix**: central de filmes e séries com catálogo, "Continuar Assistindo", player Nuvio e integração com a biblioteca e o calendário do **Stremio**
+- **Ghost IPTV**: TV ao vivo com listas M3U e EPG, como addon do Alazterflix
+
+### Saves e backup
+
+- **GhostShield**: detecção e snapshot automático de saves de jogos de fontes externas, com restauração em 1 clique
+- Backup completo em arquivo `.GhostBackup` e **backup na nuvem (Google Drive)**, com indicador de status no rodapé da biblioteca
+
+### Visual e uso
+
+- Visual **Cyber Neon** com tela de **Personalização** completa (cores, degradês, opacidades, barra de lojas, espaçamentos) e preview ao vivo
+- Navegação por controle (gamepad) e modo console
+- Atalhos na Área de Trabalho, Menu Iniciar e Steam
+- Interface em **Português (Brasil)** e **Inglês**, entre outros idiomas herdados do Heroic
+
+## Desenvolvimento
+
+Requisitos: Node.js 22 ou mais novo e pnpm 10.
+
+```bash
+git clone https://github.com/alazter/GhostGamesLauncher.git
+cd GhostGamesLauncher
+pnpm install
+pnpm download-helper-binaries
+pnpm start              # modo de desenvolvimento
+```
+
+- Checagem de tipos: `pnpm codecheck`
+- Lint: `pnpm lint`
+- Testes unitários: `pnpm test`
+- Build portátil para Windows: `pnpm dist:win`
+
+O histórico detalhado de cada mudança fica em [review.md](review.md) e [alterações.md](alterações.md).
+
+## Licença e créditos
+
+O Ghost Games Launcher é distribuído sob a licença **GPLv3** (veja [COPYING](COPYING)), a mesma do projeto original.
+
+Este projeto é um fork do **[Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher)**, criado por Flávio F. Lima e pela comunidade do Heroic. Boa parte da base (integração com Epic, GOG e Amazon, sistema de IPC, gerenciador de downloads) vem do trabalho deles. Apoie o projeto original!
+
+O Ghost também depende de muitos outros projetos:
+
+- Legendary: https://github.com/derrod/legendary (usamos [um fork mantido pelo Heroic](https://github.com/Heroic-Games-Launcher/legendary))
 - GOGdl: https://github.com/Heroic-Games-Launcher/heroic-gogdl
 - Nile: https://github.com/imLinguin/nile
 - Comet: https://github.com/imLinguin/comet
-- GE-Proton: https://github.com/GloriousEggroll/proton-ge-custom
-- Proton-cachyos: https://github.com/CachyOS/proton-cachyos
-- umu-launcher: https://github.com/Open-Wine-Components/umu-launcher
-- DXVK: https://github.com/doitsujin/dxvk
-- VKD3D: https://github.com/HansKristian-Work/vkd3d-proton
-- Game-Porting-Toolkit: https://github.com/Gcenx/game-porting-toolkit
-- Wine-Staging: https://github.com/Gcenx/macOS_Wine_builds
-- Wine-Crossover: https://github.com/Gcenx/winecx
-- DXVK-MacOS: https://github.com/Gcenx/DXVK-macOS
-- DXMT: https://github.com/3Shain/dxmt
 - Heroic-Epic integration exe: https://github.com/Etaash-mathamsetty/heroic-epic-integration
-- vulkan helper: https://github.com/imLinguin/vulkan-helper-rs
+- SteamGridDB: https://www.steamgriddb.com/
+- Releases.com: https://www.releases.com/
+- TorBox: https://torbox.app/
+- Scrapling: https://github.com/D4Vinci/Scrapling
+- Stremio: https://www.stremio.com/
+- Plataforma de tradução: https://weblate.org/
+- Imagens de botões de controle: https://thoseawesomeguys.com/prompts/
 
-So be sure to follow and support those projects too!
+Siga e apoie esses projetos também!

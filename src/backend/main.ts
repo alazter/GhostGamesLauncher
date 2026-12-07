@@ -1011,6 +1011,11 @@ process.on('uncaughtException', async (err) => {
   // the test (until the timeout is reached), so let's not do that
   if (process.env.CI === 'e2e') return
 
+  // Erros de objeto Electron já destruído só acontecem enquanto o app está
+  // fechando janelas; um diálogo aqui (showErrorBox é bloqueante) travava o
+  // encerramento e impedia a atualização de abrir.
+  if (String(err?.message ?? err).includes('Object has been destroyed')) return
+
   showDialogBoxModalAuto({
     title: i18next.t(
       'box.error.uncaught-exception.title',
@@ -1525,14 +1530,14 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
       }
     }
 
-    app.releaseSingleInstanceLock()
-    shell.openPath(destPath).then((err) => {
-      if (err) {
-        logError(['Failed to launch update file:', err], LogPrefix.Backend)
-        app.requestSingleInstanceLock()
-      } else {
-        handleExit()
-      }
+    // A nova versão só é aberta no fim do encerramento (ver handleExit), e não
+    // antes: abrir junto deixava duas instâncias brigando enquanto esta ainda
+    // fazia o backup em nuvem de saída, e a nova não chegava a abrir.
+    const { setLaunchAfterExit } = await import('./utils')
+    setLaunchAfterExit(destPath)
+    void handleExit().finally(() => {
+      // Só chega aqui se o encerramento foi cancelado pelo usuário.
+      setLaunchAfterExit(undefined)
     })
 
     return { success: true, destPath }

@@ -17,6 +17,43 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [05/12/2026 às 22:59] — Correção Definitiva do Auto-Update (Relançamento Pós-Encerramento) e Blindagem Contra `"Object has been destroyed"` no Tray Icon / Encerramento (`main.ts`, `utils.ts`, `tray_icon.ts`, `tray_icon.test.ts`, `electron.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 05/12/2026 às 22:59
+- **🎯 Título / Funcionalidade**: Lançamento Seguro da Nova Versão ao Final do Encerramento no Auto-Update (`setLaunchAfterExit`) + Destruição Limpa do Ícone da Bandeja (`destroyTrayIcon`) e Proteção Contra `"Object has been destroyed"` (`v0.4.9-beta`)
+- **💡 Motivação**: Durante a atualização automática do launcher, abrir o novo executável _antes_ de finalizar o encerramento fazia duas instâncias disputarem a trava de instância única (`singleInstanceLock`) e a pasta de dados enquanto o backup em nuvem de saída ainda rodava — fazendo a nova versão não abrir; além disso, clicar no ícone da bandeja durante o fechamento podia lançar `"Object has been destroyed"` e abrir uma caixa modal bloqueante (`showErrorBox`) travando o encerramento.
+- **🛠️ O que foi feito**:
+  1. **Relançamento Coordenado no Fim do `handleExit` (`src/backend/main.ts`, `src/backend/utils.ts`)**: Adicionado `setLaunchAfterExit(destPath)` em `utils.ts`, chamado em `downloadLauncherUpdate` antes de `handleExit()`. Somente no callback final `exit` (após backup em nuvem e limpeza concluídos) o `singleInstanceLock` é liberado e o novo executável é iniciado via `spawn(target, [], { cwd: dirname(target), detached: true, stdio: 'ignore' }).unref()`.
+  2. **Remoção do Ícone da Bandeja e Guards contra Janela Destruída (`src/backend/tray_icon/tray_icon.ts`, `src/backend/utils.ts`, `src/backend/main.ts`)**: Criado `destroyTrayIcon()` invocado em `handleExit.hide`, adicionado helper `aliveWindow(mainWindow)` e verificações `isDestroyed()` nos cliques, menu de contexto e troca de cor da bandeja, e ignorado erro `"Object has been destroyed"` no `uncaughtException` para impedir diálogo bloqueante no fechamento.
+  3. **Testes Unitários & Bump para `0.4.9-beta` (`tray_icon.test.ts`, `__mocks__/electron.ts`, `package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)**: Adicionados testes cobrindo janela destruída e `destroyTrayIcon()` (11/11 aprovados) e atualizados versão e documentação para `v0.4.9-beta`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/main.ts`, `src/backend/utils.ts`, `src/backend/tray_icon/tray_icon.ts`
+  - `src/backend/tray_icon/__tests__/tray_icon.test.ts`, `src/backend/__mocks__/electron.ts`
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - A atualização automática dentro do Ghost Games Launcher agora encerra a instância antiga de forma limpa (concluindo o backup de saída) e abre a nova versão de maneira confiável, sem travamentos nem caixas de erro `"Object has been destroyed"`.
+
+---
+
+### [05/12/2026 às 10:00] — Compactação do Painel de Detalhes em Buscar Jogos, Correção do Debounce do Backup de `localStorage`, Atualização da Documentação e Release `v0.4.8-beta` (`gameDetails.css`, `StoreSourceCards.tsx`, `localStorageBackup.ts`, `tracking.test.ts`, `.github/workflows/test.yml`, `README.md`, `CHANGELOG.md`, `TODO.md`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 05/12/2026 às 10:00
+- **🎯 Título / Funcionalidade**: Refinamento Compacto do Painel de Detalhes em Buscar Jogos + Correção de Promessas Debounced no Backup de `localStorage` + Consolidação da Versão `v0.4.8-beta`
+- **💡 Motivação**: Consolidar na `main` e publicar a versão `v0.4.8-beta` reunindo a correção crítica de travamento no `syncLocalStorageToBackend` (que também travava o workflow dos motores Scrapling 0.5.2), o ajuste do caminho do `chrome-sandbox` no E2E, a reescrita da documentação oficial do Ghost Games Launcher e a compactação visual do painel de detalhes de jogos externos.
+- **🛠️ O que foi feito**:
+  1. **Compactação Ergonômica do Painel de Detalhes (`gameDetails.css`, `StoreSourceCards.tsx`)**: Barra de busca mantida visível durante a rolagem (`position: sticky`), remoção de folgas verticais excessivas no cabeçalho/metadados/destino/rodapé e redução dos ícones de provedor nos cards de fonte (`24px` → `20px`) com padding otimizado (sem alterar em nada as capas da Biblioteca — Regra Canônica 62 preservada).
+  2. **Correção do Debounce no Sync de `localStorage` (`localStorageBackup.ts`, `tracking.test.ts`)**: Todas as chamadas agrupadas no mesmo lote agora resolvem ou rejeitam corretamente quando o snapshot termina de gravar, evitando `await` eterno no backup diário e destravando o CI de homologação de motores.
+  3. **Documentação, CI E2E e Bump de Versão (`README.md`, `CHANGELOG.md`, `TODO.md`, `.github/workflows/test.yml`, `package.json`, `scanner_rules.json`)**: Atualização da versão para `0.4.8-beta`, inclusão do executável `ghost-games-launcher-0.4.8-beta-portable-x64.exe` nas regras do scanner e sincronização da documentação oficial.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/screens/ExternalGames/gameDetails.css`, `src/frontend/screens/ExternalGames/StoreSourceCards.tsx`
+  - `src/frontend/utils/localStorageBackup.ts`, `src/backend/releases/__tests__/tracking.test.ts`
+  - `.github/workflows/test.yml`, `README.md`, `CHANGELOG.md`, `TODO.md`, `PROJECT_STANDARDS.md`, `.github/copilot-instructions.md`
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Melhora imediata no aproveitamento de tela ao inspecionar detalhes e fontes de jogos externos, backup diário mais confiável sem promessas presas e documentação/CI 100% alinhados ao Ghost Games Launcher.
+
+---
+
 ### [04/12/2026 às 04:21] — Expansão de 5 Novas Fontes PC Externas, TorBox Web Download de Espelhos, Download Segmentado Resiliente, Agrupamento/Ordenação de Builds e Encerramento Diário (`pcSources.ts`, `pcSourceApis.ts`, `pcTorboxLinks.ts`, `rangedDownload.ts`, `packageSniff.ts`, `gameTitleDisplay.ts`, `releaseOrder.ts`, `review.md`)
 
 - **📅 Data e Hora**: 04/12/2026 às 04:21
