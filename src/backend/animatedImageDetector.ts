@@ -135,21 +135,34 @@ function isAnimatedGif(buffer: Buffer): boolean {
 export function isAnimatedImageBuffer(buffer: Buffer, mime?: string): boolean {
   if (!buffer || buffer.length < 12) return false
 
-  if (mime === 'image/jpeg' || mime === 'image/svg+xml' || mime === 'image/x-icon') {
+  if (
+    mime === 'image/jpeg' ||
+    mime === 'image/svg+xml' ||
+    mime === 'image/x-icon'
+  ) {
     return false
   }
 
-  if (mime === 'image/webp' || buffer.subarray(8, 12).toString('latin1') === 'WEBP') {
+  if (
+    mime === 'image/webp' ||
+    buffer.subarray(8, 12).toString('latin1') === 'WEBP'
+  ) {
     return isAnimatedWebP(buffer)
   }
 
-  if (mime === 'image/gif' || buffer.subarray(0, 4).toString('latin1') === 'GIF8') {
+  if (
+    mime === 'image/gif' ||
+    buffer.subarray(0, 4).toString('latin1') === 'GIF8'
+  ) {
     return isAnimatedGif(buffer)
   }
 
   if (
     mime === 'image/png' ||
-    (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47)
+    (buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47)
   ) {
     return isAnimatedPng(buffer)
   }

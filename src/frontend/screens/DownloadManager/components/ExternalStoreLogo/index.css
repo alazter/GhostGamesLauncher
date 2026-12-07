@@ -6,7 +6,9 @@
   border: none !important;
   box-shadow: none !important;
   flex-shrink: 0;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
   cursor: pointer;
 }
 

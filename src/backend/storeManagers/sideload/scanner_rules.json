@@ -782,10 +782,7 @@
       "displayNamePattern": "arena breakout",
       "preferred_exe": "ArenaBreakoutInfinite.exe",
       "targetExe": "ArenaBreakoutInfinite.exe",
-      "ignore_exes": [
-        "ab_launcher.exe",
-        "uninstall.exe"
-      ]
+      "ignore_exes": ["ab_launcher.exe", "uninstall.exe"]
     },
     {
       "displayNamePattern": "arma 3",
@@ -809,9 +806,7 @@
       "displayNamePattern": "baldur's gate 3",
       "preferred_exe": "bg3.exe",
       "targetExe": "bg3.exe",
-      "ignore_exes": [
-        "bg3_dx11.exe"
-      ]
+      "ignore_exes": ["bg3_dx11.exe"]
     },
     {
       "displayNamePattern": "ball x pit",
@@ -835,9 +830,7 @@
       "displayNamePattern": "battlefield 2 complete collection",
       "preferred_exe": "BF2.exe",
       "targetExe": "BF2.exe",
-      "ignore_exes": [
-        "PRBF2.exe"
-      ]
+      "ignore_exes": ["PRBF2.exe"]
     },
     {
       "displayNamePattern": "battlefield v",
@@ -855,9 +848,7 @@
       "displayNamePattern": "borderlands 2",
       "preferred_exe": "Borderlands2.exe",
       "targetExe": "Borderlands2.exe",
-      "ignore_exes": [
-        "borderlands2_goty_br.exe"
-      ]
+      "ignore_exes": ["borderlands2_goty_br.exe"]
     },
     {
       "displayNamePattern": "call of duty: modern warfare ii",
@@ -869,9 +860,7 @@
       "displayNamePattern": "call to arms - gates of hell",
       "preferred_exe": "calltoarms_gatesofhell.exe",
       "targetExe": "calltoarms_gatesofhell.exe",
-      "ignore_exes": [
-        "BsSndRpt64.exe"
-      ]
+      "ignore_exes": ["BsSndRpt64.exe"]
     },
     {
       "displayNamePattern": "call to arms: panzer elite",
@@ -913,9 +902,7 @@
       "displayNamePattern": "cube world",
       "preferred_exe": "Cube.exe",
       "targetExe": "Cube.exe",
-      "ignore_exes": [
-        "CubeLauncher.exe"
-      ]
+      "ignore_exes": ["CubeLauncher.exe"]
     },
     {
       "displayNamePattern": "darkest hour: europe '44-'45",
@@ -945,9 +932,7 @@
       "displayNamePattern": "duke nukem 3d: 20th anniversary world tour",
       "preferred_exe": "Duke3D.exe",
       "targetExe": "Duke3D.exe",
-      "ignore_exes": [
-        "DukeWorkshopUploader.exe"
-      ]
+      "ignore_exes": ["DukeWorkshopUploader.exe"]
     },
     {
       "displayNamePattern": "enshrouded",
@@ -1013,10 +998,7 @@
       "displayNamePattern": "grand theft auto v",
       "preferred_exe": "GTA5.exe",
       "targetExe": "GTA5.exe",
-      "ignore_exes": [
-        "PlayGTAV.exe",
-        "GTAVLauncher.exe"
-      ]
+      "ignore_exes": ["PlayGTAV.exe", "GTAVLauncher.exe"]
     },
     {
       "displayNamePattern": "hell let loose",
@@ -1226,9 +1208,7 @@
       "displayNamePattern": "poly bridge",
       "preferred_exe": "polybridge.exe",
       "targetExe": "polybridge.exe",
-      "ignore_exes": [
-        "LAUNCHER.exe"
-      ]
+      "ignore_exes": ["LAUNCHER.exe"]
     },
     {
       "displayNamePattern": "portal knights",
@@ -1240,18 +1220,13 @@
       "displayNamePattern": "project zomboid",
       "preferred_exe": "ProjectZomboid64.exe",
       "targetExe": "ProjectZomboid64.exe",
-      "ignore_exes": [
-        "ProjectZomboid32.exe",
-        "jabswitch.exe"
-      ]
+      "ignore_exes": ["ProjectZomboid32.exe", "jabswitch.exe"]
     },
     {
       "displayNamePattern": "projectzomboid",
       "preferred_exe": "ProjectZomboid64.exe",
       "targetExe": "ProjectZomboid64.exe",
-      "ignore_exes": [
-        "ProjectZomboid32.exe"
-      ]
+      "ignore_exes": ["ProjectZomboid32.exe"]
     },
     {
       "displayNamePattern": "punch club 2",
@@ -1263,9 +1238,7 @@
       "displayNamePattern": "pvz battle for neighborville",
       "preferred_exe": "PVZBattleforNeighborville.exe",
       "targetExe": "PVZBattleforNeighborville.exe",
-      "ignore_exes": [
-        "EAAntiCheat.GameServiceLauncher.exe"
-      ]
+      "ignore_exes": ["EAAntiCheat.GameServiceLauncher.exe"]
     },
     {
       "displayNamePattern": "pvz replanted",
@@ -1295,9 +1268,7 @@
       "displayNamePattern": "rise of nations",
       "preferred_exe": "riseofnations.exe",
       "targetExe": "riseofnations.exe",
-      "ignore_exes": [
-        "patriots.exe"
-      ]
+      "ignore_exes": ["patriots.exe"]
     },
     {
       "displayNamePattern": "rocket league",
@@ -1387,17 +1358,13 @@
       "displayNamePattern": "soundpad",
       "preferred_exe": "Soundpad.exe",
       "targetExe": "Soundpad.exe",
-      "ignore_exes": [
-        "SoundpadService.exe"
-      ]
+      "ignore_exes": ["SoundpadService.exe"]
     },
     {
       "displayNamePattern": "space haven",
       "preferred_exe": "SpaceHaven.exe",
       "targetExe": "SpaceHaven.exe",
-      "ignore_exes": [
-        "jabswitch.exe"
-      ]
+      "ignore_exes": ["jabswitch.exe"]
     },
     {
       "displayNamePattern": "space station 14 playtest",
@@ -1409,17 +1376,13 @@
       "displayNamePattern": "squad",
       "preferred_exe": "Squad.exe",
       "targetExe": "Squad.exe",
-      "ignore_exes": [
-        "start_protected_game.exe"
-      ]
+      "ignore_exes": ["start_protected_game.exe"]
     },
     {
       "displayNamePattern": "star wars battlefront ii",
       "preferred_exe": "starwarsbattlefrontii.exe",
       "targetExe": "starwarsbattlefrontii.exe",
-      "ignore_exes": [
-        "ActivationUI.exe"
-      ]
+      "ignore_exes": ["ActivationUI.exe"]
     },
     {
       "displayNamePattern": "starbound",
@@ -1545,17 +1508,13 @@
       "displayNamePattern": "voice of the void",
       "preferred_exe": "VotV.exe",
       "targetExe": "VotV.exe",
-      "ignore_exes": [
-        "YeetPatch.exe"
-      ]
+      "ignore_exes": ["YeetPatch.exe"]
     },
     {
       "displayNamePattern": "war thunder",
       "preferred_exe": "aces.exe",
       "targetExe": "aces.exe",
-      "ignore_exes": [
-        "launcher.exe"
-      ]
+      "ignore_exes": ["launcher.exe"]
     },
     {
       "displayNamePattern": "warhammer 40,000 space marine 2",

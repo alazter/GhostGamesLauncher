@@ -14,9 +14,14 @@ describe('Cinema Downloader & Local Library Manager', () => {
       year: '2020'
     }
 
-    const { folderPath, filePath } = buildMediaDestinationPath('D:\\Filmes', payload)
+    const { folderPath, filePath } = buildMediaDestinationPath(
+      'D:\\Filmes',
+      payload
+    )
     expect(folderPath).toBe('D:\\Filmes\\Kimetsu no Yaiba Mugen Train (2020)')
-    expect(filePath).toBe('D:\\Filmes\\Kimetsu no Yaiba Mugen Train (2020)\\Kimetsu no Yaiba Mugen Train (2020).mkv')
+    expect(filePath).toBe(
+      'D:\\Filmes\\Kimetsu no Yaiba Mugen Train (2020)\\Kimetsu no Yaiba Mugen Train (2020).mkv'
+    )
   })
 
   it('deve construir caminhos canônicos organizados para episódios de séries e animes', () => {
@@ -29,8 +34,13 @@ describe('Cinema Downloader & Local Library Manager', () => {
       episodeTitle: 'No Matter How Many Lives'
     }
 
-    const { folderPath, filePath } = buildMediaDestinationPath('T:\\Alazter Multimídia\\Animes', payload)
-    expect(folderPath).toBe('T:\\Alazter Multimídia\\Animes\\Demon Slayer Kimetsu no Yaiba\\Temporada 3')
+    const { folderPath, filePath } = buildMediaDestinationPath(
+      'T:\\Alazter Multimídia\\Animes',
+      payload
+    )
+    expect(folderPath).toBe(
+      'T:\\Alazter Multimídia\\Animes\\Demon Slayer Kimetsu no Yaiba\\Temporada 3'
+    )
     expect(filePath).toBe(
       'T:\\Alazter Multimídia\\Animes\\Demon Slayer Kimetsu no Yaiba\\Temporada 3\\Demon Slayer Kimetsu no Yaiba - S03E11 - No Matter How Many Lives.mkv'
     )

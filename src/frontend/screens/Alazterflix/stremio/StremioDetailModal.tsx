@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faCheck,
@@ -47,11 +47,20 @@ interface StremioDetailModalProps {
   onClose: () => void
   onAddToLibrary: (meta: StremioMetaPreview) => Promise<void>
   onRemoveFromLibrary: (id: string) => Promise<void>
-  onToggleWatched: (id: string, isWatched: boolean, videoId?: string) => Promise<void>
+  onToggleWatched: (
+    id: string,
+    isWatched: boolean,
+    videoId?: string
+  ) => Promise<void>
   onPlayStream: (
     stream: StremioStreamItem,
     meta: StremioMetaPreview,
-    episodeInfo?: { videoId: string; season: number; episode: number; title: string }
+    episodeInfo?: {
+      videoId: string
+      season: number
+      episode: number
+      title: string
+    }
   ) => Promise<void> | void
   onPlayLocalMovie: (movie: GhostMovie) => Promise<void> | void
 }
@@ -96,7 +105,9 @@ export default function StremioDetailModal({
 }: StremioDetailModalProps) {
   const [meta, setMeta] = useState<StremioMetaPreview | null>(null)
   const [loadingMeta, setLoadingMeta] = useState(true)
-  const [selectedSeason, setSelectedSeason] = useState<number>(target.initialSeason ?? 1)
+  const [selectedSeason, setSelectedSeason] = useState<number>(
+    target.initialSeason ?? 1
+  )
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(
     target.initialVideoId || null
   )
@@ -133,7 +144,11 @@ export default function StremioDetailModal({
     setStreams([])
 
     window.api
-      .cinemaStremioGetMeta('org.stremio.cinemeta', target.type || 'series', target.id)
+      .cinemaStremioGetMeta(
+        'org.stremio.cinemeta',
+        target.type || 'series',
+        target.id
+      )
       .then((res) => {
         if (cancelled) return
         if (res) {
@@ -226,12 +241,21 @@ export default function StremioDetailModal({
         return
       }
     }
-    if (target.initialSeason !== undefined && seasons.includes(target.initialSeason)) {
+    if (
+      target.initialSeason !== undefined &&
+      seasons.includes(target.initialSeason)
+    ) {
       setSelectedSeason(target.initialSeason)
     } else if (seasons.length > 0 && !seasons.includes(selectedSeason)) {
       setSelectedSeason(seasons[0])
     }
-  }, [normalizedVideos, seasons, isEpisodic, target.initialSeason, target.initialVideoId])
+  }, [
+    normalizedVideos,
+    seasons,
+    isEpisodic,
+    target.initialSeason,
+    target.initialVideoId
+  ])
 
   const seasonEpisodes = useMemo(
     () => normalizedVideos.filter((v) => v.season === selectedSeason),
@@ -257,7 +281,10 @@ export default function StremioDetailModal({
     setStreams([])
 
     window.api
-      .cinemaStremioGetStreams(meta?.type || target.type || 'movie', streamTargetId)
+      .cinemaStremioGetStreams(
+        meta?.type || target.type || 'movie',
+        streamTargetId
+      )
       .then((res) => {
         if (!cancelled) setStreams(Array.isArray(res) ? res : [])
       })
@@ -271,7 +298,14 @@ export default function StremioDetailModal({
     return () => {
       cancelled = true
     }
-  }, [loadingMeta, isEpisodic, selectedVideoId, target.id, target.type, meta?.type])
+  }, [
+    loadingMeta,
+    isEpisodic,
+    selectedVideoId,
+    target.id,
+    target.type,
+    meta?.type
+  ])
 
   const displayMeta: StremioMetaPreview = useMemo(
     () => ({
@@ -337,7 +371,10 @@ export default function StremioDetailModal({
         if (!cancelled && res?.exists && res.filePath) {
           setDiskFallbackFile({
             filePath: res.filePath,
-            fileName: res.fileName || res.filePath.split(/[\\/]/).pop() || displayMeta.name,
+            fileName:
+              res.fileName ||
+              res.filePath.split(/[\\/]/).pop() ||
+              displayMeta.name,
             fileSize: res.fileSize,
             resolution: res.resolution
           })
@@ -465,9 +502,15 @@ export default function StremioDetailModal({
                       fontWeight: 700
                     }}
                   >
-                    <FontAwesomeIcon icon={faHardDrive} style={{ marginRight: 5 }} />
+                    <FontAwesomeIcon
+                      icon={faHardDrive}
+                      style={{ marginRight: 5 }}
+                    />
                     No PC ({localShowMatch.episodesCount}{' '}
-                    {localShowMatch.episodesCount === 1 ? 'arquivo' : 'arquivos'})
+                    {localShowMatch.episodesCount === 1
+                      ? 'arquivo'
+                      : 'arquivos'}
+                    )
                   </span>
                 )}
                 {(displayMeta.releaseInfo || displayMeta.year) && (
@@ -475,7 +518,10 @@ export default function StremioDetailModal({
                 )}
                 {displayMeta.imdbRating && (
                   <span>
-                    <FontAwesomeIcon icon={faStar} style={{ color: '#fbbf24', marginRight: 4 }} />
+                    <FontAwesomeIcon
+                      icon={faStar}
+                      style={{ color: '#fbbf24', marginRight: 4 }}
+                    />
                     {displayMeta.imdbRating}
                   </span>
                 )}
@@ -488,13 +534,17 @@ export default function StremioDetailModal({
               <div className="detail-actions">
                 <button
                   type="button"
-                  className={inLibrary ? 'stremio-secondary-btn' : 'stremio-primary-btn'}
+                  className={
+                    inLibrary ? 'stremio-secondary-btn' : 'stremio-primary-btn'
+                  }
                   onClick={handleToggleLibrary}
                   disabled={busyLib}
                 >
                   <FontAwesomeIcon icon={inLibrary ? faTrashAlt : faPlus} />
                   <span>
-                    {inLibrary ? 'Remover da Biblioteca' : 'Adicionar à Biblioteca'}
+                    {inLibrary
+                      ? 'Remover da Biblioteca'
+                      : 'Adicionar à Biblioteca'}
                   </span>
                 </button>
 
@@ -508,10 +558,16 @@ export default function StremioDetailModal({
                   >
                     <FontAwesomeIcon
                       icon={libraryItem?.isWatched ? faCheck : faEye}
-                      style={libraryItem?.isWatched ? { color: '#eab308' } : undefined}
+                      style={
+                        libraryItem?.isWatched
+                          ? { color: '#eab308' }
+                          : undefined
+                      }
                     />
                     <span>
-                      {libraryItem?.isWatched ? 'Assistido' : 'Marcar como Assistido'}
+                      {libraryItem?.isWatched
+                        ? 'Assistido'
+                        : 'Marcar como Assistido'}
                     </span>
                   </button>
                 )}
@@ -520,7 +576,9 @@ export default function StremioDetailModal({
           </div>
         </div>
 
-        <div className={`stremio-detail-content ${!isEpisodic ? 'single-col' : ''}`}>
+        <div
+          className={`stremio-detail-content ${!isEpisodic ? 'single-col' : ''}`}
+        >
           {isEpisodic && (
             <div className="stremio-episodes-panel">
               <div
@@ -532,11 +590,23 @@ export default function StremioDetailModal({
                 }}
               >
                 <strong style={{ fontSize: 14, color: '#fff' }}>
-                  Episódios {normalizedVideos.length > 0 ? `(${normalizedVideos.length})` : ''}
+                  Episódios{' '}
+                  {normalizedVideos.length > 0
+                    ? `(${normalizedVideos.length})`
+                    : ''}
                 </strong>
                 {loadingMeta && (
-                  <span style={{ fontSize: 12, color: 'var(--stremio-purple-soft)' }}>
-                    <FontAwesomeIcon icon={faRotate} spin style={{ marginRight: 6 }} />
+                  <span
+                    style={{
+                      fontSize: 12,
+                      color: 'var(--stremio-purple-soft)'
+                    }}
+                  >
+                    <FontAwesomeIcon
+                      icon={faRotate}
+                      spin
+                      style={{ marginRight: 6 }}
+                    />
                     Carregando episódios...
                   </span>
                 )}
@@ -558,18 +628,36 @@ export default function StremioDetailModal({
               )}
 
               {!loadingMeta && seasonEpisodes.length === 0 ? (
-                <div style={{ fontSize: 12.5, color: 'var(--stremio-muted)', padding: 12 }}>
-                  Nenhum episódio listado pelos addons de metadados para esta série.
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    color: 'var(--stremio-muted)',
+                    padding: 12
+                  }}
+                >
+                  Nenhum episódio listado pelos addons de metadados para esta
+                  série.
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div
+                  style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+                >
                   {seasonEpisodes.map((ep) => {
                     const isSelected = ep.id === selectedVideoId
                     const epWatched = watchedVideosSet.has(ep.id)
-                    const isFuture = Boolean(ep.dateKey && ep.dateKey > todayKey)
-                    const thumb = ep.thumbnail || displayMeta.background || displayMeta.poster
+                    const isFuture = Boolean(
+                      ep.dateKey && ep.dateKey > todayKey
+                    )
+                    const thumb =
+                      ep.thumbnail ||
+                      displayMeta.background ||
+                      displayMeta.poster
                     const epLocalFiles = localShowMatch
-                      ? findLocalFilesForEpisode(localShowMatch.movies, ep.season, ep.episode)
+                      ? findLocalFilesForEpisode(
+                          localShowMatch.movies,
+                          ep.season,
+                          ep.episode
+                        )
                       : []
                     const hasLocalEp = epLocalFiles.length > 0
 
@@ -580,7 +668,12 @@ export default function StremioDetailModal({
                         onClick={() => setSelectedVideoId(ep.id)}
                       >
                         {thumb ? (
-                          <img src={thumb} alt={ep.title} className="ep-thumb" loading="lazy" />
+                          <img
+                            src={thumb}
+                            alt={ep.title}
+                            className="ep-thumb"
+                            loading="lazy"
+                          />
                         ) : (
                           <div
                             className="ep-thumb"
@@ -613,8 +706,14 @@ export default function StremioDetailModal({
                                 }}
                                 title={epLocalFiles[0].fileName}
                               >
-                                <FontAwesomeIcon icon={faHardDrive} style={{ marginRight: 3 }} />
-                                NO PC{epLocalFiles[0].resolution ? ` · ${epLocalFiles[0].resolution}` : ''}
+                                <FontAwesomeIcon
+                                  icon={faHardDrive}
+                                  style={{ marginRight: 3 }}
+                                />
+                                NO PC
+                                {epLocalFiles[0].resolution
+                                  ? ` · ${epLocalFiles[0].resolution}`
+                                  : ''}
                               </span>
                             )}
                             {isFuture && (
@@ -633,7 +732,9 @@ export default function StremioDetailModal({
                           </div>
                           <div className="ep-name">{ep.title}</div>
                           {ep.dateKey && (
-                            <div className="ep-date">{formatDateBr(ep.dateKey)}</div>
+                            <div className="ep-date">
+                              {formatDateBr(ep.dateKey)}
+                            </div>
                           )}
                         </div>
 
@@ -650,7 +751,11 @@ export default function StremioDetailModal({
                                   }
                                 : undefined
                             }
-                            title={epWatched ? 'Desmarcar episódio assistido' : 'Marcar episódio como assistido'}
+                            title={
+                              epWatched
+                                ? 'Desmarcar episódio assistido'
+                                : 'Marcar episódio como assistido'
+                            }
                             onClick={(e) => {
                               e.stopPropagation()
                               onToggleWatched(target.id, !epWatched, ep.id)
@@ -678,7 +783,14 @@ export default function StremioDetailModal({
 
             {/* LOCAL PC FILES (INSTANT PLAYBACK DIRECTLY FROM DISK) */}
             {(localFilesForActiveTarget.length > 0 || diskFallbackFile) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 6 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  marginBottom: 6
+                }}
+              >
                 <div
                   style={{
                     fontSize: 11.5,
@@ -692,7 +804,9 @@ export default function StremioDetailModal({
                   }}
                 >
                   <FontAwesomeIcon icon={faHardDrive} />
-                  <span>Disponível Localmente no seu PC (Reprodução Instantânea)</span>
+                  <span>
+                    Disponível Localmente no seu PC (Reprodução Instantânea)
+                  </span>
                 </div>
 
                 {localFilesForActiveTarget.map((localMovie) => (
@@ -705,7 +819,14 @@ export default function StremioDetailModal({
                     }}
                     title={`Reproduzir arquivo local: ${localMovie.filePath}`}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        minWidth: 0
+                      }}
+                    >
                       <span
                         style={{
                           fontSize: 10.5,
@@ -730,7 +851,10 @@ export default function StremioDetailModal({
                             textOverflow: 'ellipsis'
                           }}
                         >
-                          Arquivo no PC {localMovie.fileSize ? `· ${localMovie.fileSize}` : ''}
+                          Arquivo no PC{' '}
+                          {localMovie.fileSize
+                            ? `· ${localMovie.fileSize}`
+                            : ''}
                         </div>
                         <div
                           style={{
@@ -759,7 +883,14 @@ export default function StremioDetailModal({
                     onClick={handlePlayDiskFallback}
                     title={`Reproduzir arquivo local: ${diskFallbackFile.filePath}`}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        minWidth: 0
+                      }}
+                    >
                       <span
                         style={{
                           fontSize: 10.5,
@@ -784,7 +915,10 @@ export default function StremioDetailModal({
                             textOverflow: 'ellipsis'
                           }}
                         >
-                          Arquivo no PC {diskFallbackFile.fileSize ? `· ${diskFallbackFile.fileSize}` : ''}
+                          Arquivo no PC{' '}
+                          {diskFallbackFile.fileSize
+                            ? `· ${diskFallbackFile.fileSize}`
+                            : ''}
                         </div>
                         <div
                           style={{
@@ -810,17 +944,44 @@ export default function StremioDetailModal({
             )}
 
             {isEpisodic && !activeEpisode ? (
-              <div style={{ fontSize: 12.5, color: 'var(--stremio-muted)', padding: '12px 0' }}>
-                Clique em qualquer episódio à esquerda para consultar as fontes nos seus addons do Stremio.
+              <div
+                style={{
+                  fontSize: 12.5,
+                  color: 'var(--stremio-muted)',
+                  padding: '12px 0'
+                }}
+              >
+                Clique em qualquer episódio à esquerda para consultar as fontes
+                nos seus addons do Stremio.
               </div>
             ) : loadingStreams ? (
-              <div style={{ fontSize: 13, color: 'var(--stremio-purple-soft)', padding: '14px 0' }}>
-                <FontAwesomeIcon icon={faRotate} spin style={{ marginRight: 8 }} />
+              <div
+                style={{
+                  fontSize: 13,
+                  color: 'var(--stremio-purple-soft)',
+                  padding: '14px 0'
+                }}
+              >
+                <FontAwesomeIcon
+                  icon={faRotate}
+                  spin
+                  style={{ marginRight: 8 }}
+                />
                 Resolvendo streams nos addons ativos...
               </div>
             ) : streams.length === 0 ? (
-              <div style={{ fontSize: 12.5, color: 'var(--stremio-muted)', padding: '12px 0', lineHeight: 1.5 }}>
-                Nenhum stream localizado nos addons ativos para este item. Instale ou habilite addons de stream (ex: Torrentio, MediaFusion, Comet) em <strong>Configurações → Stremio &amp; Addons</strong>.
+              <div
+                style={{
+                  fontSize: 12.5,
+                  color: 'var(--stremio-muted)',
+                  padding: '12px 0',
+                  lineHeight: 1.5
+                }}
+              >
+                Nenhum stream localizado nos addons ativos para este item.
+                Instale ou habilite addons de stream (ex: Torrentio,
+                MediaFusion, Comet) em{' '}
+                <strong>Configurações → Stremio &amp; Addons</strong>.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -843,7 +1004,14 @@ export default function StremioDetailModal({
                       )
                     }
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        minWidth: 0
+                      }}
+                    >
                       <span
                         style={{
                           fontSize: 10.5,
@@ -878,13 +1046,20 @@ export default function StremioDetailModal({
                             lineHeight: 1.35
                           }}
                         >
-                          {stream.details || stream.title || stream.description || 'Stream online'}
+                          {stream.details ||
+                            stream.title ||
+                            stream.description ||
+                            'Stream online'}
                         </div>
                       </div>
                     </div>
                     <FontAwesomeIcon
                       icon={faCirclePlay}
-                      style={{ color: 'var(--stremio-purple-soft)', fontSize: 22, flexShrink: 0 }}
+                      style={{
+                        color: 'var(--stremio-purple-soft)',
+                        fontSize: 22,
+                        flexShrink: 0
+                      }}
                     />
                   </div>
                 ))}

@@ -6,13 +6,13 @@ O sistema preserva os nomes do catálogo e oferece busca de capas em português,
 
 A auditoria leu o catálogo real e conferiu a existência dos arquivos, sem modificar os vídeos. A organização corrigida reúne 5.146 vídeos em 377 obras:
 
-| Categoria | Obras |
-| --- | ---: |
-| Filmes | 284 |
-| Séries | 21 |
-| Animes | 54 |
-| Desenhos | 11 |
-| Documentários | 7 |
+| Categoria     | Obras |
+| ------------- | ----: |
+| Filmes        |   284 |
+| Séries        |    21 |
+| Animes        |    54 |
+| Desenhos      |    11 |
+| Documentários |     7 |
 
 - Todos os 5.146 vídeos e suas capas locais foram encontrados.
 - Os identificadores antigos estavam repetidos: um mesmo ID representava todos os vídeos. A migração corrige isso, conserva os caminhos e cria uma cópia recuperável do catálogo anterior.

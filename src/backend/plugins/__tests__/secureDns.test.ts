@@ -3,7 +3,12 @@ jest.mock('electron', () => ({
   net: { resolveHost: jest.fn() }
 }))
 import { app, net } from 'electron'
-import { configureSecureDns, resolvePublicHost, QUAD9_DOH, secureDownloadFetch } from '../secureDns'
+import {
+  configureSecureDns,
+  resolvePublicHost,
+  QUAD9_DOH,
+  secureDownloadFetch
+} from '../secureDns'
 
 it('configures encrypted Quad9 without insecure fallback', () => {
   configureSecureDns()
@@ -15,28 +20,56 @@ it('configures encrypted Quad9 without insecure fallback', () => {
 })
 
 it('retries a file connection timeout with a different dispatcher while keeping the range', async () => {
-  const fetcher = jest.spyOn(global, 'fetch')
-    .mockRejectedValueOnce(Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }))
+  const fetcher = jest
+    .spyOn(global, 'fetch')
+    .mockRejectedValueOnce(
+      Object.assign(new TypeError('fetch failed'), {
+        cause: { code: 'UND_ERR_CONNECT_TIMEOUT' }
+      })
+    )
     .mockResolvedValueOnce(new Response('part', { status: 206 }))
   try {
-    expect((await secureDownloadFetch('https://cdn.example/file', { headers: { Range: 'bytes=100-' }, redirect: 'manual' })).status).toBe(206)
+    expect(
+      (
+        await secureDownloadFetch('https://cdn.example/file', {
+          headers: { Range: 'bytes=100-' },
+          redirect: 'manual'
+        })
+      ).status
+    ).toBe(206)
     expect(fetcher).toHaveBeenCalledTimes(2)
-    const first = fetcher.mock.calls[0][1] as RequestInit & { dispatcher: unknown }
-    const second = fetcher.mock.calls[1][1] as RequestInit & { dispatcher: unknown }
+    const first = fetcher.mock.calls[0][1] as RequestInit & {
+      dispatcher: unknown
+    }
+    const second = fetcher.mock.calls[1][1] as RequestInit & {
+      dispatcher: unknown
+    }
     expect(first.dispatcher).not.toBe(second.dispatcher)
     expect(second.headers).toEqual({ Range: 'bytes=100-' })
     expect(second.redirect).toBe('manual')
-  } finally { fetcher.mockRestore() }
+  } finally {
+    fetcher.mockRestore()
+  }
 })
 
 it('does not retry after the user pauses the download', async () => {
   const controller = new AbortController()
   controller.abort()
-  const fetcher = jest.spyOn(global, 'fetch').mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }))
+  const fetcher = jest.spyOn(global, 'fetch').mockRejectedValue(
+    Object.assign(new TypeError('fetch failed'), {
+      cause: { code: 'UND_ERR_CONNECT_TIMEOUT' }
+    })
+  )
   try {
-    await expect(secureDownloadFetch('https://cdn.example/file', { signal: controller.signal })).rejects.toThrow()
+    await expect(
+      secureDownloadFetch('https://cdn.example/file', {
+        signal: controller.signal
+      })
+    ).rejects.toThrow()
     expect(fetcher).toHaveBeenCalledTimes(1)
-  } finally { fetcher.mockRestore() }
+  } finally {
+    fetcher.mockRestore()
+  }
 })
 it('uses Chromium DNS for the backend and rejects private DNS answers', async () => {
   jest

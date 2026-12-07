@@ -11,16 +11,31 @@ const sgdbCoverCache = new Map<string, string | null>()
 /**
  * Normaliza o título do jogo para comparação sem ruídos de release/repack/edições.
  */
-export function normalizeGameTitle(rawTitle: string): string {
+function normalizeGameTitle(rawTitle: string): string {
   if (!rawTitle) return ''
   return rawTitle
     .toLowerCase()
     .replace(/[®™©]/g, '')
-    .replace(/\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi, '')
-    .replace(/\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi, '')
-    .replace(/[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi, '')
-    .replace(/(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi, '')
-    .replace(/\s*(?:-|:)\s*(?:game of the year|goty|complete|definitive|special|deluxe|standard|gold|ultimate|collector'?s)\s*edition/gi, '')
+    .replace(
+      /\[(?:fitgirl|repack|steam\.rip|p2p|nosteam|deadc0de|insaneramzes|gog|dvd|iso)[^\]]*\]/gi,
+      ''
+    )
+    .replace(
+      /\((?:off\s*line\s*version|tradução|traducao|repack|portable|nosTEAM)[^)]*\)/gi,
+      ''
+    )
+    .replace(
+      /[-.](?:P2P|nosTEAM|0xdeadc0de|InsaneRamZes|FitGirl|Dodi|EMPRESS|SKIDROW|CODEX|RELOADED|FLT|HOODLUM|PLAZA|RAZOR1911)$/gi,
+      ''
+    )
+    .replace(
+      /(?:\bversion\b|\bbuild\b|\bver\b)?\s*v?\d+(?:\.\d+)+(?:[._-][a-z0-9]+)*/gi,
+      ''
+    )
+    .replace(
+      /\s*(?:-|:)\s*(?:game of the year|goty|complete|definitive|special|deluxe|standard|gold|ultimate|collector'?s)\s*edition/gi,
+      ''
+    )
     .replace(/\s+\(\d{4}\)/g, '')
     .replace(/\s*\[.*?\]/g, '')
     .replace(/\s*\(.*?\)/g, '')
@@ -43,17 +58,28 @@ export function useExternalGameCover(
   isFromLibrary: boolean
   isFromSGDB: boolean
 } {
-  const { amazon, epic, gog, steam, zoom, sideloadedLibrary } = useContext(ContextProvider)
+  const { amazon, epic, gog, steam, zoom, sideloadedLibrary } =
+    useContext(ContextProvider)
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
 
-  const allLibraryGames = useMemo(() => [
-    ...(sideloadedLibrary || []),
-    ...(steam?.library || []),
-    ...(epic?.library || []),
-    ...(gog?.library || []),
-    ...(amazon?.library || []),
-    ...(zoom?.library || [])
-  ], [sideloadedLibrary, steam?.library, epic?.library, gog?.library, amazon?.library, zoom?.library])
+  const allLibraryGames = useMemo(
+    () => [
+      ...(sideloadedLibrary || []),
+      ...(steam?.library || []),
+      ...(epic?.library || []),
+      ...(gog?.library || []),
+      ...(amazon?.library || []),
+      ...(zoom?.library || [])
+    ],
+    [
+      sideloadedLibrary,
+      steam?.library,
+      epic?.library,
+      gog?.library,
+      amazon?.library,
+      zoom?.library
+    ]
+  )
 
   // 1. TIER 1: Biblioteca do Usuário
   const libraryCover = useMemo(() => {
@@ -61,14 +87,27 @@ export function useExternalGameCover(
     const targetNorm = normalizeGameTitle(title)
     if (!targetNorm) return null
 
-    const storeOverrides = (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
+    const storeOverrides =
+      (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
 
     const extractCover = (
-      gameOrKey: { app_name: string; runner?: string; overrides?: any; art_square?: string; art_cover?: string } | string,
+      gameOrKey:
+        | {
+            app_name: string
+            runner?: string
+            overrides?: any
+            art_square?: string
+            art_cover?: string
+          }
+        | string,
       runnerHint = 'sideload'
     ): string | null => {
-      const appName = typeof gameOrKey === 'string' ? gameOrKey : gameOrKey.app_name
-      const runner = typeof gameOrKey === 'string' ? runnerHint : (gameOrKey.runner || runnerHint)
+      const appName =
+        typeof gameOrKey === 'string' ? gameOrKey : gameOrKey.app_name
+      const runner =
+        typeof gameOrKey === 'string'
+          ? runnerHint
+          : gameOrKey.runner || runnerHint
       const gameObj = typeof gameOrKey === 'string' ? undefined : gameOrKey
 
       const override = gameOverrides?.[appName] || storeOverrides[appName]
@@ -80,7 +119,13 @@ export function useExternalGameCover(
         gameObj?.art_square ||
         gameObj?.art_cover
 
-      if (raw && typeof raw === 'string' && raw.trim() !== '' && !raw.includes('heroic_card') && !raw.includes('default_cover')) {
+      if (
+        raw &&
+        typeof raw === 'string' &&
+        raw.trim() !== '' &&
+        !raw.includes('heroic_card') &&
+        !raw.includes('default_cover')
+      ) {
         return getImageFormatting(raw, runner as any) || raw
       }
       return null
@@ -88,7 +133,9 @@ export function useExternalGameCover(
 
     // 1.1 Match estrito por installationAppName (prioridade máxima)
     if (installationAppName) {
-      const directGame = allLibraryGames.find((g) => g.app_name === installationAppName)
+      const directGame = allLibraryGames.find(
+        (g) => g.app_name === installationAppName
+      )
       if (directGame) {
         const cover = extractCover(directGame)
         if (cover) return cover
@@ -100,7 +147,11 @@ export function useExternalGameCover(
     // 1.2 Coleta todos os candidatos com o mesmo título normalizado
     const candidates = allLibraryGames.filter((g) => {
       const gNorm = normalizeGameTitle(g.title)
-      return gNorm === targetNorm || (gNorm.length > 3 && targetNorm.includes(gNorm)) || (targetNorm.length > 3 && gNorm.includes(targetNorm))
+      return (
+        gNorm === targetNorm ||
+        (gNorm.length > 3 && targetNorm.includes(gNorm)) ||
+        (targetNorm.length > 3 && gNorm.includes(targetNorm))
+      )
     })
 
     if (candidates.length > 0) {
@@ -109,8 +160,10 @@ export function useExternalGameCover(
       // (b) Jogos da biblioteca de sideload / Piratas (origem das fontes externas)
       // (c) Jogos instalados
       candidates.sort((a, b) => {
-        const aOv = (gameOverrides?.[a.app_name] || storeOverrides[a.app_name]) as any
-        const bOv = (gameOverrides?.[b.app_name] || storeOverrides[b.app_name]) as any
+        const aOv = (gameOverrides?.[a.app_name] ||
+          storeOverrides[a.app_name]) as any
+        const bOv = (gameOverrides?.[b.app_name] ||
+          storeOverrides[b.app_name]) as any
         const aManual = aOv?.is_manual ? 1 : 0
         const bManual = bOv?.is_manual ? 1 : 0
         if (aManual !== bManual) return bManual - aManual
@@ -132,7 +185,10 @@ export function useExternalGameCover(
 
     // 1.3 Procura em gameOverrides diretamente por título caso não esteja na biblioteca ativa
     for (const [appKey, override] of Object.entries(storeOverrides)) {
-      if (override?.title && normalizeGameTitle(override.title) === targetNorm) {
+      if (
+        override?.title &&
+        normalizeGameTitle(override.title) === targetNorm
+      ) {
         const cover = extractCover(appKey)
         if (cover) return cover
       }

@@ -12,7 +12,6 @@ import {
   faRotateLeft,
   faMicrochip,
   faFilm,
-  faExternalLinkAlt,
   faTv
 } from '@fortawesome/free-solid-svg-icons'
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
@@ -228,7 +227,7 @@ export default function SourceEnginesPanel({
     )
   )
 
-  const hasUnresolvedCatalogGap = displayEngines.some(
+  const _hasUnresolvedCatalogGap = displayEngines.some(
     (engine) => engine.upstreamUpdateAvailable && !engine.updateAvailable
   )
 
@@ -253,7 +252,9 @@ export default function SourceEnginesPanel({
             O <b>Scrapling</b> auxilia a leitura adaptativa dos catálogos. O{' '}
             <b>Obscura</b> é experimental para páginas públicas. O{' '}
             <b>Nuvio Media Player</b> fornece o reprodutor oficial atrelado ao
-            GitHub <b>NuvioMedia/NuvioDesktop</b>. O <b>Ghost IPTV</b> fornece a TV ao vivo e streaming integrado ao Alazterflix atrelado ao GitHub <b>alazter/ghost-iptv</b>.
+            GitHub <b>NuvioMedia/NuvioDesktop</b>. O <b>Ghost IPTV</b> fornece a
+            TV ao vivo e streaming integrado ao Alazterflix atrelado ao GitHub{' '}
+            <b>alazter/ghost-iptv</b>.
           </p>
           <p className="ghost-plugins-subtitle">
             Compartilhe um motor ou addon instalado em um arquivo <b>.ghost</b>.
@@ -267,7 +268,11 @@ export default function SourceEnginesPanel({
             <label className="ghost-engine-auto-toggle">
               <input
                 type="checkbox"
-                checked={Boolean(state.automatic && (nuvioState?.automatic ?? true) && (ghostIptvState?.automatic ?? true))}
+                checked={Boolean(
+                  state.automatic &&
+                  (nuvioState?.automatic ?? true) &&
+                  (ghostIptvState?.automatic ?? true)
+                )}
                 disabled={busy}
                 onChange={async (event) => {
                   const enabled = event.target.checked
@@ -279,20 +284,21 @@ export default function SourceEnginesPanel({
                       : 'Atualização automática desativada.'
                   )
                   try {
-                    const [engineRes, nuvioRes, iptvRes] = await Promise.allSettled([
-                      window.api.pluginsSourceEngineAction({
-                        type: 'automatic',
-                        enabled
-                      }),
-                      window.api.pluginsNuvioAddonAction?.({
-                        type: 'automatic',
-                        enabled
-                      }),
-                      window.api.pluginsGhostIptvAction?.({
-                        type: 'set-automatic',
-                        automatic: enabled
-                      })
-                    ])
+                    const [engineRes, nuvioRes, iptvRes] =
+                      await Promise.allSettled([
+                        window.api.pluginsSourceEngineAction({
+                          type: 'automatic',
+                          enabled
+                        }),
+                        window.api.pluginsNuvioAddonAction?.({
+                          type: 'automatic',
+                          enabled
+                        }),
+                        window.api.pluginsGhostIptvAction?.({
+                          type: 'set-automatic',
+                          automatic: enabled
+                        })
+                      ])
                     if (
                       engineRes.status === 'fulfilled' &&
                       engineRes.value?.state
@@ -347,13 +353,16 @@ export default function SourceEnginesPanel({
                 onClick={async () => {
                   setBusy(true)
                   setError('')
-                  setFeedback('Verificando atualizações oficiais nos repositórios...')
+                  setFeedback(
+                    'Verificando atualizações oficiais nos repositórios...'
+                  )
                   try {
-                    const [engineRes, nuvioRes, iptvRes] = await Promise.allSettled([
-                      window.api.pluginsSourceEngineAction({ type: 'check' }),
-                      window.api.pluginsNuvioAddonAction?.({ type: 'check' }),
-                      window.api.pluginsGhostIptvAction?.({ type: 'check' })
-                    ])
+                    const [engineRes, nuvioRes, iptvRes] =
+                      await Promise.allSettled([
+                        window.api.pluginsSourceEngineAction({ type: 'check' }),
+                        window.api.pluginsNuvioAddonAction?.({ type: 'check' }),
+                        window.api.pluginsGhostIptvAction?.({ type: 'check' })
+                      ])
                     if (
                       engineRes.status === 'fulfilled' &&
                       engineRes.value?.state
@@ -526,7 +535,9 @@ export default function SourceEnginesPanel({
               </p>
 
               <div className="ghost-plugin-permissions">
-                <span className="perm-label">Versões e Repositório Oficial:</span>
+                <span className="perm-label">
+                  Versões e Repositório Oficial:
+                </span>
                 <div className="perm-tags">
                   <span className="perm-tag">
                     📦 Instalada: <b>v{nuvioState.installed}</b>
@@ -545,7 +556,9 @@ export default function SourceEnginesPanel({
               </div>
 
               <div className="ghost-plugin-permissions">
-                <span className="perm-label">Capacidades Nuvio Integradas:</span>
+                <span className="perm-label">
+                  Capacidades Nuvio Integradas:
+                </span>
                 <div className="perm-tags">
                   <span className="perm-tag">🎬 Nuvio Player UI</span>
                   <span className="perm-tag">⚡ Sessão Stremio</span>
@@ -556,22 +569,23 @@ export default function SourceEnginesPanel({
                 </div>
               </div>
 
-              {(nuvioState.busy || nuvioState.message) && (() => {
-                const pill = getEnginePillStyle(
-                  nuvioState.busy,
-                  nuvioState.message
-                )
-                return (
-                  <p role="status" className={pill.className}>
-                    <FontAwesomeIcon icon={pill.icon} spin={pill.spin} />
-                    <span>
-                      {nuvioState.busy
-                        ? 'Atualizando Nuvio Addon…'
-                        : nuvioState.message}
-                    </span>
-                  </p>
-                )
-              })()}
+              {(nuvioState.busy || nuvioState.message) &&
+                (() => {
+                  const pill = getEnginePillStyle(
+                    nuvioState.busy,
+                    nuvioState.message
+                  )
+                  return (
+                    <p role="status" className={pill.className}>
+                      <FontAwesomeIcon icon={pill.icon} spin={pill.spin} />
+                      <span>
+                        {nuvioState.busy
+                          ? 'Atualizando Nuvio Addon…'
+                          : nuvioState.message}
+                      </span>
+                    </p>
+                  )
+                })()}
 
               <div className="ghost-plugin-card-footer">
                 {nuvioState.updateAvailable && (
@@ -606,14 +620,18 @@ export default function SourceEnginesPanel({
                     onClick={() => void nuvioAction({ type: 'restore' })}
                   >
                     <FontAwesomeIcon icon={faRotateLeft} />
-                    <span>Restaurar versão anterior (v{nuvioState.previous})</span>
+                    <span>
+                      Restaurar versão anterior (v{nuvioState.previous})
+                    </span>
                   </button>
                 )}
 
                 <button
                   className="ghost-btn-secondary"
                   onClick={() =>
-                    window.api.openExternalUrl('https://github.com/NuvioMedia/NuvioDesktop')
+                    window.api.openExternalUrl(
+                      'https://github.com/NuvioMedia/NuvioDesktop'
+                    )
                   }
                   title="Abrir projeto oficial NuvioDesktop no GitHub pelo navegador"
                 >
@@ -650,7 +668,8 @@ export default function SourceEnginesPanel({
                     </span>
                   </div>
                   <span className="ghost-plugin-author">
-                    por Alazter &amp; Ghost Labs · GitHub Oficial alazter/ghost-iptv
+                    por Alazter &amp; Ghost Labs · GitHub Oficial
+                    alazter/ghost-iptv
                   </span>
                 </div>
 
@@ -673,7 +692,8 @@ export default function SourceEnginesPanel({
                   className="ghost-badge-tier verified"
                   title="Atrelado ao repositório oficial https://github.com/alazter/ghost-iptv"
                 >
-                  <FontAwesomeIcon icon={faShieldHalved} /> 🛡️ Oficial Ghost Labs
+                  <FontAwesomeIcon icon={faShieldHalved} /> 🛡️ Oficial Ghost
+                  Labs
                 </span>
 
                 {ghostIptvState.updateAvailable && (
@@ -691,11 +711,17 @@ export default function SourceEnginesPanel({
               </div>
 
               <p className="ghost-plugin-description">
-                Plugin e Addon oficial Ghost IPTV integrado ao Alazterflix e Stremio. Traz a experiência completa de TV ao Vivo para PC com conversor de Addons Stremio, 68 canais online, EPG perpétuo autônomo, InfoBar e atualização contínua direto do GitHub oficial.
+                Plugin e Addon oficial Ghost IPTV integrado ao Alazterflix e
+                Stremio. Traz a experiência completa de TV ao Vivo para PC com
+                conversor de Addons Stremio, 68 canais online, EPG perpétuo
+                autônomo, InfoBar e atualização contínua direto do GitHub
+                oficial.
               </p>
 
               <div className="ghost-plugin-permissions">
-                <span className="perm-label">Versões e Repositório Oficial:</span>
+                <span className="perm-label">
+                  Versões e Repositório Oficial:
+                </span>
                 <div className="perm-tags">
                   <span className="perm-tag">
                     📦 Instalada: <b>v{ghostIptvState.installed}</b>
@@ -717,7 +743,9 @@ export default function SourceEnginesPanel({
                 <span className="perm-label">Capacidades Integradas:</span>
                 <div className="perm-tags">
                   <span className="perm-tag">📺 68 Canais HLS</span>
-                  <span className="perm-tag">⚡ InfoBar &amp; EPG Perpétuo</span>
+                  <span className="perm-tag">
+                    ⚡ InfoBar &amp; EPG Perpétuo
+                  </span>
                   <span className="perm-tag">🔄 Conversor M3U / XMLTV</span>
                   <span className="perm-tag">🌐 Proxy 127.0.0.1:8888</span>
                   <span className="perm-tag">📱 APK Android TV</span>
@@ -725,22 +753,23 @@ export default function SourceEnginesPanel({
                 </div>
               </div>
 
-              {(ghostIptvState.busy || ghostIptvState.message) && (() => {
-                const pill = getEnginePillStyle(
-                  ghostIptvState.busy,
-                  ghostIptvState.message
-                )
-                return (
-                  <p role="status" className={pill.className}>
-                    <FontAwesomeIcon icon={pill.icon} spin={pill.spin} />
-                    <span>
-                      {ghostIptvState.busy
-                        ? 'Consultando GitHub oficial…'
-                        : ghostIptvState.message}
-                    </span>
-                  </p>
-                )
-              })()}
+              {(ghostIptvState.busy || ghostIptvState.message) &&
+                (() => {
+                  const pill = getEnginePillStyle(
+                    ghostIptvState.busy,
+                    ghostIptvState.message
+                  )
+                  return (
+                    <p role="status" className={pill.className}>
+                      <FontAwesomeIcon icon={pill.icon} spin={pill.spin} />
+                      <span>
+                        {ghostIptvState.busy
+                          ? 'Consultando GitHub oficial…'
+                          : ghostIptvState.message}
+                      </span>
+                    </p>
+                  )
+                })()}
 
               <div className="ghost-plugin-card-footer">
                 {ghostIptvState.updateAvailable && (
@@ -810,14 +839,18 @@ export default function SourceEnginesPanel({
                     onClick={() => void iptvAction({ type: 'rollback' })}
                   >
                     <FontAwesomeIcon icon={faRotateLeft} />
-                    <span>Restaurar versão anterior (v{ghostIptvState.previous})</span>
+                    <span>
+                      Restaurar versão anterior (v{ghostIptvState.previous})
+                    </span>
                   </button>
                 )}
 
                 <button
                   className="ghost-btn-secondary"
                   onClick={() =>
-                    window.api.openExternalUrl('https://github.com/alazter/ghost-iptv')
+                    window.api.openExternalUrl(
+                      'https://github.com/alazter/ghost-iptv'
+                    )
                   }
                   title="Abrir projeto oficial Ghost IPTV no GitHub pelo navegador"
                 >
@@ -1009,23 +1042,29 @@ export default function SourceEnginesPanel({
 
                 {engine.upstreamUpdateAvailable && !engine.updateAvailable && (
                   <p role="status" className="ghost-engine-notice">
-                    A versão {engine.upstream} foi publicada pelo autor ({isScrapling ? 'D4Vinci/Scrapling' : 'h4ckf0r0day/obscura'}), mas o pacote executável isolado compatível com o Ghost ainda não foi homologado. Sua versão instalada ({engine.installed}) é a oficial mais recente homologada e está 100% ativa.                  </p>
+                    A versão {engine.upstream} foi publicada pelo autor (
+                    {isScrapling ? 'D4Vinci/Scrapling' : 'h4ckf0r0day/obscura'}
+                    ), mas o pacote executável isolado compatível com o Ghost
+                    ainda não foi homologado. Sua versão instalada (
+                    {engine.installed}) é a oficial mais recente homologada e
+                    está 100% ativa.{' '}
+                  </p>
                 )}
 
-                {(engine.busy || engine.message) && (() => {
-                  const pill = getEnginePillStyle(
-                    engine.busy,
-                    engine.message
-                  )
-                  return (
-                    <p role="status" className={pill.className}>
-                      <FontAwesomeIcon icon={pill.icon} spin={pill.spin} />
-                      <span>
-                        {engine.busy ? 'Motor em uso. Aguarde…' : engine.message}
-                      </span>
-                    </p>
-                  )
-                })()}
+                {(engine.busy || engine.message) &&
+                  (() => {
+                    const pill = getEnginePillStyle(engine.busy, engine.message)
+                    return (
+                      <p role="status" className={pill.className}>
+                        <FontAwesomeIcon icon={pill.icon} spin={pill.spin} />
+                        <span>
+                          {engine.busy
+                            ? 'Motor em uso. Aguarde…'
+                            : engine.message}
+                        </span>
+                      </p>
+                    )
+                  })()}
 
                 <div className="ghost-plugin-card-footer">
                   {engine.updateAvailable && (

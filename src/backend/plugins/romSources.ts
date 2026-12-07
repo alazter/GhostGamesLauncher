@@ -1,4 +1,8 @@
-import { isSourceUrl, sourceDomains, canonicalSourceUrl } from './sourceSettings'
+import {
+  isSourceUrl,
+  sourceDomains,
+  canonicalSourceUrl
+} from './sourceSettings'
 import type { PluginManifest } from 'common/types/plugins'
 import { DIRECT_HOSTERS } from './directHosters'
 import { TRUSTED_GAME_MIRROR_DOMAINS } from './networkGuard'

@@ -20,7 +20,10 @@ export function syncAutoStoreAssignments(
     }
 
     // Helper to find custom store id by name/alias or fallback
-    const findStoreId = (matcher: (name: string, id: string) => boolean, fallback: string): string => {
+    const findStoreId = (
+      matcher: (name: string, id: string) => boolean,
+      fallback: string
+    ): string => {
       const found = customStores.find((s) => {
         const nameLower = (s.name || '').toLowerCase()
         const idLower = (s.id || '').toLowerCase()
@@ -29,13 +32,29 @@ export function syncAutoStoreAssignments(
       return found ? found.id : fallback
     }
 
-    const epicStoreId = findStoreId((n, id) => n.includes('epic') || id === 'epic', 'epic')
-    const gogStoreId = findStoreId((n, id) => n.includes('gog') || id === 'gog', 'gog')
-    const amazonStoreId = findStoreId((n, id) => n.includes('amazon') || id === 'amazon' || id === 'nile', 'amazon')
-    const zoomStoreId = findStoreId((n, id) => n.includes('zoom') || id === 'zoom', 'zoom')
-    const steamStoreId = findStoreId((n, id) => n.includes('steam') || id === 'steam', 'steam')
+    const epicStoreId = findStoreId(
+      (n, id) => n.includes('epic') || id === 'epic',
+      'epic'
+    )
+    const gogStoreId = findStoreId(
+      (n, id) => n.includes('gog') || id === 'gog',
+      'gog'
+    )
+    const amazonStoreId = findStoreId(
+      (n, id) => n.includes('amazon') || id === 'amazon' || id === 'nile',
+      'amazon'
+    )
+    const zoomStoreId = findStoreId(
+      (n, id) => n.includes('zoom') || id === 'zoom',
+      'zoom'
+    )
+    const steamStoreId = findStoreId(
+      (n, id) => n.includes('steam') || id === 'steam',
+      'steam'
+    )
 
-    const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+    const rawAssignments =
+      localStorage.getItem('heroic_game_assignments') || '{}'
     let currentAssignments: Record<string, string> = {}
     try {
       currentAssignments = JSON.parse(rawAssignments)
@@ -47,7 +66,9 @@ export function syncAutoStoreAssignments(
 
     for (const game of accountGames) {
       const provider = (game.accountProvider ||
-        (game.app_name?.startsWith('account-') ? game.app_name.split('-')[1] : null)) as AccountProvider | null
+        (game.app_name?.startsWith('account-')
+          ? game.app_name.split('-')[1]
+          : null)) as AccountProvider | null
       if (!provider) continue
 
       const storeId = ensureConnectedAccountCustomStore(provider)
@@ -103,9 +124,14 @@ export function syncAutoStoreAssignments(
     })
 
     if (hasChanges) {
-      localStorage.setItem('heroic_game_assignments', JSON.stringify(currentAssignments))
+      localStorage.setItem(
+        'heroic_game_assignments',
+        JSON.stringify(currentAssignments)
+      )
       window.dispatchEvent(new Event('gameAssignmentsChanged'))
-      window.dispatchEvent(new StorageEvent('storage', { key: 'heroic_game_assignments' }))
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'heroic_game_assignments' })
+      )
     }
 
     // Also sync Piratas store assignments for SteamRIP, AnkerGames and Online-Fix
@@ -115,8 +141,8 @@ export function syncAutoStoreAssignments(
   }
 }
 
-export const DEFAULT_DOWNLOAD_STORE_KEY = 'ghost_default_download_store_id'
-export const UPDATE_CHECK_SCOPE_KEY = 'ghost_update_check_scope'
+const DEFAULT_DOWNLOAD_STORE_KEY = 'ghost_default_download_store_id'
+const UPDATE_CHECK_SCOPE_KEY = 'ghost_update_check_scope'
 
 export interface UpdateCheckScopeInfo {
   scope: string
@@ -128,7 +154,8 @@ export interface UpdateCheckScopeInfo {
 export function findPiratasStoreInfo(): { id: string; name: string } {
   try {
     const rawCustomStores = localStorage.getItem('heroic_custom_stores') || '[]'
-    const customStores: Array<{ id: string; name: string }> = JSON.parse(rawCustomStores)
+    const customStores: Array<{ id: string; name: string }> =
+      JSON.parse(rawCustomStores)
     const savedDefault = localStorage.getItem(DEFAULT_DOWNLOAD_STORE_KEY)
 
     // 1. Loja explicitamente configurada pelo usuário como padrão de download
@@ -183,7 +210,11 @@ export function setDefaultDownloadStoreId(storeId: string): void {
   }
 }
 
-export function getAvailableCustomStores(): Array<{ id: string; name: string; icon?: string | null }> {
+export function getAvailableCustomStores(): Array<{
+  id: string
+  name: string
+  icon?: string | null
+}> {
   try {
     const rawCustomStores = localStorage.getItem('heroic_custom_stores') || '[]'
     const customStores = JSON.parse(rawCustomStores)
@@ -196,7 +227,7 @@ export function getAvailableCustomStores(): Array<{ id: string; name: string; ic
   }
 }
 
-export function getUpdateCheckScope(): string {
+function getUpdateCheckScope(): string {
   try {
     const saved = localStorage.getItem(UPDATE_CHECK_SCOPE_KEY)
     if (saved) return saved
@@ -210,7 +241,9 @@ export function getUpdateCheckScope(): string {
 export function setUpdateCheckScope(scope: string): void {
   try {
     localStorage.setItem(UPDATE_CHECK_SCOPE_KEY, scope)
-    window.dispatchEvent(new CustomEvent('ghostUpdateCheckScopeChanged', { detail: { scope } }))
+    window.dispatchEvent(
+      new CustomEvent('ghostUpdateCheckScopeChanged', { detail: { scope } })
+    )
   } catch (e) {
     console.error('Error setting update check scope:', e)
   }
@@ -247,11 +280,12 @@ export function getUpdateCheckScopeInfo(): UpdateCheckScopeInfo {
   }
 }
 
-export function assignGameToDefaultStore(appName: string): boolean {
+function assignGameToDefaultStore(appName: string): boolean {
   if (!appName) return false
   try {
     const targetStoreId = getDefaultDownloadStoreId()
-    const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+    const rawAssignments =
+      localStorage.getItem('heroic_game_assignments') || '{}'
     let currentAssignments: Record<string, string> = {}
     try {
       currentAssignments = JSON.parse(rawAssignments)
@@ -261,7 +295,10 @@ export function assignGameToDefaultStore(appName: string): boolean {
 
     if (currentAssignments[appName] !== targetStoreId) {
       currentAssignments[appName] = targetStoreId
-      localStorage.setItem('heroic_game_assignments', JSON.stringify(currentAssignments))
+      localStorage.setItem(
+        'heroic_game_assignments',
+        JSON.stringify(currentAssignments)
+      )
       window.dispatchEvent(new Event('gameAssignmentsChanged'))
       return true
     }
@@ -279,7 +316,9 @@ let activePiratasSyncPromise: Promise<void> | null = null
 let lastPiratasSyncTime = 0
 const PIRATAS_SYNC_COOLDOWN_MS = 30 * 1000
 
-export async function syncPiratasStoreAssignments(force = false): Promise<void> {
+export async function syncPiratasStoreAssignments(
+  force = false
+): Promise<void> {
   const now = Date.now()
   if (!force && now - lastPiratasSyncTime < PIRATAS_SYNC_COOLDOWN_MS) {
     return
@@ -295,9 +334,20 @@ export async function syncPiratasStoreAssignments(force = false): Promise<void> 
       if (!state?.installations?.length) return
 
       // Exclusive sources allowed for default external games store
-      const piratasSources = ['anker', 'steamrip', 'online-fix', 'ankergames', 'gamebounty', 'zeigames', 'kryo', 'astralgames', 'steamunderground']
+      const piratasSources = [
+        'anker',
+        'steamrip',
+        'online-fix',
+        'ankergames',
+        'gamebounty',
+        'zeigames',
+        'kryo',
+        'astralgames',
+        'steamunderground'
+      ]
       const targetStoreId = getDefaultDownloadStoreId()
-      const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+      const rawAssignments =
+        localStorage.getItem('heroic_game_assignments') || '{}'
       let currentAssignments: Record<string, string> = {}
       try {
         currentAssignments = JSON.parse(rawAssignments)
@@ -321,7 +371,10 @@ export async function syncPiratasStoreAssignments(force = false): Promise<void> 
       lastPiratasSyncTime = Date.now()
 
       if (hasChanges) {
-        localStorage.setItem('heroic_game_assignments', JSON.stringify(currentAssignments))
+        localStorage.setItem(
+          'heroic_game_assignments',
+          JSON.stringify(currentAssignments)
+        )
         window.dispatchEvent(new Event('gameAssignmentsChanged'))
       }
     } catch (e) {
@@ -333,4 +386,3 @@ export async function syncPiratasStoreAssignments(force = false): Promise<void> 
 
   return activePiratasSyncPromise
 }
-

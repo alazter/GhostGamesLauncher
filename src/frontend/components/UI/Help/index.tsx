@@ -29,10 +29,7 @@ export default function Help({ items }: Props) {
         ?
       </button>
 
-      <div
-        className={`HelpContent ${open ? 'open' : ''}`}
-        id="help_content"
-      >
+      <div className={`HelpContent ${open ? 'open' : ''}`} id="help_content">
         {Object.entries(items).map(([key, item]) => (
           <details key={key}>
             <summary>{item.title}</summary>

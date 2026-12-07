@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type RemovalType = 'deleting' | 'removing'
+type RemovalType = 'deleting' | 'removing'
 
 interface RemovingGamesState {
   removingGames: Record<string, RemovalType>

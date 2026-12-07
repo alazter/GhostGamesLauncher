@@ -13,9 +13,9 @@ async function main() {
     let placeholder = ""
     let releaseTime = ""
     if (process.argv[2] === "release") {
-        const { data } = await axios.get("https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases/latest")
+        const { data } = await axios.get("https://api.github.com/repos/alazter/GhostGamesLauncher/releases/latest")
         const appimage = data.assets.find((asset) => asset.browser_download_url.includes("x86_64.AppImage"))
-        const outputFile = `${os.tmpdir()}/Heroic.AppImage`
+        const outputFile = `${os.tmpdir()}/Ghost.AppImage`
         child_process.spawnSync("curl", ["-L", appimage.browser_download_url, "-o", outputFile, "--create-dirs"])
         const outputContent = fs.readFileSync(outputFile)
         const hashSum = crypto.createHash('sha512');
@@ -26,13 +26,25 @@ async function main() {
         placeholder = [
             "type: file",
             `url: ${appimage.browser_download_url}`,
-            `sha512: ${sha512}`
+            `sha512: ${sha512}`,
+            "dest-filename: Ghost.AppImage"
         ].join("\n        ")
         releaseTime = data.published_at.split('T')[0]
     } else {
+        // electron-builder names the AppImage after productName
+        // ("Ghost Games Launcher-<version>-linux-x86_64.AppImage"), so look it up
+        // in dist/ instead of hardcoding the name.
+        const suffix = `-${package.version}-linux-x86_64.AppImage`
+        const appImageName = fs.existsSync("./dist")
+            ? fs.readdirSync("./dist").find((file) => file.endsWith(suffix))
+            : undefined
+        if (!appImageName) {
+            throw new Error(`No AppImage ending in "${suffix}" found in ./dist. Run "pnpm dist:linux appimage" first.`)
+        }
         placeholder = [
             "type: file",
-            `path: "../dist/Heroic-${package.version}-linux-x86_64.AppImage"`
+            `path: "../dist/${appImageName}"`,
+            "dest-filename: Ghost.AppImage"
         ].join("\n        ")
         releaseTime = new Date().toISOString().split('T')[0]
     }

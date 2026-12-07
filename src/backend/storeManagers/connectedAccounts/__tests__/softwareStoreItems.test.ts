@@ -104,7 +104,10 @@ describe('Software Store Items Helper (Scripts & Softwares Integration)', () => 
     })
 
     expect(items).toHaveLength(2)
-    expect(items.map((i) => i.title)).toEqual(['DS4Windows', 'Lossless Scaling'])
+    expect(items.map((i) => i.title)).toEqual([
+      'DS4Windows',
+      'Lossless Scaling'
+    ])
     expect(items[0].storeName).toBe('Softwares')
     expect(items[1].executablePath).toBe(
       'C:\\Softwares\\LosslessScaling\\LosslessScaling.exe'
@@ -130,7 +133,9 @@ describe('Software Store Items Helper (Scripts & Softwares Integration)', () => 
       storeFilter: 'all',
       excludeAppName: 'cyberpunk-2077'
     })
-    expect(withExclusion.some((i) => i.appName === 'cyberpunk-2077')).toBe(false)
+    expect(withExclusion.some((i) => i.appName === 'cyberpunk-2077')).toBe(
+      false
+    )
   })
 
   it('matches selected script path back to the linked software entry case-insensitively', () => {
@@ -176,12 +181,14 @@ describe('Software Store Items Helper (Scripts & Softwares Integration)', () => 
       'imagecache://localhost/foo.png'
     )
 
-    const winPath = 'C:\\Users\\alazt\\Downloads\\DLSS 5 Swapper_ Evolução Neon.png'
+    const winPath =
+      'C:\\Users\\alazt\\Downloads\\DLSS 5 Swapper_ Evolução Neon.png'
     expect(formatSoftwareIconUrl(winPath)).toBe(
       `imagecache://localhost/${encodeURIComponent(winPath)}`
     )
 
-    const fileUrl = 'file:///C:/Users/alazt/Downloads/DLSS 5 Swapper_ Evolução Neon.png'
+    const fileUrl =
+      'file:///C:/Users/alazt/Downloads/DLSS 5 Swapper_ Evolução Neon.png'
     expect(formatSoftwareIconUrl(fileUrl)).toBe(
       `imagecache://localhost/${encodeURIComponent('C:/Users/alazt/Downloads/DLSS 5 Swapper_ Evolução Neon.png')}`
     )
@@ -192,11 +199,14 @@ describe('Software Store Items Helper (Scripts & Softwares Integration)', () => 
       app_name: 'dlss-swapper',
       title: 'DLSS 5 Swapper',
       runner: 'sideload',
-      art_cover: 'file:///C:/Temp/resources/app.asar/build/assets/heroic_card-bbsQ4lqh.jpg',
-      art_square: 'C:\\Users\\alazt\\Downloads\\DLSS 5 Swapper_ Evolução Neon.png',
+      art_cover:
+        'file:///C:/Temp/resources/app.asar/build/assets/heroic_card-bbsQ4lqh.jpg',
+      art_square:
+        'C:\\Users\\alazt\\Downloads\\DLSS 5 Swapper_ Evolução Neon.png',
       overrides: {
         title: 'DLSS 5 Swapper',
-        art_square: 'C:\\Users\\alazt\\Downloads\\DLSS 5 Swapper_ Evolução Neon.png'
+        art_square:
+          'C:\\Users\\alazt\\Downloads\\DLSS 5 Swapper_ Evolução Neon.png'
       }
     } as unknown as GameInfo
 
@@ -211,7 +221,8 @@ describe('Software Store Items Helper (Scripts & Softwares Integration)', () => 
       title: 'Borderless Gaming',
       runner: 'sideload',
       art_square: 'C:\\Users\\alazt\\Downloads\\Gaming sem Fronteiras.png',
-      art_cover: 'C:\\Users\\alazt\\AppData\\Roaming\\ghost\\custom-covers\\cover.jpg'
+      art_cover:
+        'C:\\Users\\alazt\\AppData\\Roaming\\ghost\\custom-covers\\cover.jpg'
     } as unknown as GameInfo
 
     const multi = resolveGameIconUrls(gameMultiArt)

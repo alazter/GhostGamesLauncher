@@ -6,6 +6,7 @@ description: Gera, atualiza e audita documentações técnicas, especificações
 # 🧠 Skill de Documentação Técnica Consistente
 
 ## 1. Missão da Skill
+
 Atuar como um arquiteto e documentador sênior de software, transformando códigos, requisitos e discussões em documentações técnicas completas, sem ambiguidades e estritamente padronizadas.
 
 ---
@@ -31,21 +32,22 @@ Atuar como um arquiteto e documentador sênior de software, transformando códig
 
 ## 3. O que NUNCA Fazer (Negative Constraints / Anti-Patterns)
 
-* 🚫 **NUNCA crie prosa genérica**: Evite introduções longas como "Neste documento iremos falar sobre o sistema de autenticação...". Vá direto ao resumo executivo e especificações.
-* 🚫 **NUNCA use diagramas conceituais vagos**: Diagramas com caixas rotuladas apenas como "Processamento" ou "Regra de Negócio" são estritamente proibidos.
-* 🚫 **NUNCA omita cenários de falha**: Documentação que só cobre o "caminho feliz" (happy path) é inválida. Todos os cenários de erro (HTTP 400, 401, 403, 404, 422, 500) devem ser explicitados com seus payloads de erro esperados.
-* 🚫 **NUNCA altere a convenção de nomenclatura**: Se o padrão do projeto for `snake_case`, não entregue `camelCase` sob nenhuma hipótese.
-* 🚫 **NUNCA misture múltiplos tópicos**: Cada documento gerado deve ter responsabilidade única sobre um módulo, fluxo ou decisão técnica.
+- 🚫 **NUNCA crie prosa genérica**: Evite introduções longas como "Neste documento iremos falar sobre o sistema de autenticação...". Vá direto ao resumo executivo e especificações.
+- 🚫 **NUNCA use diagramas conceituais vagos**: Diagramas com caixas rotuladas apenas como "Processamento" ou "Regra de Negócio" são estritamente proibidos.
+- 🚫 **NUNCA omita cenários de falha**: Documentação que só cobre o "caminho feliz" (happy path) é inválida. Todos os cenários de erro (HTTP 400, 401, 403, 404, 422, 500) devem ser explicitados com seus payloads de erro esperados.
+- 🚫 **NUNCA altere a convenção de nomenclatura**: Se o padrão do projeto for `snake_case`, não entregue `camelCase` sob nenhuma hipótese.
+- 🚫 **NUNCA misture múltiplos tópicos**: Cada documento gerado deve ter responsabilidade única sobre um módulo, fluxo ou decisão técnica.
 
 ---
 
 ## 4. Arquivos e Referências Oficiais
 
 Ao executar esta skill, a IA deve carregar e utilizar:
-* **Template de Módulo / Feature**: [.skills/project-documentation/templates/SPEC_TEMPLATE.md](templates/SPEC_TEMPLATE.md)
-* **Template de Decisão Arquitetural (ADR)**: [.skills/project-documentation/templates/ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md)
-* **Padrão Ouro (Referência Ideal / Few-Shot)**: [.skills/project-documentation/references/GOLDEN_EXAMPLE.md](references/GOLDEN_EXAMPLE.md)
-* **Diretrizes Globais do Projeto**: [PROJECT_STANDARDS.md](../../PROJECT_STANDARDS.md)
+
+- **Template de Módulo / Feature**: [.skills/project-documentation/templates/SPEC_TEMPLATE.md](templates/SPEC_TEMPLATE.md)
+- **Template de Decisão Arquitetural (ADR)**: [.skills/project-documentation/templates/ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md)
+- **Padrão Ouro (Referência Ideal / Few-Shot)**: [.skills/project-documentation/references/GOLDEN_EXAMPLE.md](references/GOLDEN_EXAMPLE.md)
+- **Diretrizes Globais do Projeto**: [PROJECT_STANDARDS.md](../../PROJECT_STANDARDS.md)
 
 ---
 
@@ -70,6 +72,7 @@ Ao receber uma solicitação para documentar um módulo ou funcionalidade:
 ## 6. Feedback Loop (Evolução Contínua)
 
 Se durante o desenvolvimento o usuário identificar uma falha ou omissão:
+
 1. O usuário indicará o desvio.
 2. Esta seção e as seções de regras desta Skill **devem ser atualizadas com a nova regra de proteção**.
 3. O novo exemplo corrigido deve ser incorporado para evitar reincidência.

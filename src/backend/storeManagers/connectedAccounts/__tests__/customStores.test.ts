@@ -56,7 +56,9 @@ describe('Connected Account Custom Stores', () => {
   it('defines canonical store configs with exact names and base64 PNG icons for Xbox, EA Games, Battle.net and Ubisoft', () => {
     expect(CONNECTED_ACCOUNT_STORES.xbox.name).toBe('Xbox')
     expect(CONNECTED_ACCOUNT_STORES.xbox.id).toBe('store-1782835258378')
-    expect(CONNECTED_ACCOUNT_STORES.xbox.icon).toMatch(/^data:image\/png;base64,/)
+    expect(CONNECTED_ACCOUNT_STORES.xbox.icon).toMatch(
+      /^data:image\/png;base64,/
+    )
     expect(CONNECTED_ACCOUNT_STORES.xbox.aliases).toContain('xbox')
 
     expect(CONNECTED_ACCOUNT_STORES.ea.name).toBe('EA Games')
@@ -68,14 +70,18 @@ describe('Connected Account Custom Stores', () => {
 
     expect(CONNECTED_ACCOUNT_STORES.battlenet.name).toBe('Battle.net')
     expect(CONNECTED_ACCOUNT_STORES.battlenet.id).toBe('store-1790309300464')
-    expect(CONNECTED_ACCOUNT_STORES.battlenet.icon).toMatch(/^data:image\/png;base64,/)
+    expect(CONNECTED_ACCOUNT_STORES.battlenet.icon).toMatch(
+      /^data:image\/png;base64,/
+    )
     expect(CONNECTED_ACCOUNT_STORES.battlenet.aliases).toEqual(
       expect.arrayContaining(['battlenet', 'battle.net', 'blizzard'])
     )
 
     expect(CONNECTED_ACCOUNT_STORES.ubisoft.name).toBe('Ubisoft')
     expect(CONNECTED_ACCOUNT_STORES.ubisoft.id).toBe('store-1790309448685')
-    expect(CONNECTED_ACCOUNT_STORES.ubisoft.icon).toMatch(/^data:image\/png;base64,/)
+    expect(CONNECTED_ACCOUNT_STORES.ubisoft.icon).toMatch(
+      /^data:image\/png;base64,/
+    )
     expect(CONNECTED_ACCOUNT_STORES.ubisoft.aliases).toEqual(
       expect.arrayContaining(['ubisoft', 'ubisoft connect', 'uplay'])
     )
@@ -163,9 +169,15 @@ describe('Connected Account Custom Stores', () => {
     expect(savedStores.map((s: any) => s.name)).toContain('EA Games')
     expect(savedStores.map((s: any) => s.name)).toContain('Ubisoft')
 
-    const savedAssignments = JSON.parse(localStorageMock['heroic_game_assignments'])
-    expect(savedAssignments['account-ea-10042']).toBe(CONNECTED_ACCOUNT_STORES.ea.id)
-    expect(savedAssignments['account-ubisoft-99']).toBe(CONNECTED_ACCOUNT_STORES.ubisoft.id)
+    const savedAssignments = JSON.parse(
+      localStorageMock['heroic_game_assignments']
+    )
+    expect(savedAssignments['account-ea-10042']).toBe(
+      CONNECTED_ACCOUNT_STORES.ea.id
+    )
+    expect(savedAssignments['account-ubisoft-99']).toBe(
+      CONNECTED_ACCOUNT_STORES.ubisoft.id
+    )
 
     expect((global as any).window.dispatchEvent).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'gameAssignmentsChanged' })
@@ -192,4 +204,3 @@ describe('Connected Account Custom Stores', () => {
     expect(localStorageMock['show_updates_only']).toBe('false')
   })
 })
-

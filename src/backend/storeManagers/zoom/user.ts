@@ -95,9 +95,7 @@ export class ZoomUser {
         typeof safeStorage.isEncryptionAvailable === 'function' &&
         safeStorage.isEncryptionAvailable()
       ) {
-        token = safeStorage.decryptString(
-          Buffer.from(token.slice(4), 'base64')
-        )
+        token = safeStorage.decryptString(Buffer.from(token.slice(4), 'base64'))
       }
       if (!token) {
         logError('Empty Zoom token file', LogPrefix.Zoom)

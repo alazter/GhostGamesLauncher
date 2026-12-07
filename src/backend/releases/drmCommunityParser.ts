@@ -17,7 +17,7 @@ type SheetKind =
   | 'mixed'
   | 'uwp'
   | 'battlenet'
-export interface DrmSheetDefinition {
+interface DrmSheetDefinition {
   gid: string
   label: string
   kind: SheetKind

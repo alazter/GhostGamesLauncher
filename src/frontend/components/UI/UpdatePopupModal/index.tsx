@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -30,9 +30,11 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
 
   useEffect(() => {
     if (screenMode === 'downloading') {
-      const removeListener = window.api.handleDownloadLauncherUpdateProgress((event, progress) => {
-        setDownloadProgress(progress)
-      })
+      const removeListener = window.api.handleDownloadLauncherUpdateProgress(
+        (event, progress) => {
+          setDownloadProgress(progress)
+        }
+      )
 
       return () => {
         removeListener()
@@ -50,15 +52,18 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
     setScreenMode('downloading')
     setErrorMsg(null)
 
-    window.api.downloadLauncherUpdate(release.assets).then((res) => {
-      if (!res.success) {
-        setErrorMsg(res.error || 'Erro ao realizar o download.')
+    window.api
+      .downloadLauncherUpdate(release.assets)
+      .then((res) => {
+        if (!res.success) {
+          setErrorMsg(res.error || 'Erro ao realizar o download.')
+          setScreenMode('prompt')
+        }
+      })
+      .catch((err) => {
+        setErrorMsg(String(err))
         setScreenMode('prompt')
-      }
-    }).catch((err) => {
-      setErrorMsg(String(err))
-      setScreenMode('prompt')
-    })
+      })
   }
 
   const formatBytes = (bytes: number) => {
@@ -103,9 +108,13 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
     }
 
     if (screenMode === 'downloading') {
-      const percent = downloadProgress ? Math.round(downloadProgress.percentage) : 0
-      const speed = downloadProgress ? formatBytes(downloadProgress.speed) : '0 KB'
-      const progressText = downloadProgress 
+      const percent = downloadProgress
+        ? Math.round(downloadProgress.percentage)
+        : 0
+      const speed = downloadProgress
+        ? formatBytes(downloadProgress.speed)
+        : '0 KB'
+      const progressText = downloadProgress
         ? `${formatBytes(downloadProgress.bytes)} / (${percent}%)`
         : 'Iniciando download...'
 
@@ -114,8 +123,8 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
           <h2 className="UpdatePopupModal__title">Baixando Atualização</h2>
           <div className="UpdatePopupModal__progress-wrapper">
             <div className="UpdatePopupModal__progress-bar">
-              <div 
-                className="UpdatePopupModal__progress-fill" 
+              <div
+                className="UpdatePopupModal__progress-fill"
                 style={{ width: `${percent}%` }}
               />
             </div>
@@ -125,7 +134,8 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
             </div>
           </div>
           <p className="UpdatePopupModal__status-text">
-            O Ghost será fechado e o instalador será iniciado automaticamente após a conclusão.
+            O Ghost será fechado e o instalador será iniciado automaticamente
+            após a conclusão.
           </p>
         </div>
       )
@@ -136,7 +146,9 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
         <button
           className="UpdatePopupModal__github-btn"
           onClick={() => {
-            navigate(`/store-page?store-url=${encodeURIComponent(release.html_url)}`)
+            navigate(
+              `/store-page?store-url=${encodeURIComponent(release.html_url)}`
+            )
             onClose()
           }}
           title="Ver no GitHub"
@@ -158,11 +170,10 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
             alt="Nova Versão Disponível"
             className="UpdatePopupModal__ghost-img"
           />
-          <h2 className="UpdatePopupModal__title">
-            Nova Versão Disponível!
-          </h2>
+          <h2 className="UpdatePopupModal__title">Nova Versão Disponível!</h2>
           <p className="UpdatePopupModal__message">
-            Uma nova versão do Ghost Games Launcher está disponível ({release.tag_name}). Deseja fazer o download agora?
+            Uma nova versão do Ghost Games Launcher está disponível (
+            {release.tag_name}). Deseja fazer o download agora?
           </p>
           {errorMsg && <p className="UpdatePopupModal__error">{errorMsg}</p>}
         </div>
@@ -175,10 +186,7 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
             Changelog
           </button>
           <div className="UpdatePopupModal__right-buttons">
-            <button
-              className="UpdatePopupModal__btn-later"
-              onClick={onClose}
-            >
+            <button className="UpdatePopupModal__btn-later" onClick={onClose}>
               Depois
             </button>
             <button
@@ -195,7 +203,9 @@ export default function UpdatePopupModal({ release, onClose }: Props) {
 
   return createPortal(
     <div className="UpdatePopupModal__overlay">
-      <div className={`UpdatePopupModal__container ${screenMode === 'changelog' ? 'changelog-wide' : ''}`}>
+      <div
+        className={`UpdatePopupModal__container ${screenMode === 'changelog' ? 'changelog-wide' : ''}`}
+      >
         {renderContent()}
       </div>
     </div>,

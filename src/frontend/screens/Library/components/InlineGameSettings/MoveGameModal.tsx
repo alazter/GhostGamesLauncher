@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faHardDrive,
@@ -22,7 +22,7 @@ import CachedImage from 'frontend/components/UI/CachedImage'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { openGameFolder } from 'frontend/utils/pathUtils'
 
-export const DRIVE_PATHS_STORAGE_KEY = 'ghost_move_game_drive_paths'
+const DRIVE_PATHS_STORAGE_KEY = 'ghost_move_game_drive_paths'
 
 interface MoveGameModalProps {
   isOpen: boolean
@@ -77,7 +77,10 @@ export function getDriveLetter(pathStr: string): string {
   return match ? match[1].toUpperCase() : ''
 }
 
-export function buildDestinationPreview(parentPath: string, sourceFolder: string): string {
+export function buildDestinationPreview(
+  parentPath: string,
+  sourceFolder: string
+): string {
   if (!parentPath) return ''
   const folderName = getBaseNameFromPath(sourceFolder)
   if (!folderName) return parentPath
@@ -85,7 +88,8 @@ export function buildDestinationPreview(parentPath: string, sourceFolder: string
   if (parentBase.toLowerCase() === folderName.toLowerCase()) {
     return parentPath
   }
-  const sep = parentPath.includes('/') && !parentPath.includes('\\') ? '/' : '\\'
+  const sep =
+    parentPath.includes('/') && !parentPath.includes('\\') ? '/' : '\\'
   return `${parentPath.replace(/[/\\]+$/, '')}${sep}${folderName}`
 }
 
@@ -106,7 +110,7 @@ export function normalizeDrivePathsMap(
   return result
 }
 
-export function loadConfiguredDrivePaths(): Record<string, string> {
+function loadConfiguredDrivePaths(): Record<string, string> {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const raw = window.localStorage.getItem(DRIVE_PATHS_STORAGE_KEY)
@@ -127,7 +131,10 @@ export function loadConfiguredDrivePaths(): Record<string, string> {
       if (storedFromConfig && typeof storedFromConfig === 'object') {
         const normalized = normalizeDrivePathsMap(storedFromConfig)
         if (Object.keys(normalized).length > 0 && window.localStorage) {
-          window.localStorage.setItem(DRIVE_PATHS_STORAGE_KEY, JSON.stringify(normalized))
+          window.localStorage.setItem(
+            DRIVE_PATHS_STORAGE_KEY,
+            JSON.stringify(normalized)
+          )
         }
         return normalized
       }
@@ -136,13 +143,16 @@ export function loadConfiguredDrivePaths(): Record<string, string> {
   return {}
 }
 
-export function saveConfiguredDrivePaths(
+function saveConfiguredDrivePaths(
   paths: Record<string, string>
 ): Record<string, string> {
   const normalized = normalizeDrivePathsMap(paths)
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(DRIVE_PATHS_STORAGE_KEY, JSON.stringify(normalized))
+      window.localStorage.setItem(
+        DRIVE_PATHS_STORAGE_KEY,
+        JSON.stringify(normalized)
+      )
     }
   } catch {}
   try {
@@ -161,7 +171,9 @@ export function filterConfiguredDrives(
   const normalizedMap = normalizeDrivePathsMap(configuredPaths)
   const result: StorageDrive[] = []
   for (const drive of drives) {
-    const key = (getDriveLetter(drive.letter) || drive.letter.trim()).toUpperCase()
+    const key = (
+      getDriveLetter(drive.letter) || drive.letter.trim()
+    ).toUpperCase()
     const userPath = normalizedMap[key]
     if (userPath && userPath.trim()) {
       result.push({
@@ -184,9 +196,9 @@ export default function MoveGameModal({
 }: MoveGameModalProps) {
   const [drives, setDrives] = useState<StorageDrive[]>([])
   const [loadingDrives, setLoadingDrives] = useState<boolean>(true)
-  const [configuredPaths, setConfiguredPaths] = useState<Record<string, string>>(() =>
-    loadConfiguredDrivePaths()
-  )
+  const [configuredPaths, setConfiguredPaths] = useState<
+    Record<string, string>
+  >(() => loadConfiguredDrivePaths())
   const [isConfiguringDrives, setIsConfiguringDrives] = useState<boolean>(false)
   const [configFeedback, setConfigFeedback] = useState<string | null>(null)
   const [selectedPath, setSelectedPath] = useState<string>('')
@@ -197,7 +209,9 @@ export default function MoveGameModal({
   const [movePercent, setMovePercent] = useState<number>(0)
   const [moveCurrentFile, setMoveCurrentFile] = useState<string>('')
   const [moveError, setMoveError] = useState<string | null>(null)
-  const [moveCompletedPath, setMoveCompletedPath] = useState<string | null>(null)
+  const [moveCompletedPath, setMoveCompletedPath] = useState<string | null>(
+    null
+  )
 
   const currentInstallDir = useMemo(() => {
     if (game.install?.install_path && game.install.install_path.trim()) {
@@ -211,7 +225,12 @@ export default function MoveGameModal({
       return getDirectoryFromPath(exe.trim())
     }
     return ''
-  }, [game.install?.install_path, game.folder_name, currentExecutable, game.install?.executable])
+  }, [
+    game.install?.install_path,
+    game.folder_name,
+    currentExecutable,
+    game.install?.executable
+  ])
 
   const currentDriveLetter = useMemo(
     () => getDriveLetter(currentInstallDir),
@@ -297,7 +316,13 @@ export default function MoveGameModal({
       const target = otherDrive || configuredDrives[0]
       setSelectedPath(target.path)
     }
-  }, [isOpen, configuredDrives, customPathActive, selectedPath, currentDriveLetter])
+  }, [
+    isOpen,
+    configuredDrives,
+    customPathActive,
+    selectedPath,
+    currentDriveLetter
+  ])
 
   useEffect(() => {
     if (!isOpen) return
@@ -343,8 +368,13 @@ export default function MoveGameModal({
     if (!isOpen || !isMoving) return
     const removeListener = window.api.onProgressUpdate((_e, data) => {
       if (data?.appName === game.app_name && data?.status === 'moving') {
-        if (typeof data.progress?.percent === 'number' && data.progress.percent > 0) {
-          setMovePercent(Math.min(100, Math.max(1, Math.round(data.progress.percent))))
+        if (
+          typeof data.progress?.percent === 'number' &&
+          data.progress.percent > 0
+        ) {
+          setMovePercent(
+            Math.min(100, Math.max(1, Math.round(data.progress.percent)))
+          )
         }
         if (data.progress?.file) {
           setMoveCurrentFile(data.progress.file)
@@ -365,7 +395,10 @@ export default function MoveGameModal({
     game.art_square ||
     fallbackImage
 
-  const destinationFullPreview = buildDestinationPreview(selectedPath, currentInstallDir)
+  const destinationFullPreview = buildDestinationPreview(
+    selectedPath,
+    currentInstallDir
+  )
 
   const isSameDestination =
     Boolean(currentInstallDir && destinationFullPreview) &&
@@ -394,8 +427,13 @@ export default function MoveGameModal({
     setMoveError(null)
   }
 
-  const handleUpdateDrivePresetPath = (driveLetter: string, newPath: string) => {
-    const key = (getDriveLetter(driveLetter) || driveLetter.trim()).toUpperCase()
+  const handleUpdateDrivePresetPath = (
+    driveLetter: string,
+    newPath: string
+  ) => {
+    const key = (
+      getDriveLetter(driveLetter) || driveLetter.trim()
+    ).toUpperCase()
     const next = { ...configuredPaths }
     if (!newPath.trim()) {
       delete next[key]
@@ -408,7 +446,9 @@ export default function MoveGameModal({
   }
 
   const handleBrowseDrivePresetFolder = async (drive: StorageDrive) => {
-    const key = (getDriveLetter(drive.letter) || drive.letter.trim()).toUpperCase()
+    const key = (
+      getDriveLetter(drive.letter) || drive.letter.trim()
+    ).toUpperCase()
     const currentPreset = configuredPaths[key]?.trim()
     const defaultStartPath = currentPreset || `${key}\\`
 
@@ -486,15 +526,19 @@ export default function MoveGameModal({
       }
 
       const finalPath =
-        (res && 'installPath' in res && res.installPath) || destinationFullPreview
+        (res && 'installPath' in res && res.installPath) ||
+        destinationFullPreview
 
       let newExe: string | undefined
       const oldExe = currentExecutable || game.install?.executable || ''
       if (oldExe && currentInstallDir) {
         const normOldDir = currentInstallDir.replace(/[/\\]+$/, '')
         if (oldExe.toLowerCase().startsWith(normOldDir.toLowerCase())) {
-          const relSuffix = oldExe.slice(normOldDir.length).replace(/^[/\\]+/, '')
-          const sep = finalPath.includes('/') && !finalPath.includes('\\') ? '/' : '\\'
+          const relSuffix = oldExe
+            .slice(normOldDir.length)
+            .replace(/^[/\\]+/, '')
+          const sep =
+            finalPath.includes('/') && !finalPath.includes('\\') ? '/' : '\\'
           newExe = relSuffix ? `${finalPath}${sep}${relSuffix}` : finalPath
         }
       }
@@ -518,10 +562,10 @@ export default function MoveGameModal({
     folderSizeBytes > 0
       ? formatBytesCompact(folderSizeBytes)
       : game.install?.install_size
-      ? String(game.install.install_size)
-      : loadingSize
-      ? 'Calculando tamanho...'
-      : 'Tamanho variável'
+        ? String(game.install.install_size)
+        : loadingSize
+          ? 'Calculando tamanho...'
+          : 'Tamanho variável'
 
   return (
     <div
@@ -551,7 +595,8 @@ export default function MoveGameModal({
           background: 'linear-gradient(180deg, #1b2838 0%, #131a24 100%)',
           borderRadius: '14px',
           border: '1px solid rgba(102, 192, 244, 0.35)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(42, 128, 235, 0.2)',
+          boxShadow:
+            '0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(42, 128, 235, 0.2)',
           padding: '24px',
           display: 'flex',
           flexDirection: 'column',
@@ -598,7 +643,14 @@ export default function MoveGameModal({
         </button>
 
         {/* Cabeçalho Inspirado na Steam */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingRight: '28px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            paddingRight: '28px'
+          }}
+        >
           <div
             style={{
               width: '42px',
@@ -621,7 +673,9 @@ export default function MoveGameModal({
                 : '0 0 15px rgba(42, 128, 235, 0.25)'
             }}
           >
-            <FontAwesomeIcon icon={isConfiguringDrives ? faCog : faExchangeAlt} />
+            <FontAwesomeIcon
+              icon={isConfiguringDrives ? faCog : faExchangeAlt}
+            />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h3
@@ -637,7 +691,9 @@ export default function MoveGameModal({
                 ? 'Configurar Caminhos dos HDs / NVMe'
                 : 'Mover Pasta de Instalação'}
             </h3>
-            <div style={{ fontSize: '12.5px', color: '#9ca3af', marginTop: '2px' }}>
+            <div
+              style={{ fontSize: '12.5px', color: '#9ca3af', marginTop: '2px' }}
+            >
               {isConfiguringDrives
                 ? 'Pré-defina a pasta de destino para cada HD ou NVMe. Após configurar, os discos aparecerão na tela.'
                 : 'Transfira os arquivos do jogo para outro HD ou NVMe configurado'}
@@ -675,7 +731,14 @@ export default function MoveGameModal({
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              minWidth: 0,
+              flex: 1
+            }}
+          >
             <div
               style={{
                 fontSize: '15px',
@@ -718,7 +781,10 @@ export default function MoveGameModal({
                     color: 'rgba(255, 255, 255, 0.75)'
                   }}
                 >
-                  Unidade Atual: <strong style={{ color: '#fff' }}>{currentDriveLetter}</strong>
+                  Unidade Atual:{' '}
+                  <strong style={{ color: '#fff' }}>
+                    {currentDriveLetter}
+                  </strong>
                 </span>
               )}
             </div>
@@ -754,7 +820,10 @@ export default function MoveGameModal({
                 e.currentTarget.style.color = '#d1d5db'
               }}
             >
-              <FontAwesomeIcon icon={faFolderOpen} style={{ color: '#66c0f4' }} />
+              <FontAwesomeIcon
+                icon={faFolderOpen}
+                style={{ color: '#66c0f4' }}
+              />
               <span>Pasta Atual</span>
             </button>
           )}
@@ -774,9 +843,13 @@ export default function MoveGameModal({
               fontSize: '13px'
             }}
           >
-            <FontAwesomeIcon icon={faExclamationTriangle} style={{ color: '#ff5252', fontSize: '16px' }} />
+            <FontAwesomeIcon
+              icon={faExclamationTriangle}
+              style={{ color: '#ff5252', fontSize: '16px' }}
+            />
             <span>
-              Este jogo não possui uma pasta de instalação local configurada ou seus arquivos não estão instalados no computador.
+              Este jogo não possui uma pasta de instalação local configurada ou
+              seus arquivos não estão instalados no computador.
             </span>
           </div>
         ) : isConfiguringDrives ? (
@@ -793,7 +866,9 @@ export default function MoveGameModal({
                 marginTop: '2px'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 <span
                   style={{
                     fontSize: '11.5px',
@@ -850,7 +925,8 @@ export default function MoveGameModal({
                 }}
                 onMouseOut={(e) => {
                   e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'
-                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.18)'
+                  e.currentTarget.style.borderColor =
+                    'rgba(255, 255, 255, 0.18)'
                   e.currentTarget.style.color = '#ffffff'
                 }}
               >
@@ -887,15 +963,23 @@ export default function MoveGameModal({
                 </div>
               ) : (
                 drives.map((drive) => {
-                  const key = (getDriveLetter(drive.letter) || drive.letter.trim()).toUpperCase()
+                  const key = (
+                    getDriveLetter(drive.letter) || drive.letter.trim()
+                  ).toUpperCase()
                   const userPresetPath = configuredPaths[key] || ''
                   const isConfigured = Boolean(userPresetPath.trim())
                   const isCurrentDrive = key === currentDriveLetter
 
-                  const usedBytes = Math.max(0, drive.totalSpace - drive.freeSpace)
+                  const usedBytes = Math.max(
+                    0,
+                    drive.totalSpace - drive.freeSpace
+                  )
                   const usedPercent =
                     drive.totalSpace > 0
-                      ? Math.min(100, Math.round((usedBytes / drive.totalSpace) * 100))
+                      ? Math.min(
+                          100,
+                          Math.round((usedBytes / drive.totalSpace) * 100)
+                        )
                       : 0
 
                   return (
@@ -1024,8 +1108,8 @@ export default function MoveGameModal({
                                 usedPercent > 90
                                   ? '#ff5252'
                                   : isConfigured
-                                  ? '#66c0f4'
-                                  : '#64748b',
+                                    ? '#66c0f4'
+                                    : '#64748b',
                               borderRadius: '999px'
                             }}
                           />
@@ -1087,7 +1171,8 @@ export default function MoveGameModal({
                             e.currentTarget.style.color = '#ffffff'
                           }}
                           onMouseOut={(e) => {
-                            e.currentTarget.style.background = 'rgba(42, 128, 235, 0.2)'
+                            e.currentTarget.style.background =
+                              'rgba(42, 128, 235, 0.2)'
                             e.currentTarget.style.color = '#66c0f4'
                           }}
                         >
@@ -1114,11 +1199,13 @@ export default function MoveGameModal({
                               transition: 'all 0.2s ease'
                             }}
                             onMouseOver={(e) => {
-                              e.currentTarget.style.background = 'rgba(255, 82, 82, 0.25)'
+                              e.currentTarget.style.background =
+                                'rgba(255, 82, 82, 0.25)'
                               e.currentTarget.style.color = '#ffffff'
                             }}
                             onMouseOut={(e) => {
-                              e.currentTarget.style.background = 'rgba(255, 82, 82, 0.12)'
+                              e.currentTarget.style.background =
+                                'rgba(255, 82, 82, 0.12)'
                               e.currentTarget.style.color = '#fca5a5'
                             }}
                           >
@@ -1146,7 +1233,10 @@ export default function MoveGameModal({
                   gap: '8px'
                 }}
               >
-                <FontAwesomeIcon icon={faCheckCircle} style={{ color: '#10b981' }} />
+                <FontAwesomeIcon
+                  icon={faCheckCircle}
+                  style={{ color: '#10b981' }}
+                />
                 <span>{configFeedback}</span>
               </div>
             )}
@@ -1178,7 +1268,9 @@ export default function MoveGameModal({
                 MOVER PARA A UNIDADE DE ARMAZENAMENTO:
               </span>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 <button
                   type="button"
                   disabled={isMoving}
@@ -1200,12 +1292,14 @@ export default function MoveGameModal({
                   }}
                   onMouseOver={(e) => {
                     if (!isMoving) {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)'
+                      e.currentTarget.style.background =
+                        'rgba(255, 255, 255, 0.12)'
                       e.currentTarget.style.color = '#ffffff'
                     }
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.06)'
                     e.currentTarget.style.color = '#d1d5db'
                   }}
                 >
@@ -1241,8 +1335,10 @@ export default function MoveGameModal({
                     }
                   }}
                   onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(42, 128, 235, 0.16)'
-                    e.currentTarget.style.borderColor = 'rgba(102, 192, 244, 0.45)'
+                    e.currentTarget.style.background =
+                      'rgba(42, 128, 235, 0.16)'
+                    e.currentTarget.style.borderColor =
+                      'rgba(102, 192, 244, 0.45)'
                     e.currentTarget.style.color = '#66c0f4'
                   }}
                 >
@@ -1310,7 +1406,13 @@ export default function MoveGameModal({
                   >
                     <FontAwesomeIcon icon={faCog} />
                   </div>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff' }}>
+                  <div
+                    style={{
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      color: '#ffffff'
+                    }}
+                  >
                     Nenhum caminho de HD / NVMe pré-definido
                   </div>
                   <div
@@ -1321,14 +1423,17 @@ export default function MoveGameModal({
                       lineHeight: 1.45
                     }}
                   >
-                    Pré-defina a pasta de jogos para cada HD ou NVMe que você possui. Após configurar, seus discos aparecerão aqui prontos para mover qualquer jogo com 1 clique.
+                    Pré-defina a pasta de jogos para cada HD ou NVMe que você
+                    possui. Após configurar, seus discos aparecerão aqui prontos
+                    para mover qualquer jogo com 1 clique.
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsConfiguringDrives(true)}
                     style={{
                       marginTop: '4px',
-                      background: 'linear-gradient(90deg, #2a80eb 0%, #1a9fff 100%)',
+                      background:
+                        'linear-gradient(90deg, #2a80eb 0%, #1a9fff 100%)',
                       border: '1px solid rgba(102, 192, 244, 0.5)',
                       borderRadius: '8px',
                       padding: '8px 16px',
@@ -1354,10 +1459,16 @@ export default function MoveGameModal({
                     !customPathActive &&
                     selectedPath.toLowerCase() === drive.path.toLowerCase()
 
-                  const usedBytes = Math.max(0, drive.totalSpace - drive.freeSpace)
+                  const usedBytes = Math.max(
+                    0,
+                    drive.totalSpace - drive.freeSpace
+                  )
                   const usedPercent =
                     drive.totalSpace > 0
-                      ? Math.min(100, Math.round((usedBytes / drive.totalSpace) * 100))
+                      ? Math.min(
+                          100,
+                          Math.round((usedBytes / drive.totalSpace) * 100)
+                        )
                       : 0
 
                   return (
@@ -1493,8 +1604,8 @@ export default function MoveGameModal({
                                 background: isSelected
                                   ? '#ffffff'
                                   : usedPercent > 90
-                                  ? '#ff5252'
-                                  : '#66c0f4',
+                                    ? '#ff5252'
+                                    : '#66c0f4',
                                 borderRadius: '999px',
                                 transition: 'width 0.3s ease'
                               }}
@@ -1540,7 +1651,10 @@ export default function MoveGameModal({
                       minWidth: 0
                     }}
                   >
-                    <FontAwesomeIcon icon={faFolderOpen} style={{ fontSize: '16px' }} />
+                    <FontAwesomeIcon
+                      icon={faFolderOpen}
+                      style={{ fontSize: '16px' }}
+                    />
                     <span
                       style={{
                         fontSize: '12.5px',
@@ -1553,9 +1667,21 @@ export default function MoveGameModal({
                       {destinationFullPreview}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                    <FontAwesomeIcon icon={faStar} style={{ fontSize: '12px' }} />
-                    <span style={{ fontSize: '11.5px', fontWeight: 800 }}>PASTA AVULSA</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      flexShrink: 0
+                    }}
+                  >
+                    <FontAwesomeIcon
+                      icon={faStar}
+                      style={{ fontSize: '12px' }}
+                    />
+                    <span style={{ fontSize: '11.5px', fontWeight: 800 }}>
+                      PASTA AVULSA
+                    </span>
                   </div>
                 </div>
               )}
@@ -1574,15 +1700,45 @@ export default function MoveGameModal({
                 fontSize: '12px'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#9ca3af' }}>
-                <strong style={{ color: '#cbd5e1', minWidth: '58px' }}>Origem:</strong>
-                <span style={{ wordBreak: 'break-all', color: '#e2e8f0' }}>{currentInstallDir}</span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: '#9ca3af'
+                }}
+              >
+                <strong style={{ color: '#cbd5e1', minWidth: '58px' }}>
+                  Origem:
+                </strong>
+                <span style={{ wordBreak: 'break-all', color: '#e2e8f0' }}>
+                  {currentInstallDir}
+                </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#9ca3af' }}>
-                <strong style={{ color: '#66c0f4', minWidth: '58px' }}>Destino:</strong>
-                <FontAwesomeIcon icon={faArrowRight} style={{ color: '#66c0f4', fontSize: '11px' }} />
-                <span style={{ wordBreak: 'break-all', color: '#ffffff', fontWeight: 600 }}>
-                  {destinationFullPreview || 'Configure ou selecione uma unidade de destino'}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: '#9ca3af'
+                }}
+              >
+                <strong style={{ color: '#66c0f4', minWidth: '58px' }}>
+                  Destino:
+                </strong>
+                <FontAwesomeIcon
+                  icon={faArrowRight}
+                  style={{ color: '#66c0f4', fontSize: '11px' }}
+                />
+                <span
+                  style={{
+                    wordBreak: 'break-all',
+                    color: '#ffffff',
+                    fontWeight: 600
+                  }}
+                >
+                  {destinationFullPreview ||
+                    'Configure ou selecione uma unidade de destino'}
                 </span>
               </div>
             </div>
@@ -1602,9 +1758,13 @@ export default function MoveGameModal({
                   color: '#fcd34d'
                 }}
               >
-                <FontAwesomeIcon icon={faExclamationTriangle} style={{ color: '#f59e0b' }} />
+                <FontAwesomeIcon
+                  icon={faExclamationTriangle}
+                  style={{ color: '#f59e0b' }}
+                />
                 <span>
-                  O jogo já está instalado nesta pasta. Selecione outro HD/NVMe ou configure outra unidade na engrenagem (⚙️).
+                  O jogo já está instalado nesta pasta. Selecione outro HD/NVMe
+                  ou configure outra unidade na engrenagem (⚙️).
                 </span>
               </div>
             )}
@@ -1623,9 +1783,14 @@ export default function MoveGameModal({
                   color: '#fca5a5'
                 }}
               >
-                <FontAwesomeIcon icon={faExclamationTriangle} style={{ color: '#ff5252' }} />
+                <FontAwesomeIcon
+                  icon={faExclamationTriangle}
+                  style={{ color: '#ff5252' }}
+                />
                 <span>
-                  Espaço livre insuficiente na unidade selecionada ({formatBytesCompact(selectedDriveObj?.freeSpace || 0)} livres para {displaySize}).
+                  Espaço livre insuficiente na unidade selecionada (
+                  {formatBytesCompact(selectedDriveObj?.freeSpace || 0)} livres
+                  para {displaySize}).
                 </span>
               </div>
             )}
@@ -1653,7 +1818,13 @@ export default function MoveGameModal({
                     color: '#ffffff'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                  >
                     <CircularProgress size={14} style={{ color: '#66c0f4' }} />
                     <span>Movendo arquivos do jogo...</span>
                   </div>
@@ -1672,7 +1843,8 @@ export default function MoveGameModal({
                     style={{
                       width: `${movePercent}%`,
                       height: '100%',
-                      background: 'linear-gradient(90deg, #2a80eb 0%, #00e5ff 100%)',
+                      background:
+                        'linear-gradient(90deg, #2a80eb 0%, #00e5ff 100%)',
                       borderRadius: '999px',
                       transition: 'width 0.25s ease'
                     }}
@@ -1709,10 +1881,19 @@ export default function MoveGameModal({
                   color: '#6ee7b7'
                 }}
               >
-                <FontAwesomeIcon icon={faCheckCircle} style={{ color: '#10b981', fontSize: '18px' }} />
+                <FontAwesomeIcon
+                  icon={faCheckCircle}
+                  style={{ color: '#10b981', fontSize: '18px' }}
+                />
                 <div>
                   <strong>Jogo movido com sucesso!</strong>
-                  <div style={{ fontSize: '12px', color: '#a7f3d0', marginTop: '2px' }}>
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      color: '#a7f3d0',
+                      marginTop: '2px'
+                    }}
+                  >
                     Nova pasta: {moveCompletedPath}
                   </div>
                 </div>
@@ -1749,9 +1930,14 @@ export default function MoveGameModal({
                 color: '#6ee7b7'
               }}
             >
-              <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#10b981', fontSize: '14px', flexShrink: 0 }} />
+              <FontAwesomeIcon
+                icon={faShieldAlt}
+                style={{ color: '#10b981', fontSize: '14px', flexShrink: 0 }}
+              />
               <span>
-                Capas personalizadas, executável principal, configurações e saves do GhostShield são atualizados e preservados automaticamente.
+                Capas personalizadas, executável principal, configurações e
+                saves do GhostShield são atualizados e preservados
+                automaticamente.
               </span>
             </div>
           </>
@@ -1787,7 +1973,9 @@ export default function MoveGameModal({
               }}
             >
               <FontAwesomeIcon icon={faCheck} />
-              <span>Concluir Configuração ({configuredDrives.length} HD/NVMe)</span>
+              <span>
+                Concluir Configuração ({configuredDrives.length} HD/NVMe)
+              </span>
             </button>
           ) : (
             <>
@@ -1807,10 +1995,14 @@ export default function MoveGameModal({
                   transition: 'all 0.2s ease'
                 }}
                 onMouseOver={(e) => {
-                  if (!isMoving) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.14)'
+                  if (!isMoving)
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.14)'
                 }}
                 onMouseOut={(e) => {
-                  if (!isMoving) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.07)'
+                  if (!isMoving)
+                    e.currentTarget.style.background =
+                      'rgba(255, 255, 255, 0.07)'
                 }}
               >
                 {moveCompletedPath ? 'Concluir' : 'Cancelar'}
@@ -1828,7 +2020,10 @@ export default function MoveGameModal({
                   onClick={handleStartMove}
                   style={{
                     background:
-                      isMoving || !selectedPath || isSameDestination || hasInsufficientSpace
+                      isMoving ||
+                      !selectedPath ||
+                      isSameDestination ||
+                      hasInsufficientSpace
                         ? 'rgba(42, 128, 235, 0.3)'
                         : 'linear-gradient(90deg, #2a80eb 0%, #1a9fff 100%)',
                     border: '1px solid rgba(102, 192, 244, 0.5)',
@@ -1836,7 +2031,10 @@ export default function MoveGameModal({
                     padding: '10px 22px',
                     color: '#ffffff',
                     cursor:
-                      isMoving || !selectedPath || isSameDestination || hasInsufficientSpace
+                      isMoving ||
+                      !selectedPath ||
+                      isSameDestination ||
+                      hasInsufficientSpace
                         ? 'not-allowed'
                         : 'pointer',
                     fontSize: '13px',
@@ -1845,12 +2043,18 @@ export default function MoveGameModal({
                     alignItems: 'center',
                     gap: '8px',
                     boxShadow:
-                      isMoving || !selectedPath || isSameDestination || hasInsufficientSpace
+                      isMoving ||
+                      !selectedPath ||
+                      isSameDestination ||
+                      hasInsufficientSpace
                         ? 'none'
                         : '0 4px 15px rgba(42, 128, 235, 0.45)',
                     transition: 'all 0.2s ease',
                     opacity:
-                      isMoving || !selectedPath || isSameDestination || hasInsufficientSpace
+                      isMoving ||
+                      !selectedPath ||
+                      isSameDestination ||
+                      hasInsufficientSpace
                         ? 0.55
                         : 1
                   }}

@@ -24,7 +24,7 @@ interface LogBoxProps {
 
 const MAX_DISPLAY_LINE_CHARS = 2000
 
-const LogBox: React.FC<LogBoxProps> = React.memo(({ logFileContent }) => {
+const LogBox = React.memo(({ logFileContent }: LogBoxProps) => {
   const { t } = useTranslation()
   const maxLines = 1000
 
@@ -185,7 +185,10 @@ export default function LogSettings() {
     const gamesWithSettings = await Promise.all(
       installedGames.map(async (g) => {
         try {
-          const settings = await window.api.getGameSettings(g.app_name, g.runner)
+          const settings = await window.api.getGameSettings(
+            g.app_name,
+            g.runner
+          )
           return { game: g, settings }
         } catch {
           return { game: g, settings: null }
@@ -195,7 +198,17 @@ export default function LogSettings() {
 
     gamesWithSettings.forEach(({ game: g, settings }) => {
       const platform = g.runner.toUpperCase()
-      const installPath = g.install?.install_path || (g.install?.executable ? g.install.executable.substring(0, Math.max(g.install.executable.lastIndexOf('/'), g.install.executable.lastIndexOf('\\'))) : '')
+      const installPath =
+        g.install?.install_path ||
+        (g.install?.executable
+          ? g.install.executable.substring(
+              0,
+              Math.max(
+                g.install.executable.lastIndexOf('/'),
+                g.install.executable.lastIndexOf('\\')
+              )
+            )
+          : '')
       const exe = g.install?.executable || ''
       const launcherArgs = settings?.launcherArgs || ''
       const targetExe = settings?.targetExe || ''
@@ -218,7 +231,7 @@ export default function LogSettings() {
     await window.api.exportScanLog(logText)
   }
 
-  const descriptiveLogFileName = useMemo(() => {
+  const _descriptiveLogFileName = useMemo(() => {
     if (!showLogOf.runner)
       return t('setting.log.descriptiveNames.ghost', 'General Ghost log')
     if (showLogOf.appName) {

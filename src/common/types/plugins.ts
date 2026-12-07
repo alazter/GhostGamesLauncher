@@ -7,7 +7,7 @@ export type PluginType =
   | 'metadata'
   | 'media'
 
-export type PluginPermission =
+type PluginPermission =
   | 'ui:inject-css'
   | 'ui:widgets'
   | 'network'
@@ -75,7 +75,7 @@ export interface GhostSearchResult {
   recommendPercent?: string
 }
 
-export type DownloadSourceType =
+type DownloadSourceType =
   | 'direct'
   | 'torbox'
   | 'torrent'
@@ -149,7 +149,7 @@ export interface SaveDiscoveryResult {
   totalBytes: number
 }
 
-export interface PiratasSaveSyncItem {
+interface PiratasSaveSyncItem {
   appName: string
   title: string
   savePath: string
@@ -170,7 +170,7 @@ export interface PiratasSaveSyncResult {
   results: PiratasSaveSyncItem[]
 }
 
-export type ExternalJobStatus =
+type ExternalJobStatus =
   | 'queued'
   | 'downloading'
   | 'paused'
@@ -230,7 +230,14 @@ export interface ExternalDownloadJob {
   createdAt: string
   error?: string
   candidates: string[]
-  transport?: 'torbox' | 'torbox-web' | 'anker-direct' | 'steamrip-direct' | 'pc-direct' | 'rom-direct' | 'online-fix-direct'
+  transport?:
+    | 'torbox'
+    | 'torbox-web'
+    | 'anker-direct'
+    | 'steamrip-direct'
+    | 'pc-direct'
+    | 'rom-direct'
+    | 'online-fix-direct'
   transferPhase?: 'torrent' | 'remote' | 'local'
   remoteProgress?: number
   remoteStatus?: string
@@ -492,7 +499,7 @@ export interface GhostMovie {
   artworkLocked?: boolean
   artworkRevision?: number
   artworkMissing?: boolean
-  artworkLanguage?: 'pt' | 'local' | 'stremio' | string
+  artworkLanguage?: 'pt' | 'local' | 'stremio' | (string & {})
   artworkScope?: 'show' | 'item'
   portuguesePosterUnavailable?: boolean
   metadataProvider?: 'tmdb' | 'cinemeta' | 'stremio'
@@ -527,12 +534,12 @@ export interface CinemaMetadataCandidate {
   genres?: string[]
   runtime?: string
   posters?: string[]
-  posterLanguage?: 'pt' | 'stremio' | string
+  posterLanguage?: 'pt' | 'stremio' | (string & {})
   useStremioArtwork?: boolean
   backdrops?: string[]
 }
 
-export type MediaTitleSource = 'file' | 'folder'
+type MediaTitleSource = 'file' | 'folder'
 
 export interface CinemaMetadataSettings {
   autoFetch: boolean
@@ -564,7 +571,7 @@ export interface CinemaMediaPreferences {
   isWatched?: boolean
 }
 
-export interface GhostShowSeason {
+interface GhostShowSeason {
   seasonNumber: number
   seasonLabel: string
   episodes: GhostMovie[]

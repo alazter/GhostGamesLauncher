@@ -3,7 +3,11 @@ import TextInputField from '../TextInputField'
 import Backspace from '@mui/icons-material/Backspace'
 import Folder from '@mui/icons-material/Folder'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faFolder, faFolderOpen, faTrashAlt } from '@fortawesome/free-solid-svg-icons'
+import {
+  faFolder,
+  faFolderOpen,
+  faTrashAlt
+} from '@fortawesome/free-solid-svg-icons'
 import { ReactNode, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FileFilter } from 'electron'
@@ -209,10 +213,12 @@ const PathSelectionBox = ({
               type="button"
               className="pathBoxBtn browseBtn"
               title={
-                pathDialogTitle || t('box.choose', 'Selecionar outro executável...')
+                pathDialogTitle ||
+                t('box.choose', 'Selecionar outro executável...')
               }
               aria-label={
-                pathDialogTitle || t('box.choose', 'Selecionar outro executável...')
+                pathDialogTitle ||
+                t('box.choose', 'Selecionar outro executável...')
               }
               onClick={handleBrowse}
               style={{

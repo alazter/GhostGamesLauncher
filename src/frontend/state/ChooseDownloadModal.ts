@@ -13,7 +13,7 @@ function normalizeTitle(t: string): string {
     .trim()
 }
 
-export interface ChooseDownloadModalState {
+interface ChooseDownloadModalState {
   isOpen: boolean
   game: GhostSearchResult | null
   title: string
@@ -51,7 +51,7 @@ export const useChooseDownloadModal = create<ChooseDownloadModalState>()(
   })
 )
 
-export interface OpenChooseDownloadParams {
+interface OpenChooseDownloadParams {
   game: GhostSearchResult
   title?: string
   version?: string

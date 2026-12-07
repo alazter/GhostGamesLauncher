@@ -19,7 +19,10 @@ jest.mock('child_process', () => ({ execFile: jest.fn() }))
 
 function commandResult(text: string, encoding: BufferEncoding = 'utf8') {
   jest.mocked(execFile).mockImplementation(((...args: unknown[]) => {
-    ;(args.at(-1) as Function)(null, Buffer.from(text, encoding))
+    ;(args.at(-1) as (...args: unknown[]) => void)(
+      null,
+      Buffer.from(text, encoding)
+    )
     return { stdin: { end: jest.fn() } }
   }) as never)
 }
@@ -67,7 +70,7 @@ it.each([
 
 it('does not leak archive passwords in command failures', async () => {
   jest.mocked(execFile).mockImplementation(((...args: unknown[]) => {
-    ;(args.at(-1) as Function)(
+    ;(args.at(-1) as (...args: unknown[]) => void)(
       Object.assign(Error('command -psecret-password'), { code: 2 }),
       Buffer.alloc(0)
     )

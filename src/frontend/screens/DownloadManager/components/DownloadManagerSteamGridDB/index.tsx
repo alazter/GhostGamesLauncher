@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faGlobe } from '@fortawesome/free-solid-svg-icons'
@@ -7,7 +7,11 @@ import { GameInfo } from 'common/types'
 import { SteamGridDBPicker, CachedImage } from 'frontend/components/UI'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
-import { gameOverridesStore, sideloadLibrary, configStore } from 'frontend/helpers/electronStores'
+import {
+  gameOverridesStore,
+  sideloadLibrary,
+  configStore
+} from 'frontend/helpers/electronStores'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import './index.scss'
 
@@ -20,7 +24,8 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'grids' | 'heroes'>('grids')
 
-  const initialOverrides = gameOverridesStore.get('overrides', {})?.[game.app_name] || game.overrides
+  const initialOverrides =
+    gameOverridesStore.get('overrides', {})?.[game.app_name] || game.overrides
 
   const [editCover, setEditCover] = useState(
     initialOverrides?.art_cover || game.art_cover || ''
@@ -47,15 +52,13 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
       }
       gameOverridesStore.set('overrides', overrides)
       useGlobalState.getState().setGameOverrides(overrides)
-
       ;(configStore as any).set('backup.lastModified', Date.now())
       window.dispatchEvent(new Event('backupStateChanged'))
 
       // 2. Se for sideload, sincronizar sideloadLibrary
       if (game.runner === 'sideload') {
         const hasExecutable = Boolean(
-          game.install?.executable &&
-          game.install.executable.trim().length > 0
+          game.install?.executable && game.install.executable.trim().length > 0
         )
         const updatedGame: GameInfo = {
           ...game,
@@ -77,7 +80,7 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
       }
 
       // 3. Salvar no backend
-      await window.api.setGameMetadataOverride({
+      window.api.setGameMetadataOverride({
         appName: game.app_name,
         title,
         art_cover: finalCover,
@@ -107,13 +110,11 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
     let icon = faGlobe
     if (appPlatform.includes('win')) icon = faWindows
     else if (appPlatform.includes('linux')) icon = faLinux
-    else if (appPlatform.includes('mac') || appPlatform.includes('osx')) icon = faApple
+    else if (appPlatform.includes('mac') || appPlatform.includes('osx'))
+      icon = faApple
 
     return (
-      <FontAwesomeIcon
-        style={{ opacity: 0.7, fontSize: '15px' }}
-        icon={icon}
-      />
+      <FontAwesomeIcon style={{ opacity: 0.7, fontSize: '15px' }} icon={icon} />
     )
   }
 
@@ -133,14 +134,16 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
 
         <div className="dmSteamGridDBGameHeader">
           <div className="dmSteamGridDBStoreLogo" title={game.runner}>
-            <StoreLogos runner={game.runner} appName={game.app_name} className="dmStoreLogoSvg" />
+            <StoreLogos
+              runner={game.runner}
+              appName={game.app_name}
+              className="dmStoreLogoSvg"
+            />
           </div>
           <h3 className="dmSteamGridDBGameTitle" title={title}>
             {title}
           </h3>
-          <span className="dmSteamGridDBBadge">
-            SteamGridDB
-          </span>
+          <span className="dmSteamGridDBBadge">SteamGridDB</span>
         </div>
       </div>
 
@@ -159,8 +162,12 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
             title="Clique para buscar capas verticais (pôsteres)"
           >
             <div className="dmSteamGridDBPreviewLabelRow">
-              <span className="dmSteamGridDBPreviewLabel">Capa Vertical (Pôster)</span>
-              {mode === 'grids' && <span className="dmSteamGridDBActiveTag">Editando</span>}
+              <span className="dmSteamGridDBPreviewLabel">
+                Capa Vertical (Pôster)
+              </span>
+              {mode === 'grids' && (
+                <span className="dmSteamGridDBActiveTag">Editando</span>
+              )}
             </div>
             <div className="dmSteamGridDBCoverWrapper vertical">
               <CachedImage
@@ -179,8 +186,12 @@ export default function DownloadManagerSteamGridDB({ game, onBack }: Props) {
             title="Clique para buscar banners horizontais (heroes)"
           >
             <div className="dmSteamGridDBPreviewLabelRow">
-              <span className="dmSteamGridDBPreviewLabel">Banner Horizontal (Hero)</span>
-              {mode === 'heroes' && <span className="dmSteamGridDBActiveTag">Editando</span>}
+              <span className="dmSteamGridDBPreviewLabel">
+                Banner Horizontal (Hero)
+              </span>
+              {mode === 'heroes' && (
+                <span className="dmSteamGridDBActiveTag">Editando</span>
+              )}
             </div>
             <div className="dmSteamGridDBCoverWrapper horizontal">
               <CachedImage

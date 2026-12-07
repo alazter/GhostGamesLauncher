@@ -1,4 +1,7 @@
-import { getFolderFromPath, openGameFolder } from '../../../frontend/utils/pathUtils'
+import {
+  getFolderFromPath,
+  openGameFolder
+} from '../../../frontend/utils/pathUtils'
 
 describe('pathUtils', () => {
   describe('getFolderFromPath', () => {
@@ -25,7 +28,9 @@ describe('pathUtils', () => {
 
     it('remove barras finais preservando o diretório', () => {
       const dirWithSlash = 'D:\\Jogos\\Graveyard Keeper\\'
-      expect(getFolderFromPath(dirWithSlash)).toBe('D:\\Jogos\\Graveyard Keeper')
+      expect(getFolderFromPath(dirWithSlash)).toBe(
+        'D:\\Jogos\\Graveyard Keeper'
+      )
     })
 
     it('preserva raiz de drive', () => {
@@ -34,15 +39,13 @@ describe('pathUtils', () => {
     })
 
     it('lida com extensões linux (.sh, .bin, .appimage, .x86_64)', () => {
-      expect(
-        getFolderFromPath('/home/deck/Games/Indie/start.sh')
-      ).toBe('/home/deck/Games/Indie')
-      expect(
-        getFolderFromPath('/home/deck/Games/Heroic.AppImage')
-      ).toBe('/home/deck/Games')
-      expect(
-        getFolderFromPath('/opt/game/runner.x86_64')
-      ).toBe('/opt/game')
+      expect(getFolderFromPath('/home/deck/Games/Indie/start.sh')).toBe(
+        '/home/deck/Games/Indie'
+      )
+      expect(getFolderFromPath('/home/deck/Games/Heroic.AppImage')).toBe(
+        '/home/deck/Games'
+      )
+      expect(getFolderFromPath('/opt/game/runner.x86_64')).toBe('/opt/game')
     })
 
     it('suporta isKnownFile para forçar extração de diretório pai', () => {
@@ -77,7 +80,6 @@ describe('pathUtils', () => {
         'N:\\Alazter Games\\Warhammer 40,000- Space Marine 2\\Warhammer 40,000 Space Marine 2\\Warhammer 40000 Space Marine 2.exe'
       openGameFolder(exe)
 
-      // @ts-ignore
       expect(global.window.api.openFolder).toHaveBeenCalledWith(
         'N:\\Alazter Games\\Warhammer 40,000- Space Marine 2\\Warhammer 40,000 Space Marine 2'
       )
@@ -85,7 +87,6 @@ describe('pathUtils', () => {
 
     it('não dispara nenhuma chamada se targetPath for vazio', () => {
       openGameFolder('')
-      // @ts-ignore
       expect(global.window.api.openFolder).not.toHaveBeenCalled()
     })
   })

@@ -80,7 +80,9 @@ button.dmActiveOperationBadge:active,
 }
 
 .dmExternalStoreLogoClickable {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.2s ease;
 }
 
 .dmExternalStoreLogoClickable:hover {
@@ -99,7 +101,9 @@ button.dmActiveOperationBadge:active,
   color: inherit;
   cursor: pointer;
   text-decoration: underline dotted rgba(255, 183, 3, 0.6);
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    text-decoration-color 0.15s ease;
 }
 
 .dmActiveMigrateLinkBtn:hover {
@@ -108,7 +112,12 @@ button.dmActiveOperationBadge:active,
 }
 
 .dmMarqueeFill {
-  background: linear-gradient(90deg, #00b4d8 0%, #00ffff 50%, #00b4d8 100%) !important;
+  background: linear-gradient(
+    90deg,
+    #00b4d8 0%,
+    #00ffff 50%,
+    #00b4d8 100%
+  ) !important;
   background-size: 200% 100% !important;
   animation: dmMarqueeAnim 1.8s infinite linear !important;
 }
@@ -428,17 +437,19 @@ button.dmActiveOperationBadge:active,
   height: 26px;
 }
 
-
 .dmExternalSpacePlan {
   margin: 12px 0;
   padding: 16px;
-  border: 1px solid rgba(0, 255, 255, .4);
+  border: 1px solid rgba(0, 255, 255, 0.4);
   border-radius: 12px;
   background: #131a20;
   color: #eefaff;
   overflow-wrap: anywhere;
 }
-.dmExternalSpacePlan p { margin: 10px 0; line-height: 1.5; }
+.dmExternalSpacePlan p {
+  margin: 10px 0;
+  line-height: 1.5;
+}
 .dmExternalSpacePlan button {
   margin: 6px 8px 0 0;
   padding: 8px 12px;
@@ -448,7 +459,10 @@ button.dmActiveOperationBadge:active,
   color: #eefaff;
   cursor: pointer;
 }
-.dmExternalSpacePlan button:disabled { opacity: .5; cursor: default; }
+.dmExternalSpacePlan button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* ==========================================================================
    MODAL CYBER NEON: ESCOLHA DE TRANSPORTE / DOWNLOAD (REGRA 12 & GLASSMORPHISM)
@@ -483,7 +497,9 @@ button.dmActiveOperationBadge:active,
   border-radius: 16px;
   width: 90%;
   max-width: 520px;
-  box-shadow: 0 0 35px rgba(0, 255, 255, 0.25), 0 24px 60px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    0 0 35px rgba(0, 255, 255, 0.25),
+    0 24px 60px rgba(0, 0, 0, 0.95);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -523,7 +539,8 @@ button.dmActiveOperationBadge:active,
 
 .dmTransportModalCloseBtn:hover {
   color: #00ffff !important;
-  filter: drop-shadow(0 0 3px #00ffff) drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
+  filter: drop-shadow(0 0 3px #00ffff)
+    drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
   transform: scale(1.15);
 }
 
@@ -661,7 +678,6 @@ button.dmActiveOperationBadge:active,
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.35);
 }
-
 
 /* Error and replacement instructions must remain readable at every card width. */
 .dmActiveCard.dmExternalActiveCard.dmExternalExpanded {

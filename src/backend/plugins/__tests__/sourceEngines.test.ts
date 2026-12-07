@@ -101,21 +101,19 @@ it.each([true, false])(
     )
     await initializeSourceEngines(root, bundles, '0.3.0-beta')
     await sourceEngineAction({ type: 'automatic', enabled: false })
-    jest
-      .mocked(engineProcess)
-      .mockResolvedValue(
-        JSON.stringify({
-          ok: true,
-          protocol: 1,
-          version: '0.4.15',
-          capabilities: [
-            'online-fix-torrent-links-v1',
-            'direct-download-page-v1',
-            'release-page-v1',
-            ...(present ? ['direct-download-learning-v1'] : [])
-          ]
-        })
-      )
+    jest.mocked(engineProcess).mockResolvedValue(
+      JSON.stringify({
+        ok: true,
+        protocol: 1,
+        version: '0.4.15',
+        capabilities: [
+          'online-fix-torrent-links-v1',
+          'direct-download-page-v1',
+          'release-page-v1',
+          ...(present ? ['direct-download-learning-v1'] : [])
+        ]
+      })
+    )
     const bytes = await readFile(join(bundles, `${catalog[0].sha256}.zip`))
     const install = importSourceEngine(
       createSourceEnginePackage(catalog[0], bytes)
@@ -768,16 +766,18 @@ it('detects and installs two-part Scrapling release 0.5 over 0.4.15', async () =
       ]
     })
   })
-  jest.mocked(secureFetch).mockImplementation(
-    async (url) =>
-      new Response(
-        JSON.stringify(
-          url.includes('catalog.json')
-            ? { releases: catalog }
-            : { tag_name: 'v0.5' }
+  jest
+    .mocked(secureFetch)
+    .mockImplementation(
+      async (url) =>
+        new Response(
+          JSON.stringify(
+            url.includes('catalog.json')
+              ? { releases: catalog }
+              : { tag_name: 'v0.5' }
+          )
         )
-      )
-  )
+    )
   await sourceEngineAction({ type: 'automatic', enabled: true })
   await sourceEngineAction({ type: 'check' })
   expect(sourceEnginesState().engines[0]).toMatchObject({

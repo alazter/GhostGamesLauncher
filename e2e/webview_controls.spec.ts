@@ -5,17 +5,33 @@ import { WebviewTag } from 'electron'
 electronTest('webview', async (app) => {
   const page = await app.firstWindow()
 
-  await test.step('goes back and forth inside webview and also to Heroic screens', async () => {
-    // we have to do this or it fails, the icon also has the same text
-    await page.locator('span').filter({ hasText: 'Documentation' }).click()
+  await test.step('goes back and forth inside webview and also to Ghost screens', async () => {
+    // the sidebar is collapsed, so its labels are hidden; click the link itself
+    await page.locator('.Sidebar a[href="#/wiki"]').click()
 
-    // we have to wait a bit for the webview to properly load these urls
-    // it's not great to force a sleep, but without these it's too flaky
-    await page.waitForTimeout(600)
+    // GitHub may redirect the documentation link (for example to the repo
+    // page while the wiki has no pages), so wait for the webview to settle
+    // and use whatever URL it ended up on.
+    const settledUrl = async () =>
+      page
+        .locator('webview')
+        .first()
+        .evaluate((el: WebviewTag) => {
+          try {
+            return el.isLoading() ? '' : el.getURL()
+          } catch {
+            return ''
+          }
+        })
+        .catch(() => '')
+    await expect
+      .poll(settledUrl, { timeout: 20000 })
+      .toMatch(/^https:\/\/github\.com\/alazter\//)
+    const docsUrl = await settledUrl()
 
     await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
       'value',
-      'https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/wiki'
+      docsUrl
     )
     await page.waitForTimeout(600)
 
@@ -23,27 +39,28 @@ electronTest('webview', async (app) => {
     // inside the webview programatically
     await page.$eval(
       'webview',
-      (el: WebviewTag) => (el.src = 'https://www.google.com/')
+      (el: WebviewTag) =>
+        (el.src = 'https://github.com/alazter/GhostGamesLauncher/releases')
     )
     await page.waitForTimeout(600)
 
     await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
       'value',
-      'https://www.google.com/'
+      'https://github.com/alazter/GhostGamesLauncher/releases'
     )
 
     // go back to previous page in webview's history
     await page.getByTitle('Go back').click()
     await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
       'value',
-      'https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/wiki'
+      docsUrl
     )
 
-    // go forward again to google.com
+    // go forward again to the releases page
     await page.getByTitle('Go forward').click()
     await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
       'value',
-      'https://www.google.com/'
+      'https://github.com/alazter/GhostGamesLauncher/releases'
     )
     await page.waitForTimeout(600)
 
@@ -55,7 +72,7 @@ electronTest('webview', async (app) => {
     })
     await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
       'value',
-      'https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/wiki'
+      docsUrl
     )
     await page.waitForTimeout(600)
 
@@ -67,7 +84,7 @@ electronTest('webview', async (app) => {
     })
     await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
       'value',
-      'https://www.google.com/'
+      'https://github.com/alazter/GhostGamesLauncher/releases'
     )
     await page.waitForTimeout(600)
 

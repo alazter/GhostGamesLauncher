@@ -178,9 +178,6 @@ export function parseM3u(
       if (currentAttributes['tvg-name'] && !currentTitle) {
         currentTitle = currentAttributes['tvg-name']
       }
-    } else if (line.startsWith('#EXTGRP:')) {
-      const grp = line.substring(8).trim()
-      if (grp) currentGroup = grp
     } else if (line.startsWith('#EXTVLCOPT:')) {
       const vlcOpt = line.substring(11).trim()
       const eqIdx = vlcOpt.indexOf('=')
@@ -216,7 +213,10 @@ export function parseM3u(
       }
 
       if (isSafeStreamUrl(streamUrl)) {
-        const name = currentTitle || currentAttributes['tvg-name'] || `Canal ${channels.length + 1}`
+        const name =
+          currentTitle ||
+          currentAttributes['tvg-name'] ||
+          `Canal ${channels.length + 1}`
         const logo = isSafeStreamUrl(currentAttributes['tvg-logo'] || '')
           ? currentAttributes['tvg-logo']
           : undefined
@@ -229,7 +229,9 @@ export function parseM3u(
           group: currentGroup || 'Geral',
           tvgId: currentAttributes['tvg-id'],
           tvgName: currentAttributes['tvg-name'],
-          sourceType: streamUrl.toLowerCase().includes('.m3u8') ? 'm3u8' : 'm3u',
+          sourceType: streamUrl.toLowerCase().includes('.m3u8')
+            ? 'm3u8'
+            : 'm3u',
           playlistId: options?.playlistId,
           customHeaders
         }

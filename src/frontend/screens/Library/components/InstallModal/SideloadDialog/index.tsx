@@ -3,8 +3,6 @@ import short from 'short-uuid'
 import {
   faSpinner,
   faSearch,
-  faPlay,
-  faCog,
   faTimes,
   faTrash,
   faCheck,
@@ -13,7 +11,12 @@ import {
   faSyncAlt
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { InstallPlatform, WineInstallation, GameInfo, GameCandidate } from 'common/types'
+import {
+  InstallPlatform,
+  WineInstallation,
+  GameInfo,
+  GameCandidate
+} from 'common/types'
 import {
   CachedImage,
   TextInputField,
@@ -34,7 +37,10 @@ import {
   removeSpecialcharacters,
   writeConfig
 } from 'frontend/helpers'
-import { tryRestoreArchivedDataForGame, getArchivedGameData } from 'frontend/helpers/archivedGameData'
+import {
+  tryRestoreArchivedDataForGame,
+  getArchivedGameData
+} from 'frontend/helpers/archivedGameData'
 import React, { useCallback, useContext, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { AvailablePlatforms } from '..'
@@ -43,7 +49,6 @@ import ContextProvider from 'frontend/state/ContextProvider'
 import classNames from 'classnames'
 import axios from 'axios'
 import { NavLink, useNavigate } from 'react-router-dom'
-
 
 type Props = {
   availablePlatforms: AvailablePlatforms
@@ -75,7 +80,9 @@ export default function SideloadDialog({
   setTitle: setExternalTitle
 }: Props) {
   const { t, i18n } = useTranslation(['gamepage', 'translation'])
-  const [title, setTitleState] = useState<string>(initialTitle || t('sideload.field.title', 'Title'))
+  const [title, setTitleState] = useState<string>(
+    initialTitle || t('sideload.field.title', 'Title')
+  )
   const setTitle = (val: string) => {
     setTitleState(val)
     if (setExternalTitle) setExternalTitle(val)
@@ -103,7 +110,9 @@ export default function SideloadDialog({
   const [customStores] = useState<CustomStore[]>(() => {
     try {
       const saved = localStorage.getItem('heroic_custom_stores')
-      return saved ? (JSON.parse(saved) as CustomStore[]) : DEFAULT_GHOST_CUSTOM_STORES
+      return saved
+        ? (JSON.parse(saved) as CustomStore[])
+        : DEFAULT_GHOST_CUSTOM_STORES
     } catch {
       return DEFAULT_GHOST_CUSTOM_STORES
     }
@@ -112,18 +121,31 @@ export default function SideloadDialog({
   const [selectedStoreId, setSelectedStoreId] = useState<string>(() => {
     if (appName) {
       try {
-        const assignments = JSON.parse(localStorage.getItem('heroic_game_assignments') || '{}')
+        const assignments = JSON.parse(
+          localStorage.getItem('heroic_game_assignments') || '{}'
+        )
         if (assignments[appName]) return assignments[appName]
       } catch {}
     }
     return localStorage.getItem('heroic_default_sideload_store') || 'none'
   })
 
-  const [autoAssignDefaultStore, setAutoAssignDefaultStore] = useState<boolean>(() => {
-    return localStorage.getItem('heroic_default_sideload_store') !== null
-  })
+  const [autoAssignDefaultStore, setAutoAssignDefaultStore] = useState<boolean>(
+    () => {
+      return localStorage.getItem('heroic_default_sideload_store') !== null
+    }
+  )
 
-  const { refreshLibrary, platform, showDialogModal, sideloadedLibrary, epic, gog, amazon, zoom } = useContext(ContextProvider)
+  const {
+    refreshLibrary,
+    platform,
+    showDialogModal,
+    sideloadedLibrary,
+    epic,
+    gog,
+    amazon,
+    zoom
+  } = useContext(ContextProvider)
   const navigate = useNavigate()
   const goToAdvancedSettings = () => {
     backdropClick()
@@ -134,23 +156,33 @@ export default function SideloadDialog({
   const [activeTab, setActiveTab] = useState<'manual' | 'scanner'>('manual')
 
   // Auto-scanner states
-  const [scannedCandidates, setScannedCandidates] = useState<GameCandidate[]>([])
+  const [scannedCandidates, setScannedCandidates] = useState<GameCandidate[]>(
+    []
+  )
   const [scanningCandidates, setScanningCandidates] = useState(false)
-  const [scanPhase, setScanPhase] = useState<'initial' | 'registry_done' | 'full_done'>('initial')
+  const [scanPhase, setScanPhase] = useState<
+    'initial' | 'registry_done' | 'full_done'
+  >('initial')
   const [activeScan, setActiveScan] = useState<'quick' | 'full' | null>(null)
   const [isAbortingScan, setIsAbortingScan] = useState(false)
   const [searchTitlesInput, setSearchTitlesInput] = useState('')
   const [searchOnlyByName, setSearchOnlyByName] = useState(true)
-  const [importSelection, setImportSelection] = useState<Record<string, 'import' | 'blacklist' | 'none'>>({})
+  const [importSelection, setImportSelection] = useState<
+    Record<string, 'import' | 'blacklist' | 'none'>
+  >({})
   const [blacklistCount, setBlacklistCount] = useState(0)
   const [scannedImports, setScannedImports] = useState<GameCandidate[]>([])
   const [scannedBlacklist, setScannedBlacklist] = useState<GameCandidate[]>([])
   const [hideDuplicates, setHideDuplicates] = useState(true)
   const [showBlacklistModal, setShowBlacklistModal] = useState(false)
-  const [blacklistItems, setBlacklistItems] = useState<Array<{ title: string; executable: string }>>([])
+  const [blacklistItems, setBlacklistItems] = useState<
+    Array<{ title: string; executable: string }>
+  >([])
   const [blacklistSearchQuery, setBlacklistSearchQuery] = useState('')
   const [logicalDrives, setLogicalDrives] = useState<string[]>([])
-  const [selectedDrives, setSelectedDrives] = useState<Record<string, boolean>>({})
+  const [selectedDrives, setSelectedDrives] = useState<Record<string, boolean>>(
+    {}
+  )
 
   function handleTitle(value: string) {
     value = removeSpecialcharacters(value)
@@ -166,7 +198,7 @@ export default function SideloadDialog({
       if (Array.isArray(drives)) {
         setLogicalDrives(drives)
         const initialDrives: Record<string, boolean> = {}
-        drives.forEach(drive => {
+        drives.forEach((drive) => {
           initialDrives[drive] = true
         })
         setSelectedDrives(initialDrives)
@@ -217,7 +249,8 @@ export default function SideloadDialog({
       })
 
       try {
-        const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+        const rawAssignments =
+          localStorage.getItem('heroic_game_assignments') || '{}'
         const assignments = JSON.parse(rawAssignments)
         if (assignments[appName]) {
           setSelectedStoreId(assignments[appName])
@@ -258,7 +291,12 @@ export default function SideloadDialog({
   }, [launcherArgs, t])
 
   async function searchImage() {
-    if (!title || title.trim() === '' || title.trim() === t('sideload.field.title', 'Title')) return
+    if (
+      !title ||
+      title.trim() === '' ||
+      title.trim() === t('sideload.field.title', 'Title')
+    )
+      return
 
     setSearching(true)
 
@@ -272,17 +310,21 @@ export default function SideloadDialog({
           const downloadCovers = settings?.steamGridDbDownloadCovers ?? true
 
           // Get grids (square art)
-          const gridsResult = await window.api.steamgriddb.getGrids({ gameId, styles: ['material'] })
+          const gridsResult = await window.api.steamgriddb.getGrids({
+            gameId,
+            styles: ['material']
+          })
           if (Array.isArray(gridsResult) && gridsResult.length > 0) {
             const firstGrid = gridsResult[0].url
             if (firstGrid) {
               if (downloadCovers) {
                 try {
-                  const localGridPath = await window.api.steamgriddb.downloadCover({
-                    url: firstGrid,
-                    appName: app_name,
-                    targetType: 'square'
-                  })
+                  const localGridPath =
+                    await window.api.steamgriddb.downloadCover({
+                      url: firstGrid,
+                      appName: app_name,
+                      targetType: 'square'
+                    })
                   setImageUrl(localGridPath)
                 } catch {
                   setImageUrl(firstGrid)
@@ -294,17 +336,20 @@ export default function SideloadDialog({
           }
 
           // Get heroes (vertical cover art)
-          const heroesResult = await window.api.steamgriddb.getHeroes({ gameId })
+          const heroesResult = await window.api.steamgriddb.getHeroes({
+            gameId
+          })
           if (Array.isArray(heroesResult) && heroesResult.length > 0) {
             const firstHero = heroesResult[0].url
             if (firstHero) {
               if (downloadCovers) {
                 try {
-                  const localHeroPath = await window.api.steamgriddb.downloadCover({
-                    url: firstHero,
-                    appName: app_name,
-                    targetType: 'cover'
-                  })
+                  const localHeroPath =
+                    await window.api.steamgriddb.downloadCover({
+                      url: firstHero,
+                      appName: app_name,
+                      targetType: 'cover'
+                    })
                   setHeroUrl(localHeroPath)
                 } catch {
                   setHeroUrl(firstHero)
@@ -363,13 +408,16 @@ export default function SideloadDialog({
 
     // Tenta restaurar capas e metadados arquivados se o usuário readicionou o jogo
     const restored = tryRestoreArchivedDataForGame({ app_name, title })
-    const finalCover = (heroUrl && heroUrl !== fallbackImage)
-      ? heroUrl
-      : (restored.art_cover || imageUrl || fallbackImage)
-    const finalSquare = (imageUrl && imageUrl !== fallbackImage)
-      ? imageUrl
-      : (restored.art_square || heroUrl || fallbackImage)
-    const finalTitle = title || restored.title || t('sideload.field.title', 'Title')
+    const finalCover =
+      heroUrl && heroUrl !== fallbackImage
+        ? heroUrl
+        : restored.art_cover || imageUrl || fallbackImage
+    const finalSquare =
+      imageUrl && imageUrl !== fallbackImage
+        ? imageUrl
+        : restored.art_square || heroUrl || fallbackImage
+    const finalTitle =
+      title || restored.title || t('sideload.field.title', 'Title')
 
     const savedAppName =
       (await window.api.addNewApp({
@@ -381,7 +429,11 @@ export default function SideloadDialog({
           platform: gameInfo.install?.platform ?? platformToInstall
         },
         art_cover: finalCover,
-        is_installed: Boolean(hasExecutable || gameUrl || (!gameInfo.accountProvider && gameInfo.is_installed)),
+        is_installed: Boolean(
+          hasExecutable ||
+          gameUrl ||
+          (!gameInfo.accountProvider && gameInfo.is_installed)
+        ),
         art_square: finalSquare,
         canRunOffline: true,
         browserUrl: gameUrl,
@@ -407,22 +459,35 @@ export default function SideloadDialog({
     }
 
     try {
-      const rawAssignments = localStorage.getItem('heroic_game_assignments') || '{}'
+      const rawAssignments =
+        localStorage.getItem('heroic_game_assignments') || '{}'
       const assignments = JSON.parse(rawAssignments)
       if (selectedStoreId && selectedStoreId !== 'none') {
         assignments[savedAppName] = selectedStoreId
       } else {
         delete assignments[savedAppName]
       }
-      localStorage.setItem('heroic_game_assignments', JSON.stringify(assignments))
+      localStorage.setItem(
+        'heroic_game_assignments',
+        JSON.stringify(assignments)
+      )
       window.dispatchEvent(new Event('gameAssignmentsChanged'))
-      window.dispatchEvent(new StorageEvent('storage', { key: 'heroic_game_assignments' }))
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'heroic_game_assignments' })
+      )
     } catch (e) {
-      console.error('Erro ao salvar atribuição de loja para o jogo sideload:', e)
+      console.error(
+        'Erro ao salvar atribuição de loja para o jogo sideload:',
+        e
+      )
     }
 
     try {
-      if (autoAssignDefaultStore && selectedStoreId && selectedStoreId !== 'none') {
+      if (
+        autoAssignDefaultStore &&
+        selectedStoreId &&
+        selectedStoreId !== 'none'
+      ) {
         localStorage.setItem('heroic_default_sideload_store', selectedStoreId)
       } else if (!autoAssignDefaultStore) {
         localStorage.removeItem('heroic_default_sideload_store')
@@ -525,10 +590,7 @@ export default function SideloadDialog({
     if (!pIcon) return null
 
     return (
-      <FontAwesomeIcon
-        className="InstallModal__platformIcon"
-        icon={pIcon}
-      />
+      <FontAwesomeIcon className="InstallModal__platformIcon" icon={pIcon} />
     )
   }
 
@@ -541,57 +603,62 @@ export default function SideloadDialog({
     appPlatform !== 'Browser'
 
   // Helper to check if a scanned candidate is already in the sideloaded library store
-  const isCandidateAlreadyAdded = useCallback((candidate: GameCandidate) => {
-    // Helper para normalizar caminhos
-    const normalizePath = (p: string) => {
-      if (!p) return ''
-      return p.replace(/\\/g, '/').toLowerCase().trim()
-    }
-
-    // Helper para extrair o diretório pai
-    const getDirName = (p: string) => {
-      const parts = p.split('/')
-      if (parts.length > 1) {
-        parts.pop()
-        return parts.join('/')
-      }
-      return p
-    }
-
-    // Helper para normalizar títulos de forma fuzzy alfanumérica
-    const normalizeTitle = (t: string) => {
-      if (!t) return ''
-      return t
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove acentos
-        .replace(/[®™©]/g, '') // Remove símbolos especiais
-        .replace(/[^a-z0-9]/gi, '') // Mantém apenas letras e números
-        .toLowerCase()
-        .trim()
-    }
-
-    const normExecutable = normalizePath(candidate.executable)
-    const normTitle = normalizeTitle(candidate.title)
-    const scannedDir = getDirName(normExecutable)
-
-    const isMatch = (g: GameInfo) => {
-      const gTitle = normalizeTitle(g.title || '')
-      if (gTitle && gTitle === normTitle) {
-        return true
+  const isCandidateAlreadyAdded = useCallback(
+    (candidate: GameCandidate) => {
+      // Helper para normalizar caminhos
+      const normalizePath = (p: string) => {
+        if (!p) return ''
+        return p.replace(/\\/g, '/').toLowerCase().trim()
       }
 
-      const gExe = g.install?.executable ? normalizePath(g.install.executable) : ''
-      if (gExe && scannedDir) {
-        const gDir = getDirName(gExe)
-        if (gDir === scannedDir) {
+      // Helper para extrair o diretório pai
+      const getDirName = (p: string) => {
+        const parts = p.split('/')
+        if (parts.length > 1) {
+          parts.pop()
+          return parts.join('/')
+        }
+        return p
+      }
+
+      // Helper para normalizar títulos de forma fuzzy alfanumérica
+      const normalizeTitle = (t: string) => {
+        if (!t) return ''
+        return t
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+          .replace(/[®™©]/g, '') // Remove símbolos especiais
+          .replace(/[^a-z0-9]/gi, '') // Mantém apenas letras e números
+          .toLowerCase()
+          .trim()
+      }
+
+      const normExecutable = normalizePath(candidate.executable)
+      const normTitle = normalizeTitle(candidate.title)
+      const scannedDir = getDirName(normExecutable)
+
+      const isMatch = (g: GameInfo) => {
+        const gTitle = normalizeTitle(g.title || '')
+        if (gTitle && gTitle === normTitle) {
           return true
         }
-      }
-      return false
-    }
 
-    return sideloadedLibrary?.some(isMatch) || false
-  }, [sideloadedLibrary]);
+        const gExe = g.install?.executable
+          ? normalizePath(g.install.executable)
+          : ''
+        if (gExe && scannedDir) {
+          const gDir = getDirName(gExe)
+          if (gDir === scannedDir) {
+            return true
+          }
+        }
+        return false
+      }
+
+      return sideloadedLibrary?.some(isMatch) || false
+    },
+    [sideloadedLibrary]
+  )
 
   // Auto-scanner functions
   const handleScanCandidates = async () => {
@@ -603,25 +670,27 @@ export default function SideloadDialog({
       setScannedCandidates(results)
 
       // Pre-calculate already added maps for fast lookup
-      const addedExes = new Set<string>();
-      const addedTitles = new Set<string>();
+      const addedExes = new Set<string>()
+      const addedTitles = new Set<string>()
       const addKeys = (g: GameInfo) => {
-        if (g.install?.executable) addedExes.add(g.install.executable.replace(/\\/g, '/').toLowerCase());
-        if (g.title) addedTitles.add(g.title.trim().toLowerCase());
-      };
-      sideloadedLibrary?.forEach(addKeys);
-      epic?.library?.forEach(addKeys);
-      gog?.library?.forEach(addKeys);
-      amazon?.library?.forEach(addKeys);
-      zoom?.library?.forEach(addKeys);
+        if (g.install?.executable)
+          addedExes.add(g.install.executable.replace(/\\/g, '/').toLowerCase())
+        if (g.title) addedTitles.add(g.title.trim().toLowerCase())
+      }
+      sideloadedLibrary?.forEach(addKeys)
+      epic?.library?.forEach(addKeys)
+      gog?.library?.forEach(addKeys)
+      amazon?.library?.forEach(addKeys)
+      zoom?.library?.forEach(addKeys)
 
-      const initialSelection: Record<string, 'import' | 'blacklist' | 'none'> = {}
+      const initialSelection: Record<string, 'import' | 'blacklist' | 'none'> =
+        {}
       const defaultImports: GameCandidate[] = []
 
       results.forEach((c) => {
-        const normExe = c.executable.replace(/\\/g, '/').toLowerCase();
-        const normTitle = c.title.trim().toLowerCase();
-        const isDuplicate = addedExes.has(normExe) || addedTitles.has(normTitle);
+        const normExe = c.executable.replace(/\\/g, '/').toLowerCase()
+        const normTitle = c.title.trim().toLowerCase()
+        const isDuplicate = addedExes.has(normExe) || addedTitles.has(normTitle)
 
         if (isDuplicate) {
           initialSelection[c.executable] = 'none'
@@ -654,38 +723,47 @@ export default function SideloadDialog({
     setScanningCandidates(true)
     setActiveScan('full')
     try {
-      const searchTitles = (activeSearchOnlyByName && searchTitlesInput)
-        ? searchTitlesInput.split(/[;,]/).map((s) => s.trim()).filter(Boolean)
-        : undefined
+      const searchTitles =
+        activeSearchOnlyByName && searchTitlesInput
+          ? searchTitlesInput
+              .split(/[;,]/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : undefined
 
       const drivesToScan = Object.entries(selectedDrives)
         .filter(([_, enabled]) => enabled)
         .map(([drive, _]) => drive)
 
-      const results = await window.api.discoverAllGames(searchTitles, drivesToScan)
+      const results = await window.api.discoverAllGames(
+        searchTitles,
+        drivesToScan
+      )
       results.sort((a, b) => a.title.localeCompare(b.title))
       setScannedCandidates(results)
 
       // Pre-calculate already added maps for fast lookup
-      const addedExes = new Set<string>();
-      const addedTitles = new Set<string>();
+      const addedExes = new Set<string>()
+      const addedTitles = new Set<string>()
       const addKeys = (g: GameInfo) => {
-        if (g.install?.executable) addedExes.add(g.install.executable.replace(/\\/g, '/').toLowerCase());
-        if (g.title) addedTitles.add(g.title.trim().toLowerCase());
-      };
-      sideloadedLibrary?.forEach(addKeys);
-      epic?.library?.forEach(addKeys);
-      gog?.library?.forEach(addKeys);
-      amazon?.library?.forEach(addKeys);
-      zoom?.library?.forEach(addKeys);
+        if (g.install?.executable)
+          addedExes.add(g.install.executable.replace(/\\/g, '/').toLowerCase())
+        if (g.title) addedTitles.add(g.title.trim().toLowerCase())
+      }
+      sideloadedLibrary?.forEach(addKeys)
+      epic?.library?.forEach(addKeys)
+      gog?.library?.forEach(addKeys)
+      amazon?.library?.forEach(addKeys)
+      zoom?.library?.forEach(addKeys)
 
-      const initialSelection: Record<string, 'import' | 'blacklist' | 'none'> = {}
+      const initialSelection: Record<string, 'import' | 'blacklist' | 'none'> =
+        {}
       const defaultImports: GameCandidate[] = []
 
       results.forEach((c) => {
-        const normExe = c.executable.replace(/\\/g, '/').toLowerCase();
-        const normTitle = c.title.trim().toLowerCase();
-        const isDuplicate = addedExes.has(normExe) || addedTitles.has(normTitle);
+        const normExe = c.executable.replace(/\\/g, '/').toLowerCase()
+        const normTitle = c.title.trim().toLowerCase()
+        const isDuplicate = addedExes.has(normExe) || addedTitles.has(normTitle)
 
         if (isDuplicate) {
           initialSelection[c.executable] = 'none'
@@ -739,7 +817,10 @@ export default function SideloadDialog({
     setScannedBlacklist([])
   }
 
-  const handleToggleSelection = (executable: string, target: 'import' | 'blacklist') => {
+  const handleToggleSelection = (
+    executable: string,
+    target: 'import' | 'blacklist'
+  ) => {
     setImportSelection((prev) => {
       const current = prev[executable] || 'none'
       let next: 'import' | 'blacklist' | 'none' = 'none'
@@ -876,14 +957,20 @@ export default function SideloadDialog({
           onClick: async () => {
             setAddingApp(true)
             try {
-              await window.api.bulkUninstall([{ appName, runner: 'sideload' }], true, true)
+              await window.api.bulkUninstall(
+                [{ appName, runner: 'sideload' }],
+                true,
+                true
+              )
               await refreshLibrary({
                 library: 'sideload',
                 runInBackground: true,
                 checkForUpdates: true
               })
               window.dispatchEvent(
-                new CustomEvent('heroicSelectGameInline', { detail: { gameInfo: null } })
+                new CustomEvent('heroicSelectGameInline', {
+                  detail: { gameInfo: null }
+                })
               )
               backdropClick()
             } catch (err) {
@@ -934,7 +1021,11 @@ export default function SideloadDialog({
               transition: 'all 0.2s ease',
               marginBottom: 0
             }}
-            onClick={() => (hasSgdbKey ? setSgdbTarget('square') : handleSelectLocalImage('square'))}
+            onClick={() =>
+              hasSgdbKey
+                ? setSgdbTarget('square')
+                : handleSelectLocalImage('square')
+            }
           >
             <CachedImage
               className={classNames('appImage', {
@@ -958,23 +1049,52 @@ export default function SideloadDialog({
           </div>
 
           {/* Title & Info */}
-          <div style={{ flex: 1, padding: '10px 0 0 0', display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
-            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#fff', textAlign: 'center', wordBreak: 'break-word', maxWidth: '100%' }}>
+          <div
+            style={{
+              flex: 1,
+              padding: '10px 0 0 0',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              alignItems: 'center'
+            }}
+          >
+            <h3
+              style={{
+                margin: 0,
+                fontSize: '18px',
+                fontWeight: 'bold',
+                color: '#fff',
+                textAlign: 'center',
+                wordBreak: 'break-word',
+                maxWidth: '100%'
+              }}
+            >
               {title || 'Novo Jogo'}
             </h3>
 
             {/* Action Row */}
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', alignItems: 'center' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                background: 'rgba(255, 255, 255, 0.08)',
+            <div
+              style={{
                 display: 'flex',
-                alignItems: 'center',
+                gap: '12px',
                 justifyContent: 'center',
-                color: 'rgba(255, 255, 255, 0.7)'
-              }} title={appPlatform}>
+                alignItems: 'center'
+              }}
+            >
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'rgba(255, 255, 255, 0.7)'
+                }}
+                title={appPlatform}
+              >
                 {platformIcon()}
               </div>
             </div>
@@ -985,10 +1105,28 @@ export default function SideloadDialog({
         <div className="simulated-settings-panel">
           {/* Header */}
           {!sgdbTarget && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#fff' }}>
-                  {editMode ? `${title} (Configurações)` : t('sideload.add_title', 'Adicionar Jogo')}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '12px'
+              }}
+            >
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: '18px',
+                    fontWeight: 'bold',
+                    color: '#fff'
+                  }}
+                >
+                  {editMode
+                    ? `${title} (Configurações)`
+                    : t('sideload.add_title', 'Adicionar Jogo')}
                 </h2>
                 {editMode && (
                   <button
@@ -1058,23 +1196,29 @@ export default function SideloadDialog({
                 }
                 onSelect={async (url: string) => {
                   const settings = await window.api.requestAppSettings()
-                  const downloadCovers = settings?.steamGridDbDownloadCovers ?? true
+                  const downloadCovers =
+                    settings?.steamGridDbDownloadCovers ?? true
 
                   if (url.startsWith('http') && downloadCovers) {
                     setImageLoading(true)
                     try {
-                      const localPath = await window.api.steamgriddb.downloadCover({
-                        url,
-                        appName: app_name,
-                        targetType: sgdbTarget === 'cover' ? 'cover' : 'square'
-                      })
+                      const localPath =
+                        await window.api.steamgriddb.downloadCover({
+                          url,
+                          appName: app_name,
+                          targetType:
+                            sgdbTarget === 'cover' ? 'cover' : 'square'
+                        })
                       if (sgdbTarget === 'cover') {
                         setHeroUrl(localPath)
                       } else {
                         setImageUrl(localPath)
                       }
                     } catch (err) {
-                      console.error('Failed to download SteamGridDB cover:', err)
+                      console.error(
+                        'Failed to download SteamGridDB cover:',
+                        err
+                      )
                       if (sgdbTarget === 'cover') {
                         setHeroUrl(url)
                       } else if (url !== imageUrl) {
@@ -1098,15 +1242,27 @@ export default function SideloadDialog({
           ) : (
             <>
               {/* Tabs */}
-              <div style={{ display: 'flex', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: '4px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                  marginBottom: '4px'
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setActiveTab('manual')}
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'manual' ? '2px solid #00e5ff' : '2px solid transparent',
-                    color: activeTab === 'manual' ? '#00e5ff' : 'rgba(255, 255, 255, 0.4)',
+                    borderBottom:
+                      activeTab === 'manual'
+                        ? '2px solid #00e5ff'
+                        : '2px solid transparent',
+                    color:
+                      activeTab === 'manual'
+                        ? '#00e5ff'
+                        : 'rgba(255, 255, 255, 0.4)',
                     padding: '8px 16px',
                     fontSize: '13px',
                     fontWeight: '700',
@@ -1116,7 +1272,9 @@ export default function SideloadDialog({
                     outline: 'none'
                   }}
                 >
-                  {editMode ? t('button.settings', 'Configurações') : t('button.add_manual', 'Adicionar Manual')}
+                  {editMode
+                    ? t('button.settings', 'Configurações')
+                    : t('button.add_manual', 'Adicionar Manual')}
                 </button>
                 <button
                   type="button"
@@ -1126,8 +1284,14 @@ export default function SideloadDialog({
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'scanner' ? '2px solid #00e5ff' : '2px solid transparent',
-                    color: activeTab === 'scanner' ? '#00e5ff' : 'rgba(255, 255, 255, 0.4)',
+                    borderBottom:
+                      activeTab === 'scanner'
+                        ? '2px solid #00e5ff'
+                        : '2px solid transparent',
+                    color:
+                      activeTab === 'scanner'
+                        ? '#00e5ff'
+                        : 'rgba(255, 255, 255, 0.4)',
                     padding: '8px 16px',
                     fontSize: '13px',
                     fontWeight: '700',
@@ -1142,7 +1306,11 @@ export default function SideloadDialog({
               </div>
 
               {/* Scrollable Content Form */}
-              <div className={classNames('sideloadForm', { scannerTab: activeTab === 'scanner' })}>
+              <div
+                className={classNames('sideloadForm', {
+                  scannerTab: activeTab === 'scanner'
+                })}
+              >
                 {activeTab === 'manual' ? (
                   <>
                     {/* Secao 1: Titulo e Imagens */}
@@ -1176,7 +1344,10 @@ export default function SideloadDialog({
                               onClick={goToAdvancedSettings}
                               className="sgdbWarningLink"
                             >
-                              {t('edit-game.sgdb.no-key-link', 'Settings → Advanced')}
+                              {t(
+                                'edit-game.sgdb.no-key-link',
+                                'Settings → Advanced'
+                              )}
                             </a>
                             .
                           </WarningMessage>
@@ -1191,10 +1362,33 @@ export default function SideloadDialog({
                       </div>
 
                       {showSideloadExe && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '-10px' }}>
-                              <label htmlFor="sideload-exe" style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 'normal', color: 'var(--text-secondary)' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '12px'
+                          }}
+                        >
+                          <div
+                            style={{ display: 'flex', flexDirection: 'column' }}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                marginBottom: '-10px'
+                              }}
+                            >
+                              <label
+                                htmlFor="sideload-exe"
+                                style={{
+                                  margin: 0,
+                                  fontSize: 'var(--text-sm)',
+                                  fontWeight: 'normal',
+                                  color: 'var(--text-secondary)'
+                                }}
+                              >
                                 {t('sideload.info.exe', 'Select Executable')}
                               </label>
                               <InfoBox
@@ -1204,13 +1398,20 @@ export default function SideloadDialog({
                                 )}
                               >
                                 <div className="sideloadImportHint">
-                                  <Trans i18n={i18n} ns="gamepage" i18nKey="sideload.import-hint.content">
+                                  <Trans
+                                    i18n={i18n}
+                                    ns="gamepage"
+                                    i18nKey="sideload.import-hint.content"
+                                  >
                                     Do NOT use this feature for that.
                                     <br />
-                                    Instead, <NavLink to={'/login'}>log into</NavLink> the
-                                    store, look for the game in your library, open the
-                                    installation dialog, and click the &quot;Import Game&quot;
-                                    button
+                                    Instead,{' '}
+                                    <NavLink to={'/login'}>
+                                      log into
+                                    </NavLink>{' '}
+                                    the store, look for the game in your
+                                    library, open the installation dialog, and
+                                    click the &quot;Import Game&quot; button
                                   </Trans>
                                 </div>
                               </InfoBox>
@@ -1219,34 +1420,70 @@ export default function SideloadDialog({
                               type="file"
                               onPathChange={(val) => {
                                 let cleanVal = val.trim()
-                                if (cleanVal.startsWith('"') && cleanVal.endsWith('"')) {
+                                if (
+                                  cleanVal.startsWith('"') &&
+                                  cleanVal.endsWith('"')
+                                ) {
                                   cleanVal = cleanVal.slice(1, -1)
                                 }
                                 setSelectedExe(cleanVal)
                                 if (!editMode && cleanVal) {
-                                  const rawName = cleanVal.split(/[/\\]/).filter(Boolean).pop()?.replace(/\.[^/.]+$/, '') || ''
-                                  const candidateTitle = rawName ? rawName.replace(/[-_.]+/g, ' ').trim() : ''
-                                  const checkTitle = (!title || title === t('sideload.field.title', 'Title')) ? candidateTitle : title
-                                  const archived = getArchivedGameData({ appName: app_name, title: checkTitle })
+                                  const rawName =
+                                    cleanVal
+                                      .split(/[/\\]/)
+                                      .filter(Boolean)
+                                      .pop()
+                                      ?.replace(/\.[^/.]+$/, '') || ''
+                                  const candidateTitle = rawName
+                                    ? rawName.replace(/[-_.]+/g, ' ').trim()
+                                    : ''
+                                  const checkTitle =
+                                    !title ||
+                                    title === t('sideload.field.title', 'Title')
+                                      ? candidateTitle
+                                      : title
+                                  const archived = getArchivedGameData({
+                                    appName: app_name,
+                                    title: checkTitle
+                                  })
                                   if (archived) {
                                     if (archived.title) setTitle(archived.title)
-                                    if (archived.art_cover) setHeroUrl(archived.art_cover)
-                                    if (archived.art_square) setImageUrl(archived.art_square)
-                                  } else if ((!title || title === t('sideload.field.title', 'Title')) && candidateTitle) {
+                                    if (archived.art_cover)
+                                      setHeroUrl(archived.art_cover)
+                                    if (archived.art_square)
+                                      setImageUrl(archived.art_square)
+                                  } else if (
+                                    (!title ||
+                                      title ===
+                                        t('sideload.field.title', 'Title')) &&
+                                    candidateTitle
+                                  ) {
                                     setTitle(candidateTitle)
                                   }
                                 }
                               }}
                               path={selectedExe}
-                              placeholder={t('sideload.info.exe', 'Select Executable')}
-                              pathDialogTitle={t('box.sideload.exe', 'Select Executable')}
+                              placeholder={t(
+                                'sideload.info.exe',
+                                'Select Executable'
+                              )}
+                              pathDialogTitle={t(
+                                'box.sideload.exe',
+                                'Select Executable'
+                              )}
                               pathDialogDefaultPath={winePrefix}
                               pathDialogFilters={fileFilters(platformToInstall)}
                               htmlId="sideload-exe"
                               noDeleteButton
                             />
                             {platform === 'win32' && (
-                              <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center' }}>
+                              <div
+                                style={{
+                                  marginTop: '8px',
+                                  display: 'flex',
+                                  alignItems: 'center'
+                                }}
+                              >
                                 <InfoBox
                                   text={t(
                                     'sideload.xbox-hint-title',
@@ -1254,7 +1491,15 @@ export default function SideloadDialog({
                                   )}
                                   align="left"
                                 >
-                                  <div style={{ maxWidth: '450px', padding: '8px', lineHeight: '1.4', fontSize: '13px', color: 'var(--text-default)' }}>
+                                  <div
+                                    style={{
+                                      maxWidth: '450px',
+                                      padding: '8px',
+                                      lineHeight: '1.4',
+                                      fontSize: '13px',
+                                      color: 'var(--text-default)'
+                                    }}
+                                  >
                                     {t(
                                       'sideload.xbox-hint',
                                       'Dica para jogos do Xbox App/Game Pass: Devido a restrições de permissão do Windows na pasta XboxGames, a busca pelo navegador de arquivos pode falhar. Se isso ocorrer, copie o caminho completo do executável no explorer e cole diretamente no campo acima (aspas serão removidas automaticamente).'
@@ -1265,15 +1510,37 @@ export default function SideloadDialog({
                             )}
                           </div>
 
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '-10px' }}>
-                              <label htmlFor="sideload-args" style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 'normal', color: 'var(--text-secondary)' }}>
+                          <div
+                            style={{ display: 'flex', flexDirection: 'column' }}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                marginBottom: '-10px'
+                              }}
+                            >
+                              <label
+                                htmlFor="sideload-args"
+                                style={{
+                                  margin: 0,
+                                  fontSize: 'var(--text-sm)',
+                                  fontWeight: 'normal',
+                                  color: 'var(--text-secondary)'
+                                }}
+                              >
                                 {t('translation:options.gameargs.title')}
                               </label>
-                              <InfoBox text={t('translation:infobox.help', 'Help')} align="right">
+                              <InfoBox
+                                text={t('translation:infobox.help', 'Help')}
+                                align="right"
+                              >
                                 <span>
                                   {t('translation:help.other.part4')}
-                                  <strong>{t('translation:help.other.part5')}</strong>
+                                  <strong>
+                                    {t('translation:help.other.part5')}
+                                  </strong>
                                   {t('translation:help.other.part6')}
                                   <strong>{` -nolauncher `}</strong>
                                   {t('translation:help.other.part7')}
@@ -1282,9 +1549,13 @@ export default function SideloadDialog({
                             </div>
                             <TextInputField
                               htmlId="sideload-args"
-                              placeholder={t('translation:options.gameargs.placeholder')}
+                              placeholder={t(
+                                'translation:options.gameargs.placeholder'
+                              )}
                               value={launcherArgs}
-                              onChange={(newValue: string) => setLauncherArgs(newValue)}
+                              onChange={(newValue: string) =>
+                                setLauncherArgs(newValue)
+                              }
                               afterInput={
                                 launcherArgsError ? (
                                   <p className="error">{launcherArgsError}</p>
@@ -1296,31 +1567,46 @@ export default function SideloadDialog({
                       )}
 
                       {!showSideloadExe && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '12px'
+                          }}
+                        >
                           <TextInputField
                             label={t('sideload.info.broser', 'BrowserURL')}
                             placeholder={t(
                               'sideload.placeholder.url',
                               'Paste the Game URL here'
                             )}
-                            onChange={(newValue: string) => handleGameUrl(newValue)}
+                            onChange={(newValue: string) =>
+                              handleGameUrl(newValue)
+                            }
                             htmlId="sideload-game-url"
                             value={gameUrl}
                           />
                           <TextInputField
-                            label={t('sideload.info.useragent', 'Custom User Agent')}
+                            label={t(
+                              'sideload.info.useragent',
+                              'Custom User Agent'
+                            )}
                             placeholder={t(
                               'sideload.placeholder.useragent',
                               'Write a custom user agent here to be used on this browser app/game'
                             )}
-                            onChange={(newValue: string) => setCustomUserAgent(newValue)}
+                            onChange={(newValue: string) =>
+                              setCustomUserAgent(newValue)
+                            }
                             htmlId="sideload-user-agent"
                             value={customUserAgent}
                           />
                           <ToggleSwitch
                             htmlId="launch-fullscreen"
                             value={launchFullScreen}
-                            handleChange={() => setLaunchFullScreen(!launchFullScreen)}
+                            handleChange={() =>
+                              setLaunchFullScreen(!launchFullScreen)
+                            }
                             title={t(
                               'sideload.info.fullscreen',
                               'Launch Fullscreen (F11 to exit)'
@@ -1335,19 +1621,39 @@ export default function SideloadDialog({
                       <div style={sectionHeaderStyle}>
                         3. {t('sideload.section.store', 'Loja de Origem')}
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
                         <SelectField
-                          label={t('sideload.field.store', 'Vincular a esta Loja:')}
+                          label={t(
+                            'sideload.field.store',
+                            'Vincular a esta Loja:'
+                          )}
                           htmlId="sideload-store"
                           value={selectedStoreId}
-                          onChange={(e) => setSelectedStoreId(e.target.value as string)}
+                          onChange={(e) => setSelectedStoreId(e.target.value)}
                         >
                           <MenuItem value="none">
-                            <em>{t('sideload.store.none', 'Nenhuma Loja (Sem vínculo)')}</em>
+                            <em>
+                              {t(
+                                'sideload.store.none',
+                                'Nenhuma Loja (Sem vínculo)'
+                              )}
+                            </em>
                           </MenuItem>
                           {customStores.map((store) => (
                             <MenuItem key={store.id} value={store.id}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Box
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 1
+                                }}
+                              >
                                 <span>{store.name}</span>
                               </Box>
                             </MenuItem>
@@ -1368,7 +1674,9 @@ export default function SideloadDialog({
                           <input
                             type="checkbox"
                             checked={autoAssignDefaultStore}
-                            onChange={(e) => setAutoAssignDefaultStore(e.target.checked)}
+                            onChange={(e) =>
+                              setAutoAssignDefaultStore(e.target.checked)
+                            }
                             style={{
                               accentColor: '#00e5ff',
                               width: '16px',
@@ -1390,7 +1698,8 @@ export default function SideloadDialog({
                     {!editMode && children && (
                       <div>
                         <div style={sectionHeaderStyle}>
-                          4. {t('sideload.section.wine', 'Runner e Configurações')}
+                          4.{' '}
+                          {t('sideload.section.wine', 'Runner e Configurações')}
                         </div>
                         {children}
                       </div>
@@ -1398,25 +1707,44 @@ export default function SideloadDialog({
                   </>
                 ) : (
                   /* AUTO-SCANNER TAB CONTENT */
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, minHeight: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.6)' }}>
-                        {scannedCandidates.length > 0 ? (
-                          hideDuplicates ? (
-                            `Mostrando ${displayedCandidates.length} de ${scannedCandidates.length} candidatos (ocultando ${scannedCandidates.length - displayedCandidates.length} já adicionados)`
-                          ) : (
-                            `Encontrado(s) ${scannedCandidates.length} jogo(s) candidatos.`
-                          )
-                        ) : (
-                          'Use o scanner para procurar jogos instalados no seu PC.'
-                        )}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '16px',
+                      flex: 1,
+                      minHeight: 0
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '13px',
+                          color: 'rgba(255, 255, 255, 0.6)'
+                        }}
+                      >
+                        {scannedCandidates.length > 0
+                          ? hideDuplicates
+                            ? `Mostrando ${displayedCandidates.length} de ${scannedCandidates.length} candidatos (ocultando ${scannedCandidates.length - displayedCandidates.length} já adicionados)`
+                            : `Encontrado(s) ${scannedCandidates.length} jogo(s) candidatos.`
+                          : 'Use o scanner para procurar jogos instalados no seu PC.'}
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
                           type="button"
                           onClick={handleViewBlacklist}
                           className="button is-warning is-outlined"
-                          style={{ padding: '4px 12px', fontSize: '12px', height: '32px' }}
+                          style={{
+                            padding: '4px 12px',
+                            fontSize: '12px',
+                            height: '32px'
+                          }}
                           disabled={scanningCandidates}
                         >
                           Ver Blacklist ({blacklistCount})
@@ -1426,17 +1754,28 @@ export default function SideloadDialog({
                             type="button"
                             onClick={handleAbortScan}
                             className="button is-danger"
-                            style={{ padding: '4px 12px', fontSize: '12px', height: '32px' }}
+                            style={{
+                              padding: '4px 12px',
+                              fontSize: '12px',
+                              height: '32px'
+                            }}
                             disabled={isAbortingScan}
                           >
                             {isAbortingScan ? (
                               <>
-                                <FontAwesomeIcon icon={faSpinner} spin style={{ marginRight: '6px' }} />
+                                <FontAwesomeIcon
+                                  icon={faSpinner}
+                                  spin
+                                  style={{ marginRight: '6px' }}
+                                />
                                 Cancelando...
                               </>
                             ) : (
                               <>
-                                <FontAwesomeIcon icon={faTimes} style={{ marginRight: '6px' }} />
+                                <FontAwesomeIcon
+                                  icon={faTimes}
+                                  style={{ marginRight: '6px' }}
+                                />
                                 Cancelar Varredura
                               </>
                             )}
@@ -1447,18 +1786,32 @@ export default function SideloadDialog({
                               type="button"
                               onClick={handleScanCandidates}
                               className="button is-secondary"
-                              style={{ padding: '4px 12px', fontSize: '12px', height: '32px' }}
+                              style={{
+                                padding: '4px 12px',
+                                fontSize: '12px',
+                                height: '32px'
+                              }}
                             >
-                              <FontAwesomeIcon icon={faSyncAlt} style={{ marginRight: '6px' }} />
+                              <FontAwesomeIcon
+                                icon={faSyncAlt}
+                                style={{ marginRight: '6px' }}
+                              />
                               Varredura Rápida
                             </button>
                             <button
                               type="button"
                               onClick={handleScanAll}
                               className="button is-secondary"
-                              style={{ padding: '4px 12px', fontSize: '12px', height: '32px' }}
+                              style={{
+                                padding: '4px 12px',
+                                fontSize: '12px',
+                                height: '32px'
+                              }}
                             >
-                              <FontAwesomeIcon icon={faSyncAlt} style={{ marginRight: '6px' }} />
+                              <FontAwesomeIcon
+                                icon={faSyncAlt}
+                                style={{ marginRight: '6px' }}
+                              />
                               Varredura Completa
                             </button>
                           </>
@@ -1468,26 +1821,36 @@ export default function SideloadDialog({
 
                     {/* SELEÇÃO DE HDS */}
                     {logicalDrives.length > 0 && scanPhase !== 'full_done' && (
-                      <div style={{
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        borderRadius: '8px',
-                        padding: '12px',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        marginTop: '-4px',
-                        marginBottom: '4px'
-                      }}>
-                        <span style={{
-                          display: 'block',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                          color: 'rgba(255, 255, 255, 0.6)',
-                          marginBottom: '8px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.5px'
-                        }}>
+                      <div
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.03)',
+                          borderRadius: '8px',
+                          padding: '12px',
+                          border: '1px solid rgba(255, 255, 255, 0.08)',
+                          marginTop: '-4px',
+                          marginBottom: '4px'
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'block',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            marginBottom: '8px',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}
+                        >
                           Selecione os HDs para o Escaneamento Completo:
                         </span>
-                        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '16px',
+                            flexWrap: 'wrap'
+                          }}
+                        >
                           {logicalDrives.map((drive) => (
                             <label
                               key={drive}
@@ -1524,44 +1887,16 @@ export default function SideloadDialog({
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '4px' }}>
-                      <label style={{
+                    <div
+                      style={{
                         display: 'flex',
-                        alignItems: 'center',
+                        flexDirection: 'column',
                         gap: '8px',
-                        fontSize: '13px',
-                        color: 'rgba(255, 255, 255, 0.75)',
-                        cursor: 'pointer',
-                        userSelect: 'none'
-                      }}>
-                        <input
-                          type="checkbox"
-                          checked={searchOnlyByName}
-                          onChange={(e) => setSearchOnlyByName(e.target.checked)}
-                          style={{
-                            width: '16px',
-                            height: '16px',
-                            accentColor: '#00ffff',
-                            cursor: 'pointer'
-                          }}
-                        />
-                        Desabilitar escaneamento completo (buscar apenas pelos nomes digitados)
-                      </label>
-
-                      {searchOnlyByName && (
-                        <TextInputField
-                          label="Buscar Jogos Específicos (separados por vírgula)"
-                          placeholder="Digite o nome dos jogos, ex: GTA, Cyberpunk, Witcher"
-                          onChange={(newValue) => setSearchTitlesInput(newValue)}
-                          htmlId="scanner-search-titles"
-                          value={searchTitlesInput}
-                        />
-                      )}
-                    </div>
-         
-                    {scannedCandidates.length > 0 && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', marginTop: '-8px', marginBottom: '-4px' }}>
-                        <label style={{
+                        marginBottom: '4px'
+                      }}
+                    >
+                      <label
+                        style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: '8px',
@@ -1569,11 +1904,66 @@ export default function SideloadDialog({
                           color: 'rgba(255, 255, 255, 0.75)',
                           cursor: 'pointer',
                           userSelect: 'none'
-                        }}>
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={searchOnlyByName}
+                          onChange={(e) =>
+                            setSearchOnlyByName(e.target.checked)
+                          }
+                          style={{
+                            width: '16px',
+                            height: '16px',
+                            accentColor: '#00ffff',
+                            cursor: 'pointer'
+                          }}
+                        />
+                        Desabilitar escaneamento completo (buscar apenas pelos
+                        nomes digitados)
+                      </label>
+
+                      {searchOnlyByName && (
+                        <TextInputField
+                          label="Buscar Jogos Específicos (separados por vírgula)"
+                          placeholder="Digite o nome dos jogos, ex: GTA, Cyberpunk, Witcher"
+                          onChange={(newValue) =>
+                            setSearchTitlesInput(newValue)
+                          }
+                          htmlId="scanner-search-titles"
+                          value={searchTitlesInput}
+                        />
+                      )}
+                    </div>
+
+                    {scannedCandidates.length > 0 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '4px 0',
+                          marginTop: '-8px',
+                          marginBottom: '-4px'
+                        }}
+                      >
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            fontSize: '13px',
+                            color: 'rgba(255, 255, 255, 0.75)',
+                            cursor: 'pointer',
+                            userSelect: 'none'
+                          }}
+                        >
                           <input
                             type="checkbox"
                             checked={hideDuplicates}
-                            onChange={(e) => setHideDuplicates(e.target.checked)}
+                            onChange={(e) =>
+                              setHideDuplicates(e.target.checked)
+                            }
                             style={{
                               width: '16px',
                               height: '16px',
@@ -1581,7 +1971,8 @@ export default function SideloadDialog({
                               cursor: 'pointer'
                             }}
                           />
-                          Ocultar itens escaneados que já estão adicionados no Heroic
+                          Ocultar itens escaneados que já estão adicionados no
+                          Heroic
                         </label>
 
                         <div style={{ display: 'flex', gap: '12px' }}>
@@ -1622,9 +2013,29 @@ export default function SideloadDialog({
                     )}
 
                     {scanningCandidates && (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 0', gap: '12px', flex: 1 }}>
-                        <FontAwesomeIcon icon={faSpinner} spin size="2x" style={{ color: '#00e5ff' }} />
-                        <span style={{ fontSize: '14px', color: 'rgba(255, 255, 255, 0.7)' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '40px 0',
+                          gap: '12px',
+                          flex: 1
+                        }}
+                      >
+                        <FontAwesomeIcon
+                          icon={faSpinner}
+                          spin
+                          size="2x"
+                          style={{ color: '#00e5ff' }}
+                        />
+                        <span
+                          style={{
+                            fontSize: '14px',
+                            color: 'rgba(255, 255, 255, 0.7)'
+                          }}
+                        >
                           {activeScan === 'quick'
                             ? 'Escaneando o registro do Windows por executáveis de jogos...'
                             : 'Procurando por jogos (Isso pode levar alguns minutos dependendo do seu PC)...'}
@@ -1633,8 +2044,26 @@ export default function SideloadDialog({
                     )}
 
                     {!scanningCandidates && scannedCandidates.length === 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 0', gap: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px dashed rgba(255, 255, 255, 0.1)', flex: 1 }}>
-                        <span style={{ fontSize: '14px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '40px 0',
+                          gap: '10px',
+                          background: 'rgba(255, 255, 255, 0.02)',
+                          borderRadius: '8px',
+                          border: '1px dashed rgba(255, 255, 255, 0.1)',
+                          flex: 1
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '14px',
+                            color: 'rgba(255, 255, 255, 0.5)'
+                          }}
+                        >
                           {scanPhase === 'initial'
                             ? 'Nenhum candidato encontrado. Clique em "Varredura Rápida" ou "Varredura Completa" acima.'
                             : 'Nenhum candidato encontrado. Tente outra varredura.'}
@@ -1642,20 +2071,54 @@ export default function SideloadDialog({
                       </div>
                     )}
 
-                    {!scanningCandidates && scannedCandidates.length > 0 && displayedCandidates.length === 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 0', gap: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px dashed rgba(255, 255, 255, 0.1)', flex: 1 }}>
-                        <span style={{ fontSize: '14px', color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center' }}>
-                          Todos os candidatos escaneados já foram adicionados ao Heroic.
-                          <br />
-                          Desmarque "Ocultar itens escaneados..." acima para visualizá-los.
-                        </span>
-                      </div>
-                    )}
+                    {!scanningCandidates &&
+                      scannedCandidates.length > 0 &&
+                      displayedCandidates.length === 0 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '40px 0',
+                            gap: '10px',
+                            background: 'rgba(255, 255, 255, 0.02)',
+                            borderRadius: '8px',
+                            border: '1px dashed rgba(255, 255, 255, 0.1)',
+                            flex: 1
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '14px',
+                              color: 'rgba(255, 255, 255, 0.5)',
+                              textAlign: 'center'
+                            }}
+                          >
+                            Todos os candidatos escaneados já foram adicionados
+                            ao Heroic.
+                            <br />
+                            Desmarque &quot;Ocultar itens escaneados...&quot;
+                            acima para visualizá-los.
+                          </span>
+                        </div>
+                      )}
 
                     {!scanningCandidates && displayedCandidates.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', flex: 1, minHeight: 0, paddingRight: '4px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                          overflowY: 'auto',
+                          flex: 1,
+                          minHeight: 0,
+                          paddingRight: '4px'
+                        }}
+                      >
                         {displayedCandidates.map((c) => {
-                          const selection = importSelection[c.executable] || 'none'
+                          const selection =
+                            importSelection[c.executable] || 'none'
                           return (
                             <div
                               key={c.executable}
@@ -1673,76 +2136,149 @@ export default function SideloadDialog({
                               <CachedImage
                                 src={c.art_square || fallbackImage}
                                 alt={c.title}
-                                style={{ width: '40px', height: '54px', objectFit: 'cover', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.08)' }}
+                                style={{
+                                  width: '40px',
+                                  height: '54px',
+                                  objectFit: 'cover',
+                                  borderRadius: '4px',
+                                  border: '1px solid rgba(255,255,255,0.08)'
+                                }}
                               />
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#fff', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                                <div
+                                  style={{
+                                    fontSize: '14px',
+                                    fontWeight: 'bold',
+                                    color: '#fff',
+                                    textOverflow: 'ellipsis',
+                                    overflow: 'hidden',
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
                                   {c.title}
                                 </div>
-                                <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={c.executable}>
+                                <div
+                                  style={{
+                                    fontSize: '11px',
+                                    color: 'rgba(255,255,255,0.4)',
+                                    textOverflow: 'ellipsis',
+                                    overflow: 'hidden',
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                  title={c.executable}
+                                >
                                   {c.executable}
                                 </div>
                               </div>
-                              <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: '8px',
+                                  flexShrink: 0,
+                                  alignItems: 'center'
+                                }}
+                              >
                                 {isCandidateAlreadyAdded(c) && (
-                                  <span style={{
-                                    fontSize: '11px',
-                                    color: '#ffcc00',
-                                    background: 'rgba(255, 204, 0, 0.1)',
-                                    padding: '3px 8px',
-                                    borderRadius: '6px',
-                                    border: '1px solid rgba(255, 204, 0, 0.3)',
-                                    fontWeight: 'bold',
-                                    marginRight: '4px'
-                                  }}>
+                                  <span
+                                    style={{
+                                      fontSize: '11px',
+                                      color: '#ffcc00',
+                                      background: 'rgba(255, 204, 0, 0.1)',
+                                      padding: '3px 8px',
+                                      borderRadius: '6px',
+                                      border:
+                                        '1px solid rgba(255, 204, 0, 0.3)',
+                                      fontWeight: 'bold',
+                                      marginRight: '4px'
+                                    }}
+                                  >
                                     Já Adicionado
                                   </span>
                                 )}
-                                <label style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  fontSize: '12px',
-                                  cursor: 'pointer',
-                                  background: selection === 'import' ? 'rgba(0, 229, 255, 0.12)' : 'rgba(255,255,255,0.02)',
-                                  border: `1px solid ${selection === 'import' ? '#00e5ff' : 'rgba(255,255,255,0.1)'}`,
-                                  color: selection === 'import' ? '#00e5ff' : 'rgba(255, 255, 255, 0.6)',
-                                  padding: '4px 10px',
-                                  borderRadius: '6px',
-                                  userSelect: 'none',
-                                  transition: 'all 0.2s ease'
-                                }}>
+                                <label
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    fontSize: '12px',
+                                    cursor: 'pointer',
+                                    background:
+                                      selection === 'import'
+                                        ? 'rgba(0, 229, 255, 0.12)'
+                                        : 'rgba(255,255,255,0.02)',
+                                    border: `1px solid ${selection === 'import' ? '#00e5ff' : 'rgba(255,255,255,0.1)'}`,
+                                    color:
+                                      selection === 'import'
+                                        ? '#00e5ff'
+                                        : 'rgba(255, 255, 255, 0.6)',
+                                    padding: '4px 10px',
+                                    borderRadius: '6px',
+                                    userSelect: 'none',
+                                    transition: 'all 0.2s ease'
+                                  }}
+                                >
                                   <input
                                     type="checkbox"
                                     checked={selection === 'import'}
-                                    onChange={() => handleToggleSelection(c.executable, 'import')}
+                                    onChange={() =>
+                                      handleToggleSelection(
+                                        c.executable,
+                                        'import'
+                                      )
+                                    }
                                     style={{ display: 'none' }}
                                   />
-                                  <FontAwesomeIcon icon={faCheck} style={{ width: '12px', opacity: selection === 'import' ? 1 : 0.3 }} />
+                                  <FontAwesomeIcon
+                                    icon={faCheck}
+                                    style={{
+                                      width: '12px',
+                                      opacity: selection === 'import' ? 1 : 0.3
+                                    }}
+                                  />
                                   Importar
                                 </label>
 
-                                <label style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  fontSize: '12px',
-                                  cursor: 'pointer',
-                                  background: selection === 'blacklist' ? 'rgba(255, 68, 68, 0.12)' : 'rgba(255,255,255,0.02)',
-                                  border: `1px solid ${selection === 'blacklist' ? '#ff4444' : 'rgba(255,255,255,0.1)'}`,
-                                  color: selection === 'blacklist' ? '#ff4444' : 'rgba(255, 255, 255, 0.6)',
-                                  padding: '4px 10px',
-                                  borderRadius: '6px',
-                                  userSelect: 'none',
-                                  transition: 'all 0.2s ease'
-                                }}>
+                                <label
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    fontSize: '12px',
+                                    cursor: 'pointer',
+                                    background:
+                                      selection === 'blacklist'
+                                        ? 'rgba(255, 68, 68, 0.12)'
+                                        : 'rgba(255,255,255,0.02)',
+                                    border: `1px solid ${selection === 'blacklist' ? '#ff4444' : 'rgba(255,255,255,0.1)'}`,
+                                    color:
+                                      selection === 'blacklist'
+                                        ? '#ff4444'
+                                        : 'rgba(255, 255, 255, 0.6)',
+                                    padding: '4px 10px',
+                                    borderRadius: '6px',
+                                    userSelect: 'none',
+                                    transition: 'all 0.2s ease'
+                                  }}
+                                >
                                   <input
                                     type="checkbox"
                                     checked={selection === 'blacklist'}
-                                    onChange={() => handleToggleSelection(c.executable, 'blacklist')}
+                                    onChange={() =>
+                                      handleToggleSelection(
+                                        c.executable,
+                                        'blacklist'
+                                      )
+                                    }
                                     style={{ display: 'none' }}
                                   />
-                                  <FontAwesomeIcon icon={faBan} style={{ width: '12px', opacity: selection === 'blacklist' ? 1 : 0.3 }} />
+                                  <FontAwesomeIcon
+                                    icon={faBan}
+                                    style={{
+                                      width: '12px',
+                                      opacity:
+                                        selection === 'blacklist' ? 1 : 0.3
+                                    }}
+                                  />
                                   Blacklist
                                 </label>
                               </div>
@@ -1756,21 +2292,27 @@ export default function SideloadDialog({
               </div>
 
               {/* Dialog Footer Actions */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                paddingTop: '12px',
-                marginTop: 'auto'
-              }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                  paddingTop: '12px',
+                  marginTop: 'auto'
+                }}
+              >
                 <div>
                   {activeTab === 'scanner' && scannedCandidates.length > 0 && (
                     <button
                       type="button"
                       onClick={handleExportLog}
                       className="button is-secondary"
-                      style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px'
+                      }}
                     >
                       <FontAwesomeIcon icon={faFileAlt} />
                       Salvar Log
@@ -1826,32 +2368,52 @@ export default function SideloadDialog({
       </div>
 
       {showBlacklistModal && (
-        <div className="blacklist-modal-overlay" style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
-          zIndex: 9999,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          backdropFilter: 'blur(4px)'
-        }}>
-          <div className="blacklist-modal-content" style={{
-            background: 'var(--body-background, #1a1b26)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '12px',
-            width: '600px',
-            maxHeight: '80vh',
+        <div
+          className="blacklist-modal-overlay"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            zIndex: 9999,
             display: 'flex',
-            flexDirection: 'column',
-            padding: '24px',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#fff' }}>
+            justifyContent: 'center',
+            alignItems: 'center',
+            backdropFilter: 'blur(4px)'
+          }}
+        >
+          <div
+            className="blacklist-modal-content"
+            style={{
+              background: 'var(--body-background, #1a1b26)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '12px',
+              width: '600px',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '24px',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)'
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '16px'
+              }}
+            >
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: '18px',
+                  fontWeight: '600',
+                  color: '#fff'
+                }}
+              >
                 Jogos na Blacklist ({blacklistItems.length})
               </h3>
               <button
@@ -1931,7 +2493,16 @@ export default function SideloadDialog({
               </div>
             )}
 
-            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', paddingRight: '6px' }}>
+            <div
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                paddingRight: '6px'
+              }}
+            >
               {(() => {
                 const query = blacklistSearchQuery.toLowerCase().trim()
                 const filteredItems = blacklistItems.filter(
@@ -1943,7 +2514,13 @@ export default function SideloadDialog({
 
                 if (blacklistItems.length === 0) {
                   return (
-                    <div style={{ textAlign: 'center', color: 'rgba(255, 255, 255, 0.4)', padding: '40px 0' }}>
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        color: 'rgba(255, 255, 255, 0.4)',
+                        padding: '40px 0'
+                      }}
+                    >
                       A blacklist está vazia.
                     </div>
                   )
@@ -1951,8 +2528,15 @@ export default function SideloadDialog({
 
                 if (filteredItems.length === 0) {
                   return (
-                    <div style={{ textAlign: 'center', color: 'rgba(255, 255, 255, 0.4)', padding: '40px 0' }}>
-                      Nenhum item bloqueado corresponde à busca "{blacklistSearchQuery}".
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        color: 'rgba(255, 255, 255, 0.4)',
+                        padding: '40px 0'
+                      }}
+                    >
+                      Nenhum item bloqueado corresponde à busca &quot;
+                      {blacklistSearchQuery}&quot;.
                     </div>
                   )
                 }
@@ -1972,10 +2556,28 @@ export default function SideloadDialog({
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: '500', color: '#fff', fontSize: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div
+                        style={{
+                          fontWeight: '500',
+                          color: '#fff',
+                          fontSize: '14px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}
+                      >
                         {item.title}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.4)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: 'rgba(255, 255, 255, 0.4)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          marginTop: '2px'
+                        }}
+                      >
                         {item.executable}
                       </div>
                     </div>
@@ -1997,21 +2599,26 @@ export default function SideloadDialog({
                         background: 'transparent'
                       }}
                     >
-                      <FontAwesomeIcon icon={faTrash} style={{ width: '12px' }} />
+                      <FontAwesomeIcon
+                        icon={faTrash}
+                        style={{ width: '12px' }}
+                      />
                     </button>
                   </div>
                 ))
               })()}
             </div>
 
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: '20px',
-              borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-              paddingTop: '16px'
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginTop: '20px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.05)',
+                paddingTop: '16px'
+              }}
+            >
               <div>
                 {blacklistItems.length > 0 && (
                   <button

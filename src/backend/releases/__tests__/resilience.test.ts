@@ -229,10 +229,16 @@ it('automatically recovers when both archive files are NUL-filled after an abrup
   await writeFile(join(directory, 'archive.previous.json'), zeros)
 
   const archive = new ReleaseArchive(directory)
-  expect(await archive.get<ReleaseProduct>('product', 'us:example')).toBeUndefined()
+  expect(
+    await archive.get<ReleaseProduct>('product', 'us:example')
+  ).toBeUndefined()
   await archive.put('product', 'us:example', product)
   expect(
-    (await new ReleaseArchive(directory).get<ReleaseProduct>('product', 'us:example'))
-      ?.value.title
+    (
+      await new ReleaseArchive(directory).get<ReleaseProduct>(
+        'product',
+        'us:example'
+      )
+    )?.value.title
   ).toBe('Example')
 })

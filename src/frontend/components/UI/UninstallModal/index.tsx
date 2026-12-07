@@ -14,8 +14,15 @@ import ContextProvider from 'frontend/state/ContextProvider'
 import { useRemovingGamesStore } from 'frontend/state/removingGamesStore'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faShieldAlt, faTrashAlt } from '@fortawesome/free-solid-svg-icons'
-import { archiveGameData, removeArchivedGameData } from 'frontend/helpers/archivedGameData'
-import { gameOverridesStore, sideloadLibrary, configStore } from 'frontend/helpers/electronStores'
+import {
+  archiveGameData,
+  removeArchivedGameData
+} from 'frontend/helpers/archivedGameData'
+import {
+  gameOverridesStore,
+  sideloadLibrary,
+  configStore
+} from 'frontend/helpers/electronStores'
 import { clearAvailabilityCache } from 'frontend/hooks/constants'
 import { notify } from 'frontend/helpers'
 
@@ -37,7 +44,7 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
   const [winePrefix, setWinePrefix] = useState('')
   const [deletePrefixChecked, setDeletePrefixChecked] = useState(false)
   const [deleteSettingsChecked, setDeleteSettingsChecked] = useState(false)
-  const [hideAfterUninstall, setHideAfterUninstall] = useState(false)
+  const [_hideAfterUninstall, _setHideAfterUninstall] = useState(false)
   const [disableDeleteWine, setDisableDeleteWine] = useState(false)
   const [keepDataSelected, setKeepDataSelected] = useState(true)
   const { t } = useTranslation('gamepage')
@@ -275,8 +282,17 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
           </DialogHeader>
           <DialogContent>
             {runner === 'sideload' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div className="uninstallModalMessage" style={{ fontSize: '14px', lineHeight: '1.5' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px'
+                }}
+              >
+                <div
+                  className="uninstallModalMessage"
+                  style={{ fontSize: '14px', lineHeight: '1.5' }}
+                >
                   Deseja remover <strong>{gameTitle}</strong> da sua biblioteca?
                 </div>
 
@@ -284,8 +300,12 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                 <div
                   onClick={() => setKeepDataSelected(true)}
                   style={{
-                    background: keepDataSelected ? 'rgba(0, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                    border: keepDataSelected ? '1px solid #00ffff' : '1px solid rgba(255, 255, 255, 0.1)',
+                    background: keepDataSelected
+                      ? 'rgba(0, 255, 255, 0.08)'
+                      : 'rgba(255, 255, 255, 0.03)',
+                    border: keepDataSelected
+                      ? '1px solid #00ffff'
+                      : '1px solid rgba(255, 255, 255, 0.1)',
                     borderRadius: '10px',
                     padding: '14px',
                     cursor: 'pointer',
@@ -293,7 +313,9 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                     alignItems: 'flex-start',
                     gap: '12px',
                     transition: 'all 0.2s ease',
-                    boxShadow: keepDataSelected ? '0 0 15px rgba(0, 255, 255, 0.2)' : 'none'
+                    boxShadow: keepDataSelected
+                      ? '0 0 15px rgba(0, 255, 255, 0.2)'
+                      : 'none'
                   }}
                 >
                   <input
@@ -304,13 +326,45 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                     style={{ marginTop: '3px', accentColor: '#00ffff' }}
                   />
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#00ffff' }} />
-                      <strong style={{ color: '#fff', fontSize: '13px' }}>Manter Saves e Dados (Recomendado)</strong>
-                      <span style={{ fontSize: '10px', background: 'rgba(0, 255, 255, 0.2)', color: '#00ffff', padding: '1px 6px', borderRadius: '4px', fontWeight: '700' }}>Recomendado</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px'
+                      }}
+                    >
+                      <FontAwesomeIcon
+                        icon={faShieldAlt}
+                        style={{ color: '#00ffff' }}
+                      />
+                      <strong style={{ color: '#fff', fontSize: '13px' }}>
+                        Manter Saves e Dados (Recomendado)
+                      </strong>
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          background: 'rgba(0, 255, 255, 0.2)',
+                          color: '#00ffff',
+                          padding: '1px 6px',
+                          borderRadius: '4px',
+                          fontWeight: '700'
+                        }}
+                      >
+                        Recomendado
+                      </span>
                     </div>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#94a3b8', lineHeight: '1.4' }}>
-                      Remove apenas a capa da biblioteca. Suas capas personalizadas, capa original, títulos e saves serão guardados em segurança. Ao adicionar o jogo novamente, todos os dados serão restaurados automaticamente!
+                    <p
+                      style={{
+                        margin: '4px 0 0 0',
+                        fontSize: '12px',
+                        color: '#94a3b8',
+                        lineHeight: '1.4'
+                      }}
+                    >
+                      Remove apenas a capa da biblioteca. Suas capas
+                      personalizadas, capa original, títulos e saves serão
+                      guardados em segurança. Ao adicionar o jogo novamente,
+                      todos os dados serão restaurados automaticamente!
                     </p>
                   </div>
                 </div>
@@ -319,8 +373,12 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                 <div
                   onClick={() => setKeepDataSelected(false)}
                   style={{
-                    background: !keepDataSelected ? 'rgba(255, 82, 82, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                    border: !keepDataSelected ? '1px solid #ff5252' : '1px solid rgba(255, 255, 255, 0.1)',
+                    background: !keepDataSelected
+                      ? 'rgba(255, 82, 82, 0.08)'
+                      : 'rgba(255, 255, 255, 0.03)',
+                    border: !keepDataSelected
+                      ? '1px solid #ff5252'
+                      : '1px solid rgba(255, 255, 255, 0.1)',
                     borderRadius: '10px',
                     padding: '14px',
                     cursor: 'pointer',
@@ -328,7 +386,9 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                     alignItems: 'flex-start',
                     gap: '12px',
                     transition: 'all 0.2s ease',
-                    boxShadow: !keepDataSelected ? '0 0 15px rgba(255, 82, 82, 0.2)' : 'none'
+                    boxShadow: !keepDataSelected
+                      ? '0 0 15px rgba(255, 82, 82, 0.2)'
+                      : 'none'
                   }}
                 >
                   <input
@@ -339,12 +399,32 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                     style={{ marginTop: '3px', accentColor: '#ff5252' }}
                   />
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <FontAwesomeIcon icon={faTrashAlt} style={{ color: '#ff5252' }} />
-                      <strong style={{ color: '#fff', fontSize: '13px' }}>Remover e Apagar Todos os Dados</strong>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px'
+                      }}
+                    >
+                      <FontAwesomeIcon
+                        icon={faTrashAlt}
+                        style={{ color: '#ff5252' }}
+                      />
+                      <strong style={{ color: '#fff', fontSize: '13px' }}>
+                        Remover e Apagar Todos os Dados
+                      </strong>
                     </div>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#94a3b8', lineHeight: '1.4' }}>
-                      Remove a capa e exclui definitivamente todas as personalizações, capas e dados vinculados ao jogo no Ghost.
+                    <p
+                      style={{
+                        margin: '4px 0 0 0',
+                        fontSize: '12px',
+                        color: '#94a3b8',
+                        lineHeight: '1.4'
+                      }}
+                    >
+                      Remove a capa e exclui definitivamente todas as
+                      personalizações, capas e dados vinculados ao jogo no
+                      Ghost.
                     </p>
                   </div>
                 </div>
@@ -354,20 +434,29 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                 <div className="uninstallModalMessage">
                   {isDlc
                     ? t('gamepage:box.uninstall.dlc', {
-                        defaultValue: 'Do you want to uninstall "{{title}}" (DLC)?',
+                        defaultValue:
+                          'Do you want to uninstall "{{title}}" (DLC)?',
                         title: gameTitle
                       })
                     : !isInstalled
-                    ? t('gamepage:box.remove.not_installed_message', {
-                        defaultValue: 'Deseja remover "{{title}}" da sua biblioteca?',
-                        title: gameTitle
-                      })
-                    : t('gamepage:box.uninstall.message_with_remove', {
-                        defaultValue: 'Deseja remover "{{title}}" da biblioteca e desinstalar os arquivos locais?',
-                        title: gameTitle
-                      })}
+                      ? t('gamepage:box.remove.not_installed_message', {
+                          defaultValue:
+                            'Deseja remover "{{title}}" da sua biblioteca?',
+                          title: gameTitle
+                        })
+                      : t('gamepage:box.uninstall.message_with_remove', {
+                          defaultValue:
+                            'Deseja remover "{{title}}" da biblioteca e desinstalar os arquivos locais?',
+                          title: gameTitle
+                        })}
                 </div>
-                <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', marginTop: '8px' }}>
+                <p
+                  style={{
+                    fontSize: '12px',
+                    color: 'rgba(255, 255, 255, 0.5)',
+                    marginTop: '8px'
+                  }}
+                >
                   {t(
                     'gamepage:box.remove.not_installed_hint',
                     'O jogo será removido da biblioteca. Você poderá restaurá-lo a qualquer momento ativando "Mostrar Jogos Ocultos" nos Filtros.'
@@ -416,7 +505,9 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
           </DialogContent>
           <DialogFooter>
             {runner === 'sideload' ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
+              >
                 {keepDataSelected ? (
                   <button
                     onClick={() => handleRemoveSideload(true)}
@@ -460,7 +551,10 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                     <span>Remover e Apagar Tudo</span>
                   </button>
                 )}
-                <button onClick={onClose} className={`button is-secondary outline`}>
+                <button
+                  onClick={onClose}
+                  className={`button is-secondary outline`}
+                >
                   {t('box.cancel', 'Cancelar')}
                 </button>
               </div>
@@ -472,7 +566,10 @@ const UninstallModal: React.FC<UninstallModalProps> = function ({
                 >
                   {t('button.remove', 'Remover')}
                 </button>
-                <button onClick={onClose} className={`button is-secondary outline`}>
+                <button
+                  onClick={onClose}
+                  className={`button is-secondary outline`}
+                >
                   {t('box.cancel', 'Cancelar')}
                 </button>
               </>

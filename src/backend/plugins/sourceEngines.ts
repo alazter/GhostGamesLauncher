@@ -140,7 +140,9 @@ export function sourceEnginesState(): SourceEnginesState {
               next.sha256 !== installed.sha256))
         ),
         upstreamUpdateAvailable: Boolean(
-          published && installed && engineVersionGt(published, installed.version)
+          published &&
+          installed &&
+          engineVersionGt(published, installed.version)
         ),
         enabled: state.enabled[id],
         busy: active.has(id),
@@ -557,7 +559,7 @@ async function verify(id: SourceEngineId) {
     releaseEngine(id)
   }
 }
-export async function checkSourceEngines(force = false) {
+async function checkSourceEngines(force = false) {
   if (
     !root ||
     checking ||
@@ -793,7 +795,8 @@ export async function initializeSourceEngines(
       }
     }
   const timer = setTimeout(
-    () => void checkSourceEngines(Boolean(state.automatic)).catch(() => undefined),
+    () =>
+      void checkSourceEngines(Boolean(state.automatic)).catch(() => undefined),
     30000
   )
   timer.unref()

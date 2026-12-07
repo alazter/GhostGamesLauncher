@@ -67,17 +67,20 @@ interface SteamLogTelemetry {
   lastRateMbps: number
   rateAgeSec: number
   activeAppId: string | null
-  appStates: Map<string, {
-    isPaused: boolean
-    isRunning: boolean
-    isFinished: boolean
-    isCommitting: boolean
-    stateDetermined?: boolean
-    bytesDownloaded?: number
-    bytesToDownload?: number
-    bytesStaged?: number
-    bytesToStage?: number
-  }>
+  appStates: Map<
+    string,
+    {
+      isPaused: boolean
+      isRunning: boolean
+      isFinished: boolean
+      isCommitting: boolean
+      stateDetermined?: boolean
+      bytesDownloaded?: number
+      bytesToDownload?: number
+      bytesStaged?: number
+      bytesToStage?: number
+    }
+  >
 }
 
 /**
@@ -104,7 +107,10 @@ export class SteamQueueWatcher {
   private static pendingInstalls = new Map<string, number>()
   private static trackedApps = new Set<string>()
   private static handledFinishedAppIds = new Map<string, number>()
-  private static completionResolvers = new Map<string, (res: InstallResult) => void>()
+  private static completionResolvers = new Map<
+    string,
+    (res: InstallResult) => void
+  >()
 
   private static cachedSteamPath: string | null = null
   private static lastDiskSample: {
@@ -130,7 +136,10 @@ export class SteamQueueWatcher {
 
     const { monitorSteamDownloads = true } = GlobalConfig.get().getSettings()
     if (!monitorSteamDownloads) {
-      safeLogInfo('Steam download monitoring is disabled in settings, skipping watcher start', LogPrefix.Steam)
+      safeLogInfo(
+        'Steam download monitoring is disabled in settings, skipping watcher start',
+        LogPrefix.Steam
+      )
       return
     }
 
@@ -172,7 +181,9 @@ export class SteamQueueWatcher {
     if (this.cachedSteamPath && existsSync(this.cachedSteamPath)) {
       return this.cachedSteamPath
     }
-    const detected = (await SteamUser.getSteamPath()) || (await SteamUser.getDetectedAccount())?.steamPath
+    const detected =
+      (await SteamUser.getSteamPath()) ||
+      (await SteamUser.getDetectedAccount())?.steamPath
     if (detected && existsSync(detected)) {
       this.cachedSteamPath = detected
       return detected
@@ -185,7 +196,9 @@ export class SteamQueueWatcher {
    * Evita discrepâncias de timezone que causavam ageSec gigante.
    */
   private static parseLocalLogDate(dateStr: string): number {
-    const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$/)
+    const match = dateStr.match(
+      /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$/
+    )
     if (!match) return 0
     const [, y, m, d, h, min, s] = match
     return new Date(
@@ -246,11 +259,13 @@ export class SteamQueueWatcher {
 
       // 1. Extração da taxa de rede real (Mbps)
       if (res.lastRateMbps === 0) {
-        const rateMatch = line.match(
-          /\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] Current download rate:\s+([\d.]+)\s+Mbps/i
-        ) || line.match(
-          /\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\].*?stats:.*?\((\d+(?:\.\d+)?)\s+Mbps\)/i
-        )
+        const rateMatch =
+          line.match(
+            /\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] Current download rate:\s+([\d.]+)\s+Mbps/i
+          ) ||
+          line.match(
+            /\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\].*?stats:.*?\((\d+(?:\.\d+)?)\s+Mbps\)/i
+          )
 
         if (rateMatch) {
           const logTime = this.parseLocalLogDate(rateMatch[1])
@@ -288,17 +303,28 @@ export class SteamQueueWatcher {
             if (res.activeAppId === appId) {
               res.activeAppId = null
             }
-          } else if (line.includes('(Suspended)') || line.includes('Update Paused')) {
+          } else if (
+            line.includes('(Suspended)') ||
+            line.includes('Update Paused')
+          ) {
             appEntry.isPaused = true
             appEntry.isRunning = false
             appEntry.stateDetermined = true
             if (res.activeAppId === appId) {
               res.activeAppId = null
             }
-          } else if (line.includes('Running Update') && !line.includes('(Suspended)')) {
-            const lineDateMatch = line.match(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/)
-            const lineAgeSec = lineDateMatch ? (now - this.parseLocalLogDate(lineDateMatch[1])) / 1000 : 0
-            const isFresh = lineAgeSec < 90 || (res.rateAgeSec < 45 && res.lastRateMbps > 0)
+          } else if (
+            line.includes('Running Update') &&
+            !line.includes('(Suspended)')
+          ) {
+            const lineDateMatch = line.match(
+              /^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/
+            )
+            const lineAgeSec = lineDateMatch
+              ? (now - this.parseLocalLogDate(lineDateMatch[1])) / 1000
+              : 0
+            const isFresh =
+              lineAgeSec < 90 || (res.rateAgeSec < 45 && res.lastRateMbps > 0)
 
             if (isFresh) {
               if (!res.activeAppId) {
@@ -318,7 +344,10 @@ export class SteamQueueWatcher {
           appEntry.isCommitting = true
         }
 
-        if (appEntry.bytesToDownload === undefined && line.includes('update started :')) {
+        if (
+          appEntry.bytesToDownload === undefined &&
+          line.includes('update started :')
+        ) {
           const dlMatch = line.match(/download\s+(\d+)\/(\d+)/i)
           const stMatch = line.match(/stage\s+(\d+)\/(\d+)/i)
           if (dlMatch) {
@@ -340,7 +369,9 @@ export class SteamQueueWatcher {
   // 3. VARREDURA CIENTÍFICA DE MANIFESTOS (.acf)
   // ---------------------------------------------------------------
 
-  public static async getSteamDownloadState(forceScan = false): Promise<SteamDownloadScanResult> {
+  public static async getSteamDownloadState(
+    forceScan = false
+  ): Promise<SteamDownloadScanResult> {
     const { monitorSteamDownloads = true } = GlobalConfig.get().getSettings()
     if (!monitorSteamDownloads) {
       if (this.watchTimer) {
@@ -363,13 +394,17 @@ export class SteamQueueWatcher {
     }
 
     const logPath = steamRoot ? join(steamRoot, 'logs', 'content_log.txt') : ''
-    const vdfPath = steamRoot ? join(steamRoot, 'steamapps', 'libraryfolders.vdf') : ''
+    const vdfPath = steamRoot
+      ? join(steamRoot, 'steamapps', 'libraryfolders.vdf')
+      : ''
 
     // SENTINELA DE DORMÊNCIA INTELIGENTE:
     // Se não há download ativo nem instalações pendentes na memória,
     // verifica se o content_log.txt ou libraryfolders.vdf sofreram qualquer alteração física.
     const hasActiveTracking =
-      this.isWatching || this.trackedApps.size > 0 || this.pendingInstalls.size > 0
+      this.isWatching ||
+      this.trackedApps.size > 0 ||
+      this.pendingInstalls.size > 0
 
     if (!forceScan && !hasActiveTracking) {
       let logMtime = 0
@@ -425,7 +460,8 @@ export class SteamQueueWatcher {
           if (!match) continue
 
           const appId = match[1]
-          if (IGNORED_STEAM_APP_IDS.has(appId) || seenAppIds.has(appId)) continue
+          if (IGNORED_STEAM_APP_IDS.has(appId) || seenAppIds.has(appId))
+            continue
 
           const acfPath = join(steamappsDir, file)
           try {
@@ -439,8 +475,12 @@ export class SteamQueueWatcher {
             const toStageMatch = content.match(/"BytesToStage"\s+"([^"]+)"/i)
             const sizeMatch = content.match(/"SizeOnDisk"\s+"([^"]+)"/i)
             const buildMatch = content.match(/"buildid"\s+"([^"]+)"/i)
-            const schedMatch = content.match(/"ScheduledAutoUpdate"\s+"([^"]+)"/i)
-            const scheduledAutoUpdate = schedMatch ? parseInt(schedMatch[1], 10) : 0
+            const schedMatch = content.match(
+              /"ScheduledAutoUpdate"\s+"([^"]+)"/i
+            )
+            const scheduledAutoUpdate = schedMatch
+              ? parseInt(schedMatch[1], 10)
+              : 0
 
             const title = nameMatch ? nameMatch[1].trim() : `Steam App ${appId}`
             const installDir = dirMatch ? dirMatch[1].trim() : appId
@@ -449,7 +489,9 @@ export class SteamQueueWatcher {
             const bytesDownloaded = dlMatch ? parseInt(dlMatch[1], 10) : 0
             const bytesToDownload = toDlMatch ? parseInt(toDlMatch[1], 10) : 0
             const bytesStaged = stagedMatch ? parseInt(stagedMatch[1], 10) : 0
-            const bytesToStage = toStageMatch ? parseInt(toStageMatch[1], 10) : 0
+            const bytesToStage = toStageMatch
+              ? parseInt(toStageMatch[1], 10)
+              : 0
             const sizeOnDisk = sizeMatch ? parseInt(sizeMatch[1], 10) : 0
             const buildId = buildMatch ? buildMatch[1].trim() : ''
 
@@ -458,9 +500,14 @@ export class SteamQueueWatcher {
 
             // Um jogo só é considerado concluído se NÃO possui flags de update, está instalado (4) e o log confirma término
             const isInstalledClean = stateFlags === 4 && !hasUpdateFlags
-            const wasTracked = this.trackedApps.has(appId) || this.pendingInstalls.has(appId)
+            const wasTracked =
+              this.trackedApps.has(appId) || this.pendingInstalls.has(appId)
 
-            if ((isInstalledClean || logEntry?.isFinished) && wasTracked && !hasUpdateFlags) {
+            if (
+              (isInstalledClean || logEntry?.isFinished) &&
+              wasTracked &&
+              !hasUpdateFlags
+            ) {
               justFinishedApps.push({
                 appId,
                 name: title,
@@ -500,7 +547,12 @@ export class SteamQueueWatcher {
 
             // 2. Se tem zero bytes a baixar e zero bytes a processar (staging) e não está executando nem pendente,
             // trata-se de flag residual (ex: Update Required passivo em manifesto antigo) e não um download real
-            if (effToDownload === 0 && effToStage === 0 && !isActivelyRunning && !isPending) {
+            if (
+              effToDownload === 0 &&
+              effToStage === 0 &&
+              !isActivelyRunning &&
+              !isPending
+            ) {
               continue
             }
 
@@ -539,7 +591,10 @@ export class SteamQueueWatcher {
               Boolean(logEntry?.isPaused)
 
             // Se estiver em execução na Steam, desmarca dismiss automaticamente
-            if ((stateFlags & (256 | 1024 | 131072)) !== 0 || logEntry?.isRunning) {
+            if (
+              (stateFlags & (256 | 1024 | 131072)) !== 0 ||
+              logEntry?.isRunning
+            ) {
               this.dismissedApps.delete(appId)
             } else if (this.dismissedApps.has(appId)) {
               continue
@@ -555,7 +610,10 @@ export class SteamQueueWatcher {
               installDir,
               fullInstallPath,
               stateFlags,
-              bytesDownloaded: Math.max(bytesDownloaded, logEntry?.bytesDownloaded ?? 0),
+              bytesDownloaded: Math.max(
+                bytesDownloaded,
+                logEntry?.bytesDownloaded ?? 0
+              ),
               bytesToDownload: logEntry?.bytesToDownload || bytesToDownload,
               bytesStaged: Math.max(bytesStaged, logEntry?.bytesStaged ?? 0),
               bytesToStage: logEntry?.bytesToStage || bytesToStage,
@@ -586,7 +644,12 @@ export class SteamQueueWatcher {
           appId: pAppId,
           name: knownGame?.title || `Steam App ${pAppId}`,
           installDir: pAppId,
-          fullInstallPath: join(libraryFolders[0] || 'N:\\Steam', 'steamapps', 'common', pAppId),
+          fullInstallPath: join(
+            libraryFolders[0] || 'N:\\Steam',
+            'steamapps',
+            'common',
+            pAppId
+          ),
           stateFlags: 1024,
           bytesDownloaded: 0,
           bytesToDownload: 0,
@@ -607,7 +670,11 @@ export class SteamQueueWatcher {
 
     if (detectedApps.length === 0) {
       this.trackedApps.clear()
-      const emptyResult: SteamDownloadScanResult = { active: null, rawActive: null, queue: [] }
+      const emptyResult: SteamDownloadScanResult = {
+        active: null,
+        rawActive: null,
+        queue: []
+      }
       this.cachedScanResult = emptyResult
       this.lastScanTime = now
       return emptyResult
@@ -617,7 +684,8 @@ export class SteamQueueWatcher {
     // Prioridade 1: AppID indicado como ativo no log recente da Steam
     let activeApp: DetectedSteamApp | null = null
     if (logTelemetry.activeAppId) {
-      activeApp = detectedApps.find((a) => a.appId === logTelemetry.activeAppId) || null
+      activeApp =
+        detectedApps.find((a) => a.appId === logTelemetry.activeAppId) || null
     }
 
     // Prioridade 2: Flags ativas de execução (256: Running, 1024: Started, 131072: Downloading, 262144: Staging, 524288: Committing)
@@ -645,7 +713,8 @@ export class SteamQueueWatcher {
     if (!activeApp) {
       activeApp =
         detectedApps.find(
-          (a) => a.bytesDownloaded > 0 && ((a.stateFlags & 512) !== 0 || a.isPaused)
+          (a) =>
+            a.bytesDownloaded > 0 && ((a.stateFlags & 512) !== 0 || a.isPaused)
         ) || null
     }
 
@@ -688,7 +757,10 @@ export class SteamQueueWatcher {
   // 4. MAPPER DE ELEMENTOS E DISPATCH DE TELEMETRIA
   // ---------------------------------------------------------------
 
-  public static mapToDMElement(app: DetectedSteamApp, isCurrent: boolean): DMQueueElement {
+  public static mapToDMElement(
+    app: DetectedSteamApp,
+    isCurrent: boolean
+  ): DMQueueElement {
     const steamGamesList = libraryStore.get('games', [])
     const knownGame = steamGamesList.find((g) => g.app_name === app.appId)
 
@@ -708,13 +780,21 @@ export class SteamQueueWatcher {
         is_dlc: false,
         install_path: app.fullInstallPath,
         executable: '',
-        install_size: app.bytesToDownload > 0 ? `${(app.bytesToDownload / (1024 * 1024 * 1024)).toFixed(1)} GB` : ''
+        install_size:
+          app.bytesToDownload > 0
+            ? `${(app.bytesToDownload / (1024 * 1024 * 1024)).toFixed(1)} GB`
+            : ''
       }
     }
 
-    const totalGb = app.bytesToDownload > 0 ? (app.bytesToDownload / (1024 * 1024 * 1024)).toFixed(2) : ''
+    const totalGb =
+      app.bytesToDownload > 0
+        ? (app.bytesToDownload / (1024 * 1024 * 1024)).toFixed(2)
+        : ''
     const sizeFormatted = totalGb ? `${totalGb} GB` : '?? GB'
-    const isUpdate = Boolean(knownGame?.is_installed || (app.stateFlags & 4) !== 0)
+    const isUpdate = Boolean(
+      knownGame?.is_installed || (app.stateFlags & 4) !== 0
+    )
 
     return {
       params: {
@@ -732,9 +812,18 @@ export class SteamQueueWatcher {
     }
   }
 
-  private static dispatchTelemetry(app: DetectedSteamApp, logTelemetry: SteamLogTelemetry) {
+  private static dispatchTelemetry(
+    app: DetectedSteamApp,
+    logTelemetry: SteamLogTelemetry
+  ) {
     const now = Date.now()
-    const { isPaused, bytesDownloaded, bytesToDownload, bytesStaged, bytesToStage } = app
+    const {
+      isPaused,
+      bytesDownloaded,
+      bytesToDownload,
+      bytesStaged,
+      bytesToStage
+    } = app
 
     // 1. Velocidade de rede real (Mbps -> MB/s)
     let downSpeedMB = 0
@@ -752,7 +841,8 @@ export class SteamQueueWatcher {
       const deltaSec = Math.max(1, (now - this.lastDiskSample.time) / 1000)
       const deltaStaged = Math.max(0, bytesStaged - this.lastDiskSample.staged)
       if (deltaStaged > 0) {
-        diskSpeedMB = Math.round((deltaStaged / (1024 * 1024 * deltaSec)) * 10) / 10
+        diskSpeedMB =
+          Math.round((deltaStaged / (1024 * 1024 * deltaSec)) * 10) / 10
       } else if (downSpeedMB > 0) {
         diskSpeedMB = downSpeedMB
       }
@@ -765,24 +855,36 @@ export class SteamQueueWatcher {
     }
 
     // 3. Fases e Progresso Real
-    const isNetworkPhase = bytesToDownload > 0 && bytesDownloaded < bytesToDownload
-    const isStagingPhase = !isNetworkPhase && bytesToStage > 0 && bytesStaged < bytesToStage
+    const isNetworkPhase =
+      bytesToDownload > 0 && bytesDownloaded < bytesToDownload
+    const isStagingPhase =
+      !isNetworkPhase && bytesToStage > 0 && bytesStaged < bytesToStage
     const isCommitting =
       !isNetworkPhase &&
       !isStagingPhase &&
-      ((app.stateFlags & 524288) !== 0 || Boolean(logTelemetry.appStates.get(app.appId)?.isCommitting))
+      ((app.stateFlags & 524288) !== 0 ||
+        Boolean(logTelemetry.appStates.get(app.appId)?.isCommitting))
 
     let percent = 0
     if (isCommitting) {
       percent = 99
     } else if (isStagingPhase && bytesToStage > 0) {
-      percent = Math.min(99, Math.max(1, Math.floor((bytesStaged / bytesToStage) * 100)))
+      percent = Math.min(
+        99,
+        Math.max(1, Math.floor((bytesStaged / bytesToStage) * 100))
+      )
     } else if (bytesToDownload > 0) {
-      percent = Math.min(99, Math.max(1, Math.floor((bytesDownloaded / bytesToDownload) * 100)))
+      percent = Math.min(
+        99,
+        Math.max(1, Math.floor((bytesDownloaded / bytesToDownload) * 100))
+      )
     }
 
     // 4. Texto formatado de bytes
-    const totalGb = bytesToDownload > 0 ? (bytesToDownload / (1024 * 1024 * 1024)).toFixed(2) : '??'
+    const totalGb =
+      bytesToDownload > 0
+        ? (bytesToDownload / (1024 * 1024 * 1024)).toFixed(2)
+        : '??'
     const curDlGb = (bytesDownloaded / (1024 * 1024 * 1024)).toFixed(2)
 
     let bytesString = ''
@@ -809,11 +911,13 @@ export class SteamQueueWatcher {
     } else if (isStagingPhase && diskSpeedMB > 0 && bytesToStage > 0) {
       const remBytes = Math.max(0, bytesToStage - bytesStaged)
       const sec = Math.round(remBytes / (diskSpeedMB * 1024 * 1024))
-      formattedEta = sec > 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`
+      formattedEta =
+        sec > 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`
     } else if (downSpeedMB > 0 && bytesToDownload > 0) {
       const remBytes = Math.max(0, bytesToDownload - bytesDownloaded)
       const sec = Math.round(remBytes / (downSpeedMB * 1024 * 1024))
-      formattedEta = sec > 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`
+      formattedEta =
+        sec > 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`
     }
 
     const isUpdate = (app.stateFlags & 4) !== 0
@@ -858,7 +962,9 @@ export class SteamQueueWatcher {
     try {
       const state = await this.getSteamDownloadState()
       const steamRoot = await this.getSteamRootPath()
-      const logPath = steamRoot ? join(steamRoot, 'logs', 'content_log.txt') : ''
+      const logPath = steamRoot
+        ? join(steamRoot, 'logs', 'content_log.txt')
+        : ''
       const logContent = this.readTailLog(logPath)
       const logTelemetry = this.parseSteamLog(logContent)
 
@@ -899,7 +1005,10 @@ export class SteamQueueWatcher {
     }
     this.handledFinishedAppIds.set(appId, now)
 
-    safeLogInfo(`Steam download finished for ${app.name} (${appId}). Processing completion.`, LogPrefix.Steam)
+    safeLogInfo(
+      `Steam download finished for ${app.name} (${appId}). Processing completion.`,
+      LogPrefix.Steam
+    )
 
     // 1. Atualiza libraryStore com is_installed: true
     try {
@@ -922,7 +1031,10 @@ export class SteamQueueWatcher {
         libraryStore.set('games', list)
       }
     } catch (err) {
-      safeLogWarning([`Failed to update libraryStore for finished Steam app ${appId}:`, err], LogPrefix.Steam)
+      safeLogWarning(
+        [`Failed to update libraryStore for finished Steam app ${appId}:`, err],
+        LogPrefix.Steam
+      )
     }
 
     // 2. Adiciona ao store 'finished' do DownloadManager
@@ -934,11 +1046,15 @@ export class SteamQueueWatcher {
     }
 
     try {
-      const { addToFinished, emitQueueUpdate } = await import('../../downloadmanager/downloadqueue')
+      const { addToFinished, emitQueueUpdate } =
+        await import('../../downloadmanager/downloadqueue')
       addToFinished(dmElem, 'done')
       await emitQueueUpdate()
     } catch (err) {
-      safeLogWarning([`Failed to add ${appId} to downloadManager finished:`, err], LogPrefix.Steam)
+      safeLogWarning(
+        [`Failed to add ${appId} to downloadManager finished:`, err],
+        LogPrefix.Steam
+      )
     }
 
     // 3. Notifica interface do Ghost
@@ -1041,11 +1157,17 @@ export class SteamQueueWatcher {
   }
 
   public static async triggerSteamUrl(url: string): Promise<void> {
-    safeLogInfo([`[SteamQueueWatcher] triggerSteamUrl: ${url}`], LogPrefix.Steam)
+    safeLogInfo(
+      [`[SteamQueueWatcher] triggerSteamUrl: ${url}`],
+      LogPrefix.Steam
+    )
     try {
       await shell.openExternal(url)
     } catch (err) {
-      safeLogWarning([`shell.openExternal failed for ${url}:`, err], LogPrefix.Steam)
+      safeLogWarning(
+        [`shell.openExternal failed for ${url}:`, err],
+        LogPrefix.Steam
+      )
     }
   }
 }

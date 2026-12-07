@@ -10,9 +10,18 @@ import { sendFrontendMessage } from '../../ipc'
 
 const logPrefix: LogPrefix = 'Sideload'
 
-export interface DetectedVersionResult {
+interface DetectedVersionResult {
   version: string
-  source: 'override' | 'ankergames' | 'folder' | 'title' | 'manifest' | 'pe_header' | 'online_date' | 'date' | 'manual'
+  source:
+    | 'override'
+    | 'ankergames'
+    | 'folder'
+    | 'title'
+    | 'manifest'
+    | 'pe_header'
+    | 'online_date'
+    | 'date'
+    | 'manual'
   rawDate?: string
   isDate?: boolean
   details?: string
@@ -29,7 +38,11 @@ const CACHE_FILE = path.join(CACHE_DIR, 'version_lookup_cache.json')
 let memoryVersionCache: Record<string, VersionCacheEntry> | null = null
 const peVersionCache = new Map<
   string,
-  { mtimeMs: number; size: number; result: { version?: string; compileDate?: string } | null }
+  {
+    mtimeMs: number
+    size: number
+    result: { version?: string; compileDate?: string } | null
+  }
 >()
 
 function loadVersionCache(): Record<string, VersionCacheEntry> {
@@ -73,14 +86,23 @@ function saveVersionCache(cache: Record<string, VersionCacheEntry>): void {
  * Normaliza strings de data comuns em pastas de repacks/jogos
  * Ex: '24.06.2021' -> '2021-06-24', '2024.08.21' -> '2024-08-21'
  */
-function parseDatePattern(str: string): { isoDate: string; raw: string } | null {
+function parseDatePattern(
+  str: string
+): { isoDate: string; raw: string } | null {
   // Pattern 1: DD.MM.YYYY ou DD-MM-YYYY
   const dmyMatch = str.match(/\b(\d{2})[._-](\d{2})[._-](\d{4})\b/)
   if (dmyMatch) {
     const day = parseInt(dmyMatch[1], 10)
     const month = parseInt(dmyMatch[2], 10)
     const year = parseInt(dmyMatch[3], 10)
-    if (day >= 1 && day <= 31 && month >= 1 && month <= 12 && year >= 2000 && year <= 2030) {
+    if (
+      day >= 1 &&
+      day <= 31 &&
+      month >= 1 &&
+      month <= 12 &&
+      year >= 2000 &&
+      year <= 2030
+    ) {
       const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
       return { isoDate: iso, raw: dmyMatch[0] }
     }
@@ -92,7 +114,14 @@ function parseDatePattern(str: string): { isoDate: string; raw: string } | null 
     const year = parseInt(ymdMatch[1], 10)
     const month = parseInt(ymdMatch[2], 10)
     const day = parseInt(ymdMatch[3], 10)
-    if (day >= 1 && day <= 31 && month >= 1 && month <= 12 && year >= 2000 && year <= 2030) {
+    if (
+      day >= 1 &&
+      day <= 31 &&
+      month >= 1 &&
+      month <= 12 &&
+      year >= 2000 &&
+      year <= 2030
+    ) {
       const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
       return { isoDate: iso, raw: ymdMatch[0] }
     }
@@ -104,7 +133,9 @@ function parseDatePattern(str: string): { isoDate: string; raw: string } | null 
 /**
  * Extrai versões das strings do cabeçalho PE (Resource .rsrc) de um executável Windows (.exe)
  */
-function extractPeVersion(exePath: string): { version?: string; compileDate?: string } | null {
+function extractPeVersion(
+  exePath: string
+): { version?: string; compileDate?: string } | null {
   if (!fs.existsSync(exePath)) return null
 
   try {
@@ -209,12 +240,15 @@ function extractPeVersion(exePath: string): { version?: string; compileDate?: st
 /**
  * Motor multi-camadas de detecção de versão para jogos Sideload / Piratas / AnkerGames
  */
-export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult | null {
+export function detectPirateGameVersion(
+  game: GameInfo
+): DetectedVersionResult | null {
   if (!game) return null
 
   // Camada 1: Overrides manuais ou gravados
   try {
-    const currentOverrides = (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
+    const currentOverrides =
+      (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
     const saved = currentOverrides[game.app_name]?.version
     if (saved && typeof saved === 'string' && saved.trim()) {
       return {
@@ -236,7 +270,11 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
     }
   }
 
-  const exe = (game.install?.executable || (game as any).executable || '').trim()
+  const exe = (
+    game.install?.executable ||
+    (game as any).executable ||
+    ''
+  ).trim()
   const dir = exe ? path.dirname(exe) : ''
   const parentDir = dir ? path.dirname(dir) : ''
 
@@ -277,7 +315,9 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
           priority: 1,
           source: 'online_date',
           rawDate: dateMatch.raw,
-          details: versionCache[cacheKey].details || `Data ${dateMatch.raw} resolvida online`
+          details:
+            versionCache[cacheKey].details ||
+            `Data ${dateMatch.raw} resolvida online`
         })
       } else {
         candidates.push({
@@ -292,11 +332,19 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
     }
 
     // 3C: Padrão vX.X... (ex: v1.5.6.F1, v1.0.4, v0.34, v0.02)
-    const vMatch = d.match(/(?:[._\s-]|^)(?:v|ver|version)[._\s-]*(\d+(?:[._]\d+)*[a-z0-9._-]*)/i)
+    const vMatch = d.match(
+      /(?:[._\s-]|^)(?:v|ver|version)[._\s-]*(\d+(?:[._]\d+)*[a-z0-9._-]*)/i
+    )
     if (vMatch) {
       let cleanV = vMatch[1].replace(/_/g, '.')
-      cleanV = cleanV.replace(/-(p2p|codex|rune|tenoke|0xdeadc0de|repack|fitgirl|dodi|flt|skidrow|cpy|plaza)$/i, '')
-      if (!/^(x86|x64|win|p2p|repack)/i.test(cleanV) && !parseDatePattern(cleanV)) {
+      cleanV = cleanV.replace(
+        /-(p2p|codex|rune|tenoke|0xdeadc0de|repack|fitgirl|dodi|flt|skidrow|cpy|plaza)$/i,
+        ''
+      )
+      if (
+        !/^(x86|x64|win|p2p|repack)/i.test(cleanV) &&
+        !parseDatePattern(cleanV)
+      ) {
         candidates.push({
           version: `v${cleanV}`,
           priority: 1,
@@ -331,10 +379,15 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
         details: 'Identificado no título do jogo'
       })
     }
-    const tMatch = game.title.match(/(?:[._\s-]|^)(?:v|ver|version)[._\s-]*(\d+(?:[._]\d+)*[a-z0-9._-]*)/i)
+    const tMatch = game.title.match(
+      /(?:[._\s-]|^)(?:v|ver|version)[._\s-]*(\d+(?:[._]\d+)*[a-z0-9._-]*)/i
+    )
     if (tMatch && !parseDatePattern(tMatch[1])) {
       let cleanT = tMatch[1].replace(/_/g, '.')
-      cleanT = cleanT.replace(/-(p2p|codex|rune|tenoke|0xdeadc0de|repack|fitgirl|dodi|flt|skidrow|cpy|plaza)$/i, '')
+      cleanT = cleanT.replace(
+        /-(p2p|codex|rune|tenoke|0xdeadc0de|repack|fitgirl|dodi|flt|skidrow|cpy|plaza)$/i,
+        ''
+      )
       candidates.push({
         version: `v${cleanT}`,
         priority: 1,
@@ -380,12 +433,19 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
       const dirFiles = fs.readdirSync(dir)
       for (const f of dirFiles) {
         const lower = f.toLowerCase()
-        if (lower === 'version.txt' || lower === 'build.txt' || lower === 'game_version.txt') {
+        if (
+          lower === 'version.txt' ||
+          lower === 'build.txt' ||
+          lower === 'game_version.txt'
+        ) {
           try {
             const content = fs.readFileSync(path.join(dir, f), 'utf8').trim()
             const firstLine = content.split('\n')[0].trim()
             if (firstLine && firstLine.length < 30) {
-              const formatted = firstLine.startsWith('v') || firstLine.startsWith('Build') ? firstLine : `v${firstLine}`
+              const formatted =
+                firstLine.startsWith('v') || firstLine.startsWith('Build')
+                  ? firstLine
+                  : `v${firstLine}`
               candidates.push({
                 version: formatted,
                 priority: 2,
@@ -399,7 +459,9 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
         }
         if (lower.startsWith('goggame-') && lower.endsWith('.info')) {
           try {
-            const gogData = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))
+            const gogData = JSON.parse(
+              fs.readFileSync(path.join(dir, f), 'utf8')
+            )
             if (gogData.versionName || gogData.version) {
               candidates.push({
                 version: `v${gogData.versionName || gogData.version}`,
@@ -424,7 +486,9 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
     if (peData?.version) {
       const isUnity = /\d{4}\.\d+\.\d+f\d+/i.test(peData.version)
       candidates.push({
-        version: peData.version.startsWith('v') ? peData.version : `v${peData.version}`,
+        version: peData.version.startsWith('v')
+          ? peData.version
+          : `v${peData.version}`,
         priority: isUnity ? 5 : 3,
         source: 'pe_header',
         details: 'Cabeçalho PE (ProductVersion)'
@@ -440,7 +504,9 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
           priority: 3,
           source: 'online_date',
           rawDate: peData.compileDate,
-          details: versionCache[cacheKey].details || `Compilação de ${peData.compileDate} resolvida online`
+          details:
+            versionCache[cacheKey].details ||
+            `Compilação de ${peData.compileDate} resolvida online`
         })
       } else {
         candidates.push({
@@ -472,29 +538,33 @@ export function detectPirateGameVersion(game: GameInfo): DetectedVersionResult |
 
 function fetchJson<T>(url: string, timeoutMs = 5000): Promise<T> {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'GhostGamesLauncher/1.0' } }, (res) => {
-      if (res.statusCode && res.statusCode >= 400) {
-        res.resume()
-        reject(new Error(`HTTP ${res.statusCode}`))
-        return
+    const req = https.get(
+      url,
+      { headers: { 'User-Agent': 'GhostGamesLauncher/1.0' } },
+      (res) => {
+        if (res.statusCode && res.statusCode >= 400) {
+          res.resume()
+          reject(new Error(`HTTP ${res.statusCode}`))
+          return
+        }
+        let data = ''
+        res.on('error', reject)
+        res.on('data', (chunk) => {
+          data += chunk
+          if (data.length > 2 * 1024 * 1024) {
+            req.destroy()
+            reject(new Error('Response too large'))
+          }
+        })
+        res.on('end', () => {
+          try {
+            resolve(JSON.parse(data))
+          } catch (e) {
+            reject(e as Error)
+          }
+        })
       }
-      let data = ''
-      res.on('error', reject)
-      res.on('data', (chunk) => {
-        data += chunk
-        if (data.length > 2 * 1024 * 1024) {
-          req.destroy()
-          reject(new Error('Response too large'))
-        }
-      })
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(data))
-        } catch (e) {
-          reject(e)
-        }
-      })
-    })
+    )
     req.on('error', reject)
     req.setTimeout(timeoutMs, () => {
       req.destroy()
@@ -534,37 +604,59 @@ export async function resolveDateVersionOnline(
   try {
     // 1. Pesquisa o app no catálogo da Steam
     const searchUrl = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanTitle)}&l=english&cc=US`
-    const searchRes = await fetchJson<{ items?: Array<{ id: number; name: string }> }>(searchUrl)
+    const searchRes = await fetchJson<{
+      items?: Array<{ id: number; name: string }>
+    }>(searchUrl)
     const app = searchRes?.items?.[0]
 
     if (app && app.id) {
       // 2. Busca os patch notes e notícias oficiais da Steam
       const newsUrl = `https://api.steampowered.com/ISteamNews/GetNewsForApp/v0002/?appid=${app.id}&count=30&format=json`
-      const newsRes = await fetchJson<{ appnews?: { newsitems?: Array<{ title: string; date: number }> } }>(newsUrl)
+      const newsRes = await fetchJson<{
+        appnews?: { newsitems?: Array<{ title: string; date: number }> }
+      }>(newsUrl)
       const items = newsRes?.appnews?.newsitems || []
 
       // 3. Procura updates com datas próximas (janela de até 60 dias) ou com versão explícita no título
-      let bestItem: { title: string; date: number; diff: number; extractedVersion?: string } | null = null
+      let bestItem: {
+        title: string
+        date: number
+        diff: number
+        extractedVersion?: string
+      } | null = null
 
       for (const item of items) {
         const itemTime = item.date * 1000
         const diffDays = Math.abs(itemTime - targetTime) / (1000 * 60 * 60 * 24)
 
         // Tentar extrair padrão [v0.10.3] ou v1.5.0 ou Build 12345
-        const vMatch = item.title.match(/\[?(?:v|ver|version)?\s*(\d+(?:\.\d+)+[a-z0-9._-]*)\]?/i)
+        const vMatch = item.title.match(
+          /\[?(?:v|ver|version)?\s*(\d+(?:\.\d+)+[a-z0-9._-]*)\]?/i
+        )
         const extracted = vMatch ? `v${vMatch[1]}` : undefined
 
         if (diffDays <= 60 || extracted) {
           const score = diffDays + (extracted ? 0 : 30)
           if (!bestItem || score < bestItem.diff) {
-            bestItem = { title: item.title, date: item.date, diff: score, extractedVersion: extracted }
+            bestItem = {
+              title: item.title,
+              date: item.date,
+              diff: score,
+              extractedVersion: extracted
+            }
           }
         }
       }
 
       if (bestItem) {
-        const newsDateStr = new Date(bestItem.date * 1000).toISOString().split('T')[0]
-        const resolvedVer = bestItem.extractedVersion || (bestItem.title.length < 25 ? bestItem.title : `Update ${newsDateStr}`)
+        const newsDateStr = new Date(bestItem.date * 1000)
+          .toISOString()
+          .split('T')[0]
+        const resolvedVer =
+          bestItem.extractedVersion ||
+          (bestItem.title.length < 25
+            ? bestItem.title
+            : `Update ${newsDateStr}`)
         const details = `Mapeado via Steam Update (${newsDateStr}): ${bestItem.title}`
 
         cache[cacheKey] = { version: resolvedVer, date: targetIso, details }
@@ -603,7 +695,8 @@ export function setGameVersion(
 
   try {
     // 1. Atualiza nos overrides de metadados
-    const currentOverrides = (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
+    const currentOverrides =
+      (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
     currentOverrides[appName] = {
       ...currentOverrides[appName],
       version: cleanVersion,
@@ -612,7 +705,7 @@ export function setGameVersion(
     gameOverridesStore.set('overrides', currentOverrides)
 
     // 2. Se for jogo Sideload / Piratas, persiste também no store da biblioteca sideload
-    const sideloadGames = (libraryStore.get('games', []) as GameInfo[]) || []
+    const sideloadGames = libraryStore.get('games', []) || []
     const idx = sideloadGames.findIndex((g) => g.app_name === appName)
     if (idx !== -1) {
       sideloadGames[idx].version = cleanVersion

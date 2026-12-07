@@ -10,3 +10,9 @@ sign/
 signatures/version1/cla.json
 playwright-report
 pnpm-lock.yaml
+
+# Bundled plugins, vendored minified libs and generated caches/manifests
+plugins/
+.ghost-manifest.json
+docs/audits/
+test-results/

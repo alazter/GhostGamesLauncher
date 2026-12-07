@@ -99,7 +99,9 @@ function writeAtomicText(targetPath: string, content: string): void {
 function readJsonSafe<T>(filePath: string): T | null {
   try {
     if (!existsSync(filePath) || !lstatSync(filePath).isFile()) return null
-    const raw = readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').trim()
+    const raw = readFileSync(filePath, 'utf8')
+      .replace(/^\uFEFF/, '')
+      .trim()
     if (!raw) return null
     return JSON.parse(raw) as T
   } catch {
@@ -166,7 +168,7 @@ export function isUserRegisteredGhostIptvAddon(
   }
   const hasUrl = Boolean(
     String(obj.manifest_url || '').trim() ||
-      String(obj.resolved_url || '').trim()
+    String(obj.resolved_url || '').trim()
   )
   const hasName = Boolean(String(obj.name || '').trim())
   return hasUrl || hasName
@@ -192,9 +194,8 @@ export function readGhostIptvAddons(
     if (Array.isArray(parsed)) {
       return {
         filePath: normalized,
-        addons: parsed.filter(
-          (item): item is GhostIptvAddonEntry =>
-            Boolean(item && typeof item === 'object' && !Array.isArray(item))
+        addons: parsed.filter((item): item is GhostIptvAddonEntry =>
+          Boolean(item && typeof item === 'object' && !Array.isArray(item))
         )
       }
     }
@@ -322,8 +323,11 @@ export function restoreGhostIptvBackupData(options: {
   }
   serverPort?: number
 }): RestoreGhostIptvResult {
-  const { userDataPath: baseUserDataPath, backupData, serverPort = 8888 } =
-    options
+  const {
+    userDataPath: baseUserDataPath,
+    backupData,
+    serverPort = 8888
+  } = options
 
   if (!areAlazterflixAndGhostIptvInstalled(baseUserDataPath)) {
     return {
@@ -342,9 +346,8 @@ export function restoreGhostIptvBackupData(options: {
       ? backupData.ghostIptvAddons
       : []
 
-  const validAddons = rawAddons.filter(
-    (item): item is GhostIptvAddonEntry =>
-      Boolean(item && typeof item === 'object' && !Array.isArray(item))
+  const validAddons = rawAddons.filter((item): item is GhostIptvAddonEntry =>
+    Boolean(item && typeof item === 'object' && !Array.isArray(item))
   )
   const userAddons = validAddons.filter(isUserRegisteredGhostIptvAddon)
 
@@ -433,7 +436,8 @@ export function restoreGhostIptvBackupData(options: {
       return copy
     })
 
-    const canonicalAddonsPath = getGhostIptvCanonicalAddonsPath(baseUserDataPath)
+    const canonicalAddonsPath =
+      getGhostIptvCanonicalAddonsPath(baseUserDataPath)
     writeAtomicJson(canonicalAddonsPath, normalizedAddons)
     addonsCount = userAddons.length
   }

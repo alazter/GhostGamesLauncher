@@ -83,9 +83,6 @@ it('generates the exact query with PC and PC Early Access platforms preserved', 
     })
   )
   expect(url.pathname).toBe('/calendar/games')
-  expect(url.searchParams.getAll('f')).toEqual([
-    'v:PC',
-    'v:PC (Early Access)'
-  ])
+  expect(url.searchParams.getAll('f')).toEqual(['v:PC', 'v:PC (Early Access)'])
   expect(url.searchParams.get('at')).toBe('2026-oct-15')
 })

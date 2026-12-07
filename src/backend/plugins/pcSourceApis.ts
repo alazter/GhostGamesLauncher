@@ -43,11 +43,17 @@ export function normalizeApiVersion(raw: unknown): string | undefined {
   if (/^\d{4,}$/.test(text)) return `Build ${text}`
   const build = /\bBuild\s*(\d{3,})/i.exec(text)?.[1]
   if (build) return `Build ${build}`
-  const version = /\bv?(\d+(?:\.\d+)+[a-z]?)\b/i.exec(text.replace(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/, ''))?.[1]
+  const version = /\bv?(\d+(?:\.\d+)+[a-z]?)\b/i.exec(
+    text.replace(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/, '')
+  )?.[1]
   return version ? `v${version}` : undefined
 }
 
-async function getJson(url: string, manifest: PluginManifest, signal: AbortSignal): Promise<any> {
+async function getJson(
+  url: string,
+  manifest: PluginManifest,
+  signal: AbortSignal
+): Promise<any> {
   const response = await NetworkGuard.fetchResponse(
     url,
     manifest,
@@ -61,14 +67,19 @@ async function getJson(url: string, manifest: PluginManifest, signal: AbortSigna
   )
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    throw new Error(`A API de busca da fonte respondeu HTTP ${response.status}.`)
+    throw new Error(
+      `A API de busca da fonte respondeu HTTP ${response.status}.`
+    )
   }
   const text = await response.text()
-  if (text.length > 8 * 1024 * 1024) throw new Error('Resposta de busca grande demais.')
+  if (text.length > 8 * 1024 * 1024)
+    throw new Error('Resposta de busca grande demais.')
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error('A API de busca da fonte não retornou JSON (possível verificação do navegador).')
+    throw new Error(
+      'A API de busca da fonte não retornou JSON (possível verificação do navegador).'
+    )
   }
 }
 
@@ -98,26 +109,36 @@ export function postedDate(...values: unknown[]): string | undefined {
       typeof value === 'number'
         ? new Date(value < 1e12 ? value * 1000 : value)
         : new Date(String(value))
-    if (!Number.isNaN(date.getTime()) && date.getFullYear() > 2000) return date.toISOString().slice(0, 10)
+    if (!Number.isNaN(date.getTime()) && date.getFullYear() > 2000)
+      return date.toISOString().slice(0, 10)
   }
   return undefined
 }
 
 const safeSlug = (value: unknown) =>
-  typeof value === 'string' && /^[\p{L}\p{N}][\p{L}\p{N}._~-]{0,200}$/u.test(value) ? value : undefined
+  typeof value === 'string' &&
+  /^[\p{L}\p{N}][\p{L}\p{N}._~-]{0,200}$/u.test(value)
+    ? value
+    : undefined
 
 // ---------------------------------------------------------------- GameBounty
-export async function gameBountySearch(
+async function gameBountySearch(
   manifest: PluginManifest,
   base: string,
   query: string,
   signal: AbortSignal
 ): Promise<GhostSearchResult[]> {
   const url = new URL('/api/v1/search', base)
-  url.search = new URLSearchParams({ q: query, page: '1', size: '100', sort: 'relevance' }).toString()
+  url.search = new URLSearchParams({
+    q: query,
+    page: '1',
+    size: '100',
+    sort: 'relevance'
+  }).toString()
   const json = await getJson(url.href, manifest, signal)
   const items: any[] = json?.data?.results
-  if (!Array.isArray(items)) throw new Error('Resposta inesperada da busca GameBounty.')
+  if (!Array.isArray(items))
+    throw new Error('Resposta inesperada da busca GameBounty.')
   return items.slice(0, MAX_RESULTS).flatMap((item) => {
     const slug = safeSlug(item?.slug)
     if (!slug || typeof item.title !== 'string') return []
@@ -128,8 +149,13 @@ export async function gameBountySearch(
         version: normalizeApiVersion(item.version),
         size: item.size_human || undefined,
         description: item.mini_description || undefined,
-        developer: typeof item.developer === 'string' ? item.developer.replace(/[‪-‮]/g, '').trim() : undefined,
-        genre: Array.isArray(item.genres) ? item.genres.slice(0, 3).join(', ') : undefined,
+        developer:
+          typeof item.developer === 'string'
+            ? item.developer.replace(/[‪-‮]/g, '').trim()
+            : undefined,
+        genre: Array.isArray(item.genres)
+          ? item.genres.slice(0, 3).join(', ')
+          : undefined,
         uploader: 'GameBounty',
         // updated_at = postagem da versão atual; created_at = primeira postagem.
         sourceDate: postedDate(item.updated_at, item.created_at),
@@ -140,7 +166,7 @@ export async function gameBountySearch(
 }
 
 // -------------------------------------------------------------------- Kryoto
-export async function kryoSearch(
+async function kryoSearch(
   manifest: PluginManifest,
   base: string,
   query: string,
@@ -150,7 +176,8 @@ export async function kryoSearch(
   url.search = new URLSearchParams({ q: query, limit: '100' }).toString()
   const json = await getJson(url.href, manifest, signal)
   const cards: any[] = json?.cards
-  if (!Array.isArray(cards)) throw new Error('Resposta inesperada da busca Kryoto.')
+  if (!Array.isArray(cards))
+    throw new Error('Resposta inesperada da busca Kryoto.')
   return cards.slice(0, MAX_RESULTS).flatMap((card) => {
     const slug = safeSlug(card?.slug)
     if (!slug || typeof card.title !== 'string') return []
@@ -161,12 +188,22 @@ export async function kryoSearch(
         size: card.download_size || undefined,
         description: card.short || undefined,
         developer: card.developer || undefined,
-        genre: Array.isArray(card.genres) ? card.genres.slice(0, 3).join(', ') : undefined,
+        genre: Array.isArray(card.genres)
+          ? card.genres.slice(0, 3).join(', ')
+          : undefined,
         uploader: typeof card.uploader === 'string' ? card.uploader : 'Kryoto',
         cracker: typeof card.source === 'string' ? card.source : undefined,
         // built_at = envio do build atual; created_at = primeira postagem.
-        sourceDate: postedDate(card.built_at_ms, card.created_at_ms, card.created_at),
-        uploadDate: postedDate(card.built_at_ms, card.created_at_ms, card.created_at)
+        sourceDate: postedDate(
+          card.built_at_ms,
+          card.created_at_ms,
+          card.created_at
+        ),
+        uploadDate: postedDate(
+          card.built_at_ms,
+          card.created_at_ms,
+          card.created_at
+        )
       })
     ]
   })
@@ -176,11 +213,16 @@ export async function kryoSearch(
 let astralAction: { base: string; id: string; at: number } | undefined
 const ACTION_TTL = 6 * 60 * 60 * 1000
 
-export function findServerActionId(js: string, name: string): string | undefined {
+export function findServerActionId(
+  js: string,
+  name: string
+): string | undefined {
   const escaped = name.replace(/[^A-Za-z0-9_]/g, '')
   const patterns = [
     new RegExp(`["']([0-9a-f]{40,42})["'][^"'\\n]{0,160}?["']${escaped}["']`),
-    new RegExp(`createServerReference\\)?\\(\\s*["']([0-9a-f]{40,42})["'][\\s\\S]{0,200}?["']${escaped}["']`)
+    new RegExp(
+      `createServerReference\\)?\\(\\s*["']([0-9a-f]{40,42})["'][\\s\\S]{0,200}?["']${escaped}["']`
+    )
   ]
   for (const pattern of patterns) {
     const match = pattern.exec(js)?.[1]
@@ -189,8 +231,17 @@ export function findServerActionId(js: string, name: string): string | undefined
   return undefined
 }
 
-async function readText(url: string, manifest: PluginManifest, signal: AbortSignal, limit = 4 * 1024 * 1024) {
-  const response = await NetworkGuard.fetchResponse(url, manifest, AbortSignal.any([signal, AbortSignal.timeout(8000)]))
+async function readText(
+  url: string,
+  manifest: PluginManifest,
+  signal: AbortSignal,
+  limit = 4 * 1024 * 1024
+) {
+  const response = await NetworkGuard.fetchResponse(
+    url,
+    manifest,
+    AbortSignal.any([signal, AbortSignal.timeout(8000)])
+  )
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
     throw new Error(`HTTP ${response.status}`)
@@ -200,21 +251,39 @@ async function readText(url: string, manifest: PluginManifest, signal: AbortSign
   return text
 }
 
-async function discoverAstralAction(manifest: PluginManifest, base: string, signal: AbortSignal): Promise<string> {
-  if (astralAction && astralAction.base === base && Date.now() - astralAction.at < ACTION_TTL) return astralAction.id
-  const html = await readText(new URL('/search?q=game', base).href, manifest, signal)
+async function discoverAstralAction(
+  manifest: PluginManifest,
+  base: string,
+  signal: AbortSignal
+): Promise<string> {
+  if (
+    astralAction &&
+    astralAction.base === base &&
+    Date.now() - astralAction.at < ACTION_TTL
+  )
+    return astralAction.id
+  const html = await readText(
+    new URL('/search?q=game', base).href,
+    manifest,
+    signal
+  )
   const chunks = [
     ...new Set(
-      [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']*\/_next\/static\/chunks\/[^"']+\.js)["']/gi)].map(
-        (match) => new URL(match[1].replace(/&amp;/g, '&'), base).href
-      )
+      [
+        ...html.matchAll(
+          /<script\b[^>]*\bsrc=["']([^"']*\/_next\/static\/chunks\/[^"']+\.js)["']/gi
+        )
+      ].map((match) => new URL(match[1].replace(/&amp;/g, '&'), base).href)
     )
   ].filter((chunk) => new URL(chunk).origin === new URL(base).origin)
   // Os chunks da página aparecem por último; procura deles para os compartilhados.
   for (const chunk of chunks.reverse().slice(0, 40)) {
     signal.throwIfAborted()
     try {
-      const id = findServerActionId(await readText(chunk, manifest, signal), 'searchGames')
+      const id = findServerActionId(
+        await readText(chunk, manifest, signal),
+        'searchGames'
+      )
       if (id) {
         astralAction = { base, id, at: Date.now() }
         return id
@@ -223,7 +292,9 @@ async function discoverAstralAction(manifest: PluginManifest, base: string, sign
       /* Próximo chunk. */
     }
   }
-  throw new Error('Não foi possível localizar a busca do AstralGames (o site pode ter mudado).')
+  throw new Error(
+    'Não foi possível localizar a busca do AstralGames (o site pode ter mudado).'
+  )
 }
 
 /** Lê a linha `1:{...}` do fluxo RSC devolvido pela server action. */
@@ -245,7 +316,7 @@ export function resetAstralActionCache() {
   astralAction = undefined
 }
 
-export async function astralSearch(
+async function astralSearch(
   manifest: PluginManifest,
   base: string,
   query: string,
@@ -270,7 +341,9 @@ export async function astralSearch(
       },
       manifest
     )
-    const payload = response.ok ? parseServerActionPayload(response.data) : undefined
+    const payload = response.ok
+      ? parseServerActionPayload(response.data)
+      : undefined
     if (!payload) {
       // Deploy novo invalida o identificador: redescobre uma única vez.
       resetAstralActionCache()
@@ -278,14 +351,17 @@ export async function astralSearch(
     }
     return (payload.games as any[]).slice(0, MAX_RESULTS).flatMap((game) => {
       const slug = safeSlug(game?.slug)
-      if (!slug || typeof game.name !== 'string' || game.nsfw === true) return []
+      if (!slug || typeof game.name !== 'string' || game.nsfw === true)
+        return []
       return [
         result(manifest, base, `/game/${encodeURIComponent(slug)}`, {
           title: game.name,
           coverUrl: game.image || undefined,
           version: normalizeApiVersion(game.build_id),
           size: game.file_size || undefined,
-          genre: Array.isArray(game.tags) ? game.tags.slice(0, 3).join(', ') : undefined,
+          genre: Array.isArray(game.tags)
+            ? game.tags.slice(0, 3).join(', ')
+            : undefined,
           uploader: 'AstralGames'
         })
       ]
@@ -295,7 +371,8 @@ export async function astralSearch(
 }
 
 // ------------------------------------------------------------------ ZeiGames
-const ZEI_NON_GAME_TOPICS = /how-to|guide|rules|request|faq|announcement|read-me|readme|dmca/i
+const ZEI_NON_GAME_TOPICS =
+  /how-to|guide|rules|request|faq|announcement|read-me|readme|dmca/i
 
 /** Normaliza qualquer link de tópico para `/topic/<id>-<slug>/`. */
 export function zeiTopicUrl(value: string, base: string): string | undefined {
@@ -310,12 +387,18 @@ export function zeiTopicUrl(value: string, base: string): string | undefined {
   }
 }
 
-export function parseZeiTopics(html: string, base: string, manifest: PluginManifest): GhostSearchResult[] {
+export function parseZeiTopics(
+  html: string,
+  base: string,
+  manifest: PluginManifest
+): GhostSearchResult[] {
   const topics = new Map<string, { url: string; titles: string[] }>()
   const cleaned = html
     .replace(/<script\b[\s\S]*?<\/script>/gi, '')
     .replace(/<style\b[\s\S]*?<\/style>/gi, '')
-  for (const match of cleaned.matchAll(/<a\b([^>]*)\bhref\s*=\s*["']([^"']*\/topic\/\d+-[^"']*)["']([^>]*)>([\s\S]*?)<\/a>/gi)) {
+  for (const match of cleaned.matchAll(
+    /<a\b([^>]*)\bhref\s*=\s*["']([^"']*\/topic\/\d+-[^"']*)["']([^>]*)>([\s\S]*?)<\/a>/gi
+  )) {
     const url = zeiTopicUrl(match[2], base)
     if (!url) continue
     const id = /\/topic\/(\d+)-/.exec(url)![1]
@@ -331,8 +414,12 @@ export function parseZeiTopics(html: string, base: string, manifest: PluginManif
         candidate &&
         candidate.length > 2 &&
         candidate.length < 200 &&
-        !/^(?:\w+ \d{1,2}\w{3} \d{1,2}|\d+ (?:replies|comments?)|go to|reply|quote|report|share)/i.test(candidate) &&
-        !/^(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(candidate)
+        !/^(?:\w+ \d{1,2}\w{3} \d{1,2}|\d+ (?:replies|comments?)|go to|reply|quote|report|share)/i.test(
+          candidate
+        ) &&
+        !/^(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(
+          candidate
+        )
       )
         entry.titles.push(candidate)
     }
@@ -343,8 +430,13 @@ export function parseZeiTopics(html: string, base: string, manifest: PluginManif
     const raw =
       titles.find((title) => /free download/i.test(title)) ||
       titles.sort((a, b) => b.length - a.length)[0] ||
-      decodeURIComponent(/\/topic\/\d+-([^/]+)/.exec(url)![1]).replace(/-/g, ' ')
-    const version = /\(([^)]*(?:\bv?\d+(?:\.\d+)+|build\s*\d+)[^)]*)\)/i.exec(raw)?.[1]
+      decodeURIComponent(/\/topic\/\d+-([^/]+)/.exec(url)![1]).replace(
+        /-/g,
+        ' '
+      )
+    const version = /\(([^)]*(?:\bv?\d+(?:\.\d+)+|build\s*\d+)[^)]*)\)/i.exec(
+      raw
+    )?.[1]
     const title = raw
       .replace(/\bfree download\b/gi, '')
       .replace(/\([^)]*\)/g, '')
@@ -363,9 +455,11 @@ export function parseZeiTopics(html: string, base: string, manifest: PluginManif
 }
 
 /** Maior número de página citado nos links de paginação da busca. */
-export function zeiSearchPages(html: string): number {
+function zeiSearchPages(html: string): number {
   let pages = 1
-  for (const match of html.matchAll(/href=["'][^"']*\/search\/\?[^"']*?[?&](?:amp;)?page=(\d+)/gi))
+  for (const match of html.matchAll(
+    /href=["'][^"']*\/search\/\?[^"']*?[?&](?:amp;)?page=(\d+)/gi
+  ))
     pages = Math.max(pages, Number(match[1]))
   const declared = /data-pages=["'](\d+)["']/i.exec(html)?.[1]
   if (declared) pages = Math.max(pages, Number(declared))
@@ -379,7 +473,7 @@ export function zeiSearchPages(html: string): number {
  * Por isso: (1) busca E nos títulos, (2) frase exata, ambas com todas as
  * páginas e somadas; (3) só sem nenhum resultado, a busca OU paginada.
  */
-export async function zeiSearch(
+async function zeiSearch(
   manifest: PluginManifest,
   base: string,
   query: string,
@@ -388,22 +482,36 @@ export async function zeiSearch(
   const q = query.trim()
   const strict = [
     `/search/?q=${encodeURIComponent(q)}&quick=1&type=forums_topic&search_in=titles&search_and_or=and`,
-    ...(/\s/.test(q) ? [`/search/?q=${encodeURIComponent(`"${q}"`)}&quick=1&type=forums_topic&search_in=titles`] : [])
+    ...(/\s/.test(q)
+      ? [
+          `/search/?q=${encodeURIComponent(`"${q}"`)}&quick=1&type=forums_topic&search_in=titles`
+        ]
+      : [])
   ]
-  const loose = [`/search/?q=${encodeURIComponent(q)}&quick=1&type=forums_topic&search_in=titles&search_and_or=or`]
+  const loose = [
+    `/search/?q=${encodeURIComponent(q)}&quick=1&type=forums_topic&search_in=titles&search_and_or=or`
+  ]
   const games = new Map<string, GhostSearchResult>()
   let lastError: unknown
   let answered = false
   const collect = async (targets: string[], maxPages: number) => {
     for (const target of targets) {
-      for (let pageNumber = 1, pages = 1; pageNumber <= Math.min(pages, maxPages); pageNumber++) {
+      for (
+        let pageNumber = 1, pages = 1;
+        pageNumber <= Math.min(pages, maxPages);
+        pageNumber++
+      ) {
         signal.throwIfAborted()
         try {
-          const url = new URL(pageNumber === 1 ? target : `${target}&page=${pageNumber}`, base).href
+          const url = new URL(
+            pageNumber === 1 ? target : `${target}&page=${pageNumber}`,
+            base
+          ).href
           const html = await readText(url, manifest, signal, 8 * 1024 * 1024)
           answered = true
           pages = zeiSearchPages(html)
-          for (const game of parseZeiTopics(html, base, manifest)) if (!games.has(game.id)) games.set(game.id, game)
+          for (const game of parseZeiTopics(html, base, manifest))
+            if (!games.has(game.id)) games.set(game.id, game)
         } catch (error) {
           signal.throwIfAborted()
           lastError = error
@@ -414,7 +522,7 @@ export async function zeiSearch(
   }
   await collect(strict, 6)
   if (!games.size) await collect(loose, 4)
-  if (!games.size && !answered && lastError) throw lastError
+  if (!games.size && !answered && lastError) throw lastError as Error
   return [...games.values()].slice(0, MAX_RESULTS * 2)
 }
 
@@ -425,23 +533,38 @@ export async function zeiSearch(
  * - ZeiGames (Invision): `og:updated_time` = última edição do post (troca de versão);
  * - SteamUnderground (WordPress): `article:modified_time` / `article:published_time`.
  */
+// ts-prune-ignore-next
 export function extractPostedDate(html: string): string | undefined {
   const flat = html.replace(/\\+"/g, '"')
-  const next = (key: string) => new RegExp(`"${key}"\\s*:\\s*"\\$D([0-9T:.+\\-Z]+)"`).exec(flat)?.[1]
+  const next = (key: string) =>
+    new RegExp(`"${key}"\\s*:\\s*"\\$D([0-9T:.+\\-Z]+)"`).exec(flat)?.[1]
   const meta = (key: string) =>
-    new RegExp(`<meta\\b[^>]*(?:property|name|itemprop)=["']${key}["'][^>]*content=["']([^"']+)["']`, 'i').exec(html)?.[1] ||
-    new RegExp(`<meta\\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name|itemprop)=["']${key}["']`, 'i').exec(html)?.[1]
-  const ld = (key: string) => new RegExp(`"${key}"\\s*:\\s*"([^"]+)"`).exec(html)?.[1]
+    new RegExp(
+      `<meta\\b[^>]*(?:property|name|itemprop)=["']${key}["'][^>]*content=["']([^"']+)["']`,
+      'i'
+    ).exec(html)?.[1] ||
+    new RegExp(
+      `<meta\\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name|itemprop)=["']${key}["']`,
+      'i'
+    ).exec(html)?.[1]
+  const ld = (key: string) =>
+    new RegExp(`"${key}"\\s*:\\s*"([^"]+)"`).exec(html)?.[1]
   return postedDate(
-    next('updated'), next('updatedAt'), next('created'),
-    meta('og:updated_time'), meta('article:modified_time'), ld('dateModified'),
-    meta('article:published_time'), ld('datePublished')
+    next('updated'),
+    next('updatedAt'),
+    next('created'),
+    meta('og:updated_time'),
+    meta('article:modified_time'),
+    ld('dateModified'),
+    meta('article:published_time'),
+    ld('datePublished')
   )
 }
 
 const postedCache = new Map<string, { date?: string; at: number }>()
 const POSTED_TTL = 6 * 60 * 60 * 1000
-const PAGE_DATE_SOURCES = /zeigames\.com|astralgames\.net|steamunderground\.net/i
+const PAGE_DATE_SOURCES =
+  /zeigames\.com|astralgames\.net|steamunderground\.net/i
 
 /**
  * Completa a data de postagem dos resultados cuja busca não a informa,
@@ -457,7 +580,9 @@ export async function enrichPostedDates(
 ): Promise<GhostSearchResult[]> {
   if (!PAGE_DATE_SOURCES.test(base)) return games
   const now = Date.now()
-  const missing = games.filter((game) => !game.sourceDate && !game.uploadDate).slice(0, 12)
+  const missing = games
+    .filter((game) => !game.sourceDate && !game.uploadDate)
+    .slice(0, 12)
   const budget = AbortSignal.any([signal, AbortSignal.timeout(budgetMs)])
   const queue = [...missing]
   const worker = async () => {
@@ -467,7 +592,9 @@ export async function enrichPostedDates(
       const cached = postedCache.get(url)
       if (cached && now - cached.at < POSTED_TTL) continue
       try {
-        const date = extractPostedDate(await readText(url, manifest, budget, 8 * 1024 * 1024))
+        const date = extractPostedDate(
+          await readText(url, manifest, budget, 8 * 1024 * 1024)
+        )
         postedCache.set(url, { date, at: Date.now() })
       } catch {
         /* Sem data: o card mostra "Postagem não informada". */
@@ -475,7 +602,8 @@ export async function enrichPostedDates(
     }
   }
   await Promise.all(Array.from({ length: 4 }, worker))
-  if (postedCache.size > 2000) postedCache.delete(postedCache.keys().next().value!)
+  if (postedCache.size > 2000)
+    postedCache.delete(postedCache.keys().next().value!)
   return games.map((game) => {
     if (game.sourceDate || game.uploadDate) return game
     const date = postedCache.get(game.pageUrl || game.id)?.date
@@ -483,6 +611,8 @@ export async function enrichPostedDates(
   })
 }
 
+// Used by tests to reset module state
+// ts-prune-ignore-next
 export function resetPostedDateCache() {
   postedCache.clear()
 }
@@ -494,18 +624,25 @@ export async function pcApiSearch(
   query: string,
   signal: AbortSignal
 ): Promise<ApiResult> {
-  if (/gamebounty\.st/i.test(base)) return gameBountySearch(manifest, base, query, signal)
+  if (/gamebounty\.st/i.test(base))
+    return gameBountySearch(manifest, base, query, signal)
   if (/kryo\.to/i.test(base)) return kryoSearch(manifest, base, query, signal)
-  if (/astralgames\.net/i.test(base)) return astralSearch(manifest, base, query, signal)
-  if (/zeigames\.com/i.test(base)) return zeiSearch(manifest, base, query, signal)
+  if (/astralgames\.net/i.test(base))
+    return astralSearch(manifest, base, query, signal)
+  if (/zeigames\.com/i.test(base))
+    return zeiSearch(manifest, base, query, signal)
   return undefined
 }
 
 /** Página de busca que o Obscura pode renderizar quando a API falha. */
-export function pcRenderedSearchUrl(base: string, query: string): string | undefined {
+export function pcRenderedSearchUrl(
+  base: string,
+  query: string
+): string | undefined {
   const q = encodeURIComponent(query)
   if (/kryo\.to/i.test(base)) return new URL(`/catalog?q=${q}`, base).href
-  if (/astralgames\.net/i.test(base)) return new URL(`/search?q=${q}`, base).href
+  if (/astralgames\.net/i.test(base))
+    return new URL(`/search?q=${q}`, base).href
   if (/gamebounty\.st/i.test(base)) return new URL(`/?q=${q}`, base).href
   return undefined
 }

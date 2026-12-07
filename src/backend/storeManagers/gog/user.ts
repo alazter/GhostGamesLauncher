@@ -132,7 +132,9 @@ export class GOGUser {
       if (parsed) {
         this.cachedCredentials = parsed
         // Token typically valid for 3600 seconds; cache for 50 minutes
-        const ttlSec = parsed.expires_in ? Math.max(300, parsed.expires_in - 300) : 3000
+        const ttlSec = parsed.expires_in
+          ? Math.max(300, parsed.expires_in - 300)
+          : 3000
         this.credentialsExpiresAt = now + ttlSec * 1000
       }
       return parsed

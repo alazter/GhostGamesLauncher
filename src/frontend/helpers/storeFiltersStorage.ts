@@ -1,6 +1,6 @@
 import { PlatformsFilters } from 'frontend/types'
 
-export interface StoreFilterSettings {
+interface StoreFilterSettings {
   showInstalledOnly: boolean
   showFavourites: boolean
   showHidden: boolean
@@ -20,7 +20,7 @@ export interface StoreFilterSettings {
   selectedDrives: string[]
 }
 
-export const DEFAULT_STORE_FILTER_SETTINGS: StoreFilterSettings = {
+const DEFAULT_STORE_FILTER_SETTINGS: StoreFilterSettings = {
   showInstalledOnly: false,
   showFavourites: false,
   showHidden: false,
@@ -40,12 +40,14 @@ export const DEFAULT_STORE_FILTER_SETTINGS: StoreFilterSettings = {
   selectedDrives: []
 }
 
-export function getStoreFilterStorageKey(storeId: string | null): string {
+function getStoreFilterStorageKey(storeId: string | null): string {
   const normalized = (storeId || '__all__').trim().toLowerCase()
   return `heroic_store_filters_${normalized}`
 }
 
-export function loadStoreFilterSettings(storeId: string | null): StoreFilterSettings {
+export function loadStoreFilterSettings(
+  storeId: string | null
+): StoreFilterSettings {
   const key = getStoreFilterStorageKey(storeId)
   const saved = localStorage.getItem(key)
   if (saved) {
@@ -65,29 +67,60 @@ export function loadStoreFilterSettings(storeId: string | null): StoreFilterSett
   // Fallback inicial para '__all__' (ou caso nunca configurado) usando as chaves globais históricas
   if (!storeId || storeId === '__all__') {
     try {
-      const platformsSaved = localStorage.getItem('platforms') || localStorage.getItem('platformsFilters')
+      const platformsSaved =
+        localStorage.getItem('platforms') ||
+        localStorage.getItem('platformsFilters')
       const platforms: PlatformsFilters = platformsSaved
         ? (JSON.parse(platformsSaved) as PlatformsFilters)
         : DEFAULT_STORE_FILTER_SETTINGS.platformsFilters
 
       return {
-        showInstalledOnly: JSON.parse(localStorage.getItem('show_installed_only') || 'false') as boolean,
-        showFavourites: JSON.parse(localStorage.getItem('show_favorites') || 'false') as boolean,
-        showHidden: JSON.parse(localStorage.getItem('show_hidden') || 'false') as boolean,
-        showNonAvailable: JSON.parse(localStorage.getItem('show_non_available') || 'true') as boolean,
-        showSupportOfflineOnly: JSON.parse(localStorage.getItem('show_support_offline_only') || 'false') as boolean,
-        showThirdPartyManagedOnly: JSON.parse(localStorage.getItem('show_third_party_managed_only') || 'false') as boolean,
-        showUpdatesOnly: JSON.parse(localStorage.getItem('show_updates_only') || 'false') as boolean,
+        showInstalledOnly: JSON.parse(
+          localStorage.getItem('show_installed_only') || 'false'
+        ) as boolean,
+        showFavourites: JSON.parse(
+          localStorage.getItem('show_favorites') || 'false'
+        ) as boolean,
+        showHidden: JSON.parse(
+          localStorage.getItem('show_hidden') || 'false'
+        ) as boolean,
+        showNonAvailable: JSON.parse(
+          localStorage.getItem('show_non_available') || 'true'
+        ) as boolean,
+        showSupportOfflineOnly: JSON.parse(
+          localStorage.getItem('show_support_offline_only') || 'false'
+        ) as boolean,
+        showThirdPartyManagedOnly: JSON.parse(
+          localStorage.getItem('show_third_party_managed_only') || 'false'
+        ) as boolean,
+        showUpdatesOnly: JSON.parse(
+          localStorage.getItem('show_updates_only') || 'false'
+        ) as boolean,
         platformsFilters: platforms,
-        sortDescending: JSON.parse(localStorage.getItem('sortDescending') || 'false') as boolean,
-        sortInstalled: JSON.parse(localStorage.getItem('sortInstalled') || 'true') as boolean,
-        sortByRecent: JSON.parse(localStorage.getItem('sortByRecent') || 'false') as boolean,
-        sortByMostPlayed: JSON.parse(localStorage.getItem('sortByMostPlayed') || 'false') as boolean,
-        sortByNewlyAdded: JSON.parse(localStorage.getItem('sortByNewlyAdded') || 'false') as boolean,
-        showAlphabetFilter: JSON.parse(localStorage.getItem('showAlphabetFilter') || 'true') as boolean,
+        sortDescending: JSON.parse(
+          localStorage.getItem('sortDescending') || 'false'
+        ) as boolean,
+        sortInstalled: JSON.parse(
+          localStorage.getItem('sortInstalled') || 'true'
+        ) as boolean,
+        sortByRecent: JSON.parse(
+          localStorage.getItem('sortByRecent') || 'false'
+        ) as boolean,
+        sortByMostPlayed: JSON.parse(
+          localStorage.getItem('sortByMostPlayed') || 'false'
+        ) as boolean,
+        sortByNewlyAdded: JSON.parse(
+          localStorage.getItem('sortByNewlyAdded') || 'false'
+        ) as boolean,
+        showAlphabetFilter: JSON.parse(
+          localStorage.getItem('showAlphabetFilter') || 'true'
+        ) as boolean,
         alphabetFilterLetter: null,
-        showPlaytestsAndDemos: localStorage.getItem('heroic_show_playtests_demos') === 'true',
-        selectedDrives: JSON.parse(localStorage.getItem('heroic_selected_drives') || '[]') as string[]
+        showPlaytestsAndDemos:
+          localStorage.getItem('heroic_show_playtests_demos') === 'true',
+        selectedDrives: JSON.parse(
+          localStorage.getItem('heroic_selected_drives') || '[]'
+        ) as string[]
       }
     } catch {}
   }
@@ -114,56 +147,107 @@ export function saveStoreFilterSettings(
   // Se for '__all__', espelha também nas chaves legadas globais para compatibilidade total
   if (!storeId || storeId === '__all__') {
     if (settings.showInstalledOnly !== undefined) {
-      localStorage.setItem('show_installed_only', JSON.stringify(settings.showInstalledOnly))
+      localStorage.setItem(
+        'show_installed_only',
+        JSON.stringify(settings.showInstalledOnly)
+      )
     }
     if (settings.showFavourites !== undefined) {
-      localStorage.setItem('show_favorites', JSON.stringify(settings.showFavourites))
+      localStorage.setItem(
+        'show_favorites',
+        JSON.stringify(settings.showFavourites)
+      )
     }
     if (settings.showHidden !== undefined) {
       localStorage.setItem('show_hidden', JSON.stringify(settings.showHidden))
     }
     if (settings.showNonAvailable !== undefined) {
-      localStorage.setItem('show_non_available', JSON.stringify(settings.showNonAvailable))
+      localStorage.setItem(
+        'show_non_available',
+        JSON.stringify(settings.showNonAvailable)
+      )
     }
     if (settings.showSupportOfflineOnly !== undefined) {
-      localStorage.setItem('show_support_offline_only', JSON.stringify(settings.showSupportOfflineOnly))
+      localStorage.setItem(
+        'show_support_offline_only',
+        JSON.stringify(settings.showSupportOfflineOnly)
+      )
     }
     if (settings.showThirdPartyManagedOnly !== undefined) {
-      localStorage.setItem('show_third_party_managed_only', JSON.stringify(settings.showThirdPartyManagedOnly))
+      localStorage.setItem(
+        'show_third_party_managed_only',
+        JSON.stringify(settings.showThirdPartyManagedOnly)
+      )
     }
     if (settings.showUpdatesOnly !== undefined) {
-      localStorage.setItem('show_updates_only', JSON.stringify(settings.showUpdatesOnly))
+      localStorage.setItem(
+        'show_updates_only',
+        JSON.stringify(settings.showUpdatesOnly)
+      )
     }
     if (settings.platformsFilters !== undefined) {
-      localStorage.setItem('platforms', JSON.stringify(updated.platformsFilters))
-      localStorage.setItem('platformsFilters', JSON.stringify(updated.platformsFilters))
+      localStorage.setItem(
+        'platforms',
+        JSON.stringify(updated.platformsFilters)
+      )
+      localStorage.setItem(
+        'platformsFilters',
+        JSON.stringify(updated.platformsFilters)
+      )
     }
     if (settings.sortDescending !== undefined) {
-      localStorage.setItem('sortDescending', JSON.stringify(settings.sortDescending))
+      localStorage.setItem(
+        'sortDescending',
+        JSON.stringify(settings.sortDescending)
+      )
     }
     if (settings.sortInstalled !== undefined) {
-      localStorage.setItem('sortInstalled', JSON.stringify(settings.sortInstalled))
+      localStorage.setItem(
+        'sortInstalled',
+        JSON.stringify(settings.sortInstalled)
+      )
     }
     if (settings.sortByRecent !== undefined) {
-      localStorage.setItem('sortByRecent', JSON.stringify(settings.sortByRecent))
+      localStorage.setItem(
+        'sortByRecent',
+        JSON.stringify(settings.sortByRecent)
+      )
     }
     if (settings.sortByMostPlayed !== undefined) {
-      localStorage.setItem('sortByMostPlayed', JSON.stringify(settings.sortByMostPlayed))
+      localStorage.setItem(
+        'sortByMostPlayed',
+        JSON.stringify(settings.sortByMostPlayed)
+      )
     }
     if (settings.sortByNewlyAdded !== undefined) {
-      localStorage.setItem('sortByNewlyAdded', JSON.stringify(settings.sortByNewlyAdded))
+      localStorage.setItem(
+        'sortByNewlyAdded',
+        JSON.stringify(settings.sortByNewlyAdded)
+      )
     }
     if (settings.showAlphabetFilter !== undefined) {
-      localStorage.setItem('showAlphabetFilter', JSON.stringify(settings.showAlphabetFilter))
+      localStorage.setItem(
+        'showAlphabetFilter',
+        JSON.stringify(settings.showAlphabetFilter)
+      )
     }
     if (settings.showPlaytestsAndDemos !== undefined) {
-      localStorage.setItem('heroic_show_playtests_demos', String(settings.showPlaytestsAndDemos))
+      localStorage.setItem(
+        'heroic_show_playtests_demos',
+        String(settings.showPlaytestsAndDemos)
+      )
     }
     if (settings.selectedDrives !== undefined) {
-      localStorage.setItem('heroic_selected_drives', JSON.stringify(settings.selectedDrives))
+      localStorage.setItem(
+        'heroic_selected_drives',
+        JSON.stringify(settings.selectedDrives)
+      )
     }
   } else if (settings.showUpdatesOnly !== undefined) {
-    localStorage.setItem('show_updates_only', JSON.stringify(settings.showUpdatesOnly))
+    localStorage.setItem(
+      'show_updates_only',
+      JSON.stringify(settings.showUpdatesOnly)
+    )
   }
 
   if (settings.showUpdatesOnly === false) {

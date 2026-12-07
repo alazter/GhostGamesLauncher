@@ -19,7 +19,7 @@ const CheckPirataUpdatesDaily = () => {
         'Verificar atualizações de jogos da Loja Piratas a cada 24 horas'
       )}
       description={t(
-        'setting.checkPirataUpdatesDaily.description',
+        'setting.checkPirataUpdatesDaily-description',
         'Consulta de forma ultraleve e sem pesar no computador se há novas versões disponíveis nos sites onde os jogos foram obtidos (SteamRIP, AnkerGames, Online-Fix).'
       )}
     />

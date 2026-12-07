@@ -71,7 +71,9 @@
         align-items: center;
         justify-content: center;
         padding: 0 4px;
-        box-shadow: 0 0 6px rgba(255, 23, 68, 0.6), 0 2px 4px rgba(0, 0, 0, 0.4);
+        box-shadow:
+          0 0 6px rgba(255, 23, 68, 0.6),
+          0 2px 4px rgba(0, 0, 0, 0.4);
         border: none;
         line-height: 1;
         pointer-events: none;
@@ -80,7 +82,9 @@
 
       .Sidebar__badge--percent {
         background-color: #1976d2;
-        box-shadow: 0 0 6px rgba(25, 118, 210, 0.6), 0 2px 4px rgba(0, 0, 0, 0.4);
+        box-shadow:
+          0 0 6px rgba(25, 118, 210, 0.6),
+          0 2px 4px rgba(0, 0, 0, 0.4);
         padding: 0 5px;
         min-width: 24px;
       }

@@ -13,19 +13,25 @@ jest.mock('../archiveTools', () => ({
 beforeEach(() => {
   jest
     .mocked(open)
-    .mockImplementation(((_file: unknown, _opts: unknown, cb: Function) =>
-      cb(new Error('unsupported ZIP'))) as never)
+    .mockImplementation(((
+      _file: unknown,
+      _opts: unknown,
+      cb: (...args: unknown[]) => void
+    ) => cb(new Error('unsupported ZIP'))) as never)
   jest.mocked(resolve7zPath).mockResolvedValue('7z.exe')
 })
 
 it('uses 7-Zip metadata when an update ZIP is unsupported by the primary reader', async () => {
   jest
     .mocked(open)
-    .mockImplementation(((_file: unknown, _opts: unknown, cb: Function) =>
-      cb(new Error('unsupported ZIP'))) as never)
+    .mockImplementation(((
+      _file: unknown,
+      _opts: unknown,
+      cb: (...args: unknown[]) => void
+    ) => cb(new Error('unsupported ZIP'))) as never)
   jest.mocked(resolve7zPath).mockResolvedValue('7z.exe')
   jest.mocked(execFile).mockImplementation(((...args: unknown[]) => {
-    ;(args[args.length - 1] as Function)(
+    ;(args[args.length - 1] as (...args: unknown[]) => void)(
       null,
       Buffer.from(
         'Path = game.exe\r\nSize = 100\r\n\r\nPath = data.bin\r\nSize = 900\r\n'
@@ -39,7 +45,10 @@ it('uses 7-Zip metadata when an update ZIP is unsupported by the primary reader'
 
 it('does not assume sufficient space when neither reader can inspect the package', async () => {
   jest.mocked(execFile).mockImplementation(((...args: unknown[]) => {
-    ;(args[args.length - 1] as Function)(new Error('invalid archive'), '')
+    ;(args[args.length - 1] as (...args: unknown[]) => void)(
+      new Error('invalid archive'),
+      ''
+    )
     return { stdin: { end: jest.fn() } }
   }) as never)
   await expect(archiveSize('package.zip')).rejects.toThrow(

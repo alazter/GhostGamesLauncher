@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync
+} from 'fs'
 import path from 'path'
 import { inflateSync } from 'zlib'
 import { app, net, safeStorage } from 'electron'
@@ -134,7 +140,14 @@ export function toCalendarDateKey(rawDate?: string): string | null {
     const year = Number(isoMatch[1])
     const month = Number(isoMatch[2])
     const day = Number(isoMatch[3])
-    if (year >= 1900 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+    if (
+      year >= 1900 &&
+      year <= 2100 &&
+      month >= 1 &&
+      month <= 12 &&
+      day >= 1 &&
+      day <= 31
+    ) {
       return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`
     }
   }
@@ -153,11 +166,18 @@ export function getTodayDateKey(now: Date = new Date()): string {
   return `${y}-${m}-${d}`
 }
 
-export function isEpisodicStremioItem(item: { id: string; type: string }): boolean {
+export function isEpisodicStremioItem(item: {
+  id: string
+  type: string
+}): boolean {
   const t = (item.type || '').toLowerCase()
   if (t === 'series' || t === 'anime' || t === 'tv' || t === 'show') return true
   const id = (item.id || '').toLowerCase()
-  return id.startsWith('kitsu:') || id.startsWith('mal:') || id.startsWith('anilist:')
+  return (
+    id.startsWith('kitsu:') ||
+    id.startsWith('mal:') ||
+    id.startsWith('anilist:')
+  )
 }
 
 /**
@@ -169,7 +189,11 @@ export function decodeStremioWatchedBitfield(
   orderedVideoIds: string[]
 ): Set<string> {
   const watched = new Set<string>()
-  if (!watchedStr || typeof watchedStr !== 'string' || orderedVideoIds.length === 0) {
+  if (
+    !watchedStr ||
+    typeof watchedStr !== 'string' ||
+    orderedVideoIds.length === 0
+  ) {
     return watched
   }
   const lastColon = watchedStr.lastIndexOf(':')
@@ -210,12 +234,20 @@ export function decodeStremioWatchedBitfield(
 }
 
 function normalizeLibraryItem(
-  input: Partial<StoredLibraryItemInternal> & { id: string; type: string; name: string },
+  input: Partial<StoredLibraryItemInternal> & {
+    id: string
+    type: string
+    name: string
+  },
   existing?: StoredLibraryItemInternal
 ): StoredLibraryItemInternal {
   const nowIso = new Date().toISOString()
   const watchedVideos = Array.isArray(input.watchedVideos)
-    ? Array.from(new Set(input.watchedVideos.filter((v) => typeof v === 'string' && v.trim())))
+    ? Array.from(
+        new Set(
+          input.watchedVideos.filter((v) => typeof v === 'string' && v.trim())
+        )
+      )
     : existing?.watchedVideos || []
 
   return {
@@ -235,19 +267,19 @@ function normalizeLibraryItem(
     timesWatched:
       typeof input.timesWatched === 'number'
         ? Math.max(0, input.timesWatched)
-        : existing?.timesWatched ?? 0,
+        : (existing?.timesWatched ?? 0),
     progressSeconds:
       typeof input.progressSeconds === 'number'
         ? Math.max(0, input.progressSeconds)
-        : existing?.progressSeconds ?? 0,
+        : (existing?.progressSeconds ?? 0),
     durationSeconds:
       typeof input.durationSeconds === 'number'
         ? Math.max(0, input.durationSeconds)
-        : existing?.durationSeconds ?? 0,
+        : (existing?.durationSeconds ?? 0),
     isWatched:
       typeof input.isWatched === 'boolean'
         ? input.isWatched
-        : existing?.isWatched ?? false,
+        : (existing?.isWatched ?? false),
     lastVideoId: input.lastVideoId ?? existing?.lastVideoId,
     watchedVideos,
     newEpisodesCount: input.newEpisodesCount ?? existing?.newEpisodesCount ?? 0,
@@ -257,13 +289,20 @@ function normalizeLibraryItem(
   }
 }
 
-function toPublicLibraryItem(item: StoredLibraryItemInternal): StremioLibraryItem {
+function toPublicLibraryItem(
+  item: StoredLibraryItemInternal
+): StremioLibraryItem {
   const { stremioWatchedBitfield: _omit, ...rest } = item
   return rest
 }
 
-function extractVideosFromMeta(meta: any, seriesId: string): CachedSeriesVideo[] {
-  const rawVideos: RawStremioVideo[] = Array.isArray(meta?.videos) ? meta.videos : []
+function extractVideosFromMeta(
+  meta: any,
+  seriesId: string
+): CachedSeriesVideo[] {
+  const rawVideos: RawStremioVideo[] = Array.isArray(meta?.videos)
+    ? meta.videos
+    : []
   const result: CachedSeriesVideo[] = []
   const seen = new Set<string>()
 
@@ -279,7 +318,8 @@ function extractVideosFromMeta(meta: any, seriesId: string): CachedSeriesVideo[]
         ? Number(v.number)
         : 0
     const videoId =
-      (typeof v.id === 'string' && v.id.trim()) || `${seriesId}:${season}:${epNum}`
+      (typeof v.id === 'string' && v.id.trim()) ||
+      `${seriesId}:${season}:${epNum}`
     if (seen.has(videoId)) continue
     seen.add(videoId)
 
@@ -310,8 +350,14 @@ function computeNewEpisodesCount(
   todayKey: string
 ): { watchedSet: Set<string>; newCount: number } {
   const orderedIds = videos.map((v) => v.videoId)
-  const decoded = decodeStremioWatchedBitfield(item.stremioWatchedBitfield, orderedIds)
-  const watchedSet = new Set<string>([...(item.watchedVideos || []), ...decoded])
+  const decoded = decodeStremioWatchedBitfield(
+    item.stremioWatchedBitfield,
+    orderedIds
+  )
+  const watchedSet = new Set<string>([
+    ...(item.watchedVideos || []),
+    ...decoded
+  ])
   if (item.lastVideoId) watchedSet.add(item.lastVideoId)
 
   const aired = videos.filter((v) => v.dateKey <= todayKey)
@@ -403,7 +449,10 @@ export class StremioLibraryService {
 
   private loadLibraryInternal(): StoredLibraryItemInternal[] {
     if (this.libraryCache === null) {
-      const loaded = readJsonSafe<StoredLibraryItemInternal[]>(this.getLibraryPath(), [])
+      const loaded = readJsonSafe<StoredLibraryItemInternal[]>(
+        this.getLibraryPath(),
+        []
+      )
       this.libraryCache = Array.isArray(loaded) ? loaded : []
     }
     return this.libraryCache
@@ -416,13 +465,20 @@ export class StremioLibraryService {
 
   private loadCalendarCache(): CalendarCacheFile {
     if (this.calendarCache === null) {
-      const loaded = readJsonSafe<CalendarCacheFile>(this.getCalendarCachePath(), {
-        updatedAt: '',
-        series: {}
-      })
+      const loaded = readJsonSafe<CalendarCacheFile>(
+        this.getCalendarCachePath(),
+        {
+          updatedAt: '',
+          series: {}
+        }
+      )
       this.calendarCache = {
-        updatedAt: typeof loaded?.updatedAt === 'string' ? loaded.updatedAt : '',
-        series: loaded?.series && typeof loaded.series === 'object' ? loaded.series : {}
+        updatedAt:
+          typeof loaded?.updatedAt === 'string' ? loaded.updatedAt : '',
+        series:
+          loaded?.series && typeof loaded.series === 'object'
+            ? loaded.series
+            : {}
       }
     }
     return this.calendarCache
@@ -435,9 +491,14 @@ export class StremioLibraryService {
 
   private loadAccount(): StoredAccountFile | null {
     if (this.accountCache === undefined) {
-      const loaded = readJsonSafe<StoredAccountFile | null>(this.getAccountPath(), null)
+      const loaded = readJsonSafe<StoredAccountFile | null>(
+        this.getAccountPath(),
+        null
+      )
       this.accountCache =
-        loaded && typeof loaded.email === 'string' && typeof loaded.authKeyEnc === 'string'
+        loaded &&
+        typeof loaded.email === 'string' &&
+        typeof loaded.authKeyEnc === 'string'
           ? loaded
           : null
     }
@@ -464,11 +525,18 @@ export class StremioLibraryService {
   }
 
   upsertLibraryItem(
-    input: Partial<StremioLibraryItem> & { id: string; type: string; name: string }
+    input: Partial<StremioLibraryItem> & {
+      id: string
+      type: string
+      name: string
+    }
   ): StremioLibraryItem[] {
     const items = [...this.loadLibraryInternal()]
     const idx = items.findIndex((i) => i.id === input.id)
-    const normalized = normalizeLibraryItem(input, idx >= 0 ? items[idx] : undefined)
+    const normalized = normalizeLibraryItem(
+      input,
+      idx >= 0 ? items[idx] : undefined
+    )
     if (idx >= 0) {
       items[idx] = normalized
     } else {
@@ -484,7 +552,11 @@ export class StremioLibraryService {
     return items.map(toPublicLibraryItem)
   }
 
-  toggleWatched(id: string, isWatched: boolean, videoId?: string): StremioLibraryItem[] {
+  toggleWatched(
+    id: string,
+    isWatched: boolean,
+    videoId?: string
+  ): StremioLibraryItem[] {
     const items = [...this.loadLibraryInternal()]
     const idx = items.findIndex((i) => i.id === id)
     if (idx < 0) return items.map(toPublicLibraryItem)
@@ -506,8 +578,14 @@ export class StremioLibraryService {
       const cache = this.loadCalendarCache()
       const cachedSeries = cache.series[current.id]
       if (cachedSeries) {
-        const todayKey = getTodayDateKey(this.deps.nowFn ? this.deps.nowFn() : new Date())
-        const { newCount } = computeNewEpisodesCount(current, cachedSeries.videos, todayKey)
+        const todayKey = getTodayDateKey(
+          this.deps.nowFn ? this.deps.nowFn() : new Date()
+        )
+        const { newCount } = computeNewEpisodesCount(
+          current,
+          cachedSeries.videos,
+          todayKey
+        )
         current.newEpisodesCount = newCount
       }
     } else {
@@ -538,7 +616,8 @@ export class StremioLibraryService {
     const idx = items.findIndex((i) => i.id === payload.id)
     const nowIso = new Date().toISOString()
     const isCompleted =
-      payload.durationSeconds > 0 && payload.progressSeconds >= payload.durationSeconds * 0.92
+      payload.durationSeconds > 0 &&
+      payload.progressSeconds >= payload.durationSeconds * 0.92
 
     if (idx >= 0) {
       const current = { ...items[idx] }
@@ -600,8 +679,12 @@ export class StremioLibraryService {
       const baseUrl = addon.manifestUrl.replace(/\/manifest\.json$/i, '')
       const resources = Array.isArray(addon.resources) ? addon.resources : []
       let supportsMeta = false
-      let resourcePrefixes: string[] = Array.isArray(addon.idPrefixes) ? addon.idPrefixes : []
-      let resourceTypes: string[] = Array.isArray(addon.types) ? addon.types : []
+      let resourcePrefixes: string[] = Array.isArray(addon.idPrefixes)
+        ? addon.idPrefixes
+        : []
+      let resourceTypes: string[] = Array.isArray(addon.types)
+        ? addon.types
+        : []
 
       for (const r of resources) {
         if (typeof r === 'string' && r === 'meta') {
@@ -624,7 +707,9 @@ export class StremioLibraryService {
       if (!prefixMatches) continue
 
       if (resourceTypes.includes(itemType)) {
-        addUrl(`${baseUrl}/meta/${encodeURIComponent(itemType)}/${encodedId}.json`)
+        addUrl(
+          `${baseUrl}/meta/${encodeURIComponent(itemType)}/${encodedId}.json`
+        )
       }
       if (itemType !== 'series' && resourceTypes.includes('series')) {
         addUrl(`${baseUrl}/meta/series/${encodedId}.json`)
@@ -638,7 +723,9 @@ export class StremioLibraryService {
     if (idLower.startsWith('tt')) {
       addUrl(`${CINEMETA_BASE}/meta/series/${encodedId}.json`)
       if (itemType !== 'series') {
-        addUrl(`${CINEMETA_BASE}/meta/${encodeURIComponent(itemType)}/${encodedId}.json`)
+        addUrl(
+          `${CINEMETA_BASE}/meta/${encodeURIComponent(itemType)}/${encodedId}.json`
+        )
       }
     } else if (idLower.startsWith('kitsu:')) {
       addUrl(`${KITSU_BASE}/meta/anime/${encodedId}.json`)
@@ -662,7 +749,10 @@ export class StremioLibraryService {
         if (!meta) continue
         const videos = extractVideosFromMeta(meta, item.id)
         // If this addon returned meta with videos (or if it's our last candidate), accept it
-        if (videos.length > 0 || url === candidateUrls[candidateUrls.length - 1]) {
+        if (
+          videos.length > 0 ||
+          url === candidateUrls[candidateUrls.length - 1]
+        ) {
           return {
             seriesId: item.id,
             seriesType: meta.type || item.type || 'series',
@@ -687,7 +777,9 @@ export class StremioLibraryService {
     const library = [...this.loadLibraryInternal()]
     const seriesItems = library.filter(isEpisodicStremioItem)
     const cache = this.loadCalendarCache()
-    const addons = this.deps.getAddons ? await this.deps.getAddons().catch(() => []) : []
+    const addons = this.deps.getAddons
+      ? await this.deps.getAddons().catch(() => [])
+      : []
 
     const toFetch = seriesItems.filter((item) => {
       if (forceRefresh) return true
@@ -714,7 +806,9 @@ export class StremioLibraryService {
             cacheDirty = true
           }
         } catch (err) {
-          errors.push(`${item.name}: ${err instanceof Error ? err.message : String(err)}`)
+          errors.push(
+            `${item.name}: ${err instanceof Error ? err.message : String(err)}`
+          )
         }
       }
     })
@@ -734,7 +828,11 @@ export class StremioLibraryService {
       const schedule = cache.series[item.id]
       if (!schedule) continue
 
-      const { watchedSet, newCount } = computeNewEpisodesCount(item, schedule.videos, todayKey)
+      const { watchedSet, newCount } = computeNewEpisodesCount(
+        item,
+        schedule.videos,
+        todayKey
+      )
 
       // Update library metadata/poster/newEpisodesCount if changed
       const nextPoster = item.poster || schedule.seriesPoster
@@ -781,7 +879,8 @@ export class StremioLibraryService {
 
     episodes.sort((a, b) => {
       if (a.dateKey !== b.dateKey) return a.dateKey.localeCompare(b.dateKey)
-      if (a.seriesName !== b.seriesName) return a.seriesName.localeCompare(b.seriesName)
+      if (a.seriesName !== b.seriesName)
+        return a.seriesName.localeCompare(b.seriesName)
       if (a.season !== b.season) return a.season - b.season
       return a.episode - b.episode
     })
@@ -828,7 +927,9 @@ export class StremioLibraryService {
     })
 
     if (res?.error) {
-      throw new Error(res.error.message || 'Falha ao consultar biblioteca na conta Stremio.')
+      throw new Error(
+        res.error.message || 'Falha ao consultar biblioteca na conta Stremio.'
+      )
     }
 
     const rawItems: any[] = Array.isArray(res?.result) ? res.result : []
@@ -868,21 +969,27 @@ export class StremioLibraryService {
           year: raw.year ? String(raw.year) : undefined,
           addedAt: raw._ctime || raw._mtime || new Date().toISOString(),
           lastWatchedAt:
-            state.lastWatched && state.lastWatched !== '1970-01-01T00:00:00.000Z'
+            state.lastWatched &&
+            state.lastWatched !== '1970-01-01T00:00:00.000Z'
               ? state.lastWatched
               : raw._mtime || undefined,
           timesWatched,
           progressSeconds: progressSec,
           durationSeconds: durationSec,
           isWatched,
-          lastVideoId: typeof state.video_id === 'string' && state.video_id ? state.video_id : undefined,
+          lastVideoId:
+            typeof state.video_id === 'string' && state.video_id
+              ? state.video_id
+              : undefined,
           watchedVideos:
             typeof state.video_id === 'string' && state.video_id && isWatched
               ? [state.video_id]
               : [],
           source: 'stremio-account',
           stremioWatchedBitfield:
-            typeof state.watched === 'string' && state.watched ? state.watched : undefined
+            typeof state.watched === 'string' && state.watched
+              ? state.watched
+              : undefined
         })
       )
     }
@@ -900,7 +1007,10 @@ export class StremioLibraryService {
     for (const remoteItem of imported) {
       const prev = existing.find((e) => e.id === remoteItem.id)
       const combinedWatched = Array.from(
-        new Set([...(prev?.watchedVideos || []), ...(remoteItem.watchedVideos || [])])
+        new Set([
+          ...(prev?.watchedVideos || []),
+          ...(remoteItem.watchedVideos || [])
+        ])
       )
       mergedMap.set(remoteItem.id, {
         ...remoteItem,
@@ -928,7 +1038,10 @@ export class StremioLibraryService {
   }> {
     const cleanEmail = (email || '').trim()
     if (!cleanEmail || !password) {
-      return { success: false, error: 'Informe o e-mail e a senha da sua conta Stremio.' }
+      return {
+        success: false,
+        error: 'Informe o e-mail e a senha da sua conta Stremio.'
+      }
     }
 
     try {
@@ -946,13 +1059,18 @@ export class StremioLibraryService {
       if (loginRes?.error) {
         return {
           success: false,
-          error: loginRes.error.message || 'E-mail ou senha inválidos na conta Stremio.'
+          error:
+            loginRes.error.message ||
+            'E-mail ou senha inválidos na conta Stremio.'
         }
       }
 
       const authKey: string | undefined = loginRes?.result?.authKey
       if (!authKey) {
-        return { success: false, error: 'A API do Stremio não retornou chave de sessão válida.' }
+        return {
+          success: false,
+          error: 'A API do Stremio não retornou chave de sessão válida.'
+        }
       }
 
       const merged = await this.pullStremioLibraryWithAuthKey(authKey)
@@ -960,18 +1078,30 @@ export class StremioLibraryService {
 
       if (importAddons && this.deps.addAddon) {
         try {
-          const addonsRes = await this.fetchJson(`${STREMIO_API_BASE}/addonCollectionGet`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'AddonCollectionGet', authKey, update: true })
-          })
+          const addonsRes = await this.fetchJson(
+            `${STREMIO_API_BASE}/addonCollectionGet`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: 'AddonCollectionGet',
+                authKey,
+                update: true
+              })
+            }
+          )
           const addonList: any[] = Array.isArray(addonsRes?.result?.addons)
             ? addonsRes.result.addons
             : []
           for (const entry of addonList) {
             const transportUrl = entry?.transportUrl
-            if (typeof transportUrl === 'string' && transportUrl.startsWith('http')) {
-              const r = await this.deps.addAddon(transportUrl).catch(() => ({ success: false }))
+            if (
+              typeof transportUrl === 'string' &&
+              transportUrl.startsWith('http')
+            ) {
+              const r = await this.deps
+                .addAddon(transportUrl)
+                .catch(() => ({ success: false }))
               if (r.success) importedAddons++
             }
           }

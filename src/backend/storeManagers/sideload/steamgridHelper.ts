@@ -1,7 +1,7 @@
 import { GlobalConfig } from 'backend/config'
 import * as SteamGridDB from 'backend/steamgrid/utils'
 import { decryptApiKey, isEncryptedValue } from 'backend/steamgrid/secureKey'
-import { logInfo, logError, LogPrefix } from 'backend/logger'
+import { logError, LogPrefix } from 'backend/logger'
 
 export function getApiKey(): string {
   const stored = GlobalConfig.get().getSettings().steamGridDbApiKey || ''
@@ -15,7 +15,10 @@ export function getApiKey(): string {
 }
 
 const failedSearchCache = new Set<string>()
-const successfulSearchCache = new Map<string, { art_cover: string; art_square: string }>()
+const successfulSearchCache = new Map<
+  string,
+  { art_cover: string; art_square: string }
+>()
 
 export function clearSteamGridCache() {
   failedSearchCache.clear()
@@ -27,7 +30,8 @@ export async function fetchCoverFromSteamGridDB(
   title: string,
   steamAppId?: string
 ): Promise<{ art_cover: string; art_square: string } | null> {
-  const normalizedKey = (steamAppId ? `steam_${steamAppId}_` : '') + title.trim().toLowerCase()
+  const normalizedKey =
+    (steamAppId ? `steam_${steamAppId}_` : '') + title.trim().toLowerCase()
   if (failedSearchCache.has(normalizedKey)) {
     return null
   }
@@ -58,17 +62,26 @@ export async function fetchCoverFromSteamGridDB(
         return res
       }
     } catch (err) {
-      logError([`SteamGridDB fetch by steamAppId ${steamAppId} failed:`, err], LogPrefix.Backend)
+      logError(
+        [`SteamGridDB fetch by steamAppId ${steamAppId} failed:`, err],
+        LogPrefix.Backend
+      )
     }
   }
 
   const cleanTitle = (t: string) => {
     return t
       .replace(/[®™©]/g, '') // Remove logos de registro/marca
-      .replace(/\s*(?:-|:)\s*(?:game of the year|goty|complete|definitive|special|deluxe|standard|gold|ultimate|collector'?s)\s*edition/gi, '') // Remove sufixos de edições
+      .replace(
+        /\s*(?:-|:)\s*(?:game of the year|goty|complete|definitive|special|deluxe|standard|gold|ultimate|collector'?s)\s*edition/gi,
+        ''
+      ) // Remove sufixos de edições
       .replace(/\s+\(\d{4}\)/g, '') // Remove anos como (2020)
       .replace(/\s+-\s+repack/gi, '') // Remove sufixo repack
-      .replace(/\s*(?:playtest|public testing|test server|closed beta|open beta|beta|alpha|pre-alpha|preview|samples|map editor|dedicated server|soundtrack|artbook)\b/gi, '') // Remove sufixos de playtests, previews e utilitários
+      .replace(
+        /\s*(?:playtest|public testing|test server|closed beta|open beta|beta|alpha|pre-alpha|preview|samples|map editor|dedicated server|soundtrack|artbook)\b/gi,
+        ''
+      ) // Remove sufixos de playtests, previews e utilitários
       .replace(/\s*\([^)]*\)/g, '') // Remove parenteses (ex: (Public Testing))
       .trim()
   }
@@ -99,7 +112,13 @@ export async function fetchCoverFromSteamGridDB(
       }
     } catch (err: any) {
       const apiError = err.response?.data?.errors?.join(', ') || err.message
-      logError([`SteamGridDB search or grid fetch failed for query "${searchQuery}":`, apiError], LogPrefix.Backend)
+      logError(
+        [
+          `SteamGridDB search or grid fetch failed for query "${searchQuery}":`,
+          apiError
+        ],
+        LogPrefix.Backend
+      )
     }
     return null
   }

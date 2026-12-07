@@ -252,7 +252,14 @@ const SoftwareStorePathBox: React.FC<SoftwareStorePathBoxProps> = ({
         searchQuery: searchFilter,
         excludeAppName
       }),
-    [allGames, customStores, assignments, storeFilter, searchFilter, excludeAppName]
+    [
+      allGames,
+      customStores,
+      assignments,
+      storeFilter,
+      searchFilter,
+      excludeAppName
+    ]
   )
 
   const matchedSoftware = useMemo(

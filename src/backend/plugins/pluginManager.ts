@@ -3,7 +3,12 @@ import {
   canonicalSourceUrl,
   sourceDomains
 } from './sourceSettings'
-import { initializeSourceEngines, importSourceEngine, exportSourceEngine, sourceEnginesState } from './sourceEngines'
+import {
+  initializeSourceEngines,
+  importSourceEngine,
+  exportSourceEngine,
+  sourceEnginesState
+} from './sourceEngines'
 import { isSourceEnginePackage } from './sourceEnginePackage'
 import { initializeNuvioAddonUpdate } from './nuvioAddonUpdate'
 import { initializeGhostIptvUpdate } from './ghostIptvUpdate'
@@ -59,7 +64,13 @@ import {
 import { PluginHost, type MediaProvider } from './pluginHost'
 import { ExternalGames } from './externalGames'
 import { romSource, romPageUrl, ROM_DIRECT_ID } from './romSources'
-import { pcSource, pcSourceByAlias, pcGameUrl, PC_DIRECT_ID, PC_TORBOX_ID } from './pcSources'
+import {
+  pcSource,
+  pcSourceByAlias,
+  pcGameUrl,
+  PC_DIRECT_ID,
+  PC_TORBOX_ID
+} from './pcSources'
 import {
   ANKER_SOURCE_ID,
   ANKER_TORRENT_ID,
@@ -76,9 +87,7 @@ import {
   ONLINE_FIX_TORRENT_ID,
   onlineFixGameUrl
 } from './onlineFixAccount'
-import {
-  isNewerGameRelease
-} from './externalPolicy'
+import { isNewerGameRelease } from './externalPolicy'
 import { builtinGameSources } from 'common/builtinGameSources'
 import { GlobalConfig } from 'backend/config'
 import { EXCLUDED_PIRATAS_APP_NAMES } from './piratasSaveKnowledge'
@@ -161,7 +170,13 @@ export class PluginManager {
   private async pollExternalUpdates(
     force = false,
     options?: { scope?: string; appNames?: string[] }
-  ): Promise<{ success: boolean; message: string; updatesFound: number; checked?: number; failed?: number }> {
+  ): Promise<{
+    success: boolean
+    message: string
+    updatesFound: number
+    checked?: number
+    failed?: number
+  }> {
     if (this.checkingUpdates) {
       return {
         success: false,
@@ -254,8 +269,8 @@ export class PluginManager {
           failed > 0
             ? `${checked} jogo(s) consultado(s): ${updatesFound} atualização(ões); ${failed} verificação(ões) não confirmada(s).`
             : updatesFound > 0
-            ? `${updatesFound} atualização(ões) encontrada(s)!`
-            : 'Todos os jogos verificados estão atualizados.',
+              ? `${updatesFound} atualização(ões) encontrada(s)!`
+              : 'Todos os jogos verificados estão atualizados.',
         updatesFound,
         checked,
         failed
@@ -347,49 +362,60 @@ export class PluginManager {
     const response: SourceSearchResponse = { games: [], errors: [] }
     if (!query.trim()) return response
     const providers = this.getPlugins()
-        .filter((plugin) => plugin.isEnabled && plugin.type === 'game-source')
-        .flatMap(plugin => {
-          const provider = this.hosts.get(plugin.id)?.getSourceProvider()
-          return provider ? [{ plugin, provider }] : []
-        })
-    const pending = new Map(providers.map(({ plugin }) => [plugin.id, { id: plugin.id, name: plugin.name }]))
+      .filter((plugin) => plugin.isEnabled && plugin.type === 'game-source')
+      .flatMap((plugin) => {
+        const provider = this.hosts.get(plugin.id)?.getSourceProvider()
+        return provider ? [{ plugin, provider }] : []
+      })
+    const pending = new Map(
+      providers.map(({ plugin }) => [
+        plugin.id,
+        { id: plugin.id, name: plugin.name }
+      ])
+    )
     const publish = () => {
       try {
-        onProgress?.({ games: [...response.games], errors: [...response.errors],
-          completed: providers.length - pending.size, total: providers.length,
-          pendingProviders: [...pending.values()] })
-      } catch { /* A closed renderer must not fail source searches. */ }
+        onProgress?.({
+          games: [...response.games],
+          errors: [...response.errors],
+          completed: providers.length - pending.size,
+          total: providers.length,
+          pendingProviders: [...pending.values()]
+        })
+      } catch {
+        /* A closed renderer must not fail source searches. */
+      }
     }
     publish()
     await Promise.all(
       providers.map(async ({ plugin, provider }) => {
-          let timer: ReturnType<typeof setTimeout> | undefined
-          try {
-            const games = await Promise.race([
-              provider.search(query.trim()),
-              new Promise<never>((_, reject) => {
-                timer = setTimeout(
-                  () =>
-                    reject(new Error('A fonte demorou demais para responder.')),
-                  25000
-                )
-                timer.unref()
-              })
-            ])
-            for (const item of games)
-              response.games.push(this.remember(item, plugin))
-          } catch (error) {
-            response.errors.push({
-              providerId: plugin.id,
-              providerName: plugin.name,
-              message: error instanceof Error ? error.message : String(error)
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+          const games = await Promise.race([
+            provider.search(query.trim()),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(
+                () =>
+                  reject(new Error('A fonte demorou demais para responder.')),
+                25000
+              )
+              timer.unref()
             })
-          } finally {
-            if (timer) clearTimeout(timer)
-            pending.delete(plugin.id)
-            publish()
-          }
-        })
+          ])
+          for (const item of games)
+            response.games.push(this.remember(item, plugin))
+        } catch (error) {
+          response.errors.push({
+            providerId: plugin.id,
+            providerName: plugin.name,
+            message: error instanceof Error ? error.message : String(error)
+          })
+        } finally {
+          if (timer) clearTimeout(timer)
+          pending.delete(plugin.id)
+          publish()
+        }
+      })
     )
     return response
   }
@@ -510,7 +536,11 @@ export class PluginManager {
     const TTL_MS = 30 * 60 * 1000
     const now = Date.now()
 
-    if (!options?.forceRefresh && this.homeContentCache && this.homeContentCache.updatedAt) {
+    if (
+      !options?.forceRefresh &&
+      this.homeContentCache &&
+      this.homeContentCache.updatedAt
+    ) {
       if (now - this.homeContentCache.updatedAt < TTL_MS) {
         return this.homeContentCache
       }
@@ -518,7 +548,9 @@ export class PluginManager {
 
     if (!options?.forceRefresh && existsSync(this.homeCacheFile)) {
       try {
-        const raw = readFileSync(this.homeCacheFile, 'utf-8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(this.homeCacheFile, 'utf-8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         const parsed = JSON.parse(raw) as GhostHomeContent
         if (
           parsed &&
@@ -529,7 +561,9 @@ export class PluginManager {
         ) {
           const sanitizedShelves = parsed.shelves.map((s) => ({
             ...s,
-            games: (s.games || []).filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+            games: (s.games || []).filter(
+              (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+            )
           }))
           const sanitizedSpotlight = (parsed.spotlightGames || []).filter(
             (sp) => !isNonGameCard(sp.title, sp.game?.pageUrl || sp.game?.id)
@@ -546,7 +580,10 @@ export class PluginManager {
           return sanitizedContent
         }
       } catch (err) {
-        logWarning(`[PluginManager] Erro ao ler cache de home do disco: ${err}`, LogPrefix.Backend)
+        logWarning(
+          `[PluginManager] Erro ao ler cache de home do disco: ${err}`,
+          LogPrefix.Backend
+        )
       }
     }
 
@@ -567,45 +604,76 @@ export class PluginManager {
       await Promise.allSettled([
         ankerPlugin
           ? this.getCatalog(ankerPlugin.id, { page: 1 })
-          : Promise.resolve({ games: [] as GhostSearchResult[], hasMore: false }),
+          : Promise.resolve({
+              games: [] as GhostSearchResult[],
+              hasMore: false
+            }),
         steamripPlugin
           ? this.getCatalog(steamripPlugin.id, { page: 1 })
-          : Promise.resolve({ games: [] as GhostSearchResult[], hasMore: false }),
+          : Promise.resolve({
+              games: [] as GhostSearchResult[],
+              hasMore: false
+            }),
         onlineFixPlugin
           ? this.getCatalog(onlineFixPlugin.id, { page: 1 })
-          : Promise.resolve({ games: [] as GhostSearchResult[], hasMore: false }),
+          : Promise.resolve({
+              games: [] as GhostSearchResult[],
+              hasMore: false
+            }),
         switchPlugin
           ? this.getCatalog(switchPlugin.id, { page: 1 })
-          : Promise.resolve({ games: [] as GhostSearchResult[], hasMore: false })
+          : Promise.resolve({
+              games: [] as GhostSearchResult[],
+              hasMore: false
+            })
       ])
 
     const ankerGames =
       ankerResult.status === 'fulfilled' && ankerResult.value.games.length > 0
-        ? ankerResult.value.games.filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+        ? ankerResult.value.games.filter(
+            (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+          )
         : null
     const steamripGames =
-      steamripResult.status === 'fulfilled' && steamripResult.value.games.length > 0
-        ? steamripResult.value.games.filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+      steamripResult.status === 'fulfilled' &&
+      steamripResult.value.games.length > 0
+        ? steamripResult.value.games.filter(
+            (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+          )
         : null
     const onlineFixGames =
-      onlineFixResult.status === 'fulfilled' && onlineFixResult.value.games.length > 0
-        ? onlineFixResult.value.games.filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+      onlineFixResult.status === 'fulfilled' &&
+      onlineFixResult.value.games.length > 0
+        ? onlineFixResult.value.games.filter(
+            (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+          )
         : null
     const switchGames =
       switchResult.status === 'fulfilled' && switchResult.value.games.length > 0
-        ? switchResult.value.games.filter((g) => !isNonGameCard(g.title, g.pageUrl || g.id))
+        ? switchResult.value.games.filter(
+            (g) => !isNonGameCard(g.title, g.pageUrl || g.id)
+          )
         : null
 
-    const baseShelves = this.homeContentCache?.shelves || DEFAULT_STORE_HIGHLIGHT_SHELVES
+    const baseShelves =
+      this.homeContentCache?.shelves || DEFAULT_STORE_HIGHLIGHT_SHELVES
 
     const updatedShelves: StoreShelfItem[] = baseShelves.map((shelf) => {
       if (shelf.id === 'ankergames' && ankerGames && ankerGames.length > 0) {
         return { ...shelf, games: ankerGames.slice(0, 16) }
       }
-      if (shelf.id === 'steamrip' && steamripGames && steamripGames.length > 0) {
+      if (
+        shelf.id === 'steamrip' &&
+        steamripGames &&
+        steamripGames.length > 0
+      ) {
         return { ...shelf, games: steamripGames.slice(0, 20) }
       }
-      if (shelf.id === 'onlinefix' && onlineFixGames && onlineFixGames.length > 0) {
+      if (
+        shelf.id === 'onlinefix' &&
+        onlineFixGames &&
+        onlineFixGames.length > 0
+      ) {
         return { ...shelf, games: onlineFixGames.slice(0, 16) }
       }
       if (shelf.id === 'switch' && switchGames && switchGames.length > 0) {
@@ -645,15 +713,17 @@ export class PluginManager {
 
     if (ankerGames && ankerGames[0]) {
       updatedSpotlight.push(
-        prepareSpotlightGame(
-          ankerGames[0],
-          DEFAULT_HOME_SPOTLIGHT_GAMES[0],
-          ['Repack Testado', '35 GB', 'PC Windows', 'Multiplayer / Co-op']
-        )
+        prepareSpotlightGame(ankerGames[0], DEFAULT_HOME_SPOTLIGHT_GAMES[0], [
+          'Repack Testado',
+          '35 GB',
+          'PC Windows',
+          'Multiplayer / Co-op'
+        ])
       )
     } else {
       updatedSpotlight.push(
-        this.homeContentCache?.spotlightGames?.[0] || DEFAULT_HOME_SPOTLIGHT_GAMES[0]
+        this.homeContentCache?.spotlightGames?.[0] ||
+          DEFAULT_HOME_SPOTLIGHT_GAMES[0]
       )
     }
 
@@ -667,7 +737,8 @@ export class PluginManager {
       )
     } else {
       updatedSpotlight.push(
-        this.homeContentCache?.spotlightGames?.[1] || DEFAULT_HOME_SPOTLIGHT_GAMES[1]
+        this.homeContentCache?.spotlightGames?.[1] ||
+          DEFAULT_HOME_SPOTLIGHT_GAMES[1]
       )
     }
 
@@ -681,21 +752,24 @@ export class PluginManager {
       )
     } else {
       updatedSpotlight.push(
-        this.homeContentCache?.spotlightGames?.[2] || DEFAULT_HOME_SPOTLIGHT_GAMES[2]
+        this.homeContentCache?.spotlightGames?.[2] ||
+          DEFAULT_HOME_SPOTLIGHT_GAMES[2]
       )
     }
 
     if (switchGames && switchGames[0]) {
       updatedSpotlight.push(
-        prepareSpotlightGame(
-          switchGames[0],
-          DEFAULT_HOME_SPOTLIGHT_GAMES[3],
-          ['Nintendo Switch', '6 GB', 'Switch Emulado', 'Ryujinx / Yuzu']
-        )
+        prepareSpotlightGame(switchGames[0], DEFAULT_HOME_SPOTLIGHT_GAMES[3], [
+          'Nintendo Switch',
+          '6 GB',
+          'Switch Emulado',
+          'Ryujinx / Yuzu'
+        ])
       )
     } else {
       updatedSpotlight.push(
-        this.homeContentCache?.spotlightGames?.[3] || DEFAULT_HOME_SPOTLIGHT_GAMES[3]
+        this.homeContentCache?.spotlightGames?.[3] ||
+          DEFAULT_HOME_SPOTLIGHT_GAMES[3]
       )
     }
 
@@ -716,7 +790,10 @@ export class PluginManager {
         writeFileSync(this.homeCacheFile, homePayload, 'utf-8')
       }
     } catch (err) {
-      logWarning(`[PluginManager] Falha ao salvar cache de home: ${err}`, LogPrefix.Backend)
+      logWarning(
+        `[PluginManager] Falha ao salvar cache de home: ${err}`,
+        LogPrefix.Backend
+      )
     }
 
     return newHomeContent
@@ -854,7 +931,7 @@ export class PluginManager {
       let plugin = this.getPlugins().find(
         (item) => item.id === installation.game.providerId && item.isEnabled
       )
-      let provider = plugin && this.hosts.get(plugin.id)?.getSourceProvider()
+      const provider = plugin && this.hosts.get(plugin.id)?.getSourceProvider()
       let details: GhostSearchResult | undefined
 
       if (
@@ -875,7 +952,10 @@ export class PluginManager {
       }
 
       // Se não encontrou via provider direto ou se providerId for sideload/desconhecido, busca pelo título nas fontes comunitárias ativas
-      if (!details || (!details.version && !details.sourceDate && !details.uploadDate)) {
+      if (
+        !details ||
+        (!details.version && !details.sourceDate && !details.uploadDate)
+      ) {
         const titleToSearch = installation.game.title
         if (titleToSearch) {
           const searchRes = await this.searchExternalGames(titleToSearch)
@@ -948,8 +1028,13 @@ export class PluginManager {
       const isNewer = comparison.isNewer
 
       if (comparison.reason === 'unknown') {
-        const message = 'Não foi possível confirmar uma atualização: as versões ou datas da instalação e da fonte não são comparáveis.'
-        ExternalGames.getInstance().recordUpdate(installation.id, undefined, message)
+        const message =
+          'Não foi possível confirmar uma atualização: as versões ou datas da instalação e da fonte não são comparáveis.'
+        ExternalGames.getInstance().recordUpdate(
+          installation.id,
+          undefined,
+          message
+        )
         return { success: false, error: message }
       }
 
@@ -978,7 +1063,10 @@ export class PluginManager {
     this.pluginsDir = join(userDataPath, 'plugins')
     this.dataRootDir = join(userDataPath, 'plugins_data')
     this.stateFilePath = join(userDataPath, 'plugins_state.json')
-    this.installationBackupsDir = join(userDataPath, 'plugin_installation_backups')
+    this.installationBackupsDir = join(
+      userDataPath,
+      'plugin_installation_backups'
+    )
   }
 
   public static getInstance(): PluginManager {
@@ -1054,7 +1142,6 @@ export class PluginManager {
                   const dstIndex = join(destPath, 'index.js')
                   if (existsSync(srcIndex) && existsSync(dstIndex)) {
                     if (
-
                       statSync(srcIndex).mtimeMs > statSync(dstIndex).mtimeMs
                     ) {
                       shouldCopy = true
@@ -1115,7 +1202,9 @@ export class PluginManager {
   private loadStates(): void {
     try {
       if (existsSync(this.stateFilePath)) {
-        const raw = readFileSync(this.stateFilePath, 'utf8').replace(/^\uFEFF/, '').trim()
+        const raw = readFileSync(this.stateFilePath, 'utf8')
+          .replace(/^\uFEFF/, '')
+          .trim()
         this.pluginStates = raw ? JSON.parse(raw) : {}
       }
     } catch {
@@ -1276,7 +1365,10 @@ export class PluginManager {
       const sharedFile = readFileSync(targetPath)
       if (isSourceEnginePackage(sharedFile)) {
         const engine = await importSourceEngine(sharedFile)
-        return { success: true, engine: { id: engine.id, version: engine.version } }
+        return {
+          success: true,
+          engine: { id: engine.id, version: engine.version }
+        }
       }
       const tempExtractDir = join(this.pluginsDir, '__temp_unpacking__')
       const { manifest, checksum } = PluginPacker.unpack(
@@ -1324,7 +1416,10 @@ export class PluginManager {
       const buffer = Buffer.from(bufferBase64, 'base64')
       if (isSourceEnginePackage(buffer)) {
         const engine = await importSourceEngine(buffer)
-        return { success: true, engine: { id: engine.id, version: engine.version } }
+        return {
+          success: true,
+          engine: { id: engine.id, version: engine.version }
+        }
       }
       const tempExtractDir = join(this.pluginsDir, '__temp_unpacking__')
       const { manifest, checksum } = PluginPacker.unpackFromBuffer(
@@ -1453,22 +1548,42 @@ export class PluginManager {
     }
   }
 
-  public async shareSourceEngine(id: SourceEngineId): Promise<PluginPackResult> {
+  public async shareSourceEngine(
+    id: SourceEngineId
+  ): Promise<PluginPackResult> {
     try {
       const engine = sourceEnginesState().engines.find((item) => item.id === id)
-      if (!engine?.installed) return { success: false, error: 'Instale o motor antes de compartilhar.' }
+      if (!engine?.installed)
+        return {
+          success: false,
+          error: 'Instale o motor antes de compartilhar.'
+        }
       const result = await dialog.showSaveDialog(getMainWindow()!, {
         title: `Compartilhar motor ${id === 'scrapling' ? 'Scrapling' : 'Obscura'}`,
-        defaultPath: join(app.getPath('downloads'), `${id}-v${engine.installed}.ghost`),
+        defaultPath: join(
+          app.getPath('downloads'),
+          `${id}-v${engine.installed}.ghost`
+        ),
         filters: [{ name: 'Motor Ghost', extensions: ['ghost'] }]
       })
       if (result.canceled || !result.filePath) return { success: false }
-      const outputPath = /\.ghost$/i.test(result.filePath) ? result.filePath : `${result.filePath}.ghost`
+      const outputPath = /\.ghost$/i.test(result.filePath)
+        ? result.filePath
+        : `${result.filePath}.ghost`
       await exportSourceEngine(id, outputPath)
       return { success: true, outputPath }
     } catch (error) {
-      logError(['[PluginManager] Engine sharing failed:', error], LogPrefix.Backend)
-      return { success: false, error: error instanceof Error && !('code' in error) ? error.message : 'Não foi possível salvar o motor. Verifique a pasta de destino e tente novamente.' }
+      logError(
+        ['[PluginManager] Engine sharing failed:', error],
+        LogPrefix.Backend
+      )
+      return {
+        success: false,
+        error:
+          error instanceof Error && !('code' in error)
+            ? error.message
+            : 'Não foi possível salvar o motor. Verifique a pasta de destino e tente novamente.'
+      }
     }
   }
 
@@ -1477,7 +1592,10 @@ export class PluginManager {
       const plugin = this.getPlugins().find((item) => item.id === id)
       if (!plugin) return { success: false, error: 'Plugin não encontrado.' }
 
-      const fileName = `${plugin.id}-v${plugin.version}`.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const fileName = `${plugin.id}-v${plugin.version}`.replace(
+        /[^a-zA-Z0-9._-]/g,
+        '_'
+      )
       const result = await dialog.showSaveDialog(getMainWindow()!, {
         title: `Compartilhar ${plugin.name}`,
         defaultPath: join(app.getPath('downloads'), `${fileName}.ghost`),
@@ -1490,13 +1608,24 @@ export class PluginManager {
       // Runtime settings and credentials live separately in plugins_data.
       const packed = await PluginPacker.pack(plugin.installedPath, outputPath)
       if (!packed.success) {
-        logError(['[PluginManager] Sharing failed:', packed.error], LogPrefix.Backend)
-        return { success: false, error: 'Não foi possível gerar o arquivo .ghost. Verifique os arquivos do plugin e a permissão para salvar na pasta escolhida.' }
+        logError(
+          ['[PluginManager] Sharing failed:', packed.error],
+          LogPrefix.Backend
+        )
+        return {
+          success: false,
+          error:
+            'Não foi possível gerar o arquivo .ghost. Verifique os arquivos do plugin e a permissão para salvar na pasta escolhida.'
+        }
       }
       return packed
     } catch (error) {
       logError(['[PluginManager] Sharing failed:', error], LogPrefix.Backend)
-      return { success: false, error: 'Não foi possível compartilhar o plugin. Verifique a pasta de destino e tente novamente.' }
+      return {
+        success: false,
+        error:
+          'Não foi possível compartilhar o plugin. Verifique a pasta de destino e tente novamente.'
+      }
     }
   }
 
@@ -1557,20 +1686,36 @@ export class PluginManager {
     return cssMap
   }
 
-  public async findAnkerCoverGames(title: string, platform = 'windows'): Promise<GhostSearchResult[]> {
-    const known = [...this.sourceResults.values()].filter(game =>
-      game.providerId === ANKER_SOURCE_ID && (game.platform || 'windows') === platform && externalCoverTitle(game.title) === externalCoverTitle(title) && game.coverUrl)
+  public async findAnkerCoverGames(
+    title: string,
+    platform = 'windows'
+  ): Promise<GhostSearchResult[]> {
+    const known = [...this.sourceResults.values()].filter(
+      (game) =>
+        game.providerId === ANKER_SOURCE_ID &&
+        (game.platform || 'windows') === platform &&
+        externalCoverTitle(game.title) === externalCoverTitle(title) &&
+        game.coverUrl
+    )
     if (known.length) return known
-    const plugin = this.getPlugins().find(item => item.isEnabled && /anker/i.test(item.id))
+    const plugin = this.getPlugins().find(
+      (item) => item.isEnabled && /anker/i.test(item.id)
+    )
     const provider = plugin && this.hosts.get(plugin.id)?.getSourceProvider()
     if (!provider || !plugin) return []
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       return await Promise.race([
-        provider.search(externalCoverTitle(title)).then(games => games.map(game => this.remember(game, plugin))),
-        new Promise<GhostSearchResult[]>(resolve => { timer = setTimeout(() => resolve([]), 4000) })
+        provider
+          .search(externalCoverTitle(title))
+          .then((games) => games.map((game) => this.remember(game, plugin))),
+        new Promise<GhostSearchResult[]>((resolve) => {
+          timer = setTimeout(() => resolve([]), 4000)
+        })
       ])
-    } finally { clearTimeout(timer) }
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   public async searchSources(query: string): Promise<GhostSearchResult[]> {
@@ -1736,7 +1881,7 @@ export class PluginManager {
   public async startDownload(
     source: GhostDownloadSource,
     gameTitle: string,
-    coverUrl?: string
+    _coverUrl?: string
   ): Promise<{ success: boolean; error?: string }> {
     try {
       logInfo(
@@ -1974,7 +2119,9 @@ export class PluginManager {
     const { parseM3u, isSafeStreamUrl } = await import('../../common/m3uParser')
 
     if (!isSafeStreamUrl(rawUrl)) {
-      throw new Error('URL de lista inválida ou não permitida pelo GhostShield.')
+      throw new Error(
+        'URL de lista inválida ou não permitida pelo GhostShield.'
+      )
     }
 
     const controller = new AbortController()
@@ -2025,7 +2172,6 @@ export class PluginManager {
     }
   }
 
-
   public async cinemaPickEpgFile(): Promise<string | null> {
     const mainWindow = getMainWindow()
     const result = await dialog.showOpenDialog(
@@ -2056,19 +2202,28 @@ export class PluginManager {
     }
 
     const ext = path.extname(filePath).toLowerCase()
-    if (!['.xml', '.gz'].includes(ext) && !filePath.toLowerCase().endsWith('.xml.gz')) {
+    if (
+      !['.xml', '.gz'].includes(ext) &&
+      !filePath.toLowerCase().endsWith('.xml.gz')
+    ) {
       throw new Error('Apenas arquivos .xml, .xml.gz ou .gz são aceitos.')
     }
 
     const stat = await fs.stat(filePath)
     if (stat.size > 50 * 1024 * 1024) {
-      throw new Error('Arquivo EPG excede o tamanho máximo de segurança (50 MB).')
+      throw new Error(
+        'Arquivo EPG excede o tamanho máximo de segurança (50 MB).'
+      )
     }
     const rawBuffer = await fs.readFile(filePath)
     let xmlContent = ''
 
     // Decompress asynchronously with 100 MB cap to prevent main-thread freeze & Gzip Bomb
-    if (rawBuffer.length >= 2 && rawBuffer[0] === 0x1f && rawBuffer[1] === 0x8b) {
+    if (
+      rawBuffer.length >= 2 &&
+      rawBuffer[0] === 0x1f &&
+      rawBuffer[1] === 0x8b
+    ) {
       const { promisify } = await import('util')
       const gunzipAsync = promisify(zlib.gunzip)
       const decompressed = await gunzipAsync(rawBuffer, {
@@ -2122,11 +2277,17 @@ export class PluginManager {
       const rawBuffer = Buffer.from(arrayBuf)
 
       if (rawBuffer.length > 50 * 1024 * 1024) {
-        throw new Error('Arquivo EPG excede o tamanho máximo de segurança (50 MB).')
+        throw new Error(
+          'Arquivo EPG excede o tamanho máximo de segurança (50 MB).'
+        )
       }
 
       let xmlContent = ''
-      if (rawBuffer.length >= 2 && rawBuffer[0] === 0x1f && rawBuffer[1] === 0x8b) {
+      if (
+        rawBuffer.length >= 2 &&
+        rawBuffer[0] === 0x1f &&
+        rawBuffer[1] === 0x8b
+      ) {
         const { promisify } = await import('util')
         const gunzipAsync = promisify(zlib.gunzip)
         const decompressed = await gunzipAsync(rawBuffer, {
@@ -2139,7 +2300,8 @@ export class PluginManager {
 
       const urlObj = new URL(rawUrl)
       const pathname = urlObj.pathname
-      const sourceName = pathname.split('/').filter(Boolean).pop() || urlObj.hostname
+      const sourceName =
+        pathname.split('/').filter(Boolean).pop() || urlObj.hostname
 
       const result = parseXmltv(xmlContent)
 

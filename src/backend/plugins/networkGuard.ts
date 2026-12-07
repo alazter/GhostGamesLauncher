@@ -1,4 +1,9 @@
-import { secureDispatcher, secureDownloadFetch, isPublicAddress, QUAD9_DOH } from './secureDns'
+import {
+  secureDispatcher,
+  secureDownloadFetch,
+  isPublicAddress,
+  QUAD9_DOH
+} from './secureDns'
 import { sourceDomains } from './sourceSettings'
 import type { PluginManifest } from 'common/types/plugins'
 import { isIP } from 'net'
@@ -7,12 +12,7 @@ import { execFile } from 'child_process'
 
 export const isPublicDownloadAddress = isPublicAddress
 
-const BLOCKED_HOSTNAMES = new Set([
-  'localhost',
-  '127.0.0.1',
-  '::1',
-  '0.0.0.0'
-])
+const BLOCKED_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0'])
 
 export const TRUSTED_GAME_MIRROR_DOMAINS = [
   'pixeldrain.com',
@@ -68,10 +68,13 @@ export class NetworkGuard {
   ): Promise<Response> {
     const args = [
       '-s',
-      '--doh-url', QUAD9_DOH,
-      '--proto', '=https',
+      '--doh-url',
+      QUAD9_DOH,
+      '--proto',
+      '=https',
       '--fail',
-      '--write-out', '\n%{http_code}',
+      '--write-out',
+      '\n%{http_code}',
       '--max-time',
       '20',
       '-H',
@@ -92,25 +95,42 @@ export class NetworkGuard {
       'Upgrade-Insecure-Requests: 1'
     ]
     for (const [k, v] of Object.entries(headers)) {
-      const safeK = String(k).replace(/[\r\n]/g, '').trim()
-      const safeV = String(v).replace(/[\r\n]/g, '').trim()
+      const safeK = String(k)
+        .replace(/[\r\n]/g, '')
+        .trim()
+      const safeV = String(v)
+        .replace(/[\r\n]/g, '')
+        .trim()
       if (safeK) args.push('-H', `${safeK}: ${safeV}`)
     }
-    const addresses = await (await import('./secureDns')).resolvePublicHost(new URL(url).hostname)
-    args.push('--resolve', `${new URL(url).hostname}:443:${addresses.map(item => item.family === 6 ? `[${item.address}]` : item.address).join(',')}`)
+    const addresses = await (
+      await import('./secureDns')
+    ).resolvePublicHost(new URL(url).hostname)
+    args.push(
+      '--resolve',
+      `${new URL(url).hostname}:443:${addresses.map((item) => (item.family === 6 ? `[${item.address}]` : item.address)).join(',')}`
+    )
     args.push(url)
 
     return new Promise((resolve, reject) => {
       execFile(
         'curl.exe',
         args,
-        { maxBuffer: 15 * 1024 * 1024, encoding: 'buffer', windowsHide: true, timeout: 25000 },
+        {
+          maxBuffer: 15 * 1024 * 1024,
+          encoding: 'buffer',
+          windowsHide: true,
+          timeout: 25000
+        },
         (error, stdout) => {
           if (error) {
-            return reject(error)
+            return reject(error as Error)
           }
           const status = Number(stdout.subarray(-3).toString())
-          if (status < 200 || status >= 300) { reject(new Error(`A fonte respondeu HTTP ${status}.`)); return }
+          if (status < 200 || status >= 300) {
+            reject(new Error(`A fonte respondeu HTTP ${status}.`))
+            return
+          }
           resolve(
             new Response(stdout.subarray(0, -4), {
               status,
@@ -123,11 +143,19 @@ export class NetworkGuard {
     })
   }
 
-  static async fetchResponse(rawUrl: string, manifest: PluginManifest, signal: AbortSignal, headers: Record<string, string> = {}, nativeOnly = false): Promise<Response> {
+  static async fetchResponse(
+    rawUrl: string,
+    manifest: PluginManifest,
+    signal: AbortSignal,
+    headers: Record<string, string> = {},
+    nativeOnly = false
+  ): Promise<Response> {
     let url = rawUrl
     const browserHeaders: Record<string, string> = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      Accept:
+        'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
       'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7',
       'Sec-Fetch-Dest': 'document',
       'Sec-Fetch-Mode': 'navigate',
@@ -142,12 +170,20 @@ export class NetworkGuard {
       const check = this.validateUrl(url, manifest)
       if (!check.allowed) throw new Error(check.reason)
       const hostname = new URL(url).hostname.replace(/^\[|\]$/g, '')
-      if (isIP(hostname) && !isPublicDownloadAddress(hostname)) throw new Error('Endereço de rede não permitido.')
+      if (isIP(hostname) && !isPublicDownloadAddress(hostname))
+        throw new Error('Endereço de rede não permitido.')
 
       let response: Response
       try {
-        const request = { redirect: 'manual' as const, signal, headers: requestHeaders, dispatcher: this.dispatcher }
-        response = nativeOnly ? await secureDownloadFetch(url, request) : await fetch(url, request)
+        const request = {
+          redirect: 'manual' as const,
+          signal,
+          headers: requestHeaders,
+          dispatcher: this.dispatcher
+        }
+        response = nativeOnly
+          ? await secureDownloadFetch(url, request)
+          : await fetch(url, request)
       } catch (error) {
         signal.throwIfAborted()
         if (!nativeOnly && process.platform === 'win32') {
@@ -160,7 +196,11 @@ export class NetworkGuard {
         throw error
       }
 
-      if (!nativeOnly && [403, 503].includes(response.status) && process.platform === 'win32') {
+      if (
+        !nativeOnly &&
+        [403, 503].includes(response.status) &&
+        process.platform === 'win32'
+      ) {
         try {
           const curlRes = await this.fetchWithCurl(url, requestHeaders)
           await response.body?.cancel()
@@ -180,9 +220,15 @@ export class NetworkGuard {
     }
     throw new Error('Número excessivo de redirecionamentos.')
   }
-  static validateUrl(rawUrl: string, manifest: PluginManifest): { allowed: boolean; reason?: string; parsedUrl?: URL } {
+  static validateUrl(
+    rawUrl: string,
+    manifest: PluginManifest
+  ): { allowed: boolean; reason?: string; parsedUrl?: URL } {
     if (!manifest.permissions.includes('network')) {
-      return { allowed: false, reason: `Plugin "${manifest.name}" does not have "network" permission.` }
+      return {
+        allowed: false,
+        reason: `Plugin "${manifest.name}" does not have "network" permission.`
+      }
     }
 
     let parsed: URL
@@ -193,18 +239,34 @@ export class NetworkGuard {
     }
 
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return { allowed: false, reason: `Protocol "${parsed.protocol}" is forbidden. Only HTTP/HTTPS are permitted.` }
+      return {
+        allowed: false,
+        reason: `Protocol "${parsed.protocol}" is forbidden. Only HTTP/HTTPS are permitted.`
+      }
     }
 
     const hostname = parsed.hostname.toLowerCase()
 
     if (BLOCKED_HOSTNAMES.has(hostname) || isPrivateIP(hostname)) {
-      return { allowed: false, reason: `Access to local network/loopback (${hostname}) is blocked by GhostShield.` }
+      return {
+        allowed: false,
+        reason: `Access to local network/loopback (${hostname}) is blocked by GhostShield.`
+      }
     }
 
-    const allowedDomains = [...(manifest.allowedDomains || []), ...sourceDomains(manifest.id)]
-    if (allowedDomains.length === 0 && !manifest.permissions.includes('game-sources') && !manifest.permissions.includes('media')) {
-      return { allowed: false, reason: `Plugin has not declared any allowed domains in "allowedDomains".` }
+    const allowedDomains = [
+      ...(manifest.allowedDomains || []),
+      ...sourceDomains(manifest.id)
+    ]
+    if (
+      allowedDomains.length === 0 &&
+      !manifest.permissions.includes('game-sources') &&
+      !manifest.permissions.includes('media')
+    ) {
+      return {
+        allowed: false,
+        reason: `Plugin has not declared any allowed domains in "allowedDomains".`
+      }
     }
 
     const isDomainAllowed =
@@ -237,14 +299,23 @@ export class NetworkGuard {
       timeoutMs?: number
     } = {},
     manifest: PluginManifest
-  ): Promise<{ ok: boolean; status: number; statusText: string; data: string; json: () => any }> {
+  ): Promise<{
+    ok: boolean
+    status: number
+    statusText: string
+    data: string
+    json: () => any
+  }> {
     const check = this.validateUrl(rawUrl, manifest)
     if (!check.allowed || !check.parsedUrl) {
       throw new Error(`[GhostShield Network Violation]: ${check.reason}`)
     }
 
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 15000)
+    const timeout = setTimeout(
+      () => controller.abort(),
+      options.timeoutMs || 15000
+    )
 
     try {
       let currentUrl = check.parsedUrl.toString()
@@ -269,12 +340,16 @@ export class NetworkGuard {
           await response.body?.cancel().catch(() => {})
           if (!location) break
           if (hop === maxRedirects) {
-            throw new Error('[GhostShield Network Violation]: Too many redirects')
+            throw new Error(
+              '[GhostShield Network Violation]: Too many redirects'
+            )
           }
           const resolvedUrl = new URL(location, currentUrl).toString()
           const redirectCheck = this.validateUrl(resolvedUrl, manifest)
           if (!redirectCheck.allowed || !redirectCheck.parsedUrl) {
-            throw new Error(`[GhostShield Network Violation]: Redirect blocked (${redirectCheck.reason})`)
+            throw new Error(
+              `[GhostShield Network Violation]: Redirect blocked (${redirectCheck.reason})`
+            )
           }
           currentUrl = redirectCheck.parsedUrl.toString()
           continue
@@ -286,15 +361,21 @@ export class NetworkGuard {
         throw new Error('Failed to fetch response')
       }
 
-      const contentLength = Number(response.headers?.get?.('content-length') || 0)
+      const contentLength = Number(
+        response.headers?.get?.('content-length') || 0
+      )
       if (contentLength > 15 * 1024 * 1024) {
         await response.body?.cancel().catch(() => {})
-        throw new Error('[GhostShield Network Violation]: Response exceeds 15 MB limit')
+        throw new Error(
+          '[GhostShield Network Violation]: Response exceeds 15 MB limit'
+        )
       }
 
       const text = await response.text()
       if (text.length > 15 * 1024 * 1024) {
-        throw new Error('[GhostShield Network Violation]: Response exceeds 15 MB limit')
+        throw new Error(
+          '[GhostShield Network Violation]: Response exceeds 15 MB limit'
+        )
       }
 
       return {

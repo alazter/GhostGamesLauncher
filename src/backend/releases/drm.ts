@@ -335,7 +335,9 @@ async function readGame(url: string) {
   }
 }
 
-async function searchIsItCrackedUrl(title: string): Promise<string | undefined> {
+async function searchIsItCrackedUrl(
+  title: string
+): Promise<string | undefined> {
   const partition = session.fromPartition('ghost-drm-metadata-v1')
   const searchUrl = `https://isitcracked.com/search?q=${encodeURIComponent(title)}`
   if (!safeDrmSourceUrl(searchUrl)) return undefined
@@ -365,7 +367,8 @@ async function searchIsItCrackedUrl(title: string): Promise<string | undefined> 
     await window.loadURL(searchUrl)
     const normalized = normalizeDrmTitle(title)
     for (let attempt = 0; attempt < 25; attempt++) {
-      const result: unknown = await window.webContents.executeJavaScript(`(() => {
+      const result: unknown = await window.webContents
+        .executeJavaScript(`(() => {
         const body = document.body?.innerText || '';
         const links = Array.from(document.querySelectorAll('a[href^="/game/"]')).slice(0, 60).map(a => {
           const heading = a.querySelector('h1,h2,h3,h4,p,span');

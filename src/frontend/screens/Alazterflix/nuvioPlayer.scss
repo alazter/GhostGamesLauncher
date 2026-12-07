@@ -91,10 +91,12 @@
       white-space: pre-line;
       letter-spacing: 0.01em;
 
-      i, em {
+      i,
+      em {
         font-style: italic;
       }
-      b, strong {
+      b,
+      strong {
         font-weight: 800;
       }
       u {
@@ -732,11 +734,7 @@
         width: 45%;
         height: 100%;
         border-radius: inherit;
-        background: linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.68),
-          #ffffff
-        );
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.68), #ffffff);
         animation: nuvioIndeterminate 1.4s infinite ease-in-out;
       }
     }
@@ -1104,7 +1102,11 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
 
     &.nuvio-autosync-card {
-      background: linear-gradient(135deg, rgba(0, 229, 255, 0.06) 0%, rgba(255, 255, 255, 0.03) 100%);
+      background: linear-gradient(
+        135deg,
+        rgba(0, 229, 255, 0.06) 0%,
+        rgba(255, 255, 255, 0.03) 100%
+      );
       border: 1px solid rgba(0, 229, 255, 0.22);
       box-shadow: 0 4px 18px rgba(0, 229, 255, 0.05);
 

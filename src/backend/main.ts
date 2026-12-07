@@ -1,9 +1,17 @@
 import { configureSecureDns } from './plugins/secureDns'
 import { initImagesCache } from './images_cache'
-import { getAccountStatusesWithProfiles, getAccountStatuses, connectAccount, syncAccount, disconnectAccount, getXboxClientId,
-  setXboxClientId, openAccountGame } from './storeManagers/connectedAccounts/service'
+import {
+  getAccountStatusesWithProfiles,
+  getAccountStatuses,
+  connectAccount,
+  syncAccount,
+  disconnectAccount,
+  getXboxClientId,
+  setXboxClientId,
+  openAccountGame
+} from './storeManagers/connectedAccounts/service'
 import { fetchLastestReleases } from './utils/releases'
-import { DiskSpaceData, StatusPromise, WineInstallation, WindowProps } from 'common/types'
+import { DiskSpaceData, StatusPromise, WineInstallation } from 'common/types'
 import * as path from 'path'
 import {
   BrowserWindow,
@@ -28,7 +36,16 @@ import 'backend/updater'
 import 'backend/discounts'
 import { autoUpdater } from 'electron-updater'
 import { cpus } from 'os'
-import { existsSync, watch, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'graceful-fs'
+import {
+  existsSync,
+  watch,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  unlinkSync
+} from 'graceful-fs'
+import { execFile } from 'child_process'
 import 'source-map-support/register'
 import { registerPluginsIPC } from './plugins/ipcHandler'
 import { registerReleasesIPC } from './releases/ipc'
@@ -251,13 +268,18 @@ function initializeWindow(): BrowserWindow {
     if (global.gc) {
       try {
         global.gc()
-      } catch (e) {}
+      } catch {}
     }
   })
 
-  mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
-    logInfo(`[Renderer Console] [Level ${level}] [${sourceId}:${line}]: ${message}`)
-  })
+  mainWindow.webContents.on(
+    'console-message',
+    (event, level, message, line, sourceId) => {
+      logInfo(
+        `[Renderer Console] [Level ${level}] [${sourceId}:${line}]: ${message}`
+      )
+    }
+  )
 
   if ((isSteamDeckGameMode || isCLIFullscreen) && !isCLINoGui) {
     logInfo(
@@ -318,7 +340,9 @@ function initializeWindow(): BrowserWindow {
     if (!isCLIFullscreen && !isSteamDeckGameMode && !mainWindow.isMinimized()) {
       // store windows properties
       const isMax = mainWindow.isMaximized()
-      const bounds = isMax ? mainWindow.getNormalBounds() : mainWindow.getBounds()
+      const bounds = isMax
+        ? mainWindow.getNormalBounds()
+        : mainWindow.getBounds()
       configStore.set('window-props', {
         ...bounds,
         maximized: isMax
@@ -380,7 +404,10 @@ function initializeWindow(): BrowserWindow {
 
   // Changelog links workaround
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const pattern = (app.isPackaged ? publicDir : 'localhost:5173').replace(/\\/g, '/')
+    const pattern = (app.isPackaged ? publicDir : 'localhost:5173').replace(
+      /\\/g,
+      '/'
+    )
     if (!url.replace(/\\/g, '/').includes(pattern)) {
       event.preventDefault()
       openUrlOrFile(url)
@@ -388,8 +415,15 @@ function initializeWindow(): BrowserWindow {
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    const pattern = (app.isPackaged ? publicDir : 'localhost:5173').replace(/\\/g, '/')
-    return { action: !details.url.replace(/\\/g, '/').includes(pattern) ? 'allow' : 'deny' }
+    const pattern = (app.isPackaged ? publicDir : 'localhost:5173').replace(
+      /\\/g,
+      '/'
+    )
+    return {
+      action: !details.url.replace(/\\/g, '/').includes(pattern)
+        ? 'allow'
+        : 'deny'
+    }
   })
 
   addListener('setZoomFactor', async (event, zoomFactor) => {
@@ -456,7 +490,10 @@ if (!gotTheLock) {
     try {
       await MigrationSystem.get().applyMigrations()
     } catch (err) {
-      logError(`Failed to apply migrations on startup: ${err}`, LogPrefix.Backend)
+      logError(
+        `Failed to apply migrations on startup: ${err}`,
+        LogPrefix.Backend
+      )
     }
 
     initOnlineMonitor()
@@ -714,7 +751,7 @@ if (!gotTheLock) {
           try {
             const oldShortcut = path.join(desktopFolder, 'Ghost.lnk')
             if (existsSync(oldShortcut)) {
-              require('fs').unlinkSync(oldShortcut)
+              unlinkSync(oldShortcut)
             }
           } catch {}
 
@@ -738,20 +775,50 @@ if (!gotTheLock) {
 
         // Registrar associação de arquivos .GhostBackup com o ícone oficial do Ghost
         try {
-          const { execFile } = require('child_process')
           const appExe = process.execPath
           const regEntries: string[][] = [
-            ['add', 'HKCU\\Software\\Classes\\.GhostBackup', '/ve', '/d', 'GhostGamesLauncher.Backup', '/f'],
-            ['add', 'HKCU\\Software\\Classes\\GhostGamesLauncher.Backup', '/ve', '/d', 'Ghost Games Launcher Backup', '/f'],
-            ['add', 'HKCU\\Software\\Classes\\GhostGamesLauncher.Backup\\DefaultIcon', '/ve', '/d', `${iconToUse},0`, '/f'],
-            ['add', 'HKCU\\Software\\Classes\\GhostGamesLauncher.Backup\\shell\\open\\command', '/ve', '/d', `"${appExe}" "%1"`, '/f']
+            [
+              'add',
+              'HKCU\\Software\\Classes\\.GhostBackup',
+              '/ve',
+              '/d',
+              'GhostGamesLauncher.Backup',
+              '/f'
+            ],
+            [
+              'add',
+              'HKCU\\Software\\Classes\\GhostGamesLauncher.Backup',
+              '/ve',
+              '/d',
+              'Ghost Games Launcher Backup',
+              '/f'
+            ],
+            [
+              'add',
+              'HKCU\\Software\\Classes\\GhostGamesLauncher.Backup\\DefaultIcon',
+              '/ve',
+              '/d',
+              `${iconToUse},0`,
+              '/f'
+            ],
+            [
+              'add',
+              'HKCU\\Software\\Classes\\GhostGamesLauncher.Backup\\shell\\open\\command',
+              '/ve',
+              '/d',
+              `"${appExe}" "%1"`,
+              '/f'
+            ]
           ]
           for (const args of regEntries) {
             execFile('reg.exe', args, { windowsHide: true }, () => {})
           }
         } catch {}
       } catch (err) {
-        logError(`Failed to create shortcuts on startup: ${err}`, LogPrefix.Backend)
+        logError(
+          `Failed to create shortcuts on startup: ${err}`,
+          LogPrefix.Backend
+        )
       }
     }
 
@@ -859,7 +926,7 @@ if (!gotTheLock) {
           x: 0,
           y: 0,
           maximized: false
-        }) as WindowProps
+        })
         if (props?.maximized) {
           mainWindow.maximize()
         }
@@ -902,9 +969,11 @@ if (!gotTheLock) {
 
     initTrayIcon(mainWindow)
 
-    void import('./storeManagers/steam/queueWatcher').then(({ SteamQueueWatcher }) => {
-      SteamQueueWatcher.startWatcher()
-    })
+    void import('./storeManagers/steam/queueWatcher').then(
+      ({ SteamQueueWatcher }) => {
+        SteamQueueWatcher.startWatcher()
+      }
+    )
 
     return
   })
@@ -921,9 +990,11 @@ addOneTimeListener('frontendReady', () => {
     return
   }
 
-  void import('./storeManagers/steam/queueWatcher').then(({ SteamQueueWatcher }) => {
-    SteamQueueWatcher.startWatcher()
-  })
+  void import('./storeManagers/steam/queueWatcher').then(
+    ({ SteamQueueWatcher }) => {
+      SteamQueueWatcher.startWatcher()
+    }
+  )
 
   setTimeout(() => {
     logInfo('Starting the Download Queue', LogPrefix.Backend)
@@ -1079,10 +1150,12 @@ addListener('openExternalUrl', async (event, url) => {
   if (url.startsWith('steam://install/')) {
     const appId = url.replace('steam://install/', '').replace(/\/$/, '')
     try {
-      const { SteamQueueWatcher } = await import('./storeManagers/steam/queueWatcher')
+      const { SteamQueueWatcher } =
+        await import('./storeManagers/steam/queueWatcher')
       SteamQueueWatcher.undismissApp(appId)
       SteamQueueWatcher.trackPendingInstall(appId)
-      const { removeFromFinished, emitQueueUpdate } = await import('./downloadmanager/downloadqueue')
+      const { removeFromFinished, emitQueueUpdate } =
+        await import('./downloadmanager/downloadqueue')
       await removeFromFinished(appId)
       sendGameStatusUpdate({
         appName: appId,
@@ -1098,7 +1171,8 @@ addListener('openExternalUrl', async (event, url) => {
     }
   } else if (url.startsWith('steam://')) {
     try {
-      const { SteamQueueWatcher } = await import('./storeManagers/steam/queueWatcher')
+      const { SteamQueueWatcher } =
+        await import('./storeManagers/steam/queueWatcher')
       await SteamQueueWatcher.triggerSteamUrl(url)
       return
     } catch (err) {
@@ -1147,57 +1221,69 @@ let cachedGameUpdates: string[] = []
 let activeGameUpdatesPromise: Promise<string[]> | null = null
 const GAME_UPDATES_COOLDOWN_MS = 3 * 60 * 1000 // Cooldown de 3 minutos para proteger a CPU contra loops de CLI
 
-addHandler('checkGameUpdates', async (e, force?: boolean): Promise<string[]> => {
-  const now = Date.now()
-  if (!force && lastGameUpdatesCheck > 0 && now - lastGameUpdatesCheck < GAME_UPDATES_COOLDOWN_MS) {
-    return cachedGameUpdates
-  }
-  if (activeGameUpdatesPromise) {
+addHandler(
+  'checkGameUpdates',
+  async (e, force?: boolean): Promise<string[]> => {
+    const now = Date.now()
+    if (
+      !force &&
+      lastGameUpdatesCheck > 0 &&
+      now - lastGameUpdatesCheck < GAME_UPDATES_COOLDOWN_MS
+    ) {
+      return cachedGameUpdates
+    }
+    if (activeGameUpdatesPromise) {
+      return activeGameUpdatesPromise
+    }
+
+    activeGameUpdatesPromise = (async () => {
+      try {
+        let oldGames: string[] = []
+        const { autoUpdateGames } = GlobalConfig.get().getSettings()
+        for (const runner of Object.keys(
+          libraryManagerMap
+        ) as (keyof typeof libraryManagerMap)[]) {
+          let gamesToUpdate =
+            await libraryManagerMap[runner].listUpdateableGames()
+          if (autoUpdateGames) {
+            gamesToUpdate = autoUpdate(runner, gamesToUpdate)
+          }
+          oldGames = [...oldGames, ...gamesToUpdate]
+        }
+
+        // Checagem de atualizações para jogos externos e sideload
+        try {
+          const { ExternalGames } = await import('./plugins/externalGames')
+          const externalInstallations =
+            ExternalGames.getInstance().snapshot().installations
+          for (const inst of externalInstallations) {
+            if (
+              inst.availableUpdate &&
+              inst.appName &&
+              inst.executable &&
+              existsSync(inst.executable)
+            ) {
+              oldGames.push(inst.appName)
+            }
+          }
+        } catch (err) {
+          logWarning(
+            ['Erro ao checar atualizações de jogos externos:', err],
+            LogPrefix.Backend
+          )
+        }
+
+        lastGameUpdatesCheck = Date.now()
+        cachedGameUpdates = oldGames
+        return oldGames
+      } finally {
+        activeGameUpdatesPromise = null
+      }
+    })()
+
     return activeGameUpdatesPromise
   }
-
-  activeGameUpdatesPromise = (async () => {
-    try {
-      let oldGames: string[] = []
-      const { autoUpdateGames } = GlobalConfig.get().getSettings()
-      for (const runner of Object.keys(
-        libraryManagerMap
-      ) as (keyof typeof libraryManagerMap)[]) {
-        let gamesToUpdate = await libraryManagerMap[runner].listUpdateableGames()
-        if (autoUpdateGames) {
-          gamesToUpdate = autoUpdate(runner, gamesToUpdate)
-        }
-        oldGames = [...oldGames, ...gamesToUpdate]
-      }
-
-      // Checagem de atualizações para jogos externos e sideload
-      try {
-        const { ExternalGames } = await import('./plugins/externalGames')
-        const externalInstallations = ExternalGames.getInstance().snapshot().installations
-        for (const inst of externalInstallations) {
-          if (
-            inst.availableUpdate &&
-            inst.appName &&
-            inst.executable &&
-            existsSync(inst.executable)
-          ) {
-            oldGames.push(inst.appName)
-          }
-        }
-      } catch (err) {
-        logWarning(['Erro ao checar atualizações de jogos externos:', err], LogPrefix.Backend)
-      }
-
-      lastGameUpdatesCheck = Date.now()
-      cachedGameUpdates = oldGames
-      return oldGames
-    } finally {
-      activeGameUpdatesPromise = null
-    }
-  })()
-
-  return activeGameUpdatesPromise
-})
+)
 
 addHandler('getEpicGamesStatus', async () => isEpicServiceOffline())
 
@@ -1227,84 +1313,99 @@ addHandler('getCurrentChangelog', async () => {
   return getCurrentChangelog()
 })
 
-addHandler('checkTodayTrackedReleases', async (): Promise<{ count: number; titles: string[] }> => {
-  try {
-    const ses = session.fromPartition('persist:releases')
-    const url = 'https://www.releases.com/tracking?f=t%3AGame&f=v%3APC&f=v%3APC%20%28Early%20Access%29'
-    const response = await ses.fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
-        'Accept':
-          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-        'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7'
+addHandler(
+  'checkTodayTrackedReleases',
+  async (): Promise<{ count: number; titles: string[] }> => {
+    try {
+      const ses = session.fromPartition('persist:releases')
+      const url =
+        'https://www.releases.com/tracking?f=t%3AGame&f=v%3APC&f=v%3APC%20%28Early%20Access%29'
+      const response = await ses.fetch(url, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+          'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7'
+        }
+      })
+
+      if (!response.ok) return { count: 0, titles: [] }
+
+      const html = await response.text()
+
+      // Locate current today header
+      const currentHeaderMatch = html.match(
+        /<h2[^>]*class="[^"]*RWP-Calendar-GroupHeader-Current[^"]*"[^>]*>([\s\S]*?)<\/h2>/i
+      )
+      if (!currentHeaderMatch) return { count: 0, titles: [] }
+
+      const afterHeader = html.slice(
+        currentHeaderMatch.index! + currentHeaderMatch[0].length
+      )
+      const nextHeaderIndex = afterHeader.search(
+        /<h2[^>]*class="[^"]*RWP-Calendar-GroupHeader/i
+      )
+      const todaySection =
+        nextHeaderIndex !== -1
+          ? afterHeader.slice(0, nextHeaderIndex)
+          : afterHeader
+
+      // Match card inner elements inside today section
+      const cardMatches =
+        todaySection.match(
+          /<div[^>]*class="[^"]*RWPCC-CalendarItems-CardControl-Inner[^"]*"[^>]*>([\s\S]*?)<\/div>/gi
+        ) || []
+
+      const trackedTitles: string[] = []
+      for (const card of cardMatches) {
+        const clean = card
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+        const titleClean = clean
+          .replace(/PC\d*Today$/i, '')
+          .replace(/Today$/i, '')
+          .replace(/\s+PC$/i, '')
+          .trim()
+        if (titleClean) {
+          trackedTitles.push(titleClean)
+        }
       }
-    })
 
-    if (!response.ok) return { count: 0, titles: [] }
-
-    const html = await response.text()
-
-    // Locate current today header
-    const currentHeaderMatch = html.match(
-      /<h2[^>]*class="[^"]*RWP-Calendar-GroupHeader-Current[^"]*"[^>]*>([\s\S]*?)<\/h2>/i
-    )
-    if (!currentHeaderMatch) return { count: 0, titles: [] }
-
-    const afterHeader = html.slice(
-      currentHeaderMatch.index! + currentHeaderMatch[0].length
-    )
-    const nextHeaderIndex = afterHeader.search(
-      /<h2[^>]*class="[^"]*RWP-Calendar-GroupHeader/i
-    )
-    const todaySection =
-      nextHeaderIndex !== -1 ? afterHeader.slice(0, nextHeaderIndex) : afterHeader
-
-    // Match card inner elements inside today section
-    const cardMatches =
-      todaySection.match(
-        /<div[^>]*class="[^"]*RWPCC-CalendarItems-CardControl-Inner[^"]*"[^>]*>([\s\S]*?)<\/div>/gi
-      ) || []
-
-    const trackedTitles: string[] = []
-    for (const card of cardMatches) {
-      const clean = card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-      const titleClean = clean
-        .replace(/PC\d*Today$/i, '')
-        .replace(/Today$/i, '')
-        .replace(/\s+PC$/i, '')
-        .trim()
-      if (titleClean) {
-        trackedTitles.push(titleClean)
+      if (trackedTitles.length > 0 && Notification.isSupported()) {
+        try {
+          const gameNames = trackedTitles.join(', ')
+          const notif = new Notification({
+            title: '👻 Ghost - Lançamento Hoje!',
+            body:
+              trackedTitles.length === 1
+                ? `${gameNames} foi lançado hoje!`
+                : `${trackedTitles.length} jogos monitorados foram lançados hoje: ${gameNames}`,
+            icon: ensurePermanentAppIcon()
+          })
+          notif.show()
+        } catch (notifErr) {
+          logError(
+            `Erro ao disparar notificação do Windows: ${notifErr}`,
+            LogPrefix.Backend
+          )
+        }
       }
-    }
 
-    if (trackedTitles.length > 0 && Notification.isSupported()) {
-      try {
-        const gameNames = trackedTitles.join(', ')
-        const notif = new Notification({
-          title: '👻 Ghost - Lançamento Hoje!',
-          body:
-            trackedTitles.length === 1
-              ? `${gameNames} foi lançado hoje!`
-              : `${trackedTitles.length} jogos monitorados foram lançados hoje: ${gameNames}`,
-          icon: ensurePermanentAppIcon()
-        })
-        notif.show()
-      } catch (notifErr) {
-        logError(`Erro ao disparar notificação do Windows: ${notifErr}`, LogPrefix.Backend)
+      return {
+        count: trackedTitles.length,
+        titles: trackedTitles
       }
+    } catch (err) {
+      logError(
+        `Error checking today tracked releases: ${err}`,
+        LogPrefix.Backend
+      )
+      return { count: 0, titles: [] }
     }
-
-    return {
-      count: trackedTitles.length,
-      titles: trackedTitles
-    }
-  } catch (err) {
-    logError(`Error checking today tracked releases: ${err}`, LogPrefix.Backend)
-    return { count: 0, titles: [] }
   }
-})
+)
 
 addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
   const { downloadFile } = await import('./utils')
@@ -1324,17 +1425,27 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
 
   // Fallback to first .exe if no match
   if (!selectedAsset) {
-    selectedAsset = assets.find((asset) => asset.name.toLowerCase().endsWith('.exe'))
+    selectedAsset = assets.find((asset) =>
+      asset.name.toLowerCase().endsWith('.exe')
+    )
   }
 
   if (!selectedAsset) {
-    logError('No executable asset found in release for download.', LogPrefix.Backend)
-    return { success: false, error: 'Nenhum arquivo executável (.exe) encontrado para download.' }
+    logError(
+      'No executable asset found in release for download.',
+      LogPrefix.Backend
+    )
+    return {
+      success: false,
+      error: 'Nenhum arquivo executável (.exe) encontrado para download.'
+    }
   }
 
   let installDir = app.getPath('downloads')
   if (process.platform === 'win32') {
-    const localAppData = process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local')
+    const localAppData =
+      process.env.LOCALAPPDATA ||
+      path.join(app.getPath('home'), 'AppData', 'Local')
     installDir = path.join(localAppData, 'Programs', 'Ghost Games Launcher')
     if (!existsSync(installDir)) {
       mkdirSync(installDir, { recursive: true })
@@ -1347,7 +1458,9 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
   }
   let parsedDownloadUrl: URL
   try {
-    parsedDownloadUrl = new URL(String(selectedAsset.browser_download_url || ''))
+    parsedDownloadUrl = new URL(
+      String(selectedAsset.browser_download_url || '')
+    )
   } catch {
     return { success: false, error: 'URL de atualização inválida.' }
   }
@@ -1387,18 +1500,21 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
     if (process.platform === 'win32') {
       try {
         const desktopFolder = app.getPath('desktop')
-        
+
         // Remove old Ghost.lnk shortcut
         try {
           const oldShortcut = path.join(desktopFolder, 'Ghost.lnk')
           if (existsSync(oldShortcut)) {
-            require('fs').unlinkSync(oldShortcut)
+            unlinkSync(oldShortcut)
           }
         } catch {}
 
         const iconToUse = ensurePermanentAppIcon()
 
-        const shortcutPath = path.join(desktopFolder, 'Ghost Games Launcher.lnk')
+        const shortcutPath = path.join(
+          desktopFolder,
+          'Ghost Games Launcher.lnk'
+        )
         shell.writeShortcutLink(shortcutPath, 'create', {
           target: destPath,
           description: 'Ghost Games Launcher',
@@ -1407,7 +1523,10 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
           appUserModelId: 'com.ghostgameslauncher.ghost'
         })
       } catch (err) {
-        logError(['Failed to create desktop shortcut for update:', err], LogPrefix.Backend)
+        logError(
+          ['Failed to create desktop shortcut for update:', err],
+          LogPrefix.Backend
+        )
       }
     }
 
@@ -1451,42 +1570,48 @@ addHandler('syncLocalStorageBackup', async (_event, data) => {
   await syncBackupPreferences(data)
 })
 
-addHandler('exportGhostBackup', async (event, frontendData?: { localStorageData?: Record<string, string> }) => {
-  const mainWindow = getMainWindow()
-  const now = new Date()
-  const dd = String(now.getDate()).padStart(2, '0')
-  const mm = String(now.getMonth() + 1).padStart(2, '0')
-  const yyyy = now.getFullYear()
-  const defaultBackupName = `${dd}-${mm}-${yyyy}.GhostBackup`
+addHandler(
+  'exportGhostBackup',
+  async (
+    event,
+    frontendData?: { localStorageData?: Record<string, string> }
+  ) => {
+    const mainWindow = getMainWindow()
+    const now = new Date()
+    const dd = String(now.getDate()).padStart(2, '0')
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    const yyyy = now.getFullYear()
+    const defaultBackupName = `${dd}-${mm}-${yyyy}.GhostBackup`
 
-  const { filePath, canceled } = await dialog.showSaveDialog(mainWindow!, {
-    title: 'Exportar Backup do Ghost Games Launcher',
-    defaultPath: defaultBackupName,
-    filters: [
-      {
-        name: 'Ghost Backup (*.GhostBackup)',
-        extensions: ['GhostBackup', 'Ghost.Backup', 'ghostbackup', 'json']
-      }
-    ]
-  })
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow!, {
+      title: 'Exportar Backup do Ghost Games Launcher',
+      defaultPath: defaultBackupName,
+      filters: [
+        {
+          name: 'Ghost Backup (*.GhostBackup)',
+          extensions: ['GhostBackup', 'Ghost.Backup', 'ghostbackup', 'json']
+        }
+      ]
+    })
 
-  if (canceled || !filePath) {
-    return { success: false, error: 'Exportação cancelada.' }
-  }
-
-  try {
-    if (frontendData?.localStorageData) {
-      await syncBackupPreferences(frontendData.localStorageData)
+    if (canceled || !filePath) {
+      return { success: false, error: 'Exportação cancelada.' }
     }
-    const backupData = await getBackupPayload()
 
-    writeFileSync(filePath, JSON.stringify(backupData, null, 2), 'utf-8')
-    return { success: true, filePath }
-  } catch (error) {
-    logError(['Failed to export backup:', error], LogPrefix.Backend)
-    return { success: false, error: String(error) }
+    try {
+      if (frontendData?.localStorageData) {
+        await syncBackupPreferences(frontendData.localStorageData)
+      }
+      const backupData = await getBackupPayload()
+
+      writeFileSync(filePath, JSON.stringify(backupData, null, 2), 'utf-8')
+      return { success: true, filePath }
+    } catch (error) {
+      logError(['Failed to export backup:', error], LogPrefix.Backend)
+      return { success: false, error: String(error) }
+    }
   }
-})
+)
 
 addHandler('importGhostBackup', async (event, fileContent?: string) => {
   try {
@@ -1539,7 +1664,10 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
     if (Array.isArray(backupData.favouriteGames)) {
       configStore.set('games.favourites', backupData.favouriteGames)
     }
-    if (backupData.customCategories && typeof backupData.customCategories === 'object') {
+    if (
+      backupData.customCategories &&
+      typeof backupData.customCategories === 'object'
+    ) {
       configStore.set('games.customCategories', backupData.customCategories)
     }
     if (Array.isArray(backupData.recentGames)) {
@@ -1550,12 +1678,14 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
     }
     if (Array.isArray(backupData.steamGames)) {
       try {
-        const { libraryStore: steamLibraryStore } = await import(
-          './storeManagers/steam/electronStores'
-        )
+        const { libraryStore: steamLibraryStore } =
+          await import('./storeManagers/steam/electronStores')
         steamLibraryStore.set('games', backupData.steamGames)
       } catch (err) {
-        logWarning(['Failed to restore steam games from backup:', err], LogPrefix.Backend)
+        logWarning(
+          ['Failed to restore steam games from backup:', err],
+          LogPrefix.Backend
+        )
       }
     }
     if (backupData.gameOverrides) {
@@ -1564,13 +1694,22 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
     }
     if (backupData.coversBackup) {
       try {
-        const { join } = await import('path')
-        const { writeFileSync } = await import('graceful-fs')
         const { userDataPath } = await import('./constants/paths')
-        const coversBackupPath = join(userDataPath, 'store', 'covers-backup.json')
-        writeFileSync(coversBackupPath, JSON.stringify(backupData.coversBackup, null, 2), 'utf8')
+        const coversBackupPath = join(
+          userDataPath,
+          'store',
+          'covers-backup.json'
+        )
+        writeFileSync(
+          coversBackupPath,
+          JSON.stringify(backupData.coversBackup, null, 2),
+          'utf8'
+        )
       } catch (err) {
-        logWarning(['Failed to restore covers backup file:', err], LogPrefix.Backend)
+        logWarning(
+          ['Failed to restore covers backup file:', err],
+          LogPrefix.Backend
+        )
       }
     }
     if (Array.isArray(backupData.blacklist)) {
@@ -1579,7 +1718,9 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
         if (
           item?.executable &&
           !dedupedBlacklist.some(
-            (b) => b.executable.toLowerCase() === String(item.executable).toLowerCase()
+            (b) =>
+              b.executable.toLowerCase() ===
+              String(item.executable).toLowerCase()
           )
         ) {
           dedupedBlacklist.push({
@@ -1599,46 +1740,68 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
       try {
         const { ExternalGames } = await import('./plugins/externalGames')
         const { userDataPath } = await import('./constants/paths')
-        const { join } = await import('path')
-        const { mkdirSync, writeFileSync } = await import('graceful-fs')
 
         if (backupData.externalGames.state) {
           const externalRoot = join(userDataPath, 'external-games')
           mkdirSync(externalRoot, { recursive: true })
           const statePath = join(externalRoot, 'state.json')
-          writeFileSync(statePath, JSON.stringify(backupData.externalGames.state, null, 2), 'utf8')
+          writeFileSync(
+            statePath,
+            JSON.stringify(backupData.externalGames.state, null, 2),
+            'utf8'
+          )
         }
 
         if (Array.isArray(backupData.externalGames.snapshots)) {
-          const backupsDir = path.resolve(userDataPath, 'external-games', 'backups')
+          const backupsDir = path.resolve(
+            userDataPath,
+            'external-games',
+            'backups'
+          )
           for (const pack of backupData.externalGames.snapshots) {
-            const safeBackupId = String(pack.backupId || '').replace(/[^a-zA-Z0-9_-]/g, '')
+            const safeBackupId = String(pack.backupId || '').replace(
+              /[^a-zA-Z0-9_-]/g,
+              ''
+            )
             if (safeBackupId && Array.isArray(pack.files)) {
               const targetFolder = path.resolve(backupsDir, safeBackupId)
               if (!targetFolder.startsWith(backupsDir + path.sep)) continue
               mkdirSync(targetFolder, { recursive: true })
               for (const file of pack.files) {
                 if (file.relativePath && file.contentBase64) {
-                  const targetFile = path.resolve(targetFolder, String(file.relativePath))
+                  const targetFile = path.resolve(
+                    targetFolder,
+                    String(file.relativePath)
+                  )
                   if (!targetFile.startsWith(targetFolder + path.sep)) continue
                   const fileDir = path.dirname(targetFile)
                   mkdirSync(fileDir, { recursive: true })
-                  writeFileSync(targetFile, Buffer.from(file.contentBase64, 'base64'))
+                  writeFileSync(
+                    targetFile,
+                    Buffer.from(file.contentBase64, 'base64')
+                  )
                 }
               }
             }
           }
         }
-        sendFrontendMessage('external-games-updated', ExternalGames.getInstance().snapshot())
+        sendFrontendMessage(
+          'external-games-updated',
+          ExternalGames.getInstance().snapshot()
+        )
       } catch (err) {
-        logWarning(['Failed to restore external games saves from backup:', err], LogPrefix.Backend)
+        logWarning(
+          ['Failed to restore external games saves from backup:', err],
+          LogPrefix.Backend
+        )
       }
     }
 
     // Restaurar dados de Plugins (Alazterflix playback_history, filmes assistidos, catálogo, addons Stremio e IPTV)
     try {
       const { userDataPath } = await import('./constants/paths')
-      const { mkdirSync, writeFileSync, renameSync } = await import('graceful-fs')
+      const { mkdirSync, writeFileSync, renameSync } =
+        await import('graceful-fs')
 
       const writeAtomicJson = (targetPath: string, payload: unknown) => {
         mkdirSync(path.dirname(targetPath), { recursive: true })
@@ -1652,22 +1815,35 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
         }
       }
 
-      if (backupData.pluginsData && typeof backupData.pluginsData === 'object') {
+      if (
+        backupData.pluginsData &&
+        typeof backupData.pluginsData === 'object'
+      ) {
         const pluginsDataDir = path.resolve(userDataPath, 'plugins_data')
         mkdirSync(pluginsDataDir, { recursive: true })
-        for (const [pluginId, pluginPayload] of Object.entries(backupData.pluginsData)) {
-          const safeId = path.basename(String(pluginId || '')).replace(/[^a-zA-Z0-9._-]/g, '')
-          if (!safeId || !pluginPayload || typeof pluginPayload !== 'object') continue
+        for (const [pluginId, pluginPayload] of Object.entries(
+          backupData.pluginsData
+        )) {
+          const safeId = path
+            .basename(String(pluginId || ''))
+            .replace(/[^a-zA-Z0-9._-]/g, '')
+          if (!safeId || !pluginPayload || typeof pluginPayload !== 'object')
+            continue
           const targetFile = path.resolve(pluginsDataDir, `${safeId}.json`)
           if (!targetFile.startsWith(pluginsDataDir + path.sep)) continue
           writeAtomicJson(targetFile, pluginPayload)
         }
       }
 
-      if (backupData.ghostIptvSources || Array.isArray(backupData.ghostIptvAddons)) {
+      if (
+        backupData.ghostIptvSources ||
+        Array.isArray(backupData.ghostIptvAddons)
+      ) {
         try {
-          const { restoreGhostIptvBackupData } = await import('./backup/ghostIptvBackup')
-          const { getGhostIptvServerPort } = await import('./plugins/ghostIptvServer')
+          const { restoreGhostIptvBackupData } =
+            await import('./backup/ghostIptvBackup')
+          const { getGhostIptvServerPort } =
+            await import('./plugins/ghostIptvServer')
           const iptvRestoreRes = restoreGhostIptvBackupData({
             userDataPath,
             backupData,
@@ -1680,52 +1856,93 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
             )
           }
         } catch (iptvErr) {
-          logWarning(['Failed to restore Ghost IPTV sources from backup:', iptvErr], LogPrefix.Backend)
+          logWarning(
+            ['Failed to restore Ghost IPTV sources from backup:', iptvErr],
+            LogPrefix.Backend
+          )
         }
       }
 
-      if (backupData.pluginsState && typeof backupData.pluginsState === 'object') {
+      if (
+        backupData.pluginsState &&
+        typeof backupData.pluginsState === 'object'
+      ) {
         const statePath = path.resolve(userDataPath, 'plugins_state.json')
         writeAtomicJson(statePath, backupData.pluginsState)
       }
 
-      if (backupData.sourceEnginesState && typeof backupData.sourceEnginesState === 'object') {
-        const enginesStatePath = path.resolve(userDataPath, 'source-engines', 'state.json')
+      if (
+        backupData.sourceEnginesState &&
+        typeof backupData.sourceEnginesState === 'object'
+      ) {
+        const enginesStatePath = path.resolve(
+          userDataPath,
+          'source-engines',
+          'state.json'
+        )
         writeAtomicJson(enginesStatePath, backupData.sourceEnginesState)
       }
 
-      if (backupData.sourceSettings && typeof backupData.sourceSettings === 'object') {
-        const sourceSettingsPath = path.resolve(userDataPath, 'source-settings.json')
+      if (
+        backupData.sourceSettings &&
+        typeof backupData.sourceSettings === 'object'
+      ) {
+        const sourceSettingsPath = path.resolve(
+          userDataPath,
+          'source-settings.json'
+        )
         writeAtomicJson(sourceSettingsPath, backupData.sourceSettings)
       }
 
-      if (backupData.stremioData && typeof backupData.stremioData === 'object') {
+      if (
+        backupData.stremioData &&
+        typeof backupData.stremioData === 'object'
+      ) {
         const stremioDir = path.resolve(userDataPath, 'stremio_data')
         mkdirSync(stremioDir, { recursive: true })
         if (Array.isArray(backupData.stremioData.library)) {
-          writeAtomicJson(path.resolve(stremioDir, 'stremio_library.json'), backupData.stremioData.library)
+          writeAtomicJson(
+            path.resolve(stremioDir, 'stremio_library.json'),
+            backupData.stremioData.library
+          )
         }
-        if (backupData.stremioData.calendarCache && typeof backupData.stremioData.calendarCache === 'object') {
-          writeAtomicJson(path.resolve(stremioDir, 'stremio_calendar_cache.json'), backupData.stremioData.calendarCache)
+        if (
+          backupData.stremioData.calendarCache &&
+          typeof backupData.stremioData.calendarCache === 'object'
+        ) {
+          writeAtomicJson(
+            path.resolve(stremioDir, 'stremio_calendar_cache.json'),
+            backupData.stremioData.calendarCache
+          )
         }
         if (backupData.stremioData.account !== undefined) {
-          writeAtomicJson(path.resolve(stremioDir, 'stremio_account.json'), backupData.stremioData.account)
+          writeAtomicJson(
+            path.resolve(stremioDir, 'stremio_account.json'),
+            backupData.stremioData.account
+          )
         }
-        if (backupData.stremioData.cinemaDownloadDirectories && typeof backupData.stremioData.cinemaDownloadDirectories === 'object') {
+        if (
+          backupData.stremioData.cinemaDownloadDirectories &&
+          typeof backupData.stremioData.cinemaDownloadDirectories === 'object'
+        ) {
           writeAtomicJson(
             path.resolve(userDataPath, 'cinema_download_directories.json'),
             backupData.stremioData.cinemaDownloadDirectories
           )
         }
         try {
-          const { getStremioLibraryService } = await import('./plugins/stremioLibraryService')
+          const { getStremioLibraryService } =
+            await import('./plugins/stremioLibraryService')
           getStremioLibraryService().reloadFromDisk()
         } catch {}
       }
 
       PluginManager.getInstance().reloadAllHostStorages()
     } catch (err) {
-      logWarning(['Failed to restore plugins data from backup:', err], LogPrefix.Backend)
+      logWarning(
+        ['Failed to restore plugins data from backup:', err],
+        LogPrefix.Backend
+      )
     }
 
     sendFrontendMessage('refreshLibrary')
@@ -1759,18 +1976,24 @@ addHandler('setGoogleCredentials', async (event, clientId, clientSecret) => {
   setGoogleCredentials(clientId, clientSecret)
 })
 
-addHandler('uploadBackupToCloud', async (event, frontendData?: { localStorageData?: Record<string, string> }) => {
-  try {
-    if (frontendData?.localStorageData) {
-      await syncBackupPreferences(frontendData.localStorageData)
+addHandler(
+  'uploadBackupToCloud',
+  async (
+    event,
+    frontendData?: { localStorageData?: Record<string, string> }
+  ) => {
+    try {
+      if (frontendData?.localStorageData) {
+        await syncBackupPreferences(frontendData.localStorageData)
+      }
+      const backupData = await getBackupPayload()
+      return await uploadBackupToCloud(backupData)
+    } catch (error) {
+      logError(['Failed to upload backup to cloud:', error], LogPrefix.Backend)
+      return { success: false, error: String(error) }
     }
-    const backupData = await getBackupPayload()
-    return await uploadBackupToCloud(backupData)
-  } catch (error) {
-    logError(['Failed to upload backup to cloud:', error], LogPrefix.Backend)
-    return { success: false, error: String(error) }
   }
-})
+)
 
 addHandler('downloadBackupFromCloud', async () => {
   try {
@@ -1780,15 +2003,27 @@ addHandler('downloadBackupFromCloud', async () => {
     }
     return { success: false, error: res.error || 'Falha ao baixar da nuvem.' }
   } catch (error) {
-    logError(['Failed to download backup from cloud:', error], LogPrefix.Backend)
+    logError(
+      ['Failed to download backup from cloud:', error],
+      LogPrefix.Backend
+    )
     return { success: false, error: String(error) }
   }
 })
 
 addHandler('detectGameVersion', async (_event, game) => {
   const { ExternalGames } = await import('./plugins/externalGames')
-  const installed = ExternalGames.getInstance().snapshot().installations.find(item => item.appName === game.app_name)
-  if (installed) return installed.game.version ? { version: installed.game.version, source: 'manifest' as const, details: `Versão instalada registrada pelo Ghost · ${installed.game.providerName}` } : null
+  const installed = ExternalGames.getInstance()
+    .snapshot()
+    .installations.find((item) => item.appName === game.app_name)
+  if (installed)
+    return installed.game.version
+      ? {
+          version: installed.game.version,
+          source: 'manifest' as const,
+          details: `Versão instalada registrada pelo Ghost · ${installed.game.providerName}`
+        }
+      : null
   return detectPirateGameVersion(game)
 })
 
@@ -2022,18 +2257,22 @@ addListener('setSetting', (event, { appName, key, value }) => {
       )
     }
     if (key === 'autoUpdateGames' && value === false) {
-      import('backend/downloadmanager/downloadqueue').then(({ clearAutoUpdatesFromQueue }) => {
-        clearAutoUpdatesFromQueue()
-      }).catch(() => {})
+      import('backend/downloadmanager/downloadqueue')
+        .then(({ clearAutoUpdatesFromQueue }) => {
+          clearAutoUpdatesFromQueue()
+        })
+        .catch(() => {})
     }
     if (key === 'monitorSteamDownloads') {
-      import('backend/storeManagers/steam/queueWatcher').then(({ SteamQueueWatcher }) => {
-        if (value === false) {
-          SteamQueueWatcher.stopWatcher()
-        } else {
-          SteamQueueWatcher.startWatcherIfNeeded()
-        }
-      }).catch(() => {})
+      import('backend/storeManagers/steam/queueWatcher')
+        .then(({ SteamQueueWatcher }) => {
+          if (value === false) {
+            SteamQueueWatcher.stopWatcher()
+          } else {
+            SteamQueueWatcher.startWatcherIfNeeded()
+          }
+        })
+        .catch(() => {})
     }
   } else {
     GameConfig.get(appName).setSetting(key, value)
@@ -2062,7 +2301,8 @@ addHandler('refreshLibrary', async (e, library?) => {
   } else {
     const allRefreshPromises = []
     for (const account of getAccountStatuses()) {
-      if (account.connected) allRefreshPromises.push(syncAccount(account.provider))
+      if (account.connected)
+        allRefreshPromises.push(syncAccount(account.provider))
     }
     for (const manager of Object.values(libraryManagerMap)) {
       allRefreshPromises.push(manager.refresh())
@@ -2074,7 +2314,9 @@ addHandler('refreshLibrary', async (e, library?) => {
 addHandler('getConnectedAccounts', () => getAccountStatusesWithProfiles())
 addHandler('connectAccount', (_event, provider) => connectAccount(provider))
 addHandler('syncAccount', (_event, provider) => syncAccount(provider))
-addHandler('disconnectAccount', (_event, provider) => disconnectAccount(provider))
+addHandler('disconnectAccount', (_event, provider) =>
+  disconnectAccount(provider)
+)
 addHandler('getXboxClientId', () => getXboxClientId())
 addHandler('setXboxClientId', (_event, clientId) => setXboxClientId(clientId))
 addHandler('openAccountGame', (_event, appName) => openAccountGame(appName))
@@ -2149,7 +2391,8 @@ addHandler(
     event,
     { appName, path, runner }
   ): Promise<
-    { status: 'done'; installPath?: string } | { status: 'error'; error?: string }
+    | { status: 'done'; installPath?: string }
+    | { status: 'error'; error?: string }
   > => {
     sendGameStatusUpdate({
       appName,
@@ -2195,13 +2438,15 @@ addHandler(
       status: 'done'
     })
 
-    return moveRes as {
-      status: 'done'
-      installPath?: string
-    } | {
-      status: 'error'
-      error?: string
-    }
+    return moveRes as
+      | {
+          status: 'done'
+          installPath?: string
+        }
+      | {
+          status: 'error'
+          error?: string
+        }
   }
 )
 
@@ -2553,7 +2798,9 @@ addHandler('addNewApp', (_e, args) =>
 )
 addHandler('scanInstalledGames', () => scanInstalledGames())
 addHandler('discoverInstalledGames', () => discoverInstalledGames())
-addHandler('discoverAllGames', (e, searchTitles, selectedDrives) => discoverAllGames(searchTitles, selectedDrives))
+addHandler('discoverAllGames', (e, searchTitles, selectedDrives) =>
+  discoverAllGames(searchTitles, selectedDrives)
+)
 addHandler('abortScan', () => abortScan())
 addHandler('getLogicalDrives', () => getDrives())
 addHandler('importSelectedGames', (e, args) => importSelectedGames(args))
@@ -2561,7 +2808,9 @@ addHandler('undoImport', (e, args) => undoImport(args))
 addHandler('addGameToBlacklist', (e, args) => addGameToBlacklist(args))
 addHandler('clearBlacklist', () => clearBlacklist())
 addHandler('getBlacklist', () => getBlacklist())
-addHandler('removeGameFromBlacklist', (e, executable: string) => removeGameFromBlacklist(executable))
+addHandler('removeGameFromBlacklist', (e, executable: string) =>
+  removeGameFromBlacklist(executable)
+)
 addHandler('exportScanLog', async (e, text: string) => {
   const mainWindow = getMainWindow()
   if (!mainWindow) return false
@@ -2585,8 +2834,15 @@ addHandler('exportScanLog', async (e, text: string) => {
 })
 
 addListener('setGameMetadataOverride', (e, args) => {
-  const { appName, title, art_cover, art_square, art_background, is_manual } = args
-  setGameOverrides(appName, { title, art_cover, art_square, art_background, is_manual: is_manual ?? true })
+  const { appName, title, art_cover, art_square, art_background, is_manual } =
+    args
+  setGameOverrides(appName, {
+    title,
+    art_cover,
+    art_square,
+    art_background,
+    is_manual: is_manual ?? true
+  })
   sendFrontendMessage('metadataChanged', getAllGameOverrides())
 })
 

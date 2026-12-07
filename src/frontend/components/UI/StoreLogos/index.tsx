@@ -6,7 +6,10 @@ import SideLoad from 'frontend/assets/heroic-icon.svg?react'
 import AmazonLogo from 'frontend/assets/amazon-logo.svg?react'
 import ZoomLogo from 'frontend/assets/zoom-logo.svg?react'
 import SteamLogo from 'frontend/assets/steam-logo.svg?react'
-import { accountProviders, accountProviderNames } from 'common/types/connectedAccounts'
+import {
+  accountProviders,
+  accountProviderNames
+} from 'common/types/connectedAccounts'
 import { CONNECTED_ACCOUNT_STORES } from 'frontend/helpers/connectedAccountStores'
 
 type Props = {
@@ -44,7 +47,9 @@ export default function StoreLogos({
     } else if (runner === 'zoom') {
       storeId = 'zoom'
     } else if (runner === 'sideload') {
-      const accProvider = accountProviders.find((p) => appName?.startsWith(`account-${p}-`))
+      const accProvider = accountProviders.find((p) =>
+        appName?.startsWith(`account-${p}-`)
+      )
       if (accProvider) {
         storeId = CONNECTED_ACCOUNT_STORES[accProvider]?.id || accProvider
       } else {
@@ -64,7 +69,9 @@ export default function StoreLogos({
 
   // Se não foi possível mapear para nenhuma loja existente, tenta fallback inteligente
   if (!storeId && !store) {
-    const accountProvider = accountProviders.find((provider) => appName?.startsWith(`account-${provider}-`))
+    const accountProvider = accountProviders.find((provider) =>
+      appName?.startsWith(`account-${provider}-`)
+    )
     if (accountProvider) {
       const config = CONNECTED_ACCOUNT_STORES[accountProvider]
       if (config?.icon) {
@@ -96,7 +103,9 @@ export default function StoreLogos({
 
   // Se o carregamento da imagem falhar, exibe o logo padrão ou da conta conectada
   if (imgFailed) {
-    const accountProvider = accountProviders.find((provider) => appName?.startsWith(`account-${provider}-`))
+    const accountProvider = accountProviders.find((provider) =>
+      appName?.startsWith(`account-${provider}-`)
+    )
     if (accountProvider) {
       return (
         <span
@@ -116,13 +125,21 @@ export default function StoreLogos({
     const storeNameLower = (store?.name || '').toLowerCase()
     const idLower = (storeId || '').toLowerCase()
 
-    if (idLower === 'epic' || idLower === 'legendary' || storeNameLower.includes('epic')) {
+    if (
+      idLower === 'epic' ||
+      idLower === 'legendary' ||
+      storeNameLower.includes('epic')
+    ) {
       return <EpicLogo className={className} />
     }
     if (idLower === 'gog' || storeNameLower.includes('gog')) {
       return <GOGLogo className={className} />
     }
-    if (idLower === 'amazon' || idLower === 'nile' || storeNameLower.includes('amazon')) {
+    if (
+      idLower === 'amazon' ||
+      idLower === 'nile' ||
+      storeNameLower.includes('amazon')
+    ) {
       return <AmazonLogo className={className} />
     }
     if (idLower === 'zoom' || storeNameLower.includes('zoom')) {
@@ -131,7 +148,13 @@ export default function StoreLogos({
     if (idLower === 'steam' || storeNameLower.includes('steam')) {
       return <SteamLogo className={className} />
     }
-    if (idLower === 'xbox' || storeNameLower.includes('xbox') || idLower === 'indies' || storeNameLower.includes('indie') || storeNameLower.includes('ea')) {
+    if (
+      idLower === 'xbox' ||
+      storeNameLower.includes('xbox') ||
+      idLower === 'indies' ||
+      storeNameLower.includes('indie') ||
+      storeNameLower.includes('ea')
+    ) {
       return (
         <svg
           viewBox="0 0 512 512"

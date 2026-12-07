@@ -30,12 +30,7 @@ export const configPath = join(appFolder, 'config.json')
 export const gamesConfigPath = join(appFolder, 'GamesConfig')
 export const heroicIconFolder = join(appFolder, 'icons')
 export const heroicInstallPath = join(userHome, 'Games', 'Ghost')
-export const defaultWinePrefixDir = join(
-  userHome,
-  'Games',
-  'Ghost',
-  'Prefixes'
-)
+export const defaultWinePrefixDir = join(userHome, 'Games', 'Ghost', 'Prefixes')
 export const sharedWinePrefix = join(defaultWinePrefixDir, 'shared')
 export const defaultWinePrefix = join(defaultWinePrefixDir, 'default')
 export const fixesPath = join(appFolder, 'fixes')
@@ -52,7 +47,10 @@ export const publicDir = resolve(
 const preloadDir = resolve(__dirname, '..', 'preload')
 
 export const mainPreloadPath = join(preloadDir, 'index.js')
-export const directDownloadLearningPreloadPath = join(preloadDir, 'directDownloadLearning.js')
+export const directDownloadLearningPreloadPath = join(
+  preloadDir,
+  'directDownloadLearning.js'
+)
 
 export const fakeEpicExePath = fixAsarPath(
   join(publicDir, 'bin', 'x64', 'win32', 'EpicGamesLauncher.exe')
@@ -78,7 +76,7 @@ export function fixAsarPath(origin: string): string {
   return origin
 }
 
-import { existsSync } from 'fs'
+import { existsSync, statSync, copyFileSync } from 'fs'
 
 export const windowIcon = fixAsarPath(
   join(publicDir, isWindows ? 'win_icon.ico' : 'icon.png')
@@ -98,7 +96,7 @@ export function ensurePermanentAppIcon(): string {
   const permanentIconPath = join(userDataPath, 'win_icon.ico')
   if (existsSync(permanentIconPath)) {
     try {
-      if (require('fs').statSync(permanentIconPath).size > 0) {
+      if (statSync(permanentIconPath).size > 0) {
         cachedPermanentIconPath = permanentIconPath
         return permanentIconPath
       }
@@ -106,8 +104,18 @@ export function ensurePermanentAppIcon(): string {
   }
 
   const possibleSources = [
-    join(process.resourcesPath || '', 'app.asar.unpacked', 'build', 'win_icon.ico'),
-    join(process.resourcesPath || '', 'app.asar.unpacked', 'public', 'win_icon.ico'),
+    join(
+      process.resourcesPath || '',
+      'app.asar.unpacked',
+      'build',
+      'win_icon.ico'
+    ),
+    join(
+      process.resourcesPath || '',
+      'app.asar.unpacked',
+      'public',
+      'win_icon.ico'
+    ),
     windowIcon,
     join(publicDir, 'win_icon.ico'),
     join(app.getAppPath(), 'public', 'win_icon.ico'),
@@ -119,7 +127,7 @@ export function ensurePermanentAppIcon(): string {
   for (const src of possibleSources) {
     if (src && existsSync(src)) {
       try {
-        require('fs').copyFileSync(src, permanentIconPath)
+        copyFileSync(src, permanentIconPath)
         cachedPermanentIconPath = permanentIconPath
         return permanentIconPath
       } catch {}
@@ -141,7 +149,12 @@ export function getAppNativeIcon(): NativeImage {
     join(publicDir, 'logo.png'),
     join(app.getAppPath(), 'public', 'icon.png'),
     join(app.getAppPath(), 'build', 'icon.png'),
-    join(process.resourcesPath || '', 'app.asar.unpacked', 'public', 'icon.png'),
+    join(
+      process.resourcesPath || '',
+      'app.asar.unpacked',
+      'public',
+      'icon.png'
+    ),
     join(userDataPath, 'icon.png')
   ]
 

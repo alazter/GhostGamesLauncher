@@ -30,7 +30,12 @@ const categories = [
     icon: faGlobe,
     artwork: documentaryArtwork
   },
-  { id: 'cartoon', label: 'Desenhos', icon: faPalette, artwork: cartoonArtwork },
+  {
+    id: 'cartoon',
+    label: 'Desenhos',
+    icon: faPalette,
+    artwork: cartoonArtwork
+  },
   { id: 'tv', label: 'TV', icon: faTowerBroadcast, artwork: tvArtwork }
 ] satisfies {
   id: GhostMediaCategory

@@ -108,21 +108,90 @@ function Settings() {
     >
       <SettingsContext.Provider value={contextValues}>
         <div className={`Settings ${type}`}>
-          <div role="list" className="settingsWrapper" style={{ maxWidth: '800px', width: '100%', scrollBehavior: 'smooth' }}>
+          <div
+            role="list"
+            className="settingsWrapper"
+            style={{
+              maxWidth: '800px',
+              width: '100%',
+              scrollBehavior: 'smooth'
+            }}
+          >
             <NavLink to="/library" role="link" className="backButton">
               <ArrowCircleLeftIcon />
             </NavLink>
             <h1 className="headerTitle" data-testid="headerTitle">
               {title}
             </h1>
-            <NavLink to="/settings/download-integrations">Integrações de downloads · AnkerGames e TorBox</NavLink>
+            <NavLink to="/settings/download-integrations">
+              Integrações de downloads · AnkerGames e TorBox
+            </NavLink>
 
-            <div id="general" style={{ width: '100%', marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '30px' }}><GeneralSettings /></div>
-            <div id="games_settings" style={{ width: '100%', marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '30px' }}><GamesSettings /></div>
-            <div id="sync" style={{ width: '100%', marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '30px' }}><SyncSaves /></div>
-            <div id="advanced" style={{ width: '100%', marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '30px' }}><AdvancedSettings /></div>
-            <div id="log" style={{ width: '100%', marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '30px' }}><LogSettings /></div>
-            <div id="systeminfo" style={{ width: '100%', marginBottom: '40px', paddingBottom: '30px' }}><SystemInfo /></div>
+            <div
+              id="general"
+              style={{
+                width: '100%',
+                marginBottom: '40px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingBottom: '30px'
+              }}
+            >
+              <GeneralSettings />
+            </div>
+            <div
+              id="games_settings"
+              style={{
+                width: '100%',
+                marginBottom: '40px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingBottom: '30px'
+              }}
+            >
+              <GamesSettings />
+            </div>
+            <div
+              id="sync"
+              style={{
+                width: '100%',
+                marginBottom: '40px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingBottom: '30px'
+              }}
+            >
+              <SyncSaves />
+            </div>
+            <div
+              id="advanced"
+              style={{
+                width: '100%',
+                marginBottom: '40px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingBottom: '30px'
+              }}
+            >
+              <AdvancedSettings />
+            </div>
+            <div
+              id="log"
+              style={{
+                width: '100%',
+                marginBottom: '40px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingBottom: '30px'
+              }}
+            >
+              <LogSettings />
+            </div>
+            <div
+              id="systeminfo"
+              style={{
+                width: '100%',
+                marginBottom: '40px',
+                paddingBottom: '30px'
+              }}
+            >
+              <SystemInfo />
+            </div>
             <DownloadIntegrations />
             <FooterInfo />
           </div>

@@ -115,7 +115,10 @@ function init() {
   void getSystemInfo()
     .then(formatSystemInfo)
     .then((sysInfo) => {
-      heroicLogWriter.logInfo(['System Information:', sysInfo], LogPrefix.Backend)
+      heroicLogWriter.logInfo(
+        ['System Information:', sysInfo],
+        LogPrefix.Backend
+      )
     })
     .catch((err) => {
       heroicLogWriter.logWarning(

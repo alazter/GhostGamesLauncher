@@ -9,7 +9,11 @@ import {
   faStar
 } from '@fortawesome/free-solid-svg-icons'
 import { mediaPoster } from 'common/mediaCatalog'
-import type { GhostMovie, GhostShow, GhostMediaCategory } from 'common/types/plugins'
+import type {
+  GhostMovie,
+  GhostShow,
+  GhostMediaCategory
+} from 'common/types/plugins'
 import { getMediaImageUrl } from './imageUrl'
 import {
   CardPreferences,
@@ -20,7 +24,7 @@ import {
 
 import './cardStyles.scss'
 
-const categoryLabels: Record<string, string> = {
+const _categoryLabels: Record<string, string> = {
   anime: 'Animes',
   series: 'Séries',
   movie: 'Filmes',
@@ -72,12 +76,12 @@ export default memo(function CatalogPoster(props: Props) {
   const [hovered, setHovered] = useState(false)
   const [pending, setPending] = useState(false)
   const savingRating = useRef(false)
-  const [feedback, setFeedback] = useState('')
+  const [_feedback, setFeedback] = useState('')
   const [draftRating, setDraftRating] = useState(String(movie.userRating ?? ''))
-  const [invalidRating, setInvalidRating] = useState(false)
+  const [_invalidRating, setInvalidRating] = useState(false)
   const panelId = useId()
-  const ratingId = useId()
-  const errorId = useId()
+  const _ratingId = useId()
+  const _errorId = useId()
   useEffect(() => setHasError(false), [cover])
   useEffect(() => {
     setDraftRating(String(movie.userRating ?? ''))
@@ -94,7 +98,7 @@ export default memo(function CatalogPoster(props: Props) {
     if ('show' in props) props.onSelect(props.show)
     else props.onSelect(props.movie)
   }
-  const commitRating = async () => {
+  const _commitRating = async () => {
     if (savingRating.current) return
     const value = parseUserRating(draftRating)
     if (value === undefined) {
@@ -123,19 +127,19 @@ export default memo(function CatalogPoster(props: Props) {
     }
   }
   const itemCategories: GhostMediaCategory[] =
-    ('show' in props
+    'show' in props
       ? props.show.categories && props.show.categories.length > 0
         ? props.show.categories
         : props.show.mediaCategory
-        ? [props.show.mediaCategory]
-        : ['movie']
+          ? [props.show.mediaCategory]
+          : ['movie']
       : props.movie.categories && props.movie.categories.length > 0
-      ? props.movie.categories
-      : props.movie.mediaCategory
-      ? [props.movie.mediaCategory]
-      : [props.movie.isSeries ? 'series' : 'movie']) as GhostMediaCategory[]
+        ? props.movie.categories
+        : props.movie.mediaCategory
+          ? [props.movie.mediaCategory]
+          : [props.movie.isSeries ? 'series' : 'movie']
 
-  const category =
+  const _category =
     'show' in props ? props.show.mediaCategory : movie.mediaCategory || 'movie'
   const length =
     'show' in props && props.show.isSeries
@@ -182,7 +186,8 @@ export default memo(function CatalogPoster(props: Props) {
   }, [primaryCategory])
 
   const tagline = useMemo(() => {
-    const rawTagline = movie.tagline || ('show' in props ? props.show.tagline : undefined)
+    const rawTagline =
+      movie.tagline || ('show' in props ? props.show.tagline : undefined)
     if (rawTagline) {
       const clean = rawTagline.replace(/^"+|"+$/g, '').trim()
       return clean ? `"${clean}"` : ''
@@ -206,7 +211,8 @@ export default memo(function CatalogPoster(props: Props) {
     const prog = movie.progressSeconds ?? 0
     const dur = movie.duration ?? 0
     if (!prog || prog <= 0 || props.isWatched) return 0
-    if (dur > 0) return Math.min(100, Math.max(4, Math.round((prog / dur) * 100)))
+    if (dur > 0)
+      return Math.min(100, Math.max(4, Math.round((prog / dur) * 100)))
     return 35
   }, [movie.progressSeconds, movie.duration, props.isWatched])
 
@@ -266,21 +272,24 @@ export default memo(function CatalogPoster(props: Props) {
                 </span>
               )}
               {!open && progressPercent > 0 && (
-                <span className="stremio-poster-progress-bar" aria-hidden="true">
+                <span
+                  className="stremio-poster-progress-bar"
+                  aria-hidden="true"
+                >
                   <span style={{ width: `${progressPercent}%` }} />
                 </span>
               )}
               {!clean && !open && (
                 <div className="catalog-cover-badges">
-                {itemCategories.map((c) => (
-                  <span
-                    key={c}
-                    className={`catalog-cover-badge catalog-cover-badge--${c}`}
-                  >
-                    {categoryBadgeLabels[c] || c}
-                  </span>
-                ))}
-              </div>
+                  {itemCategories.map((c) => (
+                    <span
+                      key={c}
+                      className={`catalog-cover-badge catalog-cover-badge--${c}`}
+                    >
+                      {categoryBadgeLabels[c] || c}
+                    </span>
+                  ))}
+                </div>
               )}
             </button>
           </div>
@@ -320,7 +329,9 @@ export default memo(function CatalogPoster(props: Props) {
                       e.stopPropagation()
                       props.onToggleFavorite(movie.id)
                     }}
-                    title={props.isFavorite ? 'Remover dos Favoritos' : 'Favoritar'}
+                    title={
+                      props.isFavorite ? 'Remover dos Favoritos' : 'Favoritar'
+                    }
                   >
                     <FontAwesomeIcon icon={faStar} />
                   </button>
@@ -339,7 +350,11 @@ export default memo(function CatalogPoster(props: Props) {
                         setPending(false)
                       }
                     }}
-                    title={props.isWatched ? 'Desmarcar como Assistido' : 'Marcar como Assistido'}
+                    title={
+                      props.isWatched
+                        ? 'Desmarcar como Assistido'
+                        : 'Marcar como Assistido'
+                    }
                   >
                     <FontAwesomeIcon icon={faCheck} />
                   </button>
@@ -373,11 +388,15 @@ export default memo(function CatalogPoster(props: Props) {
                       <span className="meta-year">{movie.year}</span>
                     </>
                   )}
-                  {('show' in props && props.show.isSeries ? length : duration) && (
+                  {('show' in props && props.show.isSeries
+                    ? length
+                    : duration) && (
                     <>
                       <span className="meta-dot">·</span>
                       <span className="meta-duration">
-                        {'show' in props && props.show.isSeries ? length : duration}
+                        {'show' in props && props.show.isSeries
+                          ? length
+                          : duration}
                       </span>
                     </>
                   )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faClosedCaptioning,
@@ -9,7 +9,7 @@ import {
   faRotateRight
 } from '@fortawesome/free-solid-svg-icons'
 
-export interface SubtitleStyleConfig {
+interface SubtitleStyleConfig {
   fontSize: string
   color: string
   bgStyle: 'shadow' | 'box'
@@ -108,7 +108,14 @@ export default function SubtitleStyleSettings() {
           marginBottom: '8px'
         }}
       >
-        <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <h3
+          style={{
+            margin: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
           <FontAwesomeIcon
             icon={faClosedCaptioning}
             style={{ color: 'var(--alazter-cyan, #00e5ff)' }}
@@ -174,7 +181,9 @@ export default function SubtitleStyleSettings() {
             fontSize: settings.fontSize,
             color: settings.color,
             backgroundColor:
-              settings.bgStyle === 'box' ? 'rgba(0, 0, 0, 0.85)' : 'transparent',
+              settings.bgStyle === 'box'
+                ? 'rgba(0, 0, 0, 0.85)'
+                : 'transparent',
             padding: settings.bgStyle === 'box' ? '3px 12px' : '0 4px',
             borderRadius: settings.bgStyle === 'box' ? '6px' : '0',
             fontWeight: 700,
@@ -200,7 +209,8 @@ export default function SubtitleStyleSettings() {
             color: '#64748b'
           }}
         >
-          Posição: {settings.position}% | Tam: {settings.fontSize} | {settings.bgStyle === 'box' ? 'Caixa' : 'Sombra'}
+          Posição: {settings.position}% | Tam: {settings.fontSize} |{' '}
+          {settings.bgStyle === 'box' ? 'Caixa' : 'Sombra'}
         </div>
       </div>
 
@@ -225,7 +235,10 @@ export default function SubtitleStyleSettings() {
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <FontAwesomeIcon icon={faTextHeight} style={{ color: '#94a3b8' }} />
+              <FontAwesomeIcon
+                icon={faTextHeight}
+                style={{ color: '#94a3b8' }}
+              />
               Tamanho do Texto
             </span>
             <span
@@ -241,7 +254,10 @@ export default function SubtitleStyleSettings() {
               {settings.fontSize}
             </span>
           </div>
-          <div className="pills-options-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            className="pills-options-row"
+            style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+          >
             {[
               { label: 'Pequena', val: '18px' },
               { label: 'Média (Padrão)', val: '24px' },
@@ -276,7 +292,10 @@ export default function SubtitleStyleSettings() {
               Cor da Legenda
             </span>
           </div>
-          <div className="pills-options-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            className="pills-options-row"
+            style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+          >
             {[
               { label: 'Branco', val: '#ffffff', dotColor: '#ffffff' },
               { label: 'Amarelo Stremio', val: '#ffd700', dotColor: '#ffd700' },
@@ -318,11 +337,17 @@ export default function SubtitleStyleSettings() {
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <FontAwesomeIcon icon={faSquareCheck} style={{ color: '#94a3b8' }} />
+              <FontAwesomeIcon
+                icon={faSquareCheck}
+                style={{ color: '#94a3b8' }}
+              />
               Estilo de Fundo & Contraste
             </span>
           </div>
-          <div className="pills-options-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            className="pills-options-row"
+            style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+          >
             {[
               { label: 'Sombra Cinema (Sem Tarja)', val: 'shadow' },
               { label: 'Caixa Translúcida (Tarja Escura)', val: 'box' }
@@ -331,7 +356,9 @@ export default function SubtitleStyleSettings() {
                 key={opt.val}
                 type="button"
                 className={`sub-pill-btn ${settings.bgStyle === opt.val ? 'active' : ''}`}
-                onClick={() => updateSettings({ bgStyle: opt.val as 'shadow' | 'box' })}
+                onClick={() =>
+                  updateSettings({ bgStyle: opt.val as 'shadow' | 'box' })
+                }
               >
                 {opt.label}
               </button>
@@ -383,7 +410,10 @@ export default function SubtitleStyleSettings() {
               )
             </span>
           </div>
-          <div className="pills-options-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            className="pills-options-row"
+            style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+          >
             {[
               { label: 'Rodapé (96%)', val: 96 },
               { label: 'Baixa (88%)', val: 88 },

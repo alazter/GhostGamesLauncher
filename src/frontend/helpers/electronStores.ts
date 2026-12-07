@@ -104,13 +104,10 @@ class CacheStore<ValueType, KeyType extends string = string> {
   }
 
   public set(key: KeyType, value: ValueType) {
-    window.api.storeSet(
-      this.storeName,
-      {
-        [key]: value,
-        [`__timestamp.${key}`]: Date()
-      } as any
-    )
+    window.api.storeSet(this.storeName, {
+      [key]: value,
+      [`__timestamp.${key}`]: Date()
+    } as any)
   }
 }
 
@@ -164,7 +161,8 @@ const zoomConfigStore = new TypeCheckedStoreFrontend('zoomConfigStore', {
   clearInvalidConfig: true
 })
 
-const steamInstalledGamesStore = new TypeCheckedStoreFrontend(
+// ts-prune-ignore-next
+export const steamInstalledGamesStore = new TypeCheckedStoreFrontend(
   'steamInstalledGamesStore',
   {
     cwd: 'steam_store',
@@ -232,7 +230,6 @@ export {
   zoomInstalledGamesStore,
   zoomConfigStore,
   steamLibraryStore,
-  steamInstalledGamesStore,
   steamConfigStore,
   gameOverridesStore
 }

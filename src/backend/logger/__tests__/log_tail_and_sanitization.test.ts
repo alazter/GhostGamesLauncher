@@ -45,7 +45,9 @@ describe('Logger tail reader and settingChanged sanitization', () => {
     ).toBe('[localStorageBackup: 2 keys]')
 
     const longString = 'X'.repeat(1200)
-    const formattedStr = String(formatSettingValueForLog('customCSS', longString))
+    const formattedStr = String(
+      formatSettingValueForLog('customCSS', longString)
+    )
     expect(formattedStr).toContain('[truncated 1200 chars]')
     expect(formattedStr.length).toBeLessThan(300)
 
@@ -60,11 +62,7 @@ describe('Logger tail reader and settingChanged sanitization', () => {
     ).join('\n')
     const hugeLine = `HugeLine: ${'B'.repeat(5000)}`
     const finalLine = 'FinalLine: Settings loaded'
-    writeFileSync(
-      logPath,
-      `${headerLines}\n${hugeLine}\n${finalLine}`,
-      'utf-8'
-    )
+    writeFileSync(logPath, `${headerLines}\n${hugeLine}\n${finalLine}`, 'utf-8')
 
     const tail = readLogFileTail(logPath, 8192, 50, 500)
     const lines = tail.split('\n')

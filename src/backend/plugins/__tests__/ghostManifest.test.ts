@@ -27,7 +27,7 @@ describe('Ghost Game Manifest - Integridade e Identificador Único Universal', (
   test('grava e lê manifesto oficial com assinatura GHOST-VERIFIED-V1', () => {
     const success = writeGhostManifest(testBaseDir, {
       ghostAppId: 'external-test-123',
-      title: 'Assassin\'s Creed Black Flag',
+      title: "Assassin's Creed Black Flag",
       version: 'v1.0.4',
       sourceDate: '2026-09-26',
       storeId: 'ankergames',
@@ -44,13 +44,17 @@ describe('Ghost Game Manifest - Integridade e Identificador Único Universal', (
     expect(manifest).not.toBeNull()
     expect(manifest?.schemaVersion).toBe(1)
     expect(manifest?.ghostSignature).toBe(GHOST_SIGNATURE)
-    expect(manifest?.title).toBe('Assassin\'s Creed Black Flag')
+    expect(manifest?.title).toBe("Assassin's Creed Black Flag")
     expect(manifest?.version).toBe('v1.0.4')
     expect(manifest?.sourceDate).toBe('2026-09-26')
     expect(manifest?.storeId).toBe('ankergames')
     expect(manifest?.storeName).toBe('AnkerGames')
-    expect(manifest?.storePageUrl).toBe('https://ankergames.net/game/ac-black-flag')
-    expect(manifest?.coverUrl).toBe('https://images.ghost.io/covers/ac-black-flag.jpg')
+    expect(manifest?.storePageUrl).toBe(
+      'https://ankergames.net/game/ac-black-flag'
+    )
+    expect(manifest?.coverUrl).toBe(
+      'https://images.ghost.io/covers/ac-black-flag.jpg'
+    )
     expect(manifest?.saveBackupId).toBe('backup-uuid-456')
   })
 
@@ -107,7 +111,7 @@ describe('Ghost Game Manifest - Integridade e Identificador Único Universal', (
     // Grava o manifesto na raiz do jogo
     writeGhostManifest(gameRootDir, {
       ghostAppId: 'ac-black-flag-manifest',
-      title: 'Assassin\'s Creed IV Black Flag',
+      title: "Assassin's Creed IV Black Flag",
       version: 'v1.0.4',
       storeId: 'ankergames',
       storeName: 'AnkerGames',
@@ -117,7 +121,7 @@ describe('Ghost Game Manifest - Integridade e Identificador Único Universal', (
     // Localiza a partir do executável aninhado
     const found = findManifestForExecutable(fakeExe)
     expect(found).not.toBeNull()
-    expect(found?.manifest.title).toBe('Assassin\'s Creed IV Black Flag')
+    expect(found?.manifest.title).toBe("Assassin's Creed IV Black Flag")
     expect(found?.manifest.version).toBe('v1.0.4')
     expect(found?.manifest.storeId).toBe('ankergames')
     expect(found?.manifestDir.toLowerCase()).toBe(gameRootDir.toLowerCase())

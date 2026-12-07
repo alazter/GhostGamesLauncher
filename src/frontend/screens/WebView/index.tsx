@@ -25,7 +25,9 @@ const validStoredUrl = (url: string, store: string) => {
     case 'zoom':
       return url.includes('zoom-platform.com')
     case 'steam':
-      return url.includes('steampowered.com') || url.includes('steamcommunity.com')
+      return (
+        url.includes('steampowered.com') || url.includes('steamcommunity.com')
+      )
     default:
       return false
   }
@@ -69,8 +71,7 @@ export default function WebView() {
     lang === 'pt-BR'
       ? 'https://store.steampowered.com/?l=brazilian'
       : 'https://store.steampowered.com/'
-  const wikiURL =
-    'https://github.com/alazter/HeroicGamesLauncher/wiki'
+  const wikiURL = 'https://github.com/alazter/HeroicGamesLauncher/wiki'
   const gogEmbedRegExp = new RegExp('https://embed.gog.com/on_login_success?')
   const gogLoginUrl =
     'https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient&response_type=code&layout=galaxy'
@@ -204,8 +205,13 @@ export default function WebView() {
         } else if (runner == 'legendary') {
           const pageUrl = webview.getURL()
           const parsedUrl = new URL(pageUrl)
-          if (parsedUrl.hostname === 'localhost' || parsedUrl.hostname.includes('legendary.gl')) {
-            const code = parsedUrl.searchParams.get('code') || parsedUrl.searchParams.get('sid')
+          if (
+            parsedUrl.hostname === 'localhost' ||
+            parsedUrl.hostname.includes('legendary.gl')
+          ) {
+            const code =
+              parsedUrl.searchParams.get('code') ||
+              parsedUrl.searchParams.get('sid')
             if (code) {
               setLoading({
                 refresh: true,

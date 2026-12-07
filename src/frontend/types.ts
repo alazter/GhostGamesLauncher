@@ -170,7 +170,7 @@ export interface ExternalLinkDialogOptions {
   linkCallback?: () => void
 }
 
-export interface HiddenGame {
+interface HiddenGame {
   appName: string
   title: string
   runner?: string

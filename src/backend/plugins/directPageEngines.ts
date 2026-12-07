@@ -23,7 +23,7 @@ import { evaluateAnkerPage } from './ankerNavigation'
 import { isSourceUrl, sourceDomains } from './sourceSettings'
 import { directNonDownloadUrl } from './directHosters'
 
-export interface DirectPageData {
+interface DirectPageData {
   links: Array<{ url: string; title: string }>
   entries: unknown[]
   actions?: DownloadAction[]
@@ -40,7 +40,7 @@ const downloadLabel =
   /^(?:download|baixar|continue to|continuar para|direct\b|filekeeper|fileditch|pixeldrain|gofile|vikingfile|megadb|buzzheavier|datanodes)/i
 
 /** Data only. Form bodies, scripts, credentials and cookies stay in Electron. */
-export function directPageSnapshotScript() {
+function directPageSnapshotScript() {
   return `(() => {
     const copy = document.documentElement.cloneNode(true);
     copy.querySelectorAll('script, style, iframe, input, textarea, meta, link, [contenteditable]').forEach(node => node.remove());

@@ -16,7 +16,8 @@
   position: relative;
   width: 480px;
   max-width: 90vw;
-  background: url('../../../../assets/login-background-1536x864.jpg') no-repeat center center;
+  background: url('../../../../assets/login-background-1536x864.jpg') no-repeat
+    center center;
   background-size: cover;
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
@@ -26,7 +27,9 @@
   align-items: center;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-sizing: border-box;
-  transition: width 0.3s ease, max-width 0.3s ease;
+  transition:
+    width 0.3s ease,
+    max-width 0.3s ease;
 
   &.changelog-wide {
     width: 960px;
@@ -44,7 +47,9 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s, color 0.2s;
+  transition:
+    transform 0.2s,
+    color 0.2s;
   outline: none;
   color: #c4d6eb;
 
@@ -85,7 +90,8 @@
     svg {
       color: #00ffff !important;
       fill: #00ffff !important;
-      filter: drop-shadow(0 0 3px #00ffff) drop-shadow(0 0 8px rgba(0, 255, 255, 0.8)) !important;
+      filter: drop-shadow(0 0 3px #00ffff)
+        drop-shadow(0 0 8px rgba(0, 255, 255, 0.8)) !important;
       transform: scale(1.15) !important;
       transition: all 0.2s ease !important;
     }
@@ -118,7 +124,9 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s, background-color 0.2s;
+  transition:
+    transform 0.2s,
+    background-color 0.2s;
   outline: none;
 
   &:hover {
@@ -194,7 +202,10 @@
   font-weight: 600;
   border-radius: 20px;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
   text-transform: uppercase;
   min-width: 110px;
 
@@ -218,7 +229,9 @@
   font-weight: 700;
   border-radius: 20px;
   cursor: pointer;
-  transition: background-color 0.2s, transform 0.2s;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
   text-transform: uppercase;
   min-width: 110px;
 
@@ -283,13 +296,17 @@
     font-size: 14px;
     line-height: 1.6;
 
-    h1, h2, h3, h4 {
+    h1,
+    h2,
+    h3,
+    h4 {
       color: var(--accent, #3cf2e6);
       margin-top: 16px;
       margin-bottom: 8px;
     }
 
-    ul, ol {
+    ul,
+    ol {
       padding-left: 20px;
       margin-bottom: 12px;
     }

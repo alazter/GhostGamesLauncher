@@ -28,13 +28,13 @@ interface CoversBackupData {
   overrides: Record<string, any>
 }
 
-const getBackupFilePath = () => join(userDataPath, 'store', 'covers-backup.json')
+const getBackupFilePath = () =>
+  join(userDataPath, 'store', 'covers-backup.json')
 
 export const createCoversBackupSnapshot = async () => {
   try {
-    const { gameOverridesStore } = await import(
-      'backend/game_overrides/electronStores'
-    )
+    const { gameOverridesStore } =
+      await import('backend/game_overrides/electronStores')
     const currentOverrides =
       (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
 
@@ -75,7 +75,10 @@ export const createCoversBackupSnapshot = async () => {
     )
     return backupData
   } catch (err) {
-    logError(['[CoversBackup] Failed to create snapshot:', err], LogPrefix.Backend)
+    logError(
+      ['[CoversBackup] Failed to create snapshot:', err],
+      LogPrefix.Backend
+    )
     return null
   }
 }
@@ -133,7 +136,9 @@ addHandler('steamgriddb.getGrids', async (event, args) => {
     return []
   }
 
-  const nsfwSetting = GlobalConfig.get().getSettings().steamGridDbNsfw ? 'any' : 'false'
+  const nsfwSetting = GlobalConfig.get().getSettings().steamGridDbNsfw
+    ? 'any'
+    : 'false'
 
   try {
     const results = await SteamGridDB.getGrids(apiKey, {
@@ -161,7 +166,9 @@ addHandler('steamgriddb.getHeroes', async (event, args) => {
     return []
   }
 
-  const nsfwSetting = GlobalConfig.get().getSettings().steamGridDbNsfw ? 'any' : 'false'
+  const nsfwSetting = GlobalConfig.get().getSettings().steamGridDbNsfw
+    ? 'any'
+    : 'false'
 
   try {
     const results = await SteamGridDB.getHeroes(apiKey, {
@@ -203,10 +210,14 @@ addHandler('steamgriddb.downloadCover', async (event, args) => {
   } catch {}
 
   const ext = args.url.split('?')[0].split('.').pop()?.toLowerCase() || 'webp'
-  const destPath = join(customCoversPath, `${args.appName}_${args.targetType}.${ext}`)
+  const destPath = join(
+    customCoversPath,
+    `${args.appName}_${args.targetType}.${ext}`
+  )
 
   const headers: Record<string, string> = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
   }
 
   try {
@@ -232,7 +243,10 @@ addHandler('steamgriddb.downloadCover', async (event, args) => {
 
     return destPath
   } catch (error) {
-    logError([`Failed to download SteamGridDB cover:`, error], LogPrefix.Backend)
+    logError(
+      [`Failed to download SteamGridDB cover:`, error],
+      LogPrefix.Backend
+    )
     throw error
   }
 })
@@ -241,13 +255,15 @@ addHandler('steamgriddb.getCoverForGame', async (event, title: string) => {
   const apiKey = getDecryptedApiKey()
   if (!apiKey || !title) return null
   try {
-    const { fetchCoverFromSteamGridDB } = await import(
-      'backend/storeManagers/sideload/steamgridHelper'
-    )
+    const { fetchCoverFromSteamGridDB } =
+      await import('backend/storeManagers/sideload/steamgridHelper')
     const result = await fetchCoverFromSteamGridDB(apiKey, title)
     return result?.art_square || result?.art_cover || null
   } catch (err) {
-    logError([`SteamGridDB getCoverForGame failed for "${title}":`, err], LogPrefix.Backend)
+    logError(
+      [`SteamGridDB getCoverForGame failed for "${title}":`, err],
+      LogPrefix.Backend
+    )
     return null
   }
 })
@@ -269,15 +285,11 @@ addHandler('steamgriddb.syncMissingCovers', async () => {
 
       // 1. Steam Library: re-scan Steam with deep hash-subfolder asset resolver
       try {
-        const { default: SteamLibraryManager } = await import(
-          'backend/storeManagers/steam/library'
-        )
-        const { SteamUser } = await import(
-          'backend/storeManagers/steam/user'
-        )
-        const { libraryStore: steamStore } = await import(
-          'backend/storeManagers/steam/electronStores'
-        )
+        const { default: SteamLibraryManager } =
+          await import('backend/storeManagers/steam/library')
+        const { SteamUser } = await import('backend/storeManagers/steam/user')
+        const { libraryStore: steamStore } =
+          await import('backend/storeManagers/steam/electronStores')
 
         if (await SteamUser.isLoggedIn()) {
           const oldSteamGames = steamStore.get('games', [])
@@ -304,28 +316,26 @@ addHandler('steamgriddb.syncMissingCovers', async () => {
           }
         }
       } catch (err) {
-        logError(['[CoversSync] Error during Steam library cover scan:', err], LogPrefix.Backend)
+        logError(
+          ['[CoversSync] Error during Steam library cover scan:', err],
+          LogPrefix.Backend
+        )
       }
 
       // 2. SteamGridDB fallback for games still missing or with generic covers
       if (apiKey) {
         try {
-          const { fetchCoverFromSteamGridDB } = await import(
-            'backend/storeManagers/sideload/steamgridHelper'
-          )
-          const { gameOverridesStore } = await import(
-            'backend/game_overrides/electronStores'
-          )
-          const { libraryStore: steamStore } = await import(
-            'backend/storeManagers/steam/electronStores'
-          )
-          const { libraryStore: sideloadStore } = await import(
-            'backend/storeManagers/sideload/electronStores'
-          )
+          const { fetchCoverFromSteamGridDB } =
+            await import('backend/storeManagers/sideload/steamgridHelper')
+          const { gameOverridesStore } =
+            await import('backend/game_overrides/electronStores')
+          const { libraryStore: steamStore } =
+            await import('backend/storeManagers/steam/electronStores')
+          const { libraryStore: sideloadStore } =
+            await import('backend/storeManagers/sideload/electronStores')
 
-          const { STEAM_MISSING_600x900 } = await import(
-            'backend/storeManagers/steam/constants'
-          )
+          const { STEAM_MISSING_600x900 } =
+            await import('backend/storeManagers/steam/constants')
 
           const allCandidateGames = [
             ...steamStore.get('games', []),
@@ -333,12 +343,13 @@ addHandler('steamgriddb.syncMissingCovers', async () => {
           ]
 
           const currentOverrides =
-            (gameOverridesStore.get('overrides', {}) as Record<
-              string,
-              any
-            >) || {}
+            (gameOverridesStore.get('overrides', {}) as Record<string, any>) ||
+            {}
 
-          const isGenericOrLetterbox = (candidate: any, sq: string | undefined): boolean => {
+          const isGenericOrLetterbox = (
+            candidate: any,
+            sq: string | undefined
+          ): boolean => {
             if (!sq) return true
             if (
               sq === 'fallback' ||
@@ -352,7 +363,10 @@ addHandler('steamgriddb.syncMissingCovers', async () => {
               return true
             }
             // In legacy missing 600x900 list
-            if (candidate.runner === 'steam' && STEAM_MISSING_600x900.has(candidate.app_name)) {
+            if (
+              candidate.runner === 'steam' &&
+              STEAM_MISSING_600x900.has(candidate.app_name)
+            ) {
               return true
             }
             // Local file checks
@@ -367,7 +381,12 @@ addHandler('steamgriddb.syncMissingCovers', async () => {
                 } finally {
                   closeSync(fd)
                 }
-                if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+                if (
+                  b[0] === 0x89 &&
+                  b[1] === 0x50 &&
+                  b[2] === 0x4e &&
+                  b[3] === 0x47
+                ) {
                   return true
                 }
               } catch {}
@@ -410,7 +429,10 @@ addHandler('steamgriddb.syncMissingCovers', async () => {
 
           gameOverridesStore.set('overrides', currentOverrides)
         } catch (err) {
-          logError(['[CoversSync] Error during SteamGridDB scan:', err], LogPrefix.Backend)
+          logError(
+            ['[CoversSync] Error during SteamGridDB scan:', err],
+            LogPrefix.Backend
+          )
         }
       }
 
@@ -465,32 +487,25 @@ addHandler(
     }
 
     const { BrowserWindow } = await import('electron')
-    const { gameOverridesStore } = await import(
-      'backend/game_overrides/electronStores'
-    )
+    const { gameOverridesStore } =
+      await import('backend/game_overrides/electronStores')
 
     // Snapshot de segurança antes da substituição em massa
     await createCoversBackupSnapshot()
 
-    const { fetchCoverFromSteamGridDB, clearSteamGridCache } = await import(
-      'backend/storeManagers/sideload/steamgridHelper'
-    )
+    const { fetchCoverFromSteamGridDB, clearSteamGridCache } =
+      await import('backend/storeManagers/sideload/steamgridHelper')
     clearSteamGridCache()
-    const { libraryStore: steamStore } = await import(
-      'backend/storeManagers/steam/electronStores'
-    )
-    const { libraryStore: sideloadStore } = await import(
-      'backend/storeManagers/sideload/electronStores'
-    )
-    const { libraryStore: legendaryStore } = await import(
-      'backend/storeManagers/legendary/electronStores'
-    )
-    const { libraryStore: gogStore } = await import(
-      'backend/storeManagers/gog/electronStores'
-    )
-    const { libraryStore: nileStore } = await import(
-      'backend/storeManagers/nile/electronStores'
-    )
+    const { libraryStore: steamStore } =
+      await import('backend/storeManagers/steam/electronStores')
+    const { libraryStore: sideloadStore } =
+      await import('backend/storeManagers/sideload/electronStores')
+    const { libraryStore: legendaryStore } =
+      await import('backend/storeManagers/legendary/electronStores')
+    const { libraryStore: gogStore } =
+      await import('backend/storeManagers/gog/electronStores')
+    const { libraryStore: nileStore } =
+      await import('backend/storeManagers/nile/electronStores')
 
     let allGames: any[] = []
     if (args.runner === 'steam') {
@@ -603,7 +618,7 @@ addHandler(
               processed++
               sendProgress(game.title, false)
             }
-          } catch (err) {
+          } catch {
             failed++
             processed++
             sendProgress(game.title, false)
@@ -674,12 +689,10 @@ addHandler('steamgriddb.restoreCoversBackup', async () => {
     const content = readFileSync(backupPath, 'utf8')
     const data = JSON.parse(content) as CoversBackupData
 
-    const { gameOverridesStore } = await import(
-      'backend/game_overrides/electronStores'
-    )
-    const { clearSteamGridCache } = await import(
-      'backend/storeManagers/sideload/steamgridHelper'
-    )
+    const { gameOverridesStore } =
+      await import('backend/game_overrides/electronStores')
+    const { clearSteamGridCache } =
+      await import('backend/storeManagers/sideload/steamgridHelper')
 
     const overridesToRestore = data.overrides || {}
     gameOverridesStore.set('overrides', overridesToRestore)
@@ -725,8 +738,10 @@ addHandler('steamgriddb.restoreCoversBackup', async () => {
       totalHorizontalOverrides: totalHorizontal
     }
   } catch (err) {
-    logError(['[CoversBackup] Failed to restore backup:', err], LogPrefix.Backend)
+    logError(
+      ['[CoversBackup] Failed to restore backup:', err],
+      LogPrefix.Backend
+    )
     return { success: false, message: String(err) }
   }
 })
-

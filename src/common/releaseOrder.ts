@@ -1,7 +1,10 @@
 import { parseDateToIso } from './utils'
 import type { GhostSearchResult } from './types/plugins'
 
-type Release = Pick<GhostSearchResult, 'version' | 'sourceDate' | 'uploadDate' | 'publicationDate'>
+type Release = Pick<
+  GhostSearchResult,
+  'version' | 'sourceDate' | 'uploadDate' | 'publicationDate'
+>
 
 /** Data de postagem da versão (AAAA-MM-DD), quando a fonte informa. */
 export function releasePostedDate(source: Release): string | undefined {
@@ -15,7 +18,10 @@ export function releasePostedDate(source: Release): string | undefined {
 /** "Build 25093757", "B 25093757", "25093757" → 25093757 (IDs de build da Steam). */
 export function releaseBuild(version?: string): number | undefined {
   const value = version?.trim() || ''
-  const match = /^(?:build|b)\s*[.:#-]?\s*(\d{4,})$/i.exec(value) || /\bbuild\s*[.:#-]?\s*(\d{4,})\b/i.exec(value) || /^(\d{6,})$/.exec(value)
+  const match =
+    /^(?:build|b)\s*[.:#-]?\s*(\d{4,})$/i.exec(value) ||
+    /\bbuild\s*[.:#-]?\s*(\d{4,})\b/i.exec(value) ||
+    /^(\d{6,})$/.exec(value)
   return match ? Number(match[1]) : undefined
 }
 
@@ -23,7 +29,8 @@ export function releaseBuild(version?: string): number | undefined {
 export function releaseSemver(version?: string): number[] | undefined {
   const value = version?.trim() || ''
   if (releaseBuild(value) !== undefined) return undefined
-  const match = /^(?:v(?:ersion|er)?\.?\s*)?(\d+(?:\.\d+)+|\d{1,3})(?:[a-z])?$/i.exec(value)
+  const match =
+    /^(?:v(?:ersion|er)?\.?\s*)?(\d+(?:\.\d+)+|\d{1,3})(?:[a-z])?$/i.exec(value)
   return match ? match[1].split('.').map(Number) : undefined
 }
 
@@ -49,8 +56,10 @@ export function compareReleasesNewestFirst(a: Release, b: Release): number {
   const semB = releaseSemver(b.version)
   const dateA = releasePostedDate(a)
   const dateB = releasePostedDate(b)
-  const byDate = dateA && dateB && dateA !== dateB ? (dateA < dateB ? 1 : -1) : 0
-  if (buildA !== undefined && buildB !== undefined) return buildB - buildA || byDate
+  const byDate =
+    dateA && dateB && dateA !== dateB ? (dateA < dateB ? 1 : -1) : 0
+  if (buildA !== undefined && buildB !== undefined)
+    return buildB - buildA || byDate
   if (semA && semB) return compareParts(semB, semA) || byDate
   if (byDate) return byDate
   const tier = (build?: number, sem?: number[], date?: string) =>
@@ -62,6 +71,9 @@ export function compareReleasesNewestFirst(a: Release, b: Release): number {
 export function sortReleasesNewestFirst<T extends Release>(sources: T[]): T[] {
   return sources
     .map((source, index) => ({ source, index }))
-    .sort((a, b) => compareReleasesNewestFirst(a.source, b.source) || a.index - b.index)
+    .sort(
+      (a, b) =>
+        compareReleasesNewestFirst(a.source, b.source) || a.index - b.index
+    )
     .map(({ source }) => source)
 }
