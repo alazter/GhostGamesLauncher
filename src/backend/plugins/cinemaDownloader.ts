@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync
 } from 'fs'
-import { basename, extname, join } from 'path'
+import path, { basename, extname, join } from 'path'
 import http from 'http'
 import https from 'https'
 import { userDataPath } from 'backend/constants/paths'
@@ -127,6 +127,8 @@ export function buildMediaDestinationPath(
   baseDir: string,
   payload: SaveMediaPayload
 ): { folderPath: string; filePath: string } {
+  // Drive letter folders keep Windows separators whatever the host OS
+  const paths = /^[a-z]:[\\/]/i.test(baseDir) ? path.win32 : path
   const cleanTitle = sanitizePathPart(payload.title)
   const ext = '.mkv'
 
@@ -135,10 +137,10 @@ export function buildMediaDestinationPath(
       ? `${cleanTitle} (${payload.year})`
       : cleanTitle
     const fileName = `${folderName}${ext}`
-    const folderPath = join(baseDir, folderName)
+    const folderPath = paths.join(baseDir, folderName)
     return {
       folderPath,
-      filePath: join(folderPath, fileName)
+      filePath: paths.join(folderPath, fileName)
     }
   }
 
@@ -151,11 +153,11 @@ export function buildMediaDestinationPath(
     ? ` - ${sanitizePathPart(payload.episodeTitle)}`
     : ''
   const fileName = `${cleanTitle} - S${sTag}E${eTag}${epTitle}${ext}`
-  const folderPath = join(baseDir, cleanTitle, `Temporada ${seasonNum}`)
+  const folderPath = paths.join(baseDir, cleanTitle, `Temporada ${seasonNum}`)
 
   return {
     folderPath,
-    filePath: join(folderPath, fileName)
+    filePath: paths.join(folderPath, fileName)
   }
 }
 

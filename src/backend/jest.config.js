@@ -23,5 +23,10 @@ module.exports = {
     '^.+\\.tsx?$': 'ts-jest'
   },
 
+  // Frontend components imported by backend tests pull in stylesheets
+  moduleNameMapper: {
+    '\\.(css|scss)$': '<rootDir>/src/backend/__mocks__/styleMock.js'
+  },
+
   modulePaths: [compilerOptions.baseUrl]
 }

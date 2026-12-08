@@ -149,6 +149,8 @@ export class SteamQueueWatcher {
     this.watchTimer = setInterval(async () => {
       await this.tick()
     }, 3000)
+    // A background poll must not keep the process (or Jest) alive on its own.
+    this.watchTimer.unref?.()
   }
 
   public static stopWatcher() {

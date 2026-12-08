@@ -48,6 +48,8 @@ jest.mock('electron', () => {
     shell: { openExternal: jest.fn() },
     safeStorage: {
       isEncryptionAvailable: () => true,
+      // Checked on Linux, where a plain-text backend is not secure storage
+      getSelectedStorageBackend: () => 'gnome_libsecret',
       encryptString: (value: string) => Buffer.from(value),
       decryptString: (value: Buffer) => value.toString()
     },

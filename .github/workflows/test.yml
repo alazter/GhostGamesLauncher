@@ -14,7 +14,11 @@ jobs:
       - name: Checkout repository.
         uses: actions/checkout@v6
       - uses: ./.github/actions/install-deps
+      # Encrypted archive tests extract real zip/7z files with 7-Zip
+      - name: Install 7-Zip
+        run: sudo apt-get update && sudo apt-get install -y p7zip-full
       - name: Test CI
+        timeout-minutes: 20
         run: pnpm test:ci
   e2e:
     runs-on: ubuntu-latest

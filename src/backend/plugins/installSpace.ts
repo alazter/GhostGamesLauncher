@@ -1,5 +1,5 @@
 import { statfs } from 'fs/promises'
-import { parse, join } from 'path'
+import path from 'path'
 import type { ExternalSpacePlan } from 'common/types/plugins'
 
 export function sizeBytes(value?: string): number {
@@ -22,8 +22,10 @@ export async function planInstallSpace(
   estimated: boolean,
   roots = process.platform === 'win32'
     ? Array.from({ length: 24 }, (_, i) => `${String.fromCharCode(67 + i)}:\\`)
-    : [parse(destination).root]
+    : [path.parse(destination).root]
 ): Promise<ExternalSpacePlan> {
+  // Drive letters only parse as roots with win32 rules, whatever the host OS
+  const paths = /^[a-z]:[\\/]/i.test(destination) ? path.win32 : path
   const disk = await statfs(destination)
   const available = disk.bavail * disk.bsize
   const requiredOriginal = packageBytes + installedBytes + spaceReserve
@@ -39,13 +41,13 @@ export async function planInstallSpace(
   if (plan.missingOriginal && !plan.missingDestination) {
     for (const root of roots) {
       if (
-        parse(root).root.toLowerCase() === parse(destination).root.toLowerCase()
+        paths.parse(root).root.toLowerCase() === paths.parse(destination).root.toLowerCase()
       )
         continue
       try {
         const candidate = await statfs(root)
         if (candidate.bavail * candidate.bsize >= packageBytes + spaceReserve) {
-          plan.temporaryDirectory = join(root, `.ghost-download-${id}`)
+          plan.temporaryDirectory = paths.join(root, `.ghost-download-${id}`)
           break
         }
       } catch {
