@@ -3,7 +3,14 @@ import './index.css'
 import { useContext, CSSProperties, useMemo, useState, memo } from 'react'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faRepeat, faBan, faTrashAlt } from '@fortawesome/free-solid-svg-icons'
+import {
+  faRepeat,
+  faBan,
+  faTrashAlt,
+  faSpinner,
+  faWrench
+} from '@fortawesome/free-solid-svg-icons'
+import useRecompPrepare from 'frontend/hooks/useRecompPrepare'
 import { useRemovingGamesStore } from 'frontend/state/removingGamesStore'
 
 import DownIcon from 'frontend/assets/down-icon.svg?react'
@@ -31,6 +38,7 @@ import { isGameNew, markGameAsPlayed } from 'frontend/helpers/newGamesTracker'
 
 import classNames from 'classnames'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
+import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
 import UninstallModal from 'frontend/components/UI/UninstallModal'
 import { getCardStatus, getImageFormatting } from './constants'
 import { hasStatus } from 'frontend/hooks/hasStatus'
@@ -191,6 +199,7 @@ const GameCard = ({
   }
 
   const { status, folder, label } = hasStatus(gameInfoFromProps, size, progress)
+  const recomp = useRecompPrepare(gameInstallInfo?.recompId)
   const isBrowserGame = gameInfoFromProps.install.platform === 'Browser'
   const isNew = isGameNew(appName, runner)
 
@@ -361,6 +370,25 @@ const GameCard = ({
           title={`${t('button.cancel')} (${title})`}
         >
           <StopIcon />
+        </NonFocusableButton>
+      )
+    }
+    if (isInstalled && (recomp.needsPrepare || recomp.preparing)) {
+      return (
+        <NonFocusableButton
+          className="playIcon"
+          activeController={activeController}
+          onClick={(e: React.MouseEvent) => {
+            e.stopPropagation()
+            void recomp.prepare()
+          }}
+          title={`${recomp.label} (${title})`}
+          disabled={recomp.preparing}
+        >
+          <FontAwesomeIcon
+            icon={recomp.preparing ? faSpinner : faWrench}
+            spin={recomp.preparing}
+          />
         </NonFocusableButton>
       )
     }
@@ -574,8 +602,16 @@ const GameCard = ({
     gameCardRemoving: isRemovingFromLibrary && !isDeletingFromDisk
   })
 
-  const imgClasses = classNames('gameImg', { installed: isInstalled })
-  const logoClasses = classNames('gameLogo', { installed: isInstalled })
+  // Recomp baixando, instalando ou recompilando: capa cinza até terminar, para não parecer pronto.
+  const recompBusy = isInstalled && recomp.busy
+  const imgClasses = classNames('gameImg', {
+    installed: isInstalled && !recompBusy,
+    recompBusy
+  })
+  const logoClasses = classNames('gameLogo', {
+    installed: isInstalled && !recompBusy,
+    recompBusy
+  })
 
   const showUpdateButton =
     hasUpdate && !isUpdating && !isQueued && !notAvailable
@@ -643,8 +679,21 @@ const GameCard = ({
               {t('status.hasUpdates', 'UPDATE')}
             </span>
           )}
-          {isNew && grid && (
+          {isNew && grid && !recompBusy && (
             <div className="cornerRibbonNew">{t('badge.new', 'NOVO')}</div>
+          )}
+          {recompBusy && recomp.badge && (
+            <div
+              className={classNames('gameCardRecompBadge', {
+                waiting: !recomp.preparing
+              })}
+              title={recomp.label}
+            >
+              <span>{recomp.badge}</span>
+              {recomp.progress !== undefined && (
+                <i style={{ width: `${recomp.progress}%` }} />
+              )}
+            </div>
           )}
 
           {isBeingRemoved && (
@@ -800,7 +849,12 @@ const GameCard = ({
                   justifyContent: 'flex-start'
                 }}
               >
-                {renderCustomStoreLogo(effectiveStore)}
+                {/* Jogos instalados pelo Recomp: ícone da loja Recomps no lugar do genérico. */}
+                {gameInstallInfo?.recompId ? (
+                  <RecompLogo size={45} className="store-icon" />
+                ) : (
+                  renderCustomStoreLogo(effectiveStore)
+                )}
               </div>
 
               <div
@@ -887,6 +941,10 @@ const GameCard = ({
     if (isQueued) {
       storage.removeItem(appName)
       return window.api.removeFromDMQueue(appName)
+    }
+
+    if (isInstalled && (recomp.needsPrepare || recomp.preparing)) {
+      return recomp.prepare()
     }
 
     if (isInstalled) {

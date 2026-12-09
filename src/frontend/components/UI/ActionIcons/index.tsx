@@ -32,12 +32,14 @@ import FormControl from '../FormControl'
 import SteamGridBatchModal from '../SteamGridBatchModal'
 import {
   findPiratasStoreInfo,
-  findPiratasStoreId,
   syncPiratasStoreAssignments,
   setDefaultDownloadStoreId,
-  setUpdateCheckScope,
+  setUpdateCheckScopes,
+  toggleUpdateCheckScope,
   getUpdateCheckScopeInfo,
   getAvailableCustomStores,
+  getUpdateTrackingKind,
+  getScopePageForGame,
   UpdateCheckScopeInfo
 } from 'frontend/helpers/autoStoreAssignments'
 import './index.css'
@@ -81,7 +83,12 @@ export default React.memo(function ActionIcons({
         const count = (state?.installations || []).filter(
           (i: any) => Boolean(i.availableUpdate) && Boolean(i.executable)
         ).length
-        setPiratasUpdatesCount(count)
+        let recompPending = 0
+        try {
+          recompPending =
+            (await window.api.recompPendingUpdates?.())?.length ?? 0
+        } catch {}
+        setPiratasUpdatesCount(count + recompPending)
       }
     } catch {}
   }, [])
@@ -94,20 +101,29 @@ export default React.memo(function ActionIcons({
       currentAssignments = JSON.parse(rawAssignments)
     } catch {}
 
+    // Por página: jogos que o Ghost acompanha (loja pirata + RecompLauncher)
+    // e jogos oficiais, que atualizam pelo launcher original.
     const counts: Record<string, number> = { all: 0 }
-    if (!sideloadedLibrary?.length) return counts
+    const official: Record<string, number> = {}
+    const sideloadNames = new Set<string>()
 
-    for (const game of sideloadedLibrary) {
+    for (const game of sideloadedLibrary || []) {
+      sideloadNames.add(game.app_name)
+      const page = getScopePageForGame(game.app_name, currentAssignments)
+      if (getUpdateTrackingKind(game) === 'official') {
+        official[page] = (official[page] || 0) + 1
+        continue
+      }
       counts.all++
-      const assigned = currentAssignments[game.app_name]
-      if (assigned) {
-        counts[assigned] = (counts[assigned] || 0) + 1
-      } else {
-        const defId = findPiratasStoreId()
-        counts[defId] = (counts[defId] || 0) + 1
+      counts[page] = (counts[page] || 0) + 1
+    }
+    // Steam, Epic, GOG e Amazon não estão na lista de sideloads: vêm das atribuições
+    for (const [appName, page] of Object.entries(currentAssignments)) {
+      if (!sideloadNames.has(appName) && page) {
+        official[page] = (official[page] || 0) + 1
       }
     }
-    return counts
+    return { tracked: counts, official }
   }, [sideloadedLibrary])
 
   useEffect(() => {
@@ -167,23 +183,35 @@ export default React.memo(function ActionIcons({
     }
   }, [showScopeMenu])
 
-  const handleSelectScope = (newScope: string) => {
-    setUpdateCheckScope(newScope)
-    setScopeInfo(getUpdateCheckScopeInfo())
-    if (newScope !== 'all') {
-      setDefaultDownloadStoreId(newScope)
-    }
-    setShowScopeMenu(false)
+  const showScopeToast = () => {
     const updated = getUpdateCheckScopeInfo()
     setToast({
       message: updated.isAll
         ? '🎯 Escopo definido: Busca Completa (todos os jogos não-oficiais).'
-        : `🎯 Escopo definido: Loja ${updated.name}.`,
+        : updated.scopes.length === 1
+          ? `🎯 Escopo definido: página ${updated.name}.`
+          : `🎯 Escopo definido: ${updated.scopes.length} páginas (${updated.name}).`,
       type: 'info'
     })
     setTimeout(() => {
       setToast(null)
     }, 3000)
+  }
+
+  const handleSelectAllScope = () => {
+    setUpdateCheckScopes([])
+    setScopeInfo(getUpdateCheckScopeInfo())
+    showScopeToast()
+  }
+
+  // Várias páginas podem ser marcadas: o menu fica aberto para marcar as outras.
+  const handleToggleScope = (storeId: string) => {
+    const next = toggleUpdateCheckScope(storeId)
+    setScopeInfo(getUpdateCheckScopeInfo())
+    if (next.length === 1) {
+      setDefaultDownloadStoreId(next[0])
+    }
+    showScopeToast()
   }
 
   const handleCheckPiratasUpdates = async () => {
@@ -196,7 +224,7 @@ export default React.memo(function ActionIcons({
 
       const currentScopeInfo = getUpdateCheckScopeInfo()
       const isAll = currentScopeInfo.isAll
-      const targetStoreId = isAll ? null : currentScopeInfo.scope
+      const selectedPages = new Set(currentScopeInfo.scopes)
 
       const rawAssignments =
         localStorage.getItem('heroic_game_assignments') || '{}'
@@ -205,61 +233,78 @@ export default React.memo(function ActionIcons({
         currentAssignments = JSON.parse(rawAssignments)
       } catch {}
 
+      // Só jogos da loja pirata (e sideloads) e do RecompLauncher entram na busca.
+      // Jogos oficiais (Steam, Epic, Amazon, GOG, Xbox, EA, Battle.net, Ubisoft) ficam
+      // com o launcher original, mesmo que estejam numa página marcada.
       const eligibleAppNames: string[] = []
+      let hasRecompInScope = false
 
-      if (
-        window.api?.externalGamesGetOrCreateInstallation &&
-        sideloadedLibrary?.length
-      ) {
-        for (const game of sideloadedLibrary) {
-          const assigned = currentAssignments[game.app_name]
-          const isEligible = isAll
-            ? true
-            : assigned === targetStoreId ||
-              (!assigned &&
-                (targetStoreId === findPiratasStoreId() ||
-                  targetStoreId === 'piratas' ||
-                  targetStoreId?.includes('pirata')))
-
-          if (isEligible) {
-            eligibleAppNames.push(game.app_name)
-            try {
-              await window.api.externalGamesGetOrCreateInstallation(
-                game.app_name,
-                game
-              )
-            } catch {}
-          }
+      for (const game of sideloadedLibrary || []) {
+        const kind = getUpdateTrackingKind(game)
+        if (kind === 'official') continue
+        const page = getScopePageForGame(game.app_name, currentAssignments)
+        if (!isAll && !selectedPages.has(page)) continue
+        if (kind === 'recomp') {
+          hasRecompInScope = true
+          continue
+        }
+        eligibleAppNames.push(game.app_name)
+        if (window.api?.externalGamesGetOrCreateInstallation) {
+          try {
+            await window.api.externalGamesGetOrCreateInstallation(
+              game.app_name,
+              game
+            )
+          } catch {}
         }
       }
 
       let result:
         | { success: boolean; message: string; updatesFound?: number }
         | undefined
-      if (window.api?.externalGamesCheckPiratasUpdates) {
+      if (
+        window.api?.externalGamesCheckPiratasUpdates &&
+        (isAll || eligibleAppNames.length)
+      ) {
         result = await window.api.externalGamesCheckPiratasUpdates(true, {
           scope: currentScopeInfo.scope,
           appNames: isAll ? undefined : eligibleAppNames
         })
       }
 
+      // Recomps: consulta o catálogo do RecompLauncher. Só instala sozinho se a
+      // atualização automática do addon estiver ligada.
+      let recompPending = 0
+      if (hasRecompInScope && window.api?.recompCheckUpdates) {
+        try {
+          const recompState = await window.api.recompGetState()
+          if (recompState?.settings?.enabled) {
+            await window.api.recompCheckUpdates({
+              install: Boolean(recompState.settings.autoUpdate)
+            })
+            recompPending =
+              (await window.api.recompPendingUpdates())?.length ?? 0
+          }
+        } catch {}
+      }
+
       await updatePiratasState()
       refreshLibrary({ checkForUpdates: true })
       window.dispatchEvent(new Event('heroicExternalGamesChanged'))
 
-      const count = result?.updatesFound ?? 0
+      const count = (result?.updatesFound ?? 0) + recompPending
       if (count > 0) {
         setToast({
           message: isAll
             ? `⚡ ${count} nova(s) atualização(ões) encontrada(s) em jogos não-oficiais!`
-            : `⚡ ${count} nova(s) atualização(ões) encontrada(s) na loja ${currentScopeInfo.name}!`,
+            : `⚡ ${count} nova(s) atualização(ões) encontrada(s) em ${currentScopeInfo.name}!`,
           type: 'success'
         })
       } else {
         setToast({
           message: isAll
             ? `🛡️ Todos os jogos fora das lojas oficiais estão na versão mais recente.`
-            : `🛡️ Todos os jogos da loja ${currentScopeInfo.name} estão na versão mais recente.`,
+            : `🛡️ Todos os jogos acompanhados em ${currentScopeInfo.name} estão na versão mais recente.`,
           type: 'info'
         })
       }
@@ -268,7 +313,7 @@ export default React.memo(function ActionIcons({
       setToast({
         message: currentScopeInfo.isAll
           ? 'Não foi possível consultar as atualizações dos jogos não-oficiais.'
-          : `Não foi possível consultar as atualizações da loja ${currentScopeInfo.name}.`,
+          : `Não foi possível consultar as atualizações de ${currentScopeInfo.name}.`,
         type: 'error'
       })
     } finally {
@@ -618,14 +663,14 @@ export default React.memo(function ActionIcons({
                 isCheckingPiratas
                   ? scopeInfo.isAll
                     ? 'Buscando atualizações em todos os jogos fora das lojas oficiais...'
-                    : `Buscando atualizações na loja ${scopeInfo.name}...`
+                    : `Buscando atualizações em ${scopeInfo.name}...`
                   : piratasUpdatesCount > 0
                     ? scopeInfo.isAll
                       ? `Buscar atualizações em todos os jogos não-oficiais (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
-                      : `Buscar atualizações na loja ${scopeInfo.name} (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
+                      : `Buscar atualizações em ${scopeInfo.name} (${piratasUpdatesCount} atualização disponível!) - Clique direito ou na seta para trocar`
                     : scopeInfo.isAll
                       ? 'Buscar atualizações em todos os jogos fora das lojas oficiais (Busca Completa) - Clique direito ou na seta para trocar'
-                      : `Buscar atualizações na loja ${scopeInfo.name} - Clique direito ou na seta para trocar`
+                      : `Buscar atualizações em ${scopeInfo.name} - Clique direito ou na seta para trocar`
               }
               onClick={handleCheckPiratasUpdates}
               onContextMenu={(e) => {
@@ -684,7 +729,7 @@ export default React.memo(function ActionIcons({
               className={classNames('ActionIcons__scopeChevronBtn', {
                 'is-open': showScopeMenu
               })}
-              title="Definir escopo da busca de atualizações (Loja específica ou Busca Completa)"
+              title="Definir escopo da busca de atualizações (uma ou mais páginas, ou Busca Completa)"
               onClick={(e) => {
                 e.stopPropagation()
                 setShowScopeMenu((prev) => !prev)
@@ -711,7 +756,9 @@ export default React.memo(function ActionIcons({
                   Escopo de Atualizações
                 </span>
                 <span className="ActionIcons__scopeSubtitle">
-                  Defina onde o Ghost deve buscar novidades:
+                  Marque uma ou mais páginas. O Ghost busca updates dos jogos da
+                  loja pirata e do RecompLauncher; jogos oficiais só mostram o
+                  aviso e atualizam pelo launcher original.
                 </span>
               </div>
 
@@ -722,7 +769,7 @@ export default React.memo(function ActionIcons({
                   className={classNames('ActionIcons__scopeItem', {
                     'is-selected': scopeInfo.isAll
                   })}
-                  onClick={() => handleSelectScope('all')}
+                  onClick={handleSelectAllScope}
                 >
                   <div className="ActionIcons__scopeItemIcon ActionIcons__scopeItemIcon--globe">
                     <FontAwesomeIcon icon={faGlobe} />
@@ -739,21 +786,24 @@ export default React.memo(function ActionIcons({
                     <div className="ActionIcons__scopeItemDesc">
                       Varre todos os downloads e sideloads fora das contas
                       oficiais{' '}
-                      {gameCounts.all ? `(${gameCounts.all} jogos)` : ''}
+                      {gameCounts.tracked.all
+                        ? `(${gameCounts.tracked.all} jogos)`
+                        : ''}
                     </div>
                   </div>
                 </button>
 
                 <div className="ActionIcons__scopeDivider" />
                 <div className="ActionIcons__scopeSectionLabel">
-                  Lojas Personalizadas:
+                  Páginas (marque quantas quiser):
                 </div>
 
                 {/* Lojas customizadas */}
                 {getAvailableCustomStores().map((store) => {
                   const isSelected =
-                    !scopeInfo.isAll && scopeInfo.scope === store.id
-                  const count = gameCounts[store.id] || 0
+                    !scopeInfo.isAll && scopeInfo.scopes.includes(store.id)
+                  const count = gameCounts.tracked[store.id] || 0
+                  const officialCount = gameCounts.official[store.id] || 0
                   return (
                     <button
                       key={store.id}
@@ -761,8 +811,18 @@ export default React.memo(function ActionIcons({
                       className={classNames('ActionIcons__scopeItem', {
                         'is-selected': isSelected
                       })}
-                      onClick={() => handleSelectScope(store.id)}
+                      role="menuitemcheckbox"
+                      aria-checked={isSelected}
+                      onClick={() => handleToggleScope(store.id)}
                     >
+                      <span
+                        className={classNames('ActionIcons__scopeCheckbox', {
+                          'is-checked': isSelected
+                        })}
+                        aria-hidden="true"
+                      >
+                        {isSelected && <FontAwesomeIcon icon={faCheck} />}
+                      </span>
                       <div className="ActionIcons__scopeItemIcon">
                         {store.icon ? (
                           <img
@@ -776,7 +836,7 @@ export default React.memo(function ActionIcons({
                       </div>
                       <div className="ActionIcons__scopeItemContent">
                         <div className="ActionIcons__scopeItemTitle">
-                          <span>Loja {store.name}</span>
+                          <span>{store.name}</span>
                           {isSelected && (
                             <span className="ActionIcons__scopeBadgeActive">
                               <FontAwesomeIcon icon={faCheck} /> Ativo
@@ -785,8 +845,10 @@ export default React.memo(function ActionIcons({
                         </div>
                         <div className="ActionIcons__scopeItemDesc">
                           {count > 0
-                            ? `${count} jogo(s) atribuído(s)`
-                            : 'Nenhum jogo atribuído'}
+                            ? `${count} jogo(s) acompanhado(s) pelo Ghost`
+                            : 'Nenhum jogo da loja pirata ou RecompLauncher'}
+                          {officialCount > 0 &&
+                            ` · ${officialCount} oficial(is): update pelo launcher original`}
                         </div>
                       </div>
                     </button>

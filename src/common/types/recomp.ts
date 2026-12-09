@@ -7,14 +7,48 @@
 
 export type RecompRomHow = 'flag' | 'folder' | 'self' | 'args' | 'none'
 
+/** Avaliações dos jogadores no RecompLauncher (API pública dele), para a janela de detalhes. */
+export type RecompScan = 'green' | 'yellow' | 'pending' | 'red'
+
+export interface RecompFeedback {
+  /** Nota (0 a 100) da versão atual e de todas as versões. */
+  score?: number
+  allScore?: number
+  /** Total de avaliações e quantas em cada veredito. */
+  total: number
+  verdicts: { runs: number; issues: number; broken: number }
+  current?: { version: string; score: number; total: number }
+  /** Nota por sistema (windows, linux, deck, macos, android). */
+  systems: Array<{ id: string; score: number; total: number }>
+  /** Relatos mais recentes: veredito, sistema, versão, máquina e quando. */
+  reports: Array<{
+    verdict: 'runs' | 'issues' | 'broken'
+    system: string
+    version: string
+    specs: string
+    note?: string
+    when: string
+  }>
+  /** Pessoas que adicionaram o recomp à biblioteca do RecompLauncher. */
+  interest?: number
+}
+
 export interface RecompEntry {
   id: string
   name: string
+  /** Sistemas em que o recomp roda (windows, linux, macos, android). */
+  systems?: string[]
   /** Jogo original (ex.: The Legend of Zelda: Majora's Mask). */
   game: string
   origin: string
   originName: string
   repo: string
+  /** Onde o projeto publica as releases (o RecompLauncher aceita GitHub, GitLab e Forgejo). */
+  host?: 'github' | 'gitlab' | 'forgejo'
+  /** Página do projeto (GitHub, GitLab ou o servidor Forgejo do desenvolvedor). */
+  repoUrl?: string
+  /** Nome do site do projeto, para os rótulos ("GitHub", "GitLab", "git.magicbean.dev"). */
+  hostName?: string
   tag: string
   version: string
   releasedAt?: string
@@ -30,11 +64,50 @@ export interface RecompEntry {
   stars?: number
   downloads?: number
   tags?: string[]
+  /** Projeto arquivado (sem novas versões), como o RecompLauncher marca. */
+  archived?: boolean
+  /** Recomp que o RecompLauncher recomenda para este jogo (o mais bem avaliado). */
+  recommended?: boolean
+  /** Primeira release do projeto (AAAA-MM-DD). */
+  firstReleasedAt?: string
+  releaseCount?: number
+  issues?: number
+  /** Jogadores que usam o recomp pelo RecompLauncher. */
+  players?: number
+  /** Aprovação dos jogadores no RecompLauncher (0–100), quando ele é o recomp recomendado do jogo. */
+  playersApproval?: number
+  /** Destaques do RecompLauncher: Easy Setup, Settings in the launcher, Most downloaded. */
+  highlights?: string[]
+  handheld?: { ok: boolean; devices: string[]; reports?: number }
+  features?: string[]
+  /** Texto longo do projeto (quando o desenvolvedor escreveu além do resumo). */
+  description?: string
+  /** O que o recomp acrescenta ao jogo original e quem fez. */
+  adds?: string
+  credits?: string
+  /** Links do projeto (Discord, site, wiki…). */
+  links?: Array<{ url: string; host: string }>
+  /** Passos extras que o RecompLauncher mostra (instaladores, programa do jogo…). */
+  setupSteps?: string[]
+  /** Ficha do jogo original (IGDB, via RecompLauncher). `rating` vai de 0 a 100. */
+  about?: {
+    released?: string
+    developer?: string
+    publisher?: string
+    genres?: string[]
+    modes?: string[]
+    series?: string
+    rating?: number
+    summary?: string
+    url?: string
+  }
   /** Nome do arquivo Windows desta tag, quando o catálogo já o conhece. */
   assetName?: string
   /** Padrão do arquivo Windows (ex.: Zelda64Recompiled-*-Windows.zip). */
   assetPattern?: string
   sha256?: string
+  /** Checagem antivírus do RecompLauncher no arquivo Windows: green = "Seguro". */
+  scan?: RecompScan
   /** Como o recomp recebe a ROM. */
   romHow: RecompRomHow
   romFlag?: string
@@ -67,6 +140,11 @@ export interface RecompRomMatch {
   /** size+crc32 de um dump conhecido, ID do cabeçalho, nome do arquivo ou escolha manual. */
   method: 'dump' | 'header' | 'name' | 'manual'
   confidence: number
+  /**
+   * O RecompLauncher informa a ROM exata (dump ou ID) e este arquivo foi achado só pelo nome, sem conferir:
+   * pode ser outra revisão/região, que o recomp não aceita.
+   */
+  unverified?: boolean
 }
 
 export interface RecompInstalled {
@@ -80,6 +158,26 @@ export interface RecompInstalled {
   installedAt: string
   updatedAt?: string
   prepared?: boolean
+  /** Data de publicação da release instalada (catálogo do RecompLauncher). */
+  releasedAt?: string
+}
+
+/** Versão instalada × mais recente do catálogo do RecompLauncher, para o selo de versão da Biblioteca. */
+export interface RecompVersionInfo {
+  id: string
+  installedTag: string
+  installedVersion: string
+  installedReleasedAt?: string
+  installedAt: string
+  updatedAt?: string
+  latestTag?: string
+  latestVersion?: string
+  latestReleasedAt?: string
+  updateAvailable: boolean
+  /** Atualizando agora (fila, download, instalação ou recompilação). */
+  updating: boolean
+  /** Catálogo usado na comparação. */
+  catalogUpdatedAt?: string
 }
 
 export type RecompJobStatus =
@@ -100,22 +198,57 @@ export interface RecompJob {
   total: number
   message?: string
   error?: string
+  /** Ordem na fila de instalação: 1 = instalando agora, 2 = o próximo, e assim por diante. */
+  position?: number
+  /** install (novo), update (nova versão) ou rom (reconfigurar com a ROM). */
+  kind?: 'install' | 'update' | 'rom'
+  cover?: string
+  version?: string
+  startedAt?: string
+  finishedAt?: string
+  /** Código único da falha (ex.: RCP-20261209-3F9A1C), para citar ao pedir ajuda. */
+  errorCode?: string
+  errorStack?: string
+  /** Linha do tempo das etapas e mensagens, mostrada e exportada na página Downloads. */
+  log?: Array<{ at: string; status: RecompJobStatus; message?: string }>
 }
 
 export interface RecompSettings {
+  /** Addon ligado na página de Plugins: mostra a pílula Recomp e mantém as atualizações. */
+  enabled: boolean
   installDirectory: string
   romsDirectory: string
   autoUpdate: boolean
   /** Associações manuais de ROM por recomp. */
   manualRoms: Record<string, string>
+  /** ROMs que o usuário recusou para cada recomp (a detecção automática não volta a escolhê-las). */
+  ignoredRoms?: Record<string, string[]>
+}
+
+/** Versão do RecompLauncher (projeto original) em que o addon está sincronizado. */
+export interface RecompUpstream {
+  installed?: string
+  installedAt?: string
+  previous?: string
+  latest?: string
+  publishedAt?: string
+  url?: string
+  notes?: string
+  checkedAt?: string
+  updateAvailable: boolean
+  busy: boolean
+  message?: string
 }
 
 export interface RecompState {
+  upstream: RecompUpstream
   configured: boolean
   settings: RecompSettings
   catalogUpdatedAt?: string
   catalogCheckedAt?: string
   catalogError?: string
+  /** O catálogo cita recomps que o Ghost não achou, ou trouxe listas novas (proteção contra perder jogos). */
+  catalogWarning?: string
   installed: Record<string, RecompInstalled>
   jobs: Record<string, RecompJob>
   origins: Array<{ id: string; name: string; count: number }>

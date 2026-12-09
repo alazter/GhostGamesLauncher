@@ -42,6 +42,6 @@ describe('getInfoFromGamesDB', () => {
   })
 })
 
-const testGamesDBInfo = {
+const testGamesDBInfo: GamesDBInfo = {
   steamID: '323580'
-} as GamesDBInfo
+}

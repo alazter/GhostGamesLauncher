@@ -1,8 +1,9 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCheck } from '@fortawesome/free-solid-svg-icons'
+import { faCheck, faStar } from '@fortawesome/free-solid-svg-icons'
 import type { GhostSearchResult } from 'common/types/plugins'
 import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/ExternalStoreLogo'
 import { detailsVersion } from './gameDetailsMetadata'
+import { ScanBadge } from './Recomp/RecompPanel'
 import { releasePostedDate, sortReleasesNewestFirst } from 'common/releaseOrder'
 
 function postedLabel(source: GhostSearchResult): string {
@@ -54,7 +55,7 @@ export default function StoreSourceCards({
           return (
             <button
               type="button"
-              className="gdpButton gdpSourceCard"
+              className={`gdpButton gdpSourceCard${source.sourceBadge ? ' featured' : ''}`}
               key={`${source.providerId}:${source.id}`}
               aria-pressed={selected}
               aria-label={`${source.providerName} · ${detailsVersion(source)}`}
@@ -69,10 +70,47 @@ export default function StoreSourceCards({
                   size={20}
                 />
                 <strong>{source.providerName}</strong>
+                {source.queuePosition ? (
+                  <span
+                    className={`gdpQueueBadge${source.queuePosition === 1 ? ' active' : ''}`}
+                    title={
+                      source.queuePosition === 1
+                        ? 'Instalando agora'
+                        : `${source.queuePosition}º na fila de instalação`
+                    }
+                  >
+                    {source.queuePosition}
+                  </span>
+                ) : null}
                 <span className="gdpSourceIndicator" aria-hidden="true">
                   {selected && <FontAwesomeIcon icon={faCheck} />}
                 </span>
               </span>
+              {/* ROM de console: precisa de emulador, não é jogo de PC. */}
+              {source.platform === 'switch' && (
+                <span
+                  className="gdpRomBadge"
+                  title="ROM de Nintendo Switch: roda num emulador, não é um jogo de PC"
+                >
+                  ROM · Switch
+                </span>
+              )}
+              {/* Recomp: jogo de PC nativo, que usa a ROM que você já tem. */}
+              {source.providerId === 'recomp' && (
+                <span
+                  className="gdpRomBadge recomp"
+                  title="Recomp: port nativo para PC (Windows). Não é uma ROM; usa a ROM do seu jogo original"
+                >
+                  RECOMP · PC nativo
+                </span>
+              )}
+              {/* Selo "Seguro" do RecompLauncher (checagem antivírus do arquivo). */}
+              {source.scanStatus && <ScanBadge scan={source.scanStatus} />}
+              {source.sourceBadge && (
+                <span className="gdpSourceBadge">
+                  <FontAwesomeIcon icon={faStar} /> {source.sourceBadge}
+                </span>
+              )}
               <span className="gdpSourceVersion">{detailsVersion(source)}</span>
               <span className="gdpSourceSize">
                 Download: {source.size || 'tamanho não informado'}

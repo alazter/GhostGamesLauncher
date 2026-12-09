@@ -34,7 +34,7 @@ const createImageResponse = (
   headers.set('Access-Control-Allow-Origin', '*')
   headers.set('Access-Control-Expose-Headers', 'X-Ghost-Animated')
   headers.set('X-Ghost-Animated', animated ? '1' : '0')
-  return new Response(isHead ? null : buffer, {
+  return new Response(isHead ? null : new Uint8Array(buffer), {
     status: 200,
     headers
   })

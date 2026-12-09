@@ -4,7 +4,7 @@ import {
   renameSync,
   writeFileSync
 } from 'graceful-fs'
-import { join, dirname, resolve } from 'path'
+import { join, dirname, resolve, relative } from 'path'
 
 export const GHOST_MANIFEST_FILENAME = '.ghost-manifest.json'
 export const GHOST_SIGNATURE = 'GHOST-VERIFIED-V1' as const
@@ -102,6 +102,25 @@ export function readGhostManifest(dir: string): GhostGameManifest | null {
 }
 
 /**
+ * Um manifesto encontrado numa pasta acima só vale para `start` se o executável que ele registra
+ * estiver na mesma subpasta de primeiro nível (ou direto na pasta do manifesto). Isso evita que o
+ * manifesto de um jogo, gravado numa pasta que guarda vários jogos, seja aplicado aos vizinhos
+ * (ex.: Recomps/.ghost-manifest.json do Mario Kart World "capturando" Recomps/Longshot/Longshot.exe).
+ */
+function manifestCovers(
+  manifest: GhostGameManifest,
+  manifestDir: string,
+  start: string
+): boolean {
+  const target = (manifest.executableRelPath || '').replace(/\\/g, '/')
+  if (!target) return true
+  const targetParts = target.split('/').filter(Boolean)
+  if (targetParts.length <= 1) return true
+  const startTop = relative(manifestDir, start).split(/[\\/]/)[0] || ''
+  return startTop.toLowerCase() === targetParts[0].toLowerCase()
+}
+
+/**
  * Procura o manifesto a partir do caminho de um executável ou diretório,
  * subindo até 4 níveis de diretórios pai (ex: Game/Binaries/Win64/game.exe -> Game/.ghost-manifest.json)
  */
@@ -116,10 +135,16 @@ export function findManifestForExecutable(
         ? resolve(executableOrDir)
         : dirname(resolve(executableOrDir))
 
+    const start = currentDir
     for (let depth = 0; depth < 5; depth++) {
       const manifest = readGhostManifest(currentDir)
       if (manifest) {
-        return { manifest, manifestDir: currentDir }
+        if (depth === 0 || manifestCovers(manifest, currentDir, start)) {
+          return { manifest, manifestDir: currentDir }
+        }
+        // Manifesto de OUTRO jogo numa pasta acima (ex.: pasta-raiz que guarda vários jogos):
+        // não serve para este executável, e subir mais só acharia pastas ainda mais genéricas.
+        return null
       }
       const parent = dirname(currentDir)
       if (!parent || parent === currentDir) break

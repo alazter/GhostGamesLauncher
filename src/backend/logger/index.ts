@@ -61,7 +61,7 @@ async function createGameLogWriter(
 function formatSettingValueForLog(key: string, value: unknown): unknown {
   if (key === 'localStorageBackup') {
     if (value && typeof value === 'object') {
-      return `[localStorageBackup: ${Object.keys(value as Record<string, unknown>).length} keys]`
+      return `[localStorageBackup: ${Object.keys(value).length} keys]`
     }
     return '[localStorageBackup]'
   }
@@ -74,7 +74,7 @@ function formatSettingValueForLog(key: string, value: unknown): unknown {
       if (serialized && serialized.length > 1000) {
         const keyCount = Array.isArray(value)
           ? value.length
-          : Object.keys(value as Record<string, unknown>).length
+          : Object.keys(value).length
         return `[Object/Array: ${keyCount} items, ${serialized.length} chars]`
       }
     } catch {

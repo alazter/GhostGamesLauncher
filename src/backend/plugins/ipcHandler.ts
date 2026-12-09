@@ -45,7 +45,7 @@ export function registerPluginsIPC(): void {
   addHandler('pluginsNuvioAddonState', async () => nuvioAddonState())
   addHandler('pluginsNuvioAddonAction', async (_event, action) => {
     try {
-      return { success: true, state: await nuvioAddonAction(action as any) }
+      return { success: true, state: await nuvioAddonAction(action) }
     } catch (error) {
       return {
         success: false,
@@ -60,7 +60,7 @@ export function registerPluginsIPC(): void {
   addHandler('pluginsGhostIptvState', async () => ghostIptvState())
   addHandler('pluginsGhostIptvAction', async (_event, action) => {
     try {
-      return { success: true, state: await ghostIptvAction(action as any) }
+      return { success: true, state: await ghostIptvAction(action) }
     } catch (error) {
       return {
         success: false,
@@ -126,7 +126,7 @@ export function registerPluginsIPC(): void {
   addHandler('externalGamesLink', async (_event, appName, game) =>
     manager.linkExternalGame(appName, game)
   )
-  addHandler('externalGamesSearch', async (event, query, requestId) =>
+  addHandler('externalGamesSearch', async (event, query, requestId, providerId) =>
     manager.searchExternalGames(
       query,
       requestId
@@ -138,7 +138,8 @@ export function registerPluginsIPC(): void {
                 progress
               )
           }
-        : undefined
+        : undefined,
+      providerId
     )
   )
   addHandler(

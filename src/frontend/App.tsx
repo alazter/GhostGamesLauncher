@@ -221,8 +221,7 @@ function Root() {
     }
   })
 
-  const helpItems =
-    help?.items || ({} as React.ComponentProps<typeof Help>['items'])
+  const helpItems = help?.items || {}
 
   return (
     <div

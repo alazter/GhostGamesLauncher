@@ -165,8 +165,7 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
       providerName: 'SteamRIP',
       size: '45 GB',
       genre: 'FPS, Ficção Científica',
-      coverUrl: 'https://steamrip.com/wp-content/uploads/hl3.jpg',
-      description: 'Gordon Freeman retorna na aventura definitiva.'
+      coverUrl: 'https://steamrip.com/wp-content/uploads/hl3.jpg'
     }
 
     // Mock getPlugins para simular plugins ativos
@@ -224,6 +223,13 @@ describe('Dynamic Home Content via Scrapling and Obscura', () => {
 
     // O Hero Spotlight 1 foi atualizado dinamicamente com o novo destaque do SteamRIP
     expect(refreshed.spotlightGames[1].title).toBe('Half-Life 3')
+    // Sem descrição própria, nunca herda o texto de outro jogo do fallback
+    expect(refreshed.spotlightGames[1].game.description).toContain(
+      'Half-Life 3'
+    )
+    expect(refreshed.spotlightGames[1].game.description).not.toBe(
+      DEFAULT_HOME_SPOTLIGHT_GAMES[1].game.description
+    )
 
     // As lojas que falharam (Online-Fix e Switch) mantiveram seus fallbacks seguros
     expect(

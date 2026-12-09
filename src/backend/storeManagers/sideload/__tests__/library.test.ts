@@ -58,7 +58,7 @@ describe('SideloadLibraryManager - Connected Accounts & is_installed integrity',
       .mockImplementation((p: any) =>
         Boolean(p && String(p).includes('installed_game.exe'))
       )
-    jest.spyOn(gracefulFs, 'readdirSync').mockImplementation(() => [] as any)
+    jest.spyOn(gracefulFs, 'readdirSync').mockImplementation(() => [])
   })
 
   test('Connected account game without executable must remain is_installed: false even if customized', () => {

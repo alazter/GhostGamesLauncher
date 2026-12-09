@@ -78,6 +78,21 @@ export function syncAutoStoreAssignments(
       }
     }
 
+    // Recomps instalados pelo Ghost vão sempre para a página "Recomps" (se ela existir).
+    const recompStoreId = findStoreId(
+      (n, id) => n.includes('recomp') || id.includes('recomp'),
+      ''
+    )
+    if (recompStoreId) {
+      for (const game of accountGames) {
+        if (!game.install?.recompId) continue
+        if (currentAssignments[game.app_name] !== recompStoreId) {
+          currentAssignments[game.app_name] = recompStoreId
+          hasChanges = true
+        }
+      }
+    }
+
     // Process Epic Games -> epicStoreId
     epicGames.forEach((game) => {
       const appName = game.app_name || (game as any).appName
@@ -143,9 +158,13 @@ export function syncAutoStoreAssignments(
 
 const DEFAULT_DOWNLOAD_STORE_KEY = 'ghost_default_download_store_id'
 const UPDATE_CHECK_SCOPE_KEY = 'ghost_update_check_scope'
+const UPDATE_CHECK_SCOPES_KEY = 'ghost_update_check_scopes'
 
 export interface UpdateCheckScopeInfo {
+  /** 'all' ou os ids das páginas marcadas, separados por vírgula */
   scope: string
+  /** Páginas marcadas (vazio = Busca Completa) */
+  scopes: string[]
   name: string
   isAll: boolean
   icon?: string | null
@@ -227,57 +246,117 @@ export function getAvailableCustomStores(): Array<{
   }
 }
 
-function getUpdateCheckScope(): string {
+/**
+ * Páginas marcadas no Escopo de Atualizações. Lista vazia = Busca Completa.
+ * Migra o valor antigo (uma página só, em UPDATE_CHECK_SCOPE_KEY).
+ */
+export function getUpdateCheckScopes(): string[] {
   try {
-    const saved = localStorage.getItem(UPDATE_CHECK_SCOPE_KEY)
-    if (saved) return saved
-    // Por padrão, 'all' (Busca Completa em todos os jogos não-oficiais) para máxima cobertura e conveniência
-    return 'all'
-  } catch {
-    return 'all'
-  }
+    const saved = localStorage.getItem(UPDATE_CHECK_SCOPES_KEY)
+    if (saved) {
+      const parsed: unknown = JSON.parse(saved)
+      if (Array.isArray(parsed)) {
+        return (parsed as unknown[]).filter(
+          (id): id is string => typeof id === 'string' && !!id && id !== 'all'
+        )
+      }
+    }
+    const legacy = localStorage.getItem(UPDATE_CHECK_SCOPE_KEY)
+    if (legacy && legacy !== 'all') return [legacy]
+  } catch {}
+  // Por padrão, Busca Completa em todos os jogos não-oficiais para máxima cobertura
+  return []
 }
 
-export function setUpdateCheckScope(scope: string): void {
+export function setUpdateCheckScopes(scopes: string[]): void {
   try {
-    localStorage.setItem(UPDATE_CHECK_SCOPE_KEY, scope)
+    const unique = Array.from(
+      new Set(scopes.filter((id) => !!id && id !== 'all'))
+    )
+    localStorage.setItem(UPDATE_CHECK_SCOPES_KEY, JSON.stringify(unique))
+    localStorage.setItem(
+      UPDATE_CHECK_SCOPE_KEY,
+      unique.length ? unique.join(',') : 'all'
+    )
     window.dispatchEvent(
-      new CustomEvent('ghostUpdateCheckScopeChanged', { detail: { scope } })
+      new CustomEvent('ghostUpdateCheckScopeChanged', {
+        detail: { scopes: unique }
+      })
     )
   } catch (e) {
     console.error('Error setting update check scope:', e)
   }
 }
 
+/** Mantido por compatibilidade: 'all' = Busca Completa, senão marca só essa página. */
+export function setUpdateCheckScope(scope: string): void {
+  setUpdateCheckScopes(scope === 'all' ? [] : [scope])
+}
+
+/** Marca ou desmarca uma página no escopo. Desmarcar a última volta para a Busca Completa. */
+export function toggleUpdateCheckScope(storeId: string): string[] {
+  const current = getUpdateCheckScopeInfo().scopes
+  const next = current.includes(storeId)
+    ? current.filter((id) => id !== storeId)
+    : [...current, storeId]
+  setUpdateCheckScopes(next)
+  return next
+}
+
 export function getUpdateCheckScopeInfo(): UpdateCheckScopeInfo {
-  const scope = getUpdateCheckScope()
-  if (scope === 'all') {
+  const stores = getAvailableCustomStores()
+  const selected = getUpdateCheckScopes()
+    .map((id) => stores.find((s) => s.id === id))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s))
+
+  if (!selected.length) {
     return {
       scope: 'all',
+      scopes: [],
       name: 'Todos os Jogos Fora das Lojas Oficiais',
       isAll: true,
       icon: null
     }
   }
 
-  const stores = getAvailableCustomStores()
-  const match = stores.find((s) => s.id === scope)
-  if (match) {
-    return {
-      scope: match.id,
-      name: match.name,
-      isAll: false,
-      icon: match.icon
-    }
-  }
-
-  const piratas = findPiratasStoreInfo()
+  const name =
+    selected.length === 1
+      ? selected[0].name
+      : selected.length <= 3
+        ? selected.map((s) => s.name).join(', ')
+        : `${selected.length} páginas`
   return {
-    scope: piratas.id,
-    name: piratas.name,
+    scope: selected.map((s) => s.id).join(','),
+    scopes: selected.map((s) => s.id),
+    name,
     isAll: false,
-    icon: null
+    icon: selected.length === 1 ? selected[0].icon : null
   }
+}
+
+/**
+ * Quem cuida da atualização de um jogo:
+ * - 'ghost': loja pirata e sideloads, verificados pelo Ghost;
+ * - 'recomp': recomps, verificados pelo catálogo do RecompLauncher;
+ * - 'official': Steam, Epic, GOG, Amazon e contas Xbox/EA/Ubisoft/Battle.net,
+ *   que atualizam pelo launcher original (o Ghost só mostra o aviso).
+ */
+export type UpdateTrackingKind = 'ghost' | 'recomp' | 'official'
+
+export function getUpdateTrackingKind(
+  game: Pick<GameInfo, 'runner' | 'accountProvider' | 'install'>
+): UpdateTrackingKind {
+  if (game.runner !== 'sideload' || game.accountProvider) return 'official'
+  if (game.install?.recompId) return 'recomp'
+  return 'ghost'
+}
+
+/** Página em que o jogo aparece para o escopo (sem atribuição = página padrão da loja pirata). */
+export function getScopePageForGame(
+  appName: string,
+  assignments: Record<string, string>
+): string {
+  return assignments[appName] || findPiratasStoreId()
 }
 
 function assignGameToDefaultStore(appName: string): boolean {

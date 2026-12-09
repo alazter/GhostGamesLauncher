@@ -65,6 +65,11 @@ export default class SideloadLibraryManager implements LibraryManager {
       if (value.app_name === app_name) {
         return true
       }
+      // Recomps são cadastrados pelo RecompManager com um app_name próprio (recomp-<id>): nunca
+      // reaproveitar o card de um recomp para outro jogo por executável, título ou manifesto.
+      if (value.install?.recompId) {
+        return false
+      }
 
       const valTitleNorm = (value.title || '').trim().toLowerCase()
       const valTitleClean = (value.title || '')

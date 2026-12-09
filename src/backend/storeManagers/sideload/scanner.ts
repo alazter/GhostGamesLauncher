@@ -32,7 +32,7 @@ interface ScannerRules {
 }
 
 import loadedRulesJson from './scanner_rules.json'
-const loadedRules = loadedRulesJson as ScannerRules
+const loadedRules: ScannerRules = loadedRulesJson
 
 function cleanScannedGameTitle(rawTitle: string): string {
   if (!rawTitle) return ''

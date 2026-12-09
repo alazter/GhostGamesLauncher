@@ -448,6 +448,7 @@ const GamesList = ({
       )}
       {isMassEditMode && (
         <div
+          data-mass-edit-panel
           style={{
             display: 'flex',
             justifyContent: 'center',

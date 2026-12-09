@@ -8,6 +8,8 @@ import type {
 } from './releases'
 import type { ReleaseDrmReport } from '../releaseDrm'
 import type {
+  RecompVersionInfo,
+  RecompFeedback,
   RecompListQuery,
   RecompListResult,
   RecompSettings,
@@ -286,17 +288,30 @@ interface AsyncIPCFunctions {
   checkTodayTrackedReleases: () => Promise<{ count: number; titles: string[] }>
   recompGetState: () => RecompState
   recompList: (query: RecompListQuery) => Promise<RecompListResult>
-  recompSaveSettings: (settings: Partial<RecompSettings>) => Promise<RecompState>
-  recompPickFolder: (kind: 'install' | 'roms') => Promise<string | undefined>
+  recompSaveSettings: (
+    settings: Partial<RecompSettings>
+  ) => Promise<RecompState>
+  recompPickFolder: (
+    kind: 'install' | 'roms',
+    current?: string
+  ) => Promise<string | undefined>
   recompRefreshCatalog: () => Promise<RecompState>
   recompRescanRoms: () => RecompState
-  recompCheckUpdates: () => Promise<RecompState>
+  recompCheckUpdates: (options?: { install?: boolean }) => Promise<RecompState>
+  recompPendingUpdates: () => string[]
+  recompCheckUpstream: () => Promise<RecompState>
+  recompSyncUpstream: () => Promise<RecompState>
   recompInstall: (id: string) => RecompState
   recompReapply: (id: string) => RecompState
   recompCancel: (id: string) => RecompState
   recompDismissJob: (id: string) => RecompState
   recompUninstall: (id: string) => Promise<RecompState>
   recompSetRom: (id: string, path?: string) => Promise<RecompState>
+  recompClearRom: (id: string) => Promise<RecompState>
+  recompFeedback: (id: string) => Promise<RecompFeedback | null>
+  recompJobReport: (id: string) => string
+  recompVersionInfo: (id: string) => RecompVersionInfo | null
+  recompExportJobReport: (id: string) => Promise<string | undefined>
   releasesCatalog: (query: ReleaseQuery) => Promise<ReleaseCatalog>
   releasesVerifyAccess: (region?: ReleaseRegion) => Promise<boolean>
   releasesProduct: (
@@ -700,7 +715,9 @@ interface AsyncIPCFunctions {
   pluginsInstallBuiltinSource: (id: string) => Promise<PluginInstallResult>
   externalGamesSearch: (
     query: string,
-    requestId?: string
+    requestId?: string,
+    /** Pílula marcada: busca só nesta fonte. */
+    providerId?: string
   ) => Promise<SourceSearchResponse>
   externalGamesGetCatalog: (
     providerId: string,

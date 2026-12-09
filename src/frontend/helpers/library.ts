@@ -479,6 +479,12 @@ async function checkLaunchOptionsAndLaunch({
 }
 
 const updateGame = async (args: UpdateParams) => {
+  // Recomp: baixa a versão nova do catálogo do RecompLauncher (saves e recompdata ficam).
+  const recompId = args.gameInfo?.install?.recompId
+  if (args.runner === 'sideload' && recompId) {
+    await window.api.recompInstall(recompId)
+    return
+  }
   if (args.runner === 'sideload') {
     try {
       const extState = await window.api.externalGamesState()

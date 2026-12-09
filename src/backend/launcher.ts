@@ -2591,7 +2591,7 @@ async function runScriptForGame(
           ],
           LogPrefix.Backend
         )
-        logWriter.logError(fallbackErr as Error)
+        logWriter.logError(fallbackErr)
         finishResolve(false)
         return
       }
@@ -2675,7 +2675,7 @@ async function runScriptForGame(
         [`Failed to spawn script/software (${scriptStage}):`, err],
         LogPrefix.Backend
       )
-      logWriter.logError(err as Error)
+      logWriter.logError(err)
       finishResolve(false)
       return
     }

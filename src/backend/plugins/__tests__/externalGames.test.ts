@@ -1086,7 +1086,7 @@ it('downloads a ZIP and resumes from the confirmed byte offset', async () => {
       })
     )
     .mockResolvedValueOnce(
-      new Response(zip.subarray(split), {
+      new Response(new Uint8Array(zip.subarray(split)), {
         status: 206,
         headers: {
           'content-type': 'application/zip',

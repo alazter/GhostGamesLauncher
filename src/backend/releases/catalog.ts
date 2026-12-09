@@ -441,10 +441,7 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
               '})()'
           )) as { hasRealContent?: boolean; isChallenge?: boolean }
           if (!status || typeof status !== 'object') break
-          const s = status as {
-            hasRealContent?: boolean
-            isChallenge?: boolean
-          }
+          const s = status
           if (s.hasRealContent) break
           if (!s.isChallenge && attempt >= 3) break
         } catch {

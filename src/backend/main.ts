@@ -1275,6 +1275,17 @@ addHandler(
           )
         }
 
+        // Recomps com versão nova no catálogo do RecompLauncher.
+        try {
+          const { RecompManager } = await import('./recomp/manager')
+          oldGames.push(...RecompManager.get().pendingUpdates())
+        } catch (err) {
+          logWarning(
+            ['Erro ao checar atualizações de recomps:', err],
+            LogPrefix.Backend
+          )
+        }
+
         lastGameUpdatesCheck = Date.now()
         cachedGameUpdates = oldGames
         return oldGames

@@ -834,6 +834,79 @@ export class ExternalGames {
     return undefined
   }
 
+  /**
+   * Garante que a instalação Ghost de `appName` aponte para a pasta e o executável certos e que não
+   * haja duas instalações com o mesmo `appName`. Usado pelo RecompManager para desfazer cards de
+   * recomp que foram vinculados à pasta de outro jogo. Retorna true se mudou algo.
+   */
+  public repairInstallation(
+    appName: string,
+    directory: string,
+    executable: string,
+    /** Dados do jogo que o dono da instalação garante (ex.: versão e loja de um recomp). */
+    game?: Partial<ExternalInstallation['game']>
+  ): boolean {
+    const same = (a?: string, b?: string) =>
+      Boolean(a && b) && resolve(a!).toLowerCase() === resolve(b!).toLowerCase()
+    const matches = this.state.installations.filter(
+      (item) => item.appName === appName
+    )
+    if (!matches.length) return false
+    let changed = false
+    const [keep, ...extra] = matches
+    if (extra.length) {
+      this.state.installations = this.state.installations.filter(
+        (item) => !extra.includes(item)
+      )
+      changed = true
+    }
+    if (!same(keep.directory, directory) || !same(keep.executable, executable)) {
+      keep.directory = directory
+      keep.executable = executable
+      // O save detectado era do outro jogo: deixa a detecção rodar de novo.
+      keep.savePath = undefined
+      keep.saveDetectionType = undefined
+      keep.saveDetectionDetails = undefined
+      keep.saveFilesCount = undefined
+      keep.saveTotalBytes = undefined
+      changed = true
+    }
+    if (game) {
+      const current = keep.game as unknown as Record<string, unknown>
+      for (const [key, value] of Object.entries(game))
+        if (value !== undefined && current[key] !== value) {
+          current[key] = value
+          changed = true
+        }
+    }
+    if (changed) this.save()
+    return changed
+  }
+
+  /**
+   * Pasta de saves informada por quem instalou o jogo (ex.: o recomplauncher.json de um recomp). Cria a
+   * instalação Ghost se faltar, liga o backup automático do GhostShield e não deixa a detecção heurística
+   * trocar essa pasta depois.
+   */
+  public async setKnownSavePath(
+    appName: string,
+    gameInfo: GameInfo,
+    savePath: string,
+    details: string
+  ): Promise<void> {
+    const installation = await this.getOrCreateInstallation(appName, gameInfo)
+    if (
+      installation.savePath === savePath &&
+      installation.saveDetectionType === 'recomplauncher'
+    )
+      return
+    installation.savePath = savePath
+    installation.saveDetectionType = 'recomplauncher'
+    installation.saveDetectionDetails = details
+    installation.autoBackup = true
+    this.save()
+  }
+
   public async getOrCreateInstallation(
     appName: string,
     gameInfo?: GameInfo
@@ -1074,7 +1147,11 @@ export class ExternalGames {
         continue
       }
       try {
-        if (!installation.savePath || !existsSync(installation.savePath)) {
+        if (
+          (!installation.savePath || !existsSync(installation.savePath)) &&
+          // Pasta dada pelo recomplauncher.json: ainda vazia até o primeiro save, mas é a certa.
+          installation.saveDetectionType !== 'recomplauncher'
+        ) {
           const discovery = await this.discoverSavePathEnhanced(installation)
           if (discovery?.path) {
             installation.savePath = discovery.path
@@ -1511,6 +1588,9 @@ export class ExternalGames {
       let libraryChanged = false
       for (const inst of this.state.installations) {
         const libGame = games.find((g: any) => g.app_name === inst.appName)
+        // Recomps: pasta, executável e versão são do RecompManager. A regra de "pasta-raiz do jogo"
+        // tratava a pasta dos recomps (N:\Alazter Games\Recomps) como o jogo e juntava todos nela.
+        if (libGame?.install?.recompId) continue
         const gameTitle = libGame?.title || inst.game?.title || inst.appName
         const cleanInstDir = resolveGameRootInstallDirectory(
           inst.directory,
@@ -4596,18 +4676,34 @@ export class ExternalGames {
       const gameTitle =
         libraryGame?.title || installation?.game?.title || appName
 
-      const candidateDirs = collectCandidateInstallDirectories(
-        [
-          installation?.directory,
-          libraryGame?.install?.install_path,
-          libraryGame?.folder_name
-        ],
-        [installation?.executable, libraryGame?.install?.executable],
-        gameTitle
-      )
+      // Recomp: só a pasta do próprio recomp (o RecompManager sabe qual é). Sem isso, a regra de
+      // pasta-raiz podia apontar para a pasta que guarda TODOS os recomps e apagar os outros jogos.
+      let recompDir: string | undefined
+      if (libraryGame?.install?.recompId) {
+        const { RecompManager } = await import('backend/recomp/manager')
+        recompDir = RecompManager.get().installedDirectory(
+          libraryGame.install.recompId
+        )
+        if (!recompDir)
+          throw new Error(
+            'Não achei a pasta deste recomp. Desinstale pelo segmento Recomp em Buscar Jogos.'
+          )
+      }
+      const candidateDirs = recompDir
+        ? [recompDir]
+        : collectCandidateInstallDirectories(
+            [
+              installation?.directory,
+              libraryGame?.install?.install_path,
+              libraryGame?.folder_name
+            ],
+            [installation?.executable, libraryGame?.install?.executable],
+            gameTitle
+          )
 
       const existingCandidateDir = candidateDirs.find((dir) => existsSync(dir))
       const resolvedRootDir =
+        recompDir ||
         existingCandidateDir ||
         candidateDirs[0] ||
         resolveGameRootInstallDirectory(

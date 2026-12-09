@@ -30,7 +30,7 @@ it('repairs the old displayed version while preserving custom artwork and title'
       is_manual: true
     },
     other: { version: 'v1.0' }
-  } as never)
+  })
   synchronizeExternalVersion('inzoi', 'v0.10.4')
   expect(libraryStore.set).toHaveBeenCalledWith('games', [
     expect.objectContaining({ version: 'v0.10.4' })
@@ -49,7 +49,7 @@ it('does not keep an old version when the newly installed package has no version
     ] as never)
   jest
     .mocked(gameOverridesStore.get)
-    .mockReturnValue({ game: { version: 'v1.0' } } as never)
+    .mockReturnValue({ game: { version: 'v1.0' } })
   synchronizeExternalVersion('game', undefined)
   expect(libraryStore.set).toHaveBeenCalledWith('games', [
     expect.objectContaining({ version: undefined })

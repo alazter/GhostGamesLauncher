@@ -14,7 +14,11 @@ import {
   faShieldAlt,
   faTrashAlt,
   faExclamationTriangle,
-  faFolderOpen
+  faFolderOpen,
+  faHdd,
+  faTag,
+  faSyncAlt,
+  faSpinner
 } from '@fortawesome/free-solid-svg-icons'
 import {
   faSteam,
@@ -60,8 +64,6 @@ import {
   Delete as DeleteIcon,
   FormatListBulleted as FormatListBulletedIcon,
   Folder as FolderIcon,
-  Visibility as EyeIcon,
-  VisibilityOff as EyeOffIcon,
   Terminal as TerminalIcon,
   Title as TitleIcon,
   Security as SecurityIcon,
@@ -73,6 +75,10 @@ import ContextProvider from 'frontend/state/ContextProvider'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import UninstallModal from 'frontend/components/UI/UninstallModal'
 import GameVersionBadge from './GameVersionBadge'
+import GameRomField from './GameRomField'
+import useGameDiskSize from 'frontend/hooks/useGameDiskSize'
+import SectionsOrganizer from './SectionsOrganizer'
+import { SettingsLayout, loadLayout, saveLayout } from './settingsLayout'
 import GhostShieldSaveManager from 'frontend/components/UI/GhostShieldSaveManager'
 import MoveGameModal from './MoveGameModal'
 import { isPirateOrNonOfficialGame } from 'frontend/helpers/customStoreFiltering'
@@ -86,67 +92,6 @@ interface Props {
   game: GameInfo
   onClose: () => void
 }
-
-interface ActionItem {
-  id: string
-  name: string
-  iconKey: string
-  isVisible: boolean
-}
-
-const DEFAULT_ACTIONS: ActionItem[] = [
-  { id: 'rename', name: 'Nome de jogo', iconKey: 'rename', isVisible: true },
-  {
-    id: 'edit-cover',
-    name: 'Editar capa do jogo',
-    iconKey: 'edit',
-    isVisible: true
-  },
-  {
-    id: 'shortcut',
-    name: 'Adicionar atalho',
-    iconKey: 'shortcut',
-    isVisible: true
-  },
-  {
-    id: 'browse',
-    name: 'Navegar pelos arquivos',
-    iconKey: 'browse',
-    isVisible: true
-  },
-  {
-    id: 'move-install',
-    name: 'Mover Jogo de HD',
-    iconKey: 'move-install',
-    isVisible: true
-  },
-  {
-    id: 'categories',
-    name: 'Categorias',
-    iconKey: 'categories',
-    isVisible: true
-  },
-  { id: 'saves', name: 'GhostShield Saves', iconKey: 'saves', isVisible: true },
-  {
-    id: 'steam',
-    name: 'Adicionar ao Steam',
-    iconKey: 'steam',
-    isVisible: true
-  },
-  { id: 'logs', name: 'Logs detalhados', iconKey: 'logs', isVisible: true },
-  {
-    id: 'uninstall',
-    name: 'Desinstalar',
-    iconKey: 'uninstall',
-    isVisible: true
-  },
-  {
-    id: 'delete-game',
-    name: 'Deletar do Computador',
-    iconKey: 'delete-game',
-    isVisible: true
-  }
-]
 
 const syncFrontendStoreForSideload = (updatedGame: GameInfo) => {
   try {
@@ -235,7 +180,8 @@ const syncFrontendStoreForOverride = (
 
 export default function InlineGameSettings({ game, onClose }: Props) {
   const { t, i18n } = useTranslation('gamepage')
-  const { showDialogModal, refreshLibrary } = useContext(ContextProvider)
+  const { showDialogModal, refreshLibrary, gameUpdates } =
+    useContext(ContextProvider)
   const { openGameCategoriesModal, gameOverrides } = useGlobalState.keys(
     'openGameCategoriesModal',
     'gameOverrides'
@@ -608,6 +554,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
   }
 
   const [currentTitle, setCurrentTitle] = useState(getInitialTitle())
+  const diskSize = useGameDiskSize(game, currentTitle)
   const isFocusedTitle = useRef(false)
 
   useEffect(() => {
@@ -629,81 +576,45 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     )
   }, [currentTitle, game.app_name, game.runner])
 
-  // Customização da aba de ações
+  // Abas e organização das seções (global para todos os jogos)
   const [isCustomizing, setIsCustomizing] = useState<boolean>(false)
-  const [actions, setActions] = useState<ActionItem[]>(() => {
-    const saved = localStorage.getItem('heroic_inline_settings_actions')
-    if (saved) {
-      try {
-        let parsed = JSON.parse(saved) as ActionItem[]
-        parsed = parsed.map((act) => {
-          if (act.id === 'edit') {
-            return { ...act, id: 'edit-cover', name: 'Editar capa do jogo' }
-          }
-          return act
-        })
-        const validIds = new Set(DEFAULT_ACTIONS.map((a) => a.id))
-        const seenIds = new Set<string>()
-        const uniqueParsed: ActionItem[] = []
-        for (const act of parsed) {
-          if (validIds.has(act.id) && !seenIds.has(act.id)) {
-            seenIds.add(act.id)
-            uniqueParsed.push(act)
-          }
-        }
-        const missing = DEFAULT_ACTIONS.filter((a) => !seenIds.has(a.id))
-        return [...uniqueParsed, ...missing]
-      } catch (err) {
-        console.error('Error parsing inline settings actions:', err)
-      }
-    }
-    return DEFAULT_ACTIONS
-  })
+  const [layout, setLayout] = useState<SettingsLayout>(() => loadLayout())
+  const [activeTabId, setActiveTabId] = useState<string>(
+    () => layout.tabs[0]?.id || ''
+  )
+  const activeTab =
+    layout.tabs.find((tab) => tab.id === activeTabId) || layout.tabs[0]
 
-  // Persistir ordem e visibilidade das ações do grid
+  const updateLayout = (next: SettingsLayout) => {
+    setLayout(next)
+    saveLayout(next)
+    window.dispatchEvent(new Event('ghostInlineSettingsLayoutChanged'))
+  }
+
+  // Outras janelas de configuração abertas recebem a nova organização
   useEffect(() => {
-    localStorage.setItem(
-      'heroic_inline_settings_actions',
-      JSON.stringify(actions)
-    )
-  }, [actions])
+    const handler = () => setLayout(loadLayout())
+    window.addEventListener('ghostInlineSettingsLayoutChanged', handler)
+    return () =>
+      window.removeEventListener('ghostInlineSettingsLayoutChanged', handler)
+  }, [])
 
-  // Drag and drop para ordenação das ações
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
-
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedIndex(index)
-    e.dataTransfer.effectAllowed = 'move'
-  }
-
-  const handleDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault()
-    if (hoveredIndex !== index) {
-      setHoveredIndex(index)
+  // Busca manual de update para jogos de loja (Steam, Epic, GOG...)
+  const [checkingStoreUpdate, setCheckingStoreUpdate] = useState(false)
+  const handleStoreUpdateCheck = async () => {
+    if (checkingStoreUpdate || !refreshLibrary) return
+    setCheckingStoreUpdate(true)
+    try {
+      await refreshLibrary({
+        library: game.runner,
+        runInBackground: true,
+        checkForUpdates: true
+      })
+    } catch (err) {
+      console.error('Error checking game updates:', err)
+    } finally {
+      setCheckingStoreUpdate(false)
     }
-  }
-
-  const handleDrop = (e: React.DragEvent, targetIndex: number) => {
-    e.preventDefault()
-    if (draggedIndex === null || draggedIndex === targetIndex) return
-
-    const newActions = [...actions]
-    const temp = newActions[draggedIndex]
-    newActions[draggedIndex] = newActions[targetIndex]
-    newActions[targetIndex] = temp
-    setActions(newActions)
-  }
-
-  const handleDragEnd = () => {
-    setDraggedIndex(null)
-    setHoveredIndex(null)
-  }
-
-  const toggleActionVisibility = (index: number) => {
-    const newActions = [...actions]
-    newActions[index].isVisible = !newActions[index].isVisible
-    setActions(newActions)
   }
 
   // Carregar atalhos do Steam e do Sistema na inicialização
@@ -1081,100 +992,199 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     }
   }
 
-  const renderCustomizerButton = (act: ActionItem, idx: number) => {
-    const isDanger = act.id === 'uninstall' || act.id === 'delete-game'
-    let isSteamBrand = false
-    if (act.id === 'steam') isSteamBrand = addedToSteam
-    else if (act.id === 'logs') isSteamBrand = verboseLogs
-    else if (act.id === 'shortcut') isSteamBrand = hasShortcuts
-    else if (act.id === 'move-install') isSteamBrand = true
+  const infoCardStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '10px 16px',
+    minHeight: '46px',
+    background: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.1)',
+    borderRadius: '10px',
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: '14px',
+    fontWeight: 500,
+    boxSizing: 'border-box',
+    width: '100%'
+  }
 
-    let iconNode = null
-    if (act.id === 'rename') iconNode = <TitleIcon />
-    else if (act.id === 'edit-cover') iconNode = <ImageIcon />
-    else if (act.id === 'shortcut') iconNode = <ShortcutIcon />
-    else if (act.id === 'browse') iconNode = <FolderIcon />
-    else if (act.id === 'move-install') iconNode = <DriveFileMoveIcon />
-    else if (act.id === 'categories') iconNode = <FormatListBulletedIcon />
-    else if (act.id === 'saves')
-      iconNode = <FontAwesomeIcon icon={faShieldAlt} />
-    else if (act.id === 'steam') iconNode = <FontAwesomeIcon icon={faSteam} />
-    else if (act.id === 'logs') iconNode = <TerminalIcon />
-    else if (act.id === 'uninstall') iconNode = <DeleteIcon />
-    else if (act.id === 'delete-game')
-      iconNode = <FontAwesomeIcon icon={faTrashAlt} />
+  const infoIconStyle: React.CSSProperties = {
+    width: '24px',
+    display: 'flex',
+    justifyContent: 'center',
+    fontSize: '17px',
+    opacity: 0.7,
+    flexShrink: 0
+  }
 
-    const isHoveredTarget = hoveredIndex === idx && draggedIndex !== idx
-
-    return (
-      <div
-        key={act.id}
-        draggable
-        onDragStart={(e) => handleDragStart(e, idx)}
-        onDragOver={(e) => handleDragOver(e, idx)}
-        onDrop={(e) => handleDrop(e, idx)}
-        onDragEnd={handleDragEnd}
-        onClick={() => toggleActionVisibility(idx)}
-        style={{
-          position: 'relative',
-          cursor: 'grab',
-          width: '100%',
-          boxSizing: 'border-box',
-          opacity: act.isVisible ? (draggedIndex === idx ? 0.4 : 1) : 0.25,
-          transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-          transform: isHoveredTarget ? 'scale(1.02)' : 'scale(1)',
-          outline: isHoveredTarget
-            ? '2px dashed #00ffff'
-            : '2px dashed transparent',
-          outlineOffset: '-2px',
-          borderRadius: '10px'
-        }}
-      >
-        <ActionButton
-          icon={iconNode}
-          label={
-            act.id === 'rename'
-              ? 'Nome de jogo'
-              : act.id === 'edit-cover' && game.runner === 'sideload'
-                ? t('button.sideload.edit-cover', 'Editar capa do jogo')
-                : t(`button.${act.id}`, act.name)
-          }
-          onClick={() => {}} // Clique gerenciado pela div pai
-          danger={isDanger}
-          steamBrandColor={isSteamBrand}
-        />
-        {/* Indicador de olho vetorizado perfeitamente alinhado e centralizado no canto superior direito */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            right: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: act.isVisible ? '#00ffff' : 'rgba(255, 255, 255, 0.4)',
-            background: 'rgba(0, 0, 0, 0.5)',
-            borderRadius: '50%',
-            width: '22px',
-            height: '22px',
-            pointerEvents: 'none',
-            userSelect: 'none',
-            border: act.isVisible
-              ? '1px solid rgba(0, 255, 255, 0.25)'
-              : '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-            zIndex: 10
-          }}
-        >
-          {act.isVisible ? (
-            <EyeIcon style={{ fontSize: '13px' }} />
-          ) : (
-            <EyeOffIcon style={{ fontSize: '13px' }} />
-          )}
-        </div>
-      </div>
-    )
+  const renderSection = (id: string): React.ReactNode => {
+    switch (id) {
+      case 'size':
+        return (
+          <div
+            style={infoCardStyle}
+            title="Espaço ocupado pela pasta do jogo no disco"
+          >
+            <div style={infoIconStyle}>
+              <FontAwesomeIcon icon={faHdd} />
+            </div>
+            <span>
+              Tamanho em disco:{' '}
+              {diskSize.text ||
+                (diskSize.measuring
+                  ? 'Calculando...'
+                  : game.is_installed
+                    ? 'Desconhecido'
+                    : 'Não instalado')}
+            </span>
+          </div>
+        )
+      case 'version': {
+        const usesSourceTracking = isPirateGame || game.runner === 'sideload'
+        const storeHasUpdate = Boolean(gameUpdates?.includes(game.app_name))
+        return (
+          <div style={{ ...infoCardStyle, flexWrap: 'wrap' }}>
+            <div style={infoIconStyle}>
+              <FontAwesomeIcon icon={faTag} />
+            </div>
+            <span>Versão:</span>
+            {usesSourceTracking ? (
+              <GameVersionBadge game={game} circularCheckButton />
+            ) : (
+              <>
+                <span style={{ color: '#00ffff', fontWeight: 600 }}>
+                  {game.install?.version || 'Sem versão'}
+                </span>
+                {storeHasUpdate && (
+                  <span style={{ color: '#4ade80', fontSize: '12px' }}>
+                    Update disponível
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleStoreUpdateCheck()}
+                  disabled={checkingStoreUpdate}
+                  title="Buscar update manualmente"
+                  aria-label="Buscar update manualmente"
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '50%',
+                    padding: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    color: '#94a3b8',
+                    cursor: checkingStoreUpdate ? 'wait' : 'pointer',
+                    outline: 'none'
+                  }}
+                >
+                  <FontAwesomeIcon
+                    icon={checkingStoreUpdate ? faSpinner : faSyncAlt}
+                    spin={checkingStoreUpdate}
+                    style={{ fontSize: '13px' }}
+                  />
+                </button>
+              </>
+            )}
+          </div>
+        )
+      }
+      case 'alt-exe':
+        return <AlternativeExe />
+      case 'sideload-exe':
+        if (game.runner !== 'sideload' || game.install?.platform === 'Browser')
+          return null
+        return (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr auto',
+              alignItems: 'end',
+              rowGap: '4px'
+            }}
+          >
+            <label
+              htmlFor="sideload-exe-inline"
+              style={{
+                margin: 0,
+                fontSize: 'var(--text-md)',
+                fontWeight: 'normal',
+                color: 'var(--text-secondary)',
+                justifySelf: 'start',
+                textAlign: 'left'
+              }}
+            >
+              {t('sideload.info.exe', 'Select Executable')}
+            </label>
+            <InfoBox
+              align="right"
+              text={t(
+                'sideload.import-hint.title',
+                'Important! Are you adding a game from Epic/GOG/Amazon? Click here!'
+              )}
+            >
+              <div className="sideloadImportHint">
+                <Trans
+                  i18n={i18n}
+                  ns="gamepage"
+                  i18nKey="sideload.import-hint.content"
+                >
+                  Do NOT use this feature for that.
+                  <br />
+                  Instead, <NavLink to={'/login'}>log into</NavLink> the store,
+                  look for the game in your library, open the installation
+                  dialog, and click the &quot;Import Game&quot; button
+                </Trans>
+              </div>
+            </InfoBox>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <PathSelectionBox
+                type="file"
+                onPathChange={handleSideloadExeChange}
+                path={sideloadExe}
+                placeholder={t('sideload.info.exe', 'Select Executable')}
+                pathDialogTitle={t('box.sideload.exe', 'Select Executable')}
+                pathDialogDefaultPath={
+                  sideloadExe ||
+                  game.install?.executable ||
+                  game.install?.install_path ||
+                  ''
+                }
+                htmlId="sideload-exe-inline"
+                noDeleteButton
+                openFolderOnClick
+              />
+            </div>
+            {/* ROM do jogo (recomps hoje; emuladores, Switch e arcades depois). */}
+            <GameRomField game={game} />
+          </div>
+        )
+      case 'launcher-args':
+        return <LauncherArgs />
+      case 'scripts':
+        return (
+          <div>
+            <h3 style={sectionHeaderStyle}>Scripts e Softwares</h3>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '20px'
+              }}
+            >
+              <BeforeLaunchScriptPath />
+              <AfterLaunchScriptPath />
+            </div>
+          </div>
+        )
+      case 'env-vars':
+        return <EnvVariablesTable />
+      default:
+        return renderActionButton(id)
+    }
   }
 
   if (!settingsContextValues) {
@@ -2089,6 +2099,28 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 </button>
               </div>
             )}
+            {(diskSize.text || diskSize.measuring) && (
+              <div
+                title="Espaço ocupado pela pasta do jogo no disco"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  borderRadius: '8px',
+                  padding: '4px 12px',
+                  color: 'rgba(255, 255, 255, 0.85)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <FontAwesomeIcon icon={faHdd} />
+                {diskSize.text || 'Calculando...'}
+              </div>
+            )}
           </div>
           <div
             style={{
@@ -2209,45 +2241,57 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           </div>
         </div>
 
-        {/* Abas e Personalizar */}
+        {/* Abas (configuráveis em Organizar Seções) */}
         <div
           style={{
             display: 'flex',
             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
             marginBottom: '24px',
             width: '100%',
-            boxSizing: 'border-box'
+            boxSizing: 'border-box',
+            overflowX: 'auto'
           }}
         >
-          <button
-            type="button"
-            onClick={() => setIsCustomizing(false)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              borderBottom: !isCustomizing
-                ? '2px solid #00e5ff'
-                : '2px solid transparent',
-              color: !isCustomizing ? '#00e5ff' : 'rgba(255, 255, 255, 0.4)',
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: '700',
-              cursor: 'pointer',
-              textTransform: 'uppercase',
-              transition: 'all 0.2s ease',
-              outline: 'none'
-            }}
-            onMouseOver={(e) => {
-              if (isCustomizing)
-                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
-            }}
-            onMouseOut={(e) => {
-              if (isCustomizing)
-                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.4)'
-            }}
-          >
-            Avançado
-          </button>
+          {layout.tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTabId(tab.id)
+                setIsCustomizing(false)
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                borderBottom:
+                  !isCustomizing && activeTab?.id === tab.id
+                    ? '2px solid #00e5ff'
+                    : '2px solid transparent',
+                color:
+                  !isCustomizing && activeTab?.id === tab.id
+                    ? '#00e5ff'
+                    : 'rgba(255, 255, 255, 0.4)',
+                padding: '8px 16px',
+                fontSize: '13px',
+                fontWeight: '700',
+                cursor: 'pointer',
+                textTransform: 'uppercase',
+                transition: 'all 0.2s ease',
+                outline: 'none',
+                whiteSpace: 'nowrap'
+              }}
+              onMouseOver={(e) => {
+                if (!(!isCustomizing && activeTab?.id === tab.id))
+                  e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
+              }}
+              onMouseOut={(e) => {
+                if (!(!isCustomizing && activeTab?.id === tab.id))
+                  e.currentTarget.style.color = 'rgba(255, 255, 255, 0.4)'
+              }}
+            >
+              {tab.name}
+            </button>
+          ))}
           <button
             type="button"
             onClick={() => setIsCustomizing(true)}
@@ -2264,7 +2308,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               cursor: 'pointer',
               textTransform: 'uppercase',
               transition: 'all 0.2s ease',
-              outline: 'none'
+              outline: 'none',
+              whiteSpace: 'nowrap'
             }}
             onMouseOver={(e) => {
               if (!isCustomizing)
@@ -2291,152 +2336,49 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           }}
         >
           {isCustomizing ? (
-            /* TELA DE CUSTOMIZAÇÃO ALINHADA 100% COM A ESTÉTICA REAL */
-            <div
-              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
-            >
-              <p
-                style={{
-                  fontSize: '14px',
-                  color: 'rgba(255, 255, 255, 0.6)',
-                  marginBottom: '12px',
-                  lineHeight: '1.4'
-                }}
-              >
-                Arraste os botões para reordená-los. Clique em qualquer um deles
-                para alternar sua visibilidade na página principal (botões
-                ocultos ficam opacos).
-              </p>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '12px'
-                }}
-              >
-                {actions.map((act, idx) => renderCustomizerButton(act, idx))}
-              </div>
-            </div>
+            <SectionsOrganizer layout={layout} onChange={updateLayout} />
           ) : (
-            /* RENDEREIZAÇÃO DAS SEÇÕES ORDENADAS E VISÍVEIS */
-            <>
-              {/* AÇÕES DO JOGO (CUSTOMIZÁVEL) */}
-              <div>
-                <h3 style={sectionHeaderStyle}>Ações do Jogo</h3>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '12px'
-                  }}
-                >
-                  {actions
-                    .filter((act) => act.isVisible)
-                    .map((act) => renderActionButton(act.id))}
-                </div>
-              </div>
-
-              {/* Executável Alternativo (Selecionar Executável) */}
-              <AlternativeExe />
-
-              {/* Executável para Sideloaded Games */}
-              {game.runner === 'sideload' &&
-                game.install?.platform !== 'Browser' && (
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1fr auto',
-                      alignItems: 'end',
-                      rowGap: '4px'
-                    }}
-                  >
-                    <label
-                      htmlFor="sideload-exe-inline"
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '16px 12px',
+                alignItems: 'start',
+                paddingBottom: '10px'
+              }}
+            >
+              {(activeTab?.sections || [])
+                .filter((sec) => sec.visible)
+                .map((sec) => {
+                  const node = renderSection(sec.id)
+                  if (!node) return null
+                  return (
+                    <div
+                      key={sec.id}
                       style={{
-                        margin: 0,
-                        fontSize: 'var(--text-md)',
-                        fontWeight: 'normal',
-                        color: 'var(--text-secondary)',
-                        justifySelf: 'start',
-                        textAlign: 'left'
+                        gridColumn: sec.width === 'full' ? '1 / -1' : 'auto',
+                        minWidth: 0
                       }}
                     >
-                      {t('sideload.info.exe', 'Select Executable')}
-                    </label>
-                    <InfoBox
-                      align="right"
-                      text={t(
-                        'sideload.import-hint.title',
-                        'Important! Are you adding a game from Epic/GOG/Amazon? Click here!'
-                      )}
-                    >
-                      <div className="sideloadImportHint">
-                        <Trans
-                          i18n={i18n}
-                          ns="gamepage"
-                          i18nKey="sideload.import-hint.content"
-                        >
-                          Do NOT use this feature for that.
-                          <br />
-                          Instead, <NavLink to={'/login'}>log into</NavLink> the
-                          store, look for the game in your library, open the
-                          installation dialog, and click the &quot;Import
-                          Game&quot; button
-                        </Trans>
-                      </div>
-                    </InfoBox>
-                    <div style={{ gridColumn: '1 / -1' }}>
-                      <PathSelectionBox
-                        type="file"
-                        onPathChange={handleSideloadExeChange}
-                        path={sideloadExe}
-                        placeholder={t(
-                          'sideload.info.exe',
-                          'Select Executable'
-                        )}
-                        pathDialogTitle={t(
-                          'box.sideload.exe',
-                          'Select Executable'
-                        )}
-                        pathDialogDefaultPath={
-                          sideloadExe ||
-                          game.install?.executable ||
-                          game.install?.install_path ||
-                          ''
-                        }
-                        htmlId="sideload-exe-inline"
-                        noDeleteButton
-                        openFolderOnClick
-                      />
+                      {node}
                     </div>
-                  </div>
-                )}
-
-              {/* Argumentos */}
-              <div>
-                <LauncherArgs />
-              </div>
-
-              {/* Scripts e Softwares */}
-              <div>
-                <h3 style={sectionHeaderStyle}>Scripts e Softwares</h3>
-                <div
+                  )
+                })}
+              {!(activeTab?.sections || []).some((sec) => sec.visible) && (
+                <p
                   style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '20px'
+                    gridColumn: '1 / -1',
+                    color: 'rgba(255, 255, 255, 0.45)',
+                    fontSize: '14px',
+                    textAlign: 'center',
+                    margin: '24px 0'
                   }}
                 >
-                  <BeforeLaunchScriptPath />
-                  <AfterLaunchScriptPath />
-                </div>
-              </div>
-
-              {/* Variáveis de Ambiente */}
-              <div style={{ paddingBottom: '10px' }}>
-                <EnvVariablesTable />
-              </div>
-            </>
+                  Esta aba está vazia. Use &quot;Organizar Seções&quot; para
+                  colocar itens nela.
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>

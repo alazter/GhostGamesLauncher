@@ -5,7 +5,9 @@ import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
-import Box from '@mui/material/Box'
+// Imported from the package root: Vite's pre-bundled @mui/material/Box entry
+// calls createTheme before MUI's styles chunk is initialised.
+import { Box } from '@mui/material'
 import { StyledEngineProvider } from '@mui/material/styles'
 
 import { useAwaited } from 'frontend/hooks/useAwaited'

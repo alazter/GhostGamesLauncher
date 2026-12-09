@@ -19,6 +19,7 @@ import DownloadManagerSteamGridDB from './components/DownloadManagerSteamGridDB'
 import ExternalActiveCard from './components/ExternalActiveCard'
 import ExternalFinishedCard from './components/ExternalFinishedCard'
 import ExternalQueueCard from './components/ExternalQueueCard'
+import RecompDownloads from './components/RecompDownloads'
 import { useExternalGames } from 'frontend/screens/ExternalGames/shared'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import { hasHelp } from 'frontend/hooks/hasHelp'
@@ -569,6 +570,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         overrideDownloadSpeed={externalSpeedMB}
         overrideDiskSpeed={externalDiskSpeedMB}
       />
+
+      {/* Recomps: download, instalação, recompilação e falhas com código e log. */}
+      <RecompDownloads />
 
       {isMultiActiveLayout ? (
         /* MODO MULTI-ATIVO: Mais de 2 processos ativos em Baixando Agora */

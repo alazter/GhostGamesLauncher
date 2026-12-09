@@ -60,10 +60,7 @@ export function getAllGameOverrides(): Record<string, GameMetadataOverride> {
     return overridesMemoryCache
   }
   try {
-    overridesMemoryCache = gameOverridesStore.get('overrides', {}) as Record<
-      string,
-      GameMetadataOverride
-    >
+    overridesMemoryCache = gameOverridesStore.get('overrides', {})
     return overridesMemoryCache
   } catch {
     logError('Failed to get all overrides', logPrefix)

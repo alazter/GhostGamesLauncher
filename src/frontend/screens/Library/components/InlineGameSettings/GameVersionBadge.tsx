@@ -20,12 +20,27 @@ import {
   formatSourceReleaseDate
 } from 'common/externalReleaseInfo'
 import InstalledReleaseLabel from './InstalledReleaseLabel'
+import RecompVersionBadge from './RecompVersionBadge'
 
 interface GameVersionBadgeProps {
   game: GameInfo
+  /** Mostra a busca manual de update como um botão redondo só com as setas. */
+  circularCheckButton?: boolean
 }
 
-export default function GameVersionBadge({ game }: GameVersionBadgeProps) {
+/** Recomps usam a versão do catálogo do RecompLauncher; os demais, o rastreio de versão do Ghost. */
+export default function GameVersionBadge(props: GameVersionBadgeProps) {
+  return props.game.install?.recompId ? (
+    <RecompVersionBadge {...props} />
+  ) : (
+    <GhostVersionBadge {...props} />
+  )
+}
+
+function GhostVersionBadge({
+  game,
+  circularCheckButton = false
+}: GameVersionBadgeProps) {
   const navigate = useNavigate()
   const [versionInfo, setVersionInfo] = useState<DetectedVersionResult | null>(
     null
@@ -449,12 +464,20 @@ export default function GameVersionBadge({ game }: GameVersionBadgeProps) {
               ? `Verificar se há nova versão em ${extInstallation.game.providerName}`
               : 'Verificar se há nova versão nas fontes comunitárias'
           }
+          aria-label="Buscar update manualmente"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: '5px',
-            padding: '4px 10px',
-            borderRadius: '16px',
+            ...(circularCheckButton
+              ? {
+                  width: '30px',
+                  height: '30px',
+                  padding: 0,
+                  borderRadius: '50%'
+                }
+              : { padding: '4px 10px', borderRadius: '16px' }),
             background: 'rgba(255, 255, 255, 0.05)',
             border: '1px solid rgba(255, 255, 255, 0.15)',
             color: '#94a3b8',
@@ -475,9 +498,11 @@ export default function GameVersionBadge({ game }: GameVersionBadgeProps) {
           <FontAwesomeIcon
             icon={checkingUpdate ? faSpinner : faSyncAlt}
             spin={checkingUpdate}
-            style={{ fontSize: '10px' }}
+            style={{ fontSize: circularCheckButton ? '13px' : '10px' }}
           />
-          <span>{checkingUpdate ? 'Checando...' : 'Buscar Update'}</span>
+          {!circularCheckButton && (
+            <span>{checkingUpdate ? 'Checando...' : 'Buscar Update'}</span>
+          )}
         </button>
       )}
       {(checkError || extInstallation?.updateMessage) && (

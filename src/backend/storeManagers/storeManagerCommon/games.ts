@@ -187,12 +187,17 @@ export async function launchGame(
   if (gameInfo.install.recompId) {
     try {
       const { RecompManager } = await import('backend/recomp/manager')
-      const launch = await RecompManager.get().launchCommand(gameInfo.install.recompId)
+      const launch = await RecompManager.get().launchCommand(
+        gameInfo.install.recompId
+      )
       executable = launch.executable
       extraArgs.unshift(...launch.args)
       recompEnv = launch.env
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Não foi possível iniciar o recomp.'
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível iniciar o recomp.'
       logWriter.logError([message])
       showDialogBoxModalAuto({ title: 'Recomp', message, type: 'ERROR' })
       return false

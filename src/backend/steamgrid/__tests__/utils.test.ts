@@ -78,7 +78,12 @@ describe('SteamGridDB Utils', () => {
       expect(mockedAxios.get).toHaveBeenCalledWith(
         'https://www.steamgriddb.com/api/v2/grids/game/123',
         {
-          params: {},
+          // getGrids always asks for static and animated grids and, without
+          // explicit styles, for the default artwork styles
+          params: {
+            styles: 'alternate,white_logo,material,no_logo',
+            types: 'static,animated'
+          },
           headers: {
             Authorization: `Bearer ${apiKey}`,
             'User-Agent': userAgent
@@ -105,7 +110,8 @@ describe('SteamGridDB Utils', () => {
         expect.objectContaining({
           params: {
             dimensions: '460x215,920x430',
-            styles: 'alternate,blurred'
+            styles: 'alternate,blurred',
+            types: 'static,animated'
           }
         })
       )
