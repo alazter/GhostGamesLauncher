@@ -26,6 +26,8 @@ interface GameVersionBadgeProps {
   game: GameInfo
   /** Mostra a busca manual de update como um botão redondo só com as setas. */
   circularCheckButton?: boolean
+  /** Uma linha só (card Versão da aba Geral): sem a loja, versão e data lado a lado. */
+  inline?: boolean
 }
 
 /** Recomps usam a versão do catálogo do RecompLauncher; os demais, o rastreio de versão do Ghost. */
@@ -39,7 +41,8 @@ export default function GameVersionBadge(props: GameVersionBadgeProps) {
 
 function GhostVersionBadge({
   game,
-  circularCheckButton = false
+  circularCheckButton = false,
+  inline = false
 }: GameVersionBadgeProps) {
   const navigate = useNavigate()
   const [versionInfo, setVersionInfo] = useState<DetectedVersionResult | null>(
@@ -51,79 +54,7 @@ function GhostVersionBadge({
   const [checkError, setCheckError] = useState('')
   const [updating, _setUpdating] = useState(false)
 
-  const extInstallation = useMemo(() => {
-    const gameAppName = String(game.app_name || '').toLowerCase()
-    const gameTitle = String(game.title || '')
-      .trim()
-      .toLowerCase()
-    const gameFolder = String(
-      game.folder_name || game.install?.install_path || ''
-    )
-      .trim()
-      .toLowerCase()
-    const gameExe = String(game.install?.executable || '')
-      .trim()
-      .toLowerCase()
-
-    return extState.installations?.find((i) => {
-      if (!i) return false
-      const instAppName = String(i.appName || '').toLowerCase()
-      const instId = String(i.id || '').toLowerCase()
-
-      // 1. Direct AppName or ID match
-      if (
-        gameAppName &&
-        (instAppName === gameAppName || instId === gameAppName)
-      )
-        return true
-      if (
-        gameAppName &&
-        instAppName &&
-        (gameAppName.includes(instId) || instAppName.includes(gameAppName))
-      )
-        return true
-
-      // 2. Folder / Directory match (critical for sideload/piratas where install_path is in folder_name)
-      const instDir = String(i.directory || '')
-        .trim()
-        .toLowerCase()
-      if (
-        gameFolder &&
-        instDir &&
-        (gameFolder === instDir ||
-          gameFolder.replace(/[/\\]+$/, '') === instDir.replace(/[/\\]+$/, ''))
-      )
-        return true
-
-      // 3. Executable match
-      const instExe = String(i.executable || '')
-        .trim()
-        .toLowerCase()
-      if (gameExe && instExe && gameExe === instExe) return true
-
-      // 4. Title match
-      const instTitle = String(i.game?.title || '')
-        .trim()
-        .toLowerCase()
-      if (
-        gameTitle &&
-        instTitle &&
-        (gameTitle === instTitle ||
-          gameTitle.replace(/[^a-z0-9]/g, '') ===
-            instTitle.replace(/[^a-z0-9]/g, ''))
-      )
-        return true
-
-      return false
-    })
-  }, [
-    extState.installations,
-    game.app_name,
-    game.folder_name,
-    game.install?.install_path,
-    game.install?.executable,
-    game.title
-  ])
+  const extInstallation = useMatchedExternalInstallation(game)
 
   const [isResolvingDate, setIsResolvingDate] = useState(false)
 
@@ -215,6 +146,12 @@ function GhostVersionBadge({
   }
 
   const currentVer = versionInfo?.version || 'Sem Versão'
+  const inlineSourceDate = extInstallation
+    ? installedReleaseCandidate(extInstallation.game).sourceDate
+    : undefined
+  const inlineDate = inlineSourceDate
+    ? formatSourceReleaseDate(inlineSourceDate)
+    : ''
   const isPlaceholder = !versionInfo?.version
 
   const tooltipTitle = isPlaceholder
@@ -231,10 +168,10 @@ function GhostVersionBadge({
         display: 'inline-flex',
         alignItems: 'center',
         gap: '8px',
-        flexWrap: 'wrap'
+        flexWrap: inline ? 'nowrap' : 'wrap'
       }}
     >
-      {extInstallation && (
+      {extInstallation && !inline && (
         <SourceBadge
           name={extInstallation.game.providerName}
           icon={extInstallation.game.providerIcon}
@@ -307,41 +244,55 @@ function GhostVersionBadge({
             }}
           />
         )}
-        <InstalledReleaseLabel
-          version={currentVer}
-          sourceDate={
-            extInstallation
-              ? installedReleaseCandidate(extInstallation.game).sourceDate
-              : undefined
-          }
-          disabled={
-            checkingUpdate ||
-            extState.jobs.some(
-              (job) =>
-                job.installationId === extInstallation?.id &&
-                !['completed', 'cancelled', 'error'].includes(job.status)
-            )
-          }
-          onSaveDate={async (sourceDate) => {
-            const installation =
-              extInstallation ||
-              (await window.api.externalGamesGetOrCreateInstallation(
-                game.app_name,
-                game
-              ))
-            if (!installation)
-              throw new Error('Não foi possível vincular a instalação do jogo.')
-            const result = await window.api.externalGamesSetReleaseDate(
-              installation.id,
-              sourceDate
-            )
-            if (!result.success)
-              throw new Error(
-                result.error || 'Não foi possível salvar a data da release.'
+        {inline ? (
+          <span style={{ whiteSpace: 'nowrap' }}>
+            {currentVer}
+            {inlineDate && (
+              <span style={{ color: '#94a3b8', fontWeight: 500 }}>
+                {' · '}
+                {inlineDate}
+              </span>
+            )}
+          </span>
+        ) : (
+          <InstalledReleaseLabel
+            version={currentVer}
+            sourceDate={
+              extInstallation
+                ? installedReleaseCandidate(extInstallation.game).sourceDate
+                : undefined
+            }
+            disabled={
+              checkingUpdate ||
+              extState.jobs.some(
+                (job) =>
+                  job.installationId === extInstallation?.id &&
+                  !['completed', 'cancelled', 'error'].includes(job.status)
               )
-            setCheckError('')
-          }}
-        />
+            }
+            onSaveDate={async (sourceDate) => {
+              const installation =
+                extInstallation ||
+                (await window.api.externalGamesGetOrCreateInstallation(
+                  game.app_name,
+                  game
+                ))
+              if (!installation)
+                throw new Error(
+                  'Não foi possível vincular a instalação do jogo.'
+                )
+              const result = await window.api.externalGamesSetReleaseDate(
+                installation.id,
+                sourceDate
+              )
+              if (!result.success)
+                throw new Error(
+                  result.error || 'Não foi possível salvar a data da release.'
+                )
+              setCheckError('')
+            }}
+          />
+        )}
       </div>
 
       {extInstallation?.availableUpdate && (
@@ -508,10 +459,18 @@ function GhostVersionBadge({
       {(checkError || extInstallation?.updateMessage) && (
         <span
           role="status"
+          title={checkError || extInstallation?.updateMessage}
           style={{
             fontSize: '11px',
-            maxWidth: '320px',
-            color: checkError ? '#f87171' : '#94a3b8'
+            maxWidth: inline ? '180px' : '320px',
+            color: checkError ? '#f87171' : '#94a3b8',
+            ...(inline
+              ? {
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }
+              : {})
           }}
         >
           {checkError || extInstallation?.updateMessage}
@@ -519,4 +478,82 @@ function GhostVersionBadge({
       )}
     </div>
   )
+}
+
+/** Instalação externa (fonte/loja rastreada pelo Ghost) que corresponde a este jogo da Biblioteca. */
+export function useMatchedExternalInstallation(game: GameInfo) {
+  const { state: extState } = useExternalGames()
+  return useMemo(() => {
+    const gameAppName = String(game.app_name || '').toLowerCase()
+    const gameTitle = String(game.title || '')
+      .trim()
+      .toLowerCase()
+    const gameFolder = String(
+      game.folder_name || game.install?.install_path || ''
+    )
+      .trim()
+      .toLowerCase()
+    const gameExe = String(game.install?.executable || '')
+      .trim()
+      .toLowerCase()
+
+    return extState.installations?.find((i) => {
+      if (!i) return false
+      const instAppName = String(i.appName || '').toLowerCase()
+      const instId = String(i.id || '').toLowerCase()
+
+      // 1. Direct AppName or ID match
+      if (
+        gameAppName &&
+        (instAppName === gameAppName || instId === gameAppName)
+      )
+        return true
+      if (
+        gameAppName &&
+        instAppName &&
+        (gameAppName.includes(instId) || instAppName.includes(gameAppName))
+      )
+        return true
+
+      // 2. Folder / Directory match (critical for sideload/piratas where install_path is in folder_name)
+      const instDir = String(i.directory || '')
+        .trim()
+        .toLowerCase()
+      if (
+        gameFolder &&
+        instDir &&
+        (gameFolder === instDir ||
+          gameFolder.replace(/[/\\]+$/, '') === instDir.replace(/[/\\]+$/, ''))
+      )
+        return true
+
+      // 3. Executable match
+      const instExe = String(i.executable || '')
+        .trim()
+        .toLowerCase()
+      if (gameExe && instExe && gameExe === instExe) return true
+
+      // 4. Title match
+      const instTitle = String(i.game?.title || '')
+        .trim()
+        .toLowerCase()
+      if (
+        gameTitle &&
+        instTitle &&
+        (gameTitle === instTitle ||
+          gameTitle.replace(/[^a-z0-9]/g, '') ===
+            instTitle.replace(/[^a-z0-9]/g, ''))
+      )
+        return true
+
+      return false
+    })
+  }, [
+    extState.installations,
+    game.app_name,
+    game.folder_name,
+    game.install?.install_path,
+    game.install?.executable,
+    game.title
+  ])
 }

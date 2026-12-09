@@ -29,9 +29,12 @@ export interface SettingsLayout {
   tabs: LayoutTab[]
 }
 
-export const LAYOUT_STORAGE_KEY = 'heroic_inline_settings_layout_v3'
-// Layout anterior: só a visibilidade é aproveitada, a ordem volta ao padrão novo
-const PREVIOUS_LAYOUT_KEY = 'heroic_inline_settings_layout_v2'
+export const LAYOUT_STORAGE_KEY = 'heroic_inline_settings_layout_v4'
+// Layouts anteriores: só a visibilidade é aproveitada, a ordem volta ao padrão novo
+const PREVIOUS_LAYOUT_KEYS = [
+  'heroic_inline_settings_layout_v3',
+  'heroic_inline_settings_layout_v2'
+]
 const LEGACY_ACTIONS_KEY = 'heroic_inline_settings_actions'
 
 /** Todas as seções que podem aparecer nas Configurações do jogo. */
@@ -75,15 +78,15 @@ const GENERAL_IDS = [
   'uninstall',
   'categories',
   'delete-game',
-  'saves'
+  'saves',
+  'alt-exe',
+  'sideload-exe'
 ]
 
 const ADVANCED_IDS = [
   'logs',
   'shortcut',
   'steam',
-  'alt-exe',
-  'sideload-exe',
   'launcher-args',
   'scripts',
   'env-vars'
@@ -167,7 +170,9 @@ export function loadLayout(): SettingsLayout {
   // Migra a visibilidade escolhida no organizador antigo (só ações).
   const hidden = new Set<string>()
   try {
-    const previous = localStorage.getItem(PREVIOUS_LAYOUT_KEY)
+    const previous = PREVIOUS_LAYOUT_KEYS.map((key) =>
+      localStorage.getItem(key)
+    ).find(Boolean)
     if (previous) {
       for (const tab of normalizeLayout(JSON.parse(previous)).tabs) {
         for (const sec of tab.sections) if (!sec.visible) hidden.add(sec.id)

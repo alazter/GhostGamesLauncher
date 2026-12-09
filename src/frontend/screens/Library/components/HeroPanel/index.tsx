@@ -628,13 +628,13 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         background: 'rgba(30, 34, 40, 0.4)',
         backdropFilter: 'blur(10px)',
         borderRadius: '16px',
-        padding: '15px 15px 10px 15px',
+        padding: '15px 15px 6px 15px',
         marginLeft: '15px',
         marginRight: '15px',
         marginTop: '0px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '4px',
+        gap: '2px',
         border: '1px solid rgba(255, 255, 255, 0.1)',
         boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)'
       }}
@@ -696,7 +696,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           fontSize: '18px',
           fontWeight: '700',
           color: '#fff',
-          margin: '6px 0 2px 0',
+          margin: '4px 0 0 0',
           textAlign: 'center'
         }}
       >
@@ -738,7 +738,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           gap: '16px',
           alignItems: 'center',
           justifyContent: 'center',
-          margin: '6px 0'
+          margin: '3px 0'
         }}
       >
         {/* 1. Ícone da Loja (Badge informativo, sem link, sem zoom, tamanho ampliado) */}
@@ -981,7 +981,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           color: 'rgba(255, 255, 255, 0.6)',
           fontSize: '13px',
           textAlign: 'center',
-          margin: '6px 0',
+          margin: '3px 0',
           lineHeight: '1.4'
         }}
       >
@@ -1094,7 +1094,7 @@ function HeroLink({
         alignItems: 'center',
         justifyContent: center ? 'center' : 'flex-start',
         gap: '8px',
-        padding: '4px 8px',
+        padding: '2px 8px',
         cursor: 'pointer',
         fontSize: '14px',
         fontWeight: '500',
@@ -1119,7 +1119,7 @@ function HeroLink({
           alignItems: 'center',
           justifyContent: 'center',
           width: '24px',
-          height: '24px',
+          height: '22px',
           flexShrink: 0
         }}
       >

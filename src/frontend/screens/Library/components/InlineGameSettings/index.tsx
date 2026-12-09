@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useCallback
 } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faTimes,
@@ -18,7 +18,9 @@ import {
   faHdd,
   faTag,
   faSyncAlt,
-  faSpinner
+  faSpinner,
+  faExternalLinkAlt,
+  faStore
 } from '@fortawesome/free-solid-svg-icons'
 import {
   faSteam,
@@ -74,9 +76,14 @@ import {
 import ContextProvider from 'frontend/state/ContextProvider'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import UninstallModal from 'frontend/components/UI/UninstallModal'
-import GameVersionBadge from './GameVersionBadge'
+import GameVersionBadge, {
+  useMatchedExternalInstallation
+} from './GameVersionBadge'
+import StoreLogos from 'frontend/components/UI/StoreLogos'
+import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
 import GameRomField from './GameRomField'
 import useGameDiskSize from 'frontend/hooks/useGameDiskSize'
+import NeonIcon from 'frontend/components/UI/NeonIcon'
 import SectionsOrganizer from './SectionsOrganizer'
 import { SettingsLayout, loadLayout, saveLayout } from './settingsLayout'
 import GhostShieldSaveManager from 'frontend/components/UI/GhostShieldSaveManager'
@@ -546,15 +553,14 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     }
   }
 
-  const getInitialTitle = () => {
-    if (game.runner === 'sideload') {
-      return game.title
-    }
-    return game.overrides?.title || game.title
-  }
+  // O nome dado pelo usuário (override) vem sempre primeiro, inclusive em sideload/recomps
+  const getInitialTitle = () =>
+    gameOverride?.title || game.overrides?.title || game.title
 
   const [currentTitle, setCurrentTitle] = useState(getInitialTitle())
   const diskSize = useGameDiskSize(game, currentTitle)
+  const navigate = useNavigate()
+  const extInstallation = useMatchedExternalInstallation(game)
   const isFocusedTitle = useRef(false)
 
   useEffect(() => {
@@ -996,8 +1002,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
-    padding: '10px 16px',
-    minHeight: '46px',
+    padding: '7px 16px',
+    minHeight: '40px',
     background: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.1)',
     borderRadius: '10px',
@@ -1016,6 +1022,22 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     opacity: 0.7,
     flexShrink: 0
   }
+
+  const roundButtonStyle = (busy: boolean): React.CSSProperties => ({
+    width: '30px',
+    height: '30px',
+    borderRadius: '50%',
+    padding: 0,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.15)',
+    color: '#94a3b8',
+    cursor: busy ? 'wait' : 'pointer',
+    outline: 'none',
+    flexShrink: 0
+  })
 
   const renderSection = (id: string): React.ReactNode => {
     switch (id) {
@@ -1040,16 +1062,63 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           </div>
         )
       case 'version': {
-        const usesSourceTracking = isPirateGame || game.runner === 'sideload'
+        const usesSourceTracking =
+          isPirateGame ||
+          game.runner === 'sideload' ||
+          Boolean(game.install?.recompId)
         const storeHasUpdate = Boolean(gameUpdates?.includes(game.app_name))
+        const runnerNames: Record<string, string> = {
+          steam: 'Steam',
+          legendary: 'Epic Games',
+          gog: 'GOG',
+          nile: 'Amazon',
+          zoom: 'Zoom',
+          sideload: 'Sideload'
+        }
+        let storeIcon: React.ReactNode
+        let storeName: string
+        if (game.install?.recompId) {
+          storeIcon = <RecompLogo size={18} />
+          storeName = 'Recomp'
+        } else if (extInstallation) {
+          const icon = extInstallation.game.providerIcon
+          storeIcon = icon?.startsWith('https://') ? (
+            <img
+              src={icon}
+              alt=""
+              style={{ width: 18, height: 18, objectFit: 'contain' }}
+            />
+          ) : (
+            <FontAwesomeIcon icon={faStore} />
+          )
+          storeName = extInstallation.game.providerName
+        } else {
+          storeIcon = (
+            <StoreLogos
+              runner={game.runner}
+              appName={game.app_name}
+              className="store-icon"
+            />
+          )
+          storeName = isPirateGame
+            ? 'Sideload / Piratas'
+            : runnerNames[game.runner] || game.runner
+        }
         return (
-          <div style={{ ...infoCardStyle, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              ...infoCardStyle,
+              flexWrap: 'nowrap',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden'
+            }}
+          >
             <div style={infoIconStyle}>
               <FontAwesomeIcon icon={faTag} />
             </div>
             <span>Versão:</span>
             {usesSourceTracking ? (
-              <GameVersionBadge game={game} circularCheckButton />
+              <GameVersionBadge game={game} circularCheckButton inline />
             ) : (
               <>
                 <span style={{ color: '#00ffff', fontWeight: 600 }}>
@@ -1066,20 +1135,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   disabled={checkingStoreUpdate}
                   title="Buscar update manualmente"
                   aria-label="Buscar update manualmente"
-                  style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '50%',
-                    padding: 0,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    color: '#94a3b8',
-                    cursor: checkingStoreUpdate ? 'wait' : 'pointer',
-                    outline: 'none'
-                  }}
+                  style={roundButtonStyle(checkingStoreUpdate)}
                 >
                   <FontAwesomeIcon
                     icon={checkingStoreUpdate ? faSpinner : faSyncAlt}
@@ -1089,6 +1145,58 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 </button>
               </>
             )}
+            <span
+              style={{
+                width: '1px',
+                alignSelf: 'stretch',
+                background: 'rgba(255, 255, 255, 0.15)',
+                margin: '0 4px',
+                flexShrink: 0
+              }}
+            />
+            <span>Loja:</span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                color: '#fff',
+                fontWeight: 600,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}
+            >
+              <span
+                style={{
+                  display: 'inline-flex',
+                  width: 18,
+                  height: 18,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                {storeIcon}
+              </span>
+              {storeName}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  `/external-games?q=${encodeURIComponent(currentTitle || game.title)}`
+                )
+              }
+              title="Procurar este jogo na busca de jogos do Ghost"
+              aria-label="Procurar este jogo na busca de jogos do Ghost"
+              style={roundButtonStyle(false)}
+            >
+              <FontAwesomeIcon
+                icon={faExternalLinkAlt}
+                style={{ fontSize: '12px' }}
+              />
+            </button>
           </div>
         )
       }
@@ -2023,7 +2131,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '16px',
+            marginBottom: '10px',
             width: '100%'
           }}
         >
@@ -2051,76 +2159,6 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             >
               {currentTitle} (Configurações)
             </h2>
-            {(isPirateGame || game.runner === 'sideload') && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  flexShrink: 0
-                }}
-              >
-                {isPirateGame && <GameVersionBadge game={game} />}
-                <button
-                  onClick={() => setShowSaveManager(true)}
-                  title="Gerenciar Saves GhostShield (Auto-Backup, Snapshots e Restauração)"
-                  style={{
-                    background: 'rgba(0, 255, 255, 0.1)',
-                    border: '1px solid rgba(0, 255, 255, 0.35)',
-                    borderRadius: '8px',
-                    padding: '4px 12px',
-                    color: '#00ffff',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    transition: 'all 0.2s ease',
-                    outline: 'none',
-                    boxShadow: '0 0 10px rgba(0, 255, 255, 0.15)',
-                    flexShrink: 0
-                  }}
-                  onMouseOver={(e) => {
-                    e.currentTarget.style.background = 'rgba(0, 255, 255, 0.22)'
-                    e.currentTarget.style.borderColor = '#00ffff'
-                    e.currentTarget.style.boxShadow =
-                      '0 0 16px rgba(0, 255, 255, 0.35)'
-                  }}
-                  onMouseOut={(e) => {
-                    e.currentTarget.style.background = 'rgba(0, 255, 255, 0.1)'
-                    e.currentTarget.style.borderColor =
-                      'rgba(0, 255, 255, 0.35)'
-                    e.currentTarget.style.boxShadow =
-                      '0 0 10px rgba(0, 255, 255, 0.15)'
-                  }}
-                >
-                  <FontAwesomeIcon icon={faShieldAlt} /> Saves
-                </button>
-              </div>
-            )}
-            {(diskSize.text || diskSize.measuring) && (
-              <div
-                title="Espaço ocupado pela pasta do jogo no disco"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  borderRadius: '8px',
-                  padding: '4px 12px',
-                  color: 'rgba(255, 255, 255, 0.85)',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  flexShrink: 0,
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <FontAwesomeIcon icon={faHdd} />
-                {diskSize.text || 'Calculando...'}
-              </div>
-            )}
           </div>
           <div
             style={{
@@ -2141,74 +2179,58 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 }}
               >
                 <button
+                  type="button"
                   onClick={handlePrevGame}
                   title="Jogo Anterior"
+                  aria-label="Jogo Anterior"
+                  className="dialog-close-button inline-settings-close-button"
                   style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    borderRadius: '50%',
-                    width: '32px',
-                    height: '32px',
+                    position: 'relative',
+                    top: 'auto',
+                    right: 'auto',
+                    background: 'transparent',
+                    border: 'none',
+                    outline: 'none',
+                    boxShadow: 'none',
+                    padding: 0,
+                    overflow: 'visible',
+                    width: '28px',
+                    height: '28px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#fff',
                     cursor: 'pointer',
-                    fontSize: '16px',
-                    lineHeight: 1,
-                    transition: 'all 0.2s',
-                    outline: 'none',
                     flexShrink: 0
                   }}
-                  onMouseOver={(e) => {
-                    e.currentTarget.style.background =
-                      'rgba(255, 255, 255, 0.15)'
-                    e.currentTarget.style.borderColor =
-                      'rgba(255, 255, 255, 0.3)'
-                  }}
-                  onMouseOut={(e) => {
-                    e.currentTarget.style.background =
-                      'rgba(255, 255, 255, 0.05)'
-                    e.currentTarget.style.borderColor =
-                      'rgba(255, 255, 255, 0.1)'
-                  }}
                 >
-                  &lt;
+                  <NeonIcon kind="left" size={24} />
                 </button>
                 <button
+                  type="button"
                   onClick={handleNextGame}
                   title="Próximo Jogo"
+                  aria-label="Próximo Jogo"
+                  className="dialog-close-button inline-settings-close-button"
                   style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    borderRadius: '50%',
-                    width: '32px',
-                    height: '32px',
+                    position: 'relative',
+                    top: 'auto',
+                    right: 'auto',
+                    background: 'transparent',
+                    border: 'none',
+                    outline: 'none',
+                    boxShadow: 'none',
+                    padding: 0,
+                    overflow: 'visible',
+                    width: '28px',
+                    height: '28px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#fff',
                     cursor: 'pointer',
-                    fontSize: '16px',
-                    lineHeight: 1,
-                    transition: 'all 0.2s',
-                    outline: 'none',
                     flexShrink: 0
                   }}
-                  onMouseOver={(e) => {
-                    e.currentTarget.style.background =
-                      'rgba(255, 255, 255, 0.15)'
-                    e.currentTarget.style.borderColor =
-                      'rgba(255, 255, 255, 0.3)'
-                  }}
-                  onMouseOut={(e) => {
-                    e.currentTarget.style.background =
-                      'rgba(255, 255, 255, 0.05)'
-                    e.currentTarget.style.borderColor =
-                      'rgba(255, 255, 255, 0.1)'
-                  }}
                 >
-                  &gt;
+                  <NeonIcon kind="right" size={24} />
                 </button>
               </div>
             )}
@@ -2227,6 +2249,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 outline: 'none',
                 boxShadow: 'none',
                 padding: 0,
+                overflow: 'visible',
                 width: '28px',
                 height: '28px',
                 display: 'flex',
@@ -2236,7 +2259,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 flexShrink: 0
               }}
             >
-              <FontAwesomeIcon icon={faTimes} style={{ fontSize: '18px' }} />
+              <NeonIcon kind="close" size={22} />
             </button>
           </div>
         </div>
@@ -2246,7 +2269,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           style={{
             display: 'flex',
             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            marginBottom: '24px',
+            marginBottom: '14px',
             width: '100%',
             boxSizing: 'border-box',
             overflowX: 'auto'
@@ -2342,7 +2365,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '16px 12px',
+                gap: '10px 12px',
                 alignItems: 'start',
                 paddingBottom: '10px'
               }}
@@ -2713,7 +2736,7 @@ function ActionButton({
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        padding: '12px 48px 12px 16px',
+        padding: '9px 48px 9px 16px',
         background: hovered ? getHoverBg() : 'rgba(255, 255, 255, 0.05)',
         border: hovered
           ? getHoverBorder()

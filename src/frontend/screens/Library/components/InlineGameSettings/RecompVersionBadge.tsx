@@ -36,10 +36,13 @@ const errorText = (error: unknown) =>
  */
 export default function RecompVersionBadge({
   game,
-  circularCheckButton = false
+  circularCheckButton = false,
+  inline = false
 }: {
   game: GameInfo
   circularCheckButton?: boolean
+  /** Uma linha só (card Versão da aba Geral): sem a loja, versão e data lado a lado. */
+  inline?: boolean
 }) {
   const recompId = game.install.recompId!
   const [info, setInfo] = useState<RecompVersionInfo | null>()
@@ -124,17 +127,18 @@ export default function RecompVersionBadge({
         display: 'inline-flex',
         alignItems: 'center',
         gap: '8px',
-        flexWrap: 'wrap'
+        flexWrap: inline ? 'nowrap' : 'wrap'
       }}
     >
-      <RecompOriginBadge recompId={recompId} />
+      {!inline && <RecompOriginBadge recompId={recompId} />}
       <div
         title={title}
         style={{
           display: 'inline-flex',
-          flexDirection: 'column',
+          flexDirection: inline ? 'row' : 'column',
           alignItems: 'center',
-          gap: '2px',
+          gap: inline ? '6px' : '2px',
+          whiteSpace: 'nowrap',
           padding: '4px 12px',
           borderRadius: '16px',
           background: 'rgba(0, 229, 255, 0.08)',
@@ -150,7 +154,12 @@ export default function RecompVersionBadge({
           <FontAwesomeIcon icon={faShieldAlt} style={{ fontSize: '10px' }} />
           {info === undefined ? 'Lendo versão…' : installed || 'Sem versão'}
         </span>
-        {info && (
+        {info && inline && (
+          <span style={{ color: '#94a3b8', fontWeight: 500 }}>
+            · {released || day(info.updatedAt || info.installedAt)}
+          </span>
+        )}
+        {info && !inline && (
           <span style={{ fontSize: '9px', color: '#94a3b8' }}>
             {released
               ? `LAST UPDATE: ${released}`
@@ -236,10 +245,18 @@ export default function RecompVersionBadge({
       {message && (
         <span
           role="status"
+          title={message}
           style={{
             fontSize: '11px',
-            maxWidth: '320px',
-            color: failed ? '#f87171' : '#94a3b8'
+            maxWidth: inline ? '180px' : '320px',
+            color: failed ? '#f87171' : '#94a3b8',
+            ...(inline
+              ? {
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }
+              : {})
           }}
         >
           {message}
