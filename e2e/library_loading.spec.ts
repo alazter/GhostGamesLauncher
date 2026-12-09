@@ -56,7 +56,7 @@ async function launchFixture(noObserver = false) {
     outfile: join(directory, 'ui.js'),
     jsx: 'automatic',
     alias: { frontend: resolve('src/frontend'), common: resolve('src/common') },
-    loader: { '.jpg': 'dataurl' },
+    loader: { '.jpg': 'dataurl', '.png': 'dataurl' },
     plugins: [
       {
         name: 'isolated-library-stores',

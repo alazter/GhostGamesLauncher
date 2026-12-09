@@ -90,8 +90,15 @@ electronTest('webview', async (app) => {
 
     // it looks like we can't simulate mouse buttons INSIDE the webview to also test those
 
-    // go back twice to end up in the library
+    // go back twice to end up in the library; wait for the webview to land
+    // on the docs page first; otherwise the second click still sees the
+    // webview history and goes nowhere
     await page.getByTitle('Go back').click()
+    await expect(page.locator('.WebviewControls__urlInput')).toHaveAttribute(
+      'value',
+      docsUrl
+    )
+    await page.waitForTimeout(600)
     await page.getByTitle('Go back').click()
     await expect(page.getByText('All Games')).toBeVisible()
   })

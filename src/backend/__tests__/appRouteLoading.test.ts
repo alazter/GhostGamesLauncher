@@ -26,12 +26,13 @@ it('loads only the selected screen instead of importing every route at startup',
         export default { createElement: () => null };
         export const jsx = () => null, jsxs = () => null, Fragment = () => null;
         export const createHashRouter = routes => { globalThis.routes = routes; return routes; };
-        export const useContext = () => ({}), useState = () => [], useEffect = () => {};
+        export const useContext = () => ({}), useState = () => [], useEffect = () => {}, useRef = () => ({ current: null });
         export const Navigate = () => null, Outlet = () => null, RouterProvider = () => null, useLocation = () => ({});
         export const ThemeProvider = () => null, createTheme = () => ({});
         export const ControllerHints = () => null, Help = () => null, OfflineMessage = () => null;
         export const TourProvider = () => null, InstallGameWrapper = () => null, SettingsModalWrapper = () => null;
         export const ChooseDownloadModalWrapper = () => null, usePluginThemes = () => {}, syncLocalStorageToBackend = async () => {};
+        export const startNeonIcons = () => () => {}, INLINE_CUT_TEXT_SELECTOR = '';
       `
           }))
         }

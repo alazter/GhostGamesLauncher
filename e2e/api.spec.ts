@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import compareVersions from 'semver/functions/compare'
+import { version as packageVersion } from '../package.json'
 import { electronTest } from './helpers'
 
 declare const window: { api: typeof import('../src/preload/api').default }
@@ -13,8 +14,8 @@ electronTest('gets heroic, legendary, and gog versions', async (app, page) => {
     const heroicVersion = await page.evaluate(async () =>
       window.api.getHeroicVersion()
     )
-    // check that heroic version is newer or equal to 2.6.3
-    expect(compareVersions(heroicVersion, '2.6.3')).toBeGreaterThanOrEqual(0)
+    // the app reports Ghost's own version from package.json
+    expect(heroicVersion).toBe(packageVersion)
   })
 
   await test.step('get legendary version', async () => {
