@@ -135,9 +135,8 @@ button[aria-label='close']:hover svg,
 button[aria-label='fechar']:hover svg {
   color: #00ffff !important;
   fill: #00ffff !important;
-  filter: drop-shadow(0 0 3px #00ffff)
-    drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
-  transform: scale(1.05);
+  /* Sem drop-shadow: em painéis com desfoque ele vira um quadrado escuro (brilho vem do themes.scss) */
+  filter: none !important;
   transition: all 0.2s ease;
 }
 

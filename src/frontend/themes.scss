@@ -877,9 +877,16 @@ button.is-close,
   &:hover .svg-inline--fa {
     color: #00ffff !important;
     fill: #00ffff !important;
-    filter: drop-shadow(0 0 3px #00ffff)
-      drop-shadow(0 0 8px rgba(0, 255, 255, 0.95)) !important;
-    transform: scale(1.05) !important;
+  }
+
+  // Neon sem `filter` (o Electron desenha o drop-shadow como um quadrado escuro dentro de painéis
+  // com backdrop-filter): o brilho em camadas no formato do ícone vem de helpers/neonIcons.ts.
+  &:hover svg,
+  &:hover path,
+  &:hover .svg-inline--fa {
+    overflow: visible !important;
+    filter: none !important;
+    transform: none !important;
   }
 }
 

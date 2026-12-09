@@ -24,6 +24,7 @@ import { ChooseDownloadModalWrapper } from './components/ChooseDownloadModal'
 
 import { syncLocalStorageToBackend } from './utils/localStorageBackup'
 import { usePluginThemes } from './hooks/usePluginThemes'
+import { startNeonIcons } from './helpers/neonIcons'
 
 interface HeroicAppContext {
   isRTL: boolean
@@ -36,6 +37,9 @@ interface HeroicAppContext {
 
 function Root() {
   const context = useContext(ContextProvider) as unknown as HeroicAppContext
+
+  // Neon em camadas no formato do ícone em todo ícone clicável (padrão do app)
+  useEffect(() => startNeonIcons(), [])
 
   const {
     isRTL,

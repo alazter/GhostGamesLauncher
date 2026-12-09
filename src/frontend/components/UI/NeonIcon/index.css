@@ -1,0 +1,80 @@
+/* Ícone neon sem filter (ver NeonIcon/index.tsx) */
+svg.neonIcon.neonIcon.neonIcon {
+  overflow: visible !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+svg.neonIcon.neonIcon.neonIcon path {
+  fill: none !important;
+  filter: none !important;
+  transition:
+    stroke 0.2s ease,
+    stroke-opacity 0.2s ease;
+}
+
+svg.neonIcon.neonIcon.neonIcon .neonIcon__core {
+  stroke: rgba(255, 255, 255, 0.65) !important;
+  stroke-width: 2.4;
+}
+
+svg.neonIcon.neonIcon.neonIcon .neonIcon__glow {
+  stroke: #00ffff !important;
+  stroke-opacity: 0;
+}
+
+svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--halo {
+  stroke-width: 13;
+}
+
+svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--outer {
+  stroke-width: 8;
+}
+
+svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--inner {
+  stroke-width: 4.6;
+}
+
+button:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__core,
+button:focus-visible > svg.neonIcon.neonIcon.neonIcon .neonIcon__core {
+  stroke: #e6ffff !important;
+}
+
+button:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--halo,
+button:focus-visible > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--halo {
+  stroke-opacity: 0.08;
+}
+
+button:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--outer,
+button:focus-visible > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--outer {
+  stroke-opacity: 0.22;
+}
+
+button:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--inner,
+button:focus-visible > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--inner {
+  stroke-opacity: 0.6;
+}
+
+/* O botão que carrega um NeonIcon nunca ganha caixa: nada de fundo, borda, sombra, filtro ou
+   pseudo-elemento no hover/foco (qualquer um deles aparecia como um quadrado escuro em volta). */
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon),
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon):hover,
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon):focus,
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon):focus-visible,
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon):active {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+  transform: none !important;
+}
+
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon)::before,
+html:root body button:has(> svg.neonIcon.neonIcon.neonIcon)::after {
+  display: none !important;
+}

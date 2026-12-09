@@ -445,3 +445,13 @@
 ## Biblioteca de jogos: janela virtual de linhas — 09/10/2026
 
 O usuário rejeitou o loteamento progressivo por continuar travando: ele acumulava cards visitados e montava todos ao ir ao fim. GamesList agora usa useVirtualLibrary: linhas visíveis, três linhas de margem e até um card fixado para preservar foco/menu/diálogo. Espaçadores mantêm a rolagem nativa completa. Nunca restaurar a montagem integral ou o acúmulo de todos os cards visitados. Setas e saltos usam índices antes da navegação antiga por geometria. ResizeObserver respeita zoom e colunas atuais; não mudar tamanho/proporção das capas nem aplicar content-visibility:auto/contain:paint. Filtros por runner/ID/ordem reiniciam; metadados conservam posição. Favoritos/recentes e seleção em massa conservam a coleção completa. Menus são criados somente ao abrir; CSS do logo é compartilhado. O observador das capas usa #games-scroll-area como root e eager após liberar a imagem. Continua TypeScript/React. Três testes Electron com cards reais, codecheck, lint dos novos arquivos e build passaram. Perfil simulado com 1.463 jogos ao ir ao fim: legado 1.463 cards/33.660 elementos; virtual 23 cards/541 elementos. O legado existe apenas como fixture comparativa. Isso não comprova FPS real; aguardar avaliação do usuário antes de registrar conquista aprovada. Detalhes: docs/LIBRARY_LOADING.md.
+
+## ✨ Regra do Neon no Formato do Ícone (sem `filter: drop-shadow`) — 09/12/2026
+
+O usuário aprovou como **padrão do app inteiro** o neon desenhado com camadas de traço (prévia em `components/UI/NeonIcon`). Motivo: dentro de painéis com `backdrop-filter` (Configurações do jogo, painéis com desfoque) o Electron desenha `filter: drop-shadow` como um **quadrado escuro** em volta do ícone.
+
+- **PROIBIDO** usar `filter: drop-shadow(...)` (e `transform: scale` junto) para dar brilho a ícones/botões novos. Também proibido aplicar filtro no `<svg>` e no `<path>` ao mesmo tempo.
+- **Ícones de traço** (X, setas, chevrons): usar `<NeonIcon kind="close|left|right" />` (`frontend/components/UI/NeonIcon`). Ele desenha o núcleo + 3 camadas de traço mais largas e transparentes (halo 13 @0.08, 8 @0.22, 4.6 @0.6 no viewBox 24) que acendem no hover/foco do botão.
+- **Ícones preenchidos** (FontAwesome/MUI): o brilho é contorno no formato do ícone: `stroke` na cor do neon, `stroke-linejoin: round`, `paint-order: stroke` (traço atrás do preenchimento), nunca `filter`.
+- O brilho deve seguir o formato do ícone; nada de fundo/gradiente redondo genérico atrás do ícone.
+- A regra "Dupla Camada de Iluminação" acima continua valendo para **cores e intensidades**, mas a implementação nova deve usar traço em camadas em vez de `drop-shadow`.
