@@ -53,6 +53,19 @@ export function getGameOverrides(appName: string): GameMetadataOverride | null {
 }
 
 /**
+ * Nome que o usuário deu ao jogo na Biblioteca. Uma vez definido, é a palavra final: nenhuma
+ * atualização, reindexação ou limpeza automática de título pode trocá-lo.
+ */
+export function getUserAssignedTitle(appName: string): string | undefined {
+  if (!appName) return undefined
+  try {
+    return getAllGameOverrides()[appName]?.title?.trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Get all stored overrides
  */
 export function getAllGameOverrides(): Record<string, GameMetadataOverride> {

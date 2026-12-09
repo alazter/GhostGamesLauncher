@@ -11,6 +11,7 @@ import SideloadGame from './games'
 import { findManifestForExecutable } from 'backend/plugins/ghostManifest'
 import { ExternalGames } from 'backend/plugins/externalGames'
 import { sanitizeInstallPathString } from 'common/gameInstallDirectory'
+import { getUserAssignedTitle } from 'backend/game_overrides'
 
 export default class SideloadLibraryManager implements LibraryManager {
   init = () => Promise.resolve()
@@ -143,7 +144,9 @@ export default class SideloadLibraryManager implements LibraryManager {
       computedIsInstalled = Boolean(hasRealExecutable || browserUrl)
     }
 
+    // Nome dado pelo usuário vence sempre (atualizações e reinstalações não o trocam)
     const resolvedTitle =
+      getUserAssignedTitle(existing?.app_name || app_name) ||
       (title && title !== app_name ? title : undefined) ||
       (manifestData?.manifest.title && (!title || title === app_name)
         ? manifestData.manifest.title
@@ -162,13 +165,27 @@ export default class SideloadLibraryManager implements LibraryManager {
       existing?.art_cover ||
       ''
 
+    const preservedInstall = { ...(existing?.install || {}) }
+    if (
+      preservedInstall.install_path &&
+      executable &&
+      !executable
+        .toLowerCase()
+        .startsWith(String(preservedInstall.install_path).toLowerCase())
+    ) {
+      // Executável mudou de pasta: o caminho antigo da instalação não vale mais
+      delete preservedInstall.install_path
+    }
     const game: GameInfo = {
       ...existing,
       runner: 'sideload',
       app_name: existing?.app_name || app_name,
       title: resolvedTitle,
       version: resolvedVersion,
+      // Mantém o que a instalação já sabia (ex.: recompId, romPlatform, install_path). Sem isso,
+      // renomear um recomp regravava o jogo sem o vínculo e a ROM sumia das Configurações.
       install: {
+        ...preservedInstall,
         executable,
         platform,
         is_dlc: false
@@ -188,9 +205,7 @@ export default class SideloadLibraryManager implements LibraryManager {
     }
 
     if (game.overrides) {
-      if (resolvedTitle && game.overrides.title) {
-        game.overrides.title = resolvedTitle
-      }
+      // O título do override é o nome dado pelo usuário: nunca é sobrescrito aqui.
       if (resolvedCover && game.overrides.art_cover) {
         game.overrides.art_cover = resolvedCover
       }

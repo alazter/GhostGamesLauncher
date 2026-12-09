@@ -46,6 +46,7 @@ import {
   readGhostManifest
 } from 'backend/plugins/ghostManifest'
 import { ExternalGames } from 'backend/plugins/externalGames'
+import { gameOverridesStore } from 'backend/game_overrides/electronStores'
 import type { GameInfo } from 'common/types'
 import type {
   RecompVersionInfo,
@@ -122,6 +123,23 @@ const asObject = (value: unknown): JsonObject =>
     : {}
 
 export const recompAppName = (id: string) => `recomp-${id}`
+
+/**
+ * Nome que o usuário deu ao jogo (Configurações do jogo → Nome). Regra do Ghost: esse nome nunca é
+ * trocado por atualização, reparo ou reindexação.
+ */
+function userTitle(appName: string): string | undefined {
+  try {
+    const overrides = gameOverridesStore.get('overrides', {}) as Record<
+      string,
+      { title?: string } | undefined
+    >
+    const title = overrides[appName]?.title?.trim()
+    return title || undefined
+  } catch {
+    return undefined
+  }
+}
 
 function globToRegExp(pattern: string): RegExp {
   const escaped = pattern
@@ -407,6 +425,19 @@ export class RecompManager {
             resolve(installed.executable).toLowerCase() ||
           inside(installed.directory, exe)
         )
+      const custom = userTitle(installed.appName)
+      if (!broken && custom && game.title !== custom) {
+        libraryStore.set(
+          'games',
+          libraryStore
+            .get('games', [])
+            .map((item) =>
+              item.app_name === installed.appName
+                ? { ...item, title: custom }
+                : item
+            )
+        )
+      }
       if (broken) {
         const entry = this.catalog.entry(installed.id)
         if (!entry) continue
@@ -423,7 +454,7 @@ export class RecompManager {
           installed.directory,
           broken ? installed.executable : exe,
           {
-            title: entry?.name || game.title,
+            title: custom || entry?.name || game.title,
             version: installed.version,
             providerId: 'recomp',
             providerName: 'Recomps',
@@ -1896,7 +1927,7 @@ export class RecompManager {
       ...previous,
       app_name: installed.appName,
       runner: 'sideload',
-      title: previous?.title || entry.name,
+      title: userTitle(installed.appName) || previous?.title || entry.name,
       art_cover: previous?.art_cover || entry.cover || entry.hero || '',
       art_square: previous?.art_square || entry.cover || '',
       art_logo: previous?.art_logo || entry.logo,
