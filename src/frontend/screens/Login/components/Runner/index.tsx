@@ -19,6 +19,10 @@ interface RunnerProps {
   configAction?: () => void
   buttonText: string
   disabled: boolean
+  // Shown under the user name when the saved session no longer works
+  warning?: string
+  // Offered next to Logout when `warning` is set
+  reconnectAction?: () => void | Promise<void>
 }
 
 export default function Runner(props: RunnerProps) {
@@ -77,6 +81,9 @@ export default function Runner(props: RunnerProps) {
               {String(props.user).slice(0, maxNameLength) +
                 (String(props.user).length > maxNameLength ? '...' : '')}
             </span>
+            {props.warning && (
+              <span className="runnerWarning">{props.warning}</span>
+            )}
           </div>
         )}
         <div className="runnerButtons">
@@ -89,14 +96,26 @@ export default function Runner(props: RunnerProps) {
               {t('userselector.logging_out', 'Logging out')}...
             </div>
           ) : (
-            <div
-              className="runnerLogin logged"
-              onClick={() => {
-                handleLogout()
-              }}
-            >
-              {t('userselector.logout', 'Logout')}
-            </div>
+            <>
+              {props.warning && props.reconnectAction && (
+                <div
+                  className="runnerLogin reconnect"
+                  onClick={() => {
+                    if (!props.disabled) void props.reconnectAction?.()
+                  }}
+                >
+                  {t('userselector.reconnect', 'Reconnect')}
+                </div>
+              )}
+              <div
+                className="runnerLogin logged"
+                onClick={() => {
+                  handleLogout()
+                }}
+              >
+                {t('userselector.logout', 'Logout')}
+              </div>
+            </>
           )}
         </div>
       </div>

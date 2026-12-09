@@ -1,4 +1,10 @@
-import { LogPrefix, logDebug, logError, logInfo } from 'backend/logger'
+import {
+  LogPrefix,
+  logDebug,
+  logError,
+  logInfo,
+  logWarning
+} from 'backend/logger'
 import {
   NileLoginData,
   NileRegisterData,
@@ -72,6 +78,7 @@ export class NileUser {
     }
 
     logInfo('Authentication successful', LogPrefix.Nile)
+    this.setSessionExpired(false)
     const user = await this.getUserData()
     if (!user) {
       return {
@@ -115,6 +122,7 @@ export class NileUser {
     }
 
     configStore.delete('userData')
+    configStore.delete('sessionExpired')
     clearCache('nile')
     const ses = session.fromPartition('persist:amazon')
     ses.clearStorageData().catch(() => {})
@@ -145,6 +153,28 @@ export class NileUser {
       logError(['Failed to read current_user.json:', e], LogPrefix.Nile)
       return
     }
+  }
+
+  /**
+   * Remembers whether Amazon rejected the stored credentials. Writes to disk
+   * only when the value actually changes.
+   */
+  public static setSessionExpired(expired: boolean) {
+    const current = configStore.get('sessionExpired', false)
+    if (current === expired) return
+    if (expired) {
+      logWarning(
+        'Amazon rejected the saved session; the account needs to be reconnected',
+        LogPrefix.Nile
+      )
+      configStore.set('sessionExpired', true)
+    } else {
+      configStore.delete('sessionExpired')
+    }
+  }
+
+  public static isSessionExpired(): boolean {
+    return configStore.get('sessionExpired', false)
   }
 
   public static isLoggedIn(): boolean {

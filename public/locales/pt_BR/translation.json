@@ -444,6 +444,7 @@
         "message": "Faça login com sua plataforma. Você pode acessar mais de uma plataforma ao mesmo tempo.",
         "amazon": "Login da Amazon",
         "old-mac": "Sua versão do macOS é {{version}}. O macOS 12 ou mais recente é necessário para fazer login.",
+        "session_expired": "Sessão expirada",
         "zoom": "Login no Zoom"
     },
     "message": {
@@ -988,6 +989,7 @@
         "logging_out": "Desconectando",
         "logout": "Desconectar",
         "logout_confirmation": "Tem certeza que deseja desconectar da sua conta?",
+        "reconnect": "Reconectar",
         "manageaccounts": "Gerenciar contas",
         "quit": "Sair",
         "cancel": "Cancelar",

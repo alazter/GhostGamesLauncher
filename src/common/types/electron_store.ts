@@ -97,6 +97,10 @@ export interface StoreStructure {
   }
   nileConfigStore: {
     userData?: NileUserData
+    // Set only when Amazon rejected the stored credentials during a sync.
+    // The account stays listed so the user can reconnect without losing
+    // the cached library.
+    sessionExpired?: boolean
   }
   sideloadedStore: {
     games: GameInfo[]
