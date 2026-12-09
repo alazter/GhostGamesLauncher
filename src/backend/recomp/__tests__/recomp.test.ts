@@ -548,7 +548,8 @@ describe('catalog coverage guard', () => {
       apps: [{ ...baseApp, id: 'a', name: 'A', game: 'A', origin: 'n64' }],
       apps_min: [{ min: '99.0.0', apps: [{ id: 'hidden' }] }],
       titles: [{ pc: ['a', 'hidden', 'new-one'] }],
-      apps_v2: []
+      apps_v2: [],
+      boot_all: true
     }
     expect(catalogCoverage(raw as never)).toEqual({
       missing: ['new-one'],

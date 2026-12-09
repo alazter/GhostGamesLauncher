@@ -948,7 +948,7 @@ export default function RecompPanel({
                 return next
               })
             }
-            title="Baixar o catálogo de novo e atualizar os recomps instalados"
+            title="Baixar o catálogo de novo. As versões novas só são instaladas sozinhas com a atualização automática ligada; sem ela, aparecem como update na Biblioteca."
           >
             <FontAwesomeIcon icon={faSyncAlt} spin={busy} /> Atualizar catálogo
           </button>

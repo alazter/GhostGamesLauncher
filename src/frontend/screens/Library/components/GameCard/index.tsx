@@ -250,6 +250,18 @@ const GameCard = ({
   }
 
   async function handleUpdate() {
+    // Recomp: baixa a versão nova do catálogo do RecompLauncher (acompanha em Downloads).
+    if (gameInstallInfo?.recompId) {
+      const id = gameInstallInfo.recompId
+      const info = await window.api.recompVersionInfo(id).catch(() => undefined)
+      // Versão já baixada mas não preparada: só recompila; senão baixa a versão nova.
+      await (
+        info && !info.updateAvailable
+          ? window.api.recompReapply(id)
+          : window.api.recompInstall(id)
+      ).catch(() => undefined)
+      return
+    }
     if (gameInfo.runner !== 'sideload')
       await updateGame({ appName, runner, gameInfo })
   }
@@ -613,11 +625,13 @@ const GameCard = ({
     recompBusy
   })
 
+  // Recomp atualizando (fila, download, recompilação): continua no filtro de updates, mas sem faixa/botão.
   const showUpdateButton =
-    hasUpdate && !isUpdating && !isQueued && !notAvailable
+    hasUpdate && !isUpdating && !isQueued && !notAvailable && !recompBusy
 
   const showSettingsButton = isInstalled && !isUninstalling && !isBrowserGame
-  const showUpdateBadge = hasUpdate && !isUpdating && !isQueued && !notAvailable
+  const showUpdateBadge =
+    hasUpdate && !isUpdating && !isQueued && !notAvailable && !recompBusy
 
   return (
     <div>

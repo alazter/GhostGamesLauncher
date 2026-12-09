@@ -1,3 +1,4 @@
+import './AutoScroll.css'
 import {
   type CSSProperties,
   type ReactNode,

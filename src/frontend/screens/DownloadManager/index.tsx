@@ -19,7 +19,9 @@ import DownloadManagerSteamGridDB from './components/DownloadManagerSteamGridDB'
 import ExternalActiveCard from './components/ExternalActiveCard'
 import ExternalFinishedCard from './components/ExternalFinishedCard'
 import ExternalQueueCard from './components/ExternalQueueCard'
-import RecompDownloads from './components/RecompDownloads'
+import RecompDownloadCards, {
+  useRecompDownloads
+} from './components/RecompDownloads'
 import { useExternalGames } from 'frontend/screens/ExternalGames/shared'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import { hasHelp } from 'frontend/hooks/hasHelp'
@@ -449,30 +451,37 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     await refreshExternal()
   }
 
+  const recomp = useRecompDownloads()
+
   const renderActiveCards = () => {
+    // Recomps (download, instalação, recompilação, "Precisa preparar" e falhas) também ficam em Baixando agora.
+    const recompCards = <RecompDownloadCards key="recomps" model={recomp} />
     if (unifiedActiveItems.length === 0) {
-      return <DownloadManagerItem current={true} />
+      return recomp.count ? recompCards : <DownloadManagerItem current={true} />
     }
-    return unifiedActiveItems.map((item) => {
-      if (item.type === 'official') {
+    return [
+      recompCards,
+      ...unifiedActiveItems.map((item) => {
+        if (item.type === 'official') {
+          return (
+            <DownloadManagerItem
+              key={item.id}
+              element={item.el}
+              current={true}
+              state={state}
+              onOpenCoverPicker={(game) => setSgdbGame(game)}
+            />
+          )
+        }
         return (
-          <DownloadManagerItem
+          <ExternalActiveCard
             key={item.id}
-            element={item.el}
-            current={true}
-            state={state}
-            onOpenCoverPicker={(game) => setSgdbGame(game)}
+            job={item.job}
+            onRefresh={refreshExternal}
           />
         )
-      }
-      return (
-        <ExternalActiveCard
-          key={item.id}
-          job={item.job}
-          onRefresh={refreshExternal}
-        />
-      )
-    })
+      })
+    ]
   }
 
   const renderQueueItem = (item: UnifiedQueueItem) => {
@@ -571,9 +580,6 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         overrideDiskSpeed={externalDiskSpeedMB}
       />
 
-      {/* Recomps: download, instalação, recompilação e falhas com código e log. */}
-      <RecompDownloads />
-
       {isMultiActiveLayout ? (
         /* MODO MULTI-ATIVO: Mais de 2 processos ativos em Baixando Agora */
         <div className="downloadManagerAdaptiveContainer">
@@ -582,7 +588,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
             <div className="downloadManagerSectionHeader">
               <h5 className="downloadManagerSectionTitle">
                 {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
-                {unifiedActiveItems.length})
+                {unifiedActiveItems.length + recomp.count})
               </h5>
             </div>
             <div className="dmActiveCardsGrid">{renderActiveCards()}</div>
@@ -780,7 +786,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
                   {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
-                  {unifiedActiveItems.length})
+                  {unifiedActiveItems.length + recomp.count})
                 </h5>
               </div>
               <div className="downloadManagerActiveWrapper">
@@ -962,7 +968,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
                   {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
-                  {unifiedActiveItems.length})
+                  {unifiedActiveItems.length + recomp.count})
                 </h5>
               </div>
               <div className="downloadManagerActiveWrapper">

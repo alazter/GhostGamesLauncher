@@ -160,9 +160,14 @@ export function catalogCoverage(raw: RawCatalog): {
         )
     )
   ]
-  const unknownKeys = Object.keys(raw as object).filter(
-    (key) => !KNOWN_KEYS.has(key)
-  )
+  // Só listas/objetos novos podem esconder recomps; chaves simples (ex.: `boot_all: true`) são ajustes do
+  // app RecompLauncher e não mudam o que o Ghost lê.
+  const unknownKeys = Object.entries(raw as Record<string, unknown>)
+    .filter(
+      ([key, value]) =>
+        !KNOWN_KEYS.has(key) && value !== null && typeof value === 'object'
+    )
+    .map(([key]) => key)
   return { missing, unknownKeys }
 }
 

@@ -90,6 +90,8 @@ interface StoredState {
   upstream: StoredUpstream
   /** Falhas de instalação/preparo: ficam na página Downloads (com log e código) até o usuário dispensar. */
   failures?: Record<string, RecompJob>
+  /** Marca a migração que desligou a atualização automática que vinha ligada por padrão. */
+  autoUpdateDefaultOff?: boolean
 }
 
 /** Código único de uma falha, para o usuário citar ao pedir ajuda (ex.: RCP-20261209-3F9A1C). */
@@ -107,7 +109,8 @@ const defaultSettings = (): RecompSettings => ({
   enabled: true,
   installDirectory: '',
   romsDirectory: '',
-  autoUpdate: true,
+  // Desligado por padrão: o usuário liga em Configurações de Buscar Jogos → Recomp.
+  autoUpdate: false,
   manualRoms: {}
 })
 
@@ -209,7 +212,8 @@ export class RecompManager {
   private state: StoredState = {
     settings: defaultSettings(),
     installed: {},
-    upstream: {}
+    upstream: {},
+    autoUpdateDefaultOff: true
   }
   private upstreamBusy = false
   private upstreamMessage?: string
@@ -236,10 +240,13 @@ export class RecompManager {
             ...defaultSettings(),
             ...data.settings,
             manualRoms: { ...data.settings?.manualRoms },
+            // A atualização automática vinha ligada por padrão; ela passa a ser escolha do usuário (uma vez).
+            ...(data.autoUpdateDefaultOff ? {} : { autoUpdate: false }),
             ignoredRoms: { ...data.settings?.ignoredRoms }
           },
           installed: data.installed || {},
           upstream: data.upstream || {},
+          autoUpdateDefaultOff: true,
           failures: data.failures || {}
         }
         for (const [id, job] of Object.entries(this.state.failures || {}))
@@ -910,7 +917,9 @@ export class RecompManager {
         upstream.installedAt = new Date().toISOString()
       }
       this.save()
-      const queued = this.queueGameUpdates()
+      const queued = this.state.settings.autoUpdate
+        ? this.queueGameUpdates()
+        : 0
       this.upstreamMessage = `Sincronizado com o RecompLauncher ${upstream.installed || ''}.${queued ? ` ${queued} recomp(s) sendo atualizado(s).` : ''}`
     } catch (error) {
       this.upstreamMessage = `Falha ao sincronizar com o RecompLauncher: ${error instanceof Error ? error.message : String(error)}`
@@ -958,18 +967,25 @@ export class RecompManager {
     if (!this.state.settings.enabled) return []
     return Object.values(this.state.installed)
       .filter((installed) => {
-        const entry = this.catalog.entry(installed.id)
-        return Boolean(
-          entry?.supported &&
-          entry.tag &&
-          entry.tag !== installed.tag &&
-          ![
+        // Qualquer trabalho em andamento (fila, download, instalação, recompilação) segue no filtro até terminar.
+        const job = this.jobs[installed.id]
+        const updating =
+          Boolean(job) &&
+          [
             'queued',
             'downloading',
             'verifying',
             'extracting',
             'preparing'
-          ].includes(this.jobs[installed.id]?.status ?? '')
+          ].includes(job.status)
+        if (updating) return true
+        const entry = this.catalog.entry(installed.id)
+        // Update só termina com o jogo preparado: versão nova baixada mas ainda não recompilada também conta.
+        // Todo recomp fica na página até terminar: inclusive o que ainda espera a ROM para ser preparado.
+        const unprepared = installed.prepared === false
+        return Boolean(
+          (entry?.supported && entry.tag && entry.tag !== installed.tag) ||
+          unprepared
         )
       })
       .map((installed) => installed.appName)
@@ -1000,7 +1016,8 @@ export class RecompManager {
     if (!force && !this.state.settings.enabled) return 0
     await this.checkUpstream()
     const upstream = this.state.upstream
-    const auto = install && (force || this.state.settings.autoUpdate)
+    // Instalar versões novas sozinho só com a opção ligada; senão elas só aparecem como update pendente.
+    const auto = install && this.state.settings.autoUpdate
     // Release nova do projeto original: sincroniza o addon (catálogo + recomps instalados).
     if (
       auto &&

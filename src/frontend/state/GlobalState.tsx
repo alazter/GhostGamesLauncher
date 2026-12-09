@@ -179,6 +179,9 @@ export class GlobalState extends PureComponent<Props> {
   private externalSnapshotRevision = 0
   private externalUpdateAvailability = new Map<string, boolean>()
   private removeExternalGamesListener?: () => void
+  private removeRecompListener?: () => void
+  /** Recomps com versão nova no catálogo do RecompLauncher (app_name), fora do rastreio do ExternalGames. */
+  private recompUpdates = new Set<string>()
 
   private mergeExternalGameUpdates = (updates: string[]): string[] => {
     const merged = new Set(
@@ -189,7 +192,30 @@ export class GlobalState extends PureComponent<Props> {
     for (const [appName, available] of this.externalUpdateAvailability) {
       if (available) merged.add(appName)
     }
+    // Recomps: quem diz se há versão nova é o catálogo do RecompLauncher.
+    for (const appName of [...merged])
+      if (appName.startsWith('recomp-') && !this.recompUpdates.has(appName))
+        merged.delete(appName)
+    for (const appName of this.recompUpdates) merged.add(appName)
     return [...merged]
+  }
+
+  refreshRecompUpdates = async (): Promise<void> => {
+    try {
+      const pending = (await window.api.recompPendingUpdates?.()) || []
+      const next = new Set(pending)
+      if (
+        next.size === this.recompUpdates.size &&
+        [...next].every((appName) => this.recompUpdates.has(appName))
+      )
+        return
+      this.recompUpdates = next
+      this.setState((previous: StateProps) => ({
+        gameUpdates: this.mergeExternalGameUpdates(previous.gameUpdates)
+      }))
+    } catch (error) {
+      window.api.logError(`Recomp update state failed: ${String(error)}`)
+    }
   }
 
   handleExternalGamesUpdated = (snapshot: ExternalGamesState): void => {
@@ -1535,6 +1561,11 @@ export class GlobalState extends PureComponent<Props> {
         )
       })
     void this.refreshGameUpdates()
+    // Recomps: o card e o filtro "com atualização" seguem o catálogo do RecompLauncher.
+    this.removeRecompListener = window.api.onRecompUpdated?.(
+      () => void this.refreshRecompUpdates()
+    )
+    void this.refreshRecompUpdates()
 
     if (
       legendaryUser ||
@@ -1693,6 +1724,7 @@ export class GlobalState extends PureComponent<Props> {
 
   componentWillUnmount() {
     this.removeExternalGamesListener?.()
+    this.removeRecompListener?.()
     if (this.handleWindowFocus) {
       window.removeEventListener('focus', this.handleWindowFocus)
     }

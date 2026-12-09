@@ -836,65 +836,6 @@
   font-size: 12px;
 }
 
-/* Texto cortado rola sozinho (ida e volta) para dar para ler tudo; para no hover. */
-.autoScroll {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.autoScroll:not(.vertical) .autoScrollInner {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.autoScroll.vertical .autoScrollInner {
-  display: block;
-}
-
-.autoScrollInner.moving {
-  animation: autoScrollX var(--auto-scroll-duration, 6s) ease-in-out infinite
-    alternate;
-}
-
-.autoScroll.vertical .autoScrollInner.moving {
-  animation-name: autoScrollY;
-}
-
-.autoScroll:hover .autoScrollInner.moving {
-  animation-play-state: paused;
-}
-
-/* Começa e termina parado um pouco, para ler o começo e o fim. */
-@keyframes autoScrollX {
-  0%,
-  18% {
-    transform: translateX(0);
-  }
-  82%,
-  100% {
-    transform: translateX(var(--auto-scroll-distance, 0));
-  }
-}
-
-@keyframes autoScrollY {
-  0%,
-  18% {
-    transform: translateY(0);
-  }
-  82%,
-  100% {
-    transform: translateY(var(--auto-scroll-distance, 0));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .autoScrollInner.moving {
-    animation: none;
-  }
-}
-
 .recompBody h3 .autoScroll,
 .recompGame .autoScroll {
   text-overflow: clip;
