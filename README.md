@@ -6,7 +6,7 @@
 
 O **Ghost Games Launcher** é um launcher de jogos de código aberto para **Windows**, distribuído como **executável portátil** (sem instalador). Ele nasceu como um fork do [Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher) e hoje reúne em um só lugar as suas lojas de jogos, fontes externas de download, um calendário de lançamentos com checagem de DRM e uma central de filmes, séries e TV.
 
-**Versão atual:** `0.4.9-beta` (05/12/2026). Veja as [releases](https://github.com/alazter/GhostGamesLauncher/releases) e o [CHANGELOG](CHANGELOG.md).
+**Versão atual:** `0.5.0-beta` (10/12/2026). Veja as [releases](https://github.com/alazter/GhostGamesLauncher/releases) e o [CHANGELOG](CHANGELOG.md).
 
 ## Download
 

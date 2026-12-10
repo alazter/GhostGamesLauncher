@@ -2,7 +2,7 @@
 
 Lista curta do que está pendente. O histórico do que já foi feito fica em [review.md](review.md), [alterações.md](alterações.md) e na seção "Concluídos Recentemente" de [.agents/AGENTS.md](.agents/AGENTS.md).
 
-**Versão atual:** `0.4.9-beta` (05/12/2026)
+**Versão atual:** `0.5.0-beta` (10/12/2026)
 **Branch de trabalho:** a do dia, no formato `heroic_launcher_WIP/AAAA-MM-DD`, que entra na `main` ao final. Em 05/12/2026 todas as branches datadas já estavam na `main`.
 
 ---

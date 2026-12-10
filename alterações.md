@@ -17,6 +17,22 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [10/12/2026 às 10:55] — Consolidação da Release `v0.5.0-beta`: Backup em `.zip` Sem Limite e Incremental na Nuvem + Ecossistema Recomp + Redesign Neon/Sidebar + Fim do Loop Cloudflare (`backup/*`, `recomp/*`, `package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)
+
+- **📅 Data e Hora**: 10/12/2026 às 10:55
+- **🎯 Título / Funcionalidade**: Preparação, Documentação e Consolidação da Versão **`v0.5.0-beta`** na `main`
+- **💡 Motivação**: Consolidar na `main` e publicar oficialmente a versão `v0.5.0-beta`, integrando o novo motor de backup em `.zip` em streaming sem limite de tamanho e incremental na nuvem (`ef136c0b6`), o ecossistema completo de Recomps (`RecompLauncher`), a remoção do logo duplicado Recomp (Conquista 280), o fim do loop Cloudflare em Lançamentos (Conquista 279), a auto-cura Amazon/Nile, o redesign visual neon sem `drop-shadow` e o zeramento de erros ESLint/Prettier/i18n/E2E.
+- **🛠️ O que foi feito**:
+  1. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão do launcher de `0.4.9-beta` para `0.5.0-beta` e incluído `ghost-games-launcher-0.5.0-beta-portable-x64.exe` nas regras do scanner.
+  2. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.0-beta (10/12/2026)` e adicionada a seção `0.5.0-beta` no `CHANGELOG.md` resumindo todos os avanços do ciclo.
+- **📂 Arquivos Alterados**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`
+  - `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Disponibiliza aos usuários o marco `v0.5.0-beta` com backup `.zip` ilimitado e incremental, ecossistema nativo de Recomps, interface mais nítida e máxima estabilidade em atualizações e encerramento (Regra Canônica 62 rigorosamente preservada).
+
+---
+
 ### [10/12/2026 às 05:25] — Resiliência do Backup em Nuvem no Encerramento (`ExitDeadlineError`, `abortGrace`, `pendingUpload` e `skipIfUnchanged`) e Encerramento Diário (`applicationExit.ts`, `cloudBackup.ts`, `backupHelper.ts`, `utils.ts`, `GlobalState.tsx`, `review.md`)
 
 - **📅 Data e Hora**: 10/12/2026 às 05:25

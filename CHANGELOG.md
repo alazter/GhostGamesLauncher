@@ -4,6 +4,15 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.0-beta — 10/12/2026
+
+- 🎮 Ecossistema completo de **Recomps** (`RecompLauncher`) na Busca, Biblioteca, Plugins e Downloads: associação automática de ROMs, fila numerada, selo antivírus "Seguro", avaliações de jogadores, preparo direto pela Biblioteca e remoção do logo duplicado nas capas Recomp.
+- 📦 Novo sistema de **Backup em `.zip` em streaming sem limite de tamanho** (`GhostBackup.zip`) com envio incremental na nuvem, pacotes de capas/plugins/configurações, aplicação direta dos saves nas pastas dos jogos na restauração e resiliência no encerramento (`abortGrace` + `pendingUpload`).
+- ✨ Redesign visual com neon no formato exato do ícone (sem `drop-shadow`), sidebar mais nítida no hover/seleção e Configurações do Jogo mais compactas com card Versão + Loja em uma linha.
+- 🛡️ Fim do loop de verificação Cloudflare na tela de Lançamentos (`Releases.com`) com janela isolada e botão "Confirmar verificação".
+- 🔧 Auto-cura de `syncpoint` corrompido na Amazon Games (Nile) com aviso claro de sessão expirada.
+- 🧹 Limpeza geral de ESLint/Prettier/i18n e suíte E2E reabilitada no Windows e Linux CI.
+
 ## 0.4.9-beta — 05/12/2026
 
 - 🔄 Correção definitiva na abertura automática da nova versão após o auto-update (`setLaunchAfterExit`), iniciando o novo executável somente depois do encerramento limpo da instância anterior (sem disputa de instância única ou pasta de dados).
