@@ -18,7 +18,21 @@ const ENHANCED_CLASS = 'neonGlowIcon'
 
 const isLayer = (node: Element) => node.classList.contains(LAYER_CLASS)
 
+/**
+ * Ícones já tratados. Não dá para confiar só na classe `neonGlowIcon`: quando o React troca o ícone
+ * (ex.: play -> spinner ao carregar) ele reescreve o `class` do <svg> e apaga a nossa classe. Aí as
+ * camadas do desenho antigo ficavam no SVG sem o CSS que as deixa transparentes, viravam um play
+ * preto sólido e giravam junto com o spinner.
+ */
+const enhanced = new WeakSet<SVGSVGElement>()
+
+function ensureClass(svg: SVGSVGElement) {
+  // Só escreve se faltar: escrever o mesmo valor também gera mutação e entraria em laço.
+  if (!svg.classList.contains(ENHANCED_CLASS)) svg.classList.add(ENHANCED_CLASS)
+}
+
 function syncLayers(svg: SVGSVGElement) {
+  ensureClass(svg)
   svg.querySelectorAll(`.${LAYER_CLASS}`).forEach((layer) => layer.remove())
   const shapes = Array.from(
     svg.querySelectorAll<SVGGeometryElement>('path, circle, rect, polygon')
@@ -31,16 +45,19 @@ function syncLayers(svg: SVGSVGElement) {
       copy.removeAttribute('opacity')
       copy.setAttribute('class', `${LAYER_CLASS} ${LAYER_CLASS}--${layer}`)
       copy.setAttribute('aria-hidden', 'true')
+      // Reserva: mesmo sem o CSS a cópia nunca aparece como um desenho sólido.
+      copy.setAttribute('fill', 'none')
+      copy.setAttribute('stroke-opacity', '0')
       shape.parentNode?.insertBefore(copy, shape)
     }
   }
 }
 
 function enhance(svg: SVGSVGElement) {
-  if (svg.classList.contains(ENHANCED_CLASS)) return
+  if (enhanced.has(svg)) return
   if (svg.classList.contains('neonIcon')) return // NeonIcon já desenha as camadas
   if (!svg.closest(HOST_SELECTOR)) return
-  svg.classList.add(ENHANCED_CLASS)
+  enhanced.add(svg)
   syncLayers(svg)
 }
 
@@ -48,6 +65,13 @@ function scan(root: ParentNode) {
   if (root instanceof SVGSVGElement && root.matches(ICON_SELECTOR))
     enhance(root)
   root.querySelectorAll?.<SVGSVGElement>(ICON_SELECTOR).forEach(enhance)
+}
+
+/** O <svg> tratado que contém o nó (ou é ele). */
+function enhancedSvgOf(node: Node): SVGSVGElement | null {
+  if (!(node instanceof Element)) return null
+  const svg = node instanceof SVGSVGElement ? node : node.closest('svg')
+  return svg && enhanced.has(svg) ? svg : null
 }
 
 let started = false
@@ -67,6 +91,13 @@ export function startNeonIcons() {
     })
     pending.clear()
   }
+  const resync = (svg: SVGSVGElement | null) => {
+    if (!svg) return
+    // A classe volta na hora, para não haver nem um quadro com as camadas antigas sem CSS.
+    ensureClass(svg)
+    pending.add(svg)
+    if (!frame) frame = requestAnimationFrame(flush)
+  }
 
   new MutationObserver((mutations) => {
     for (const mutation of mutations) {
@@ -74,20 +105,33 @@ export function startNeonIcons() {
         mutation.addedNodes.forEach((node) => {
           if (node instanceof Element && !isLayer(node)) scan(node)
         })
+        // O React trocou o <path> do ícone por outro: refaz as camadas daquele ícone.
+        const changed = [
+          ...Array.from(mutation.addedNodes),
+          ...Array.from(mutation.removedNodes)
+        ].some((node) => !(node instanceof Element) || !isLayer(node))
+        if (changed) resync(enhancedSvgOf(mutation.target))
         continue
       }
-      // O React trocou o desenho do ícone (ex.: spinner -> seta): refaz as camadas daquele ícone.
       const target = mutation.target as Element
       if (isLayer(target)) continue
-      const svg = target.closest?.(`svg.${ENHANCED_CLASS}`) as SVGSVGElement
+      const svg = enhancedSvgOf(target)
       if (!svg) continue
-      pending.add(svg)
-      if (!frame) frame = requestAnimationFrame(flush)
+      // Mudança só de classe no próprio <svg> com a nossa classe ainda lá (ex.: a que acabamos
+      // de pôr de volta) não muda o desenho.
+      if (
+        mutation.attributeName === 'class' &&
+        target === svg &&
+        svg.classList.contains(ENHANCED_CLASS)
+      )
+        continue
+      // O React trocou o desenho ou o `class` do ícone (ex.: play -> spinner): refaz as camadas.
+      resync(svg)
     }
   }).observe(document.body, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['d', 'points', 'transform']
+    attributeFilter: ['d', 'points', 'transform', 'class']
   })
 }

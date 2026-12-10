@@ -70,6 +70,19 @@ html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon .neonGlowLayer--inner {
   stroke-opacity: 0.6;
 }
 
+/* Ícone de carregamento (spinner/seta girando): só o desenho gira, sem as camadas de brilho
+   rodando junto, que deixavam o ícone com cara de bloco girando. */
+html
+  body
+  svg.neonGlowIcon.neonGlowIcon.neonGlowIcon:is(
+    .fa-spin,
+    .fa-spin-pulse,
+    .fa-pulse
+  )
+  .neonGlowLayer {
+  display: none !important;
+}
+
 /* Botões desabilitados não acendem */
 :is(button, [role='button']):disabled
   svg.neonGlowIcon.neonGlowIcon.neonGlowIcon
