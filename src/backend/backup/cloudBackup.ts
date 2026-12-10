@@ -631,7 +631,7 @@ function googleDrive(request: CloudRequest, token: string): CloudDrive {
           headers: {
             'Content-Range': `bytes ${offset}-${offset + chunk.length - 1}/${size}`
           },
-          body: chunk
+          body: new Uint8Array(chunk)
         })
         offset += chunk.length
         // 308 = parte recebida, ainda falta o resto.
@@ -682,7 +682,7 @@ function dropboxDrive(request: CloudRequest, token: string): CloudDrive {
         'Content-Type': 'application/octet-stream',
         'Dropbox-API-Arg': JSON.stringify(arg)
       },
-      body
+      body: body ? new Uint8Array(body) : undefined
     })
   const listFolder = async (folder: string) => {
     const entries: Array<Record<string, any>> = []
@@ -817,7 +817,7 @@ function oneDrive(request: CloudRequest, token: string): CloudDrive {
             headers: {
               'Content-Range': `bytes ${offset}-${offset + chunk.length - 1}/${size}`
             },
-            body: chunk
+            body: new Uint8Array(chunk)
           }),
           'OneDrive upload'
         )
