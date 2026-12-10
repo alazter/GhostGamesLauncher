@@ -118,6 +118,12 @@ export interface RecompEntry {
   romAcceptsFolder: boolean
   romIds?: string[]
   romDumps?: Array<{ name?: string; size?: number; crc32?: string }>
+  /**
+   * O recomp só aceita a pasta do jogo de Switch já extraída (exefs/ e romfs/). O Ghost monta essa pasta a
+   * partir do .nsp/.xci do usuário (cópia própria, o original não é tocado). `buildIds`: build ID do
+   * exefs/main exigido pelo projeto (`check.nup_build_id`), para escolher entre o jogo base e o atualizado.
+   */
+  romSwitchFs?: { buildIds: string[] }
   /** Programas candidatos dentro da pasta do recomp (o primeiro que existir). */
   programs: string[]
   args: string[]

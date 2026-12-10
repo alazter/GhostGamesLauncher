@@ -571,7 +571,7 @@ export class ExternalGames {
       ),
       installations: Array.isArray(next.installations) ? next.installations : [],
       backups: Array.isArray(next.backups) ? next.backups : []
-    } as StoredState
+    }
     this.settleJobs()
     this.healInstallations(libraryStore.get('games', []) || [])
     this.save()

@@ -12,7 +12,8 @@ import {
   faRotateLeft,
   faMicrochip,
   faFilm,
-  faTv
+  faTv,
+  type IconDefinition
 } from '@fortawesome/free-solid-svg-icons'
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
 import type { PluginInstallResult } from 'common/types/plugins'
@@ -31,6 +32,56 @@ import type {
   GhostIptvUpdateState
 } from 'common/types/ghostIptvUpdate'
 import RecompAddonCard from './RecompAddonCard'
+
+/** Textos de cada motor oficial (projetos do GitHub executados em processo isolado). */
+const ENGINE_INFO: Record<
+  SourceEngineId,
+  {
+    name: string
+    author: string
+    kind: string
+    icon: IconDefinition
+    badgeClass: string
+    description: string
+    capabilities: string[]
+    toggle: string
+    repository: string
+  }
+> = {
+  scrapling: {
+    name: 'Scrapling',
+    author: 'por D4Vinci · Motor de Leitura Adaptativa',
+    kind: 'Leitura Adaptativa',
+    icon: faBolt,
+    badgeClass: 'type-utility',
+    description:
+      'Motor de parsing HTML e seletores adaptativos em processo isolado para leitura resiliente de catálogos, calendário de lançamentos e páginas de download.',
+    capabilities: [
+      '🎯 Seletores Adaptativos',
+      '📅 Calendário de Lançamentos',
+      '📥 Aprendizado de Download',
+      '🧲 Links Online-Fix'
+    ],
+    toggle: 'leitura adaptativa',
+    repository: 'D4Vinci/Scrapling'
+  },
+  obscura: {
+    name: 'Obscura · Experimental',
+    author: 'por h4ckf0r0day · Motor de Navegação Pública',
+    kind: 'Navegação Experimental',
+    icon: faGlobe,
+    badgeClass: 'type-game-source',
+    description:
+      'Motor experimental de navegação headless para leitura de páginas públicas via proxy local autenticado e escopado.',
+    capabilities: [
+      '🌐 Fetch DOM / JS',
+      '🔒 Proxy Local Escopado',
+      '🛡️ Sessão Isolada'
+    ],
+    toggle: 'navegação experimental',
+    repository: 'h4ckf0r0day/obscura'
+  }
+}
 
 function getEnginePillStyle(busy?: boolean, message?: string) {
   if (busy) {
@@ -411,7 +462,7 @@ export default function SourceEnginesPanel({
                   const result = await onInstall()
                   if (result?.success && result.engine) {
                     setFeedback(
-                      `Motor ${result.engine.id === 'scrapling' ? 'Scrapling' : 'Obscura'} ${result.engine.version} instalado, testado e ativado.`
+                      `Motor ${ENGINE_INFO[result.engine.id]?.name || result.engine.id} ${result.engine.version} instalado, testado e ativado.`
                     )
                   } else if (result?.success && result.plugin) {
                     setFeedback(`Plugin ${result.plugin.name} instalado.`)
@@ -878,12 +929,11 @@ export default function SourceEnginesPanel({
             </section>
           )}
 
-          {/* Cards dos Motores Scrapling e Obscura */}
+          {/* Cards dos motores oficiais (Scrapling e Obscura) */}
           {displayEngines.map((engine) => {
-            const isScrapling = engine.id === 'scrapling'
-            const toggleLabel = `Ativar ${
-              isScrapling ? 'leitura adaptativa' : 'navegação experimental'
-            }`
+            const info = ENGINE_INFO[engine.id]
+            if (!info) return null
+            const toggleLabel = `Ativar ${info.toggle}`
             return (
               <section
                 key={engine.id}
@@ -893,25 +943,19 @@ export default function SourceEnginesPanel({
               >
                 <div className="ghost-plugin-card-header">
                   <div className="ghost-plugin-icon-box">
-                    <FontAwesomeIcon icon={isScrapling ? faBolt : faGlobe} />
+                    <FontAwesomeIcon icon={info.icon} />
                   </div>
 
                   <div className="ghost-plugin-header-titles">
                     <div className="ghost-plugin-title-row">
-                      <h3>
-                        {isScrapling ? 'Scrapling' : 'Obscura · Experimental'}
-                      </h3>
+                      <h3>{info.name}</h3>
                       <span className="ghost-plugin-version">
                         {engine.installed
                           ? `v${engine.installed}`
                           : 'Não instalado'}
                       </span>
                     </div>
-                    <span className="ghost-plugin-author">
-                      {isScrapling
-                        ? 'por D4Vinci · Motor de Leitura Adaptativa'
-                        : 'por h4ckf0r0day · Motor de Navegação Pública'}
-                    </span>
+                    <span className="ghost-plugin-author">{info.author}</span>
                   </div>
 
                   <label className="ghost-plugin-switch" title={toggleLabel}>
@@ -933,17 +977,9 @@ export default function SourceEnginesPanel({
                 </div>
 
                 <div className="ghost-plugin-badges-row">
-                  <span
-                    className={`ghost-badge-type ${
-                      isScrapling ? 'type-utility' : 'type-game-source'
-                    }`}
-                  >
-                    <FontAwesomeIcon icon={isScrapling ? faBolt : faGlobe} />
-                    <span>
-                      {isScrapling
-                        ? 'Leitura Adaptativa'
-                        : 'Navegação Experimental'}
-                    </span>
+                  <span className={`ghost-badge-type ${info.badgeClass}`}>
+                    <FontAwesomeIcon icon={info.icon} />
+                    <span>{info.kind}</span>
                   </span>
 
                   <span
@@ -960,11 +996,7 @@ export default function SourceEnginesPanel({
                   )}
                 </div>
 
-                <p className="ghost-plugin-description">
-                  {isScrapling
-                    ? 'Motor de parsing HTML e seletores adaptativos em processo isolado para leitura resiliente de catálogos, calendário de lançamentos e páginas de download.'
-                    : 'Motor experimental de navegação headless para leitura de páginas públicas via proxy local autenticado e escopado.'}
-                </p>
+                <p className="ghost-plugin-description">{info.description}</p>
 
                 <div className="ghost-plugin-permissions">
                   <span className="perm-label">Versões e Catálogo:</span>
@@ -1000,28 +1032,11 @@ export default function SourceEnginesPanel({
                 <div className="ghost-plugin-permissions">
                   <span className="perm-label">Capacidades Integradas:</span>
                   <div className="perm-tags">
-                    {isScrapling ? (
-                      <>
-                        <span className="perm-tag">
-                          🎯 Seletores Adaptativos
-                        </span>
-                        <span className="perm-tag">
-                          📅 Calendário de Lançamentos
-                        </span>
-                        <span className="perm-tag">
-                          📥 Aprendizado de Download
-                        </span>
-                        <span className="perm-tag">🧲 Links Online-Fix</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="perm-tag">🌐 Fetch DOM / JS</span>
-                        <span className="perm-tag">
-                          🔒 Proxy Local Escopado
-                        </span>
-                        <span className="perm-tag">🛡️ Sessão Isolada</span>
-                      </>
-                    )}
+                    {info.capabilities.map((capability) => (
+                      <span key={capability} className="perm-tag">
+                        {capability}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
@@ -1038,16 +1053,13 @@ export default function SourceEnginesPanel({
                       })
                     }
                   />{' '}
-                  Ativar{' '}
-                  {isScrapling
-                    ? 'leitura adaptativa'
-                    : 'navegação experimental'}
+                  {toggleLabel}
                 </label>
 
                 {engine.upstreamUpdateAvailable && !engine.updateAvailable && (
                   <p role="status" className="ghost-engine-notice">
                     A versão {engine.upstream} foi publicada pelo autor (
-                    {isScrapling ? 'D4Vinci/Scrapling' : 'h4ckf0r0day/obscura'}
+                    {info.repository}
                     ), mas o pacote executável isolado compatível com o Ghost
                     ainda não foi homologado. Sua versão instalada (
                     {engine.installed}) é a oficial mais recente homologada e
@@ -1161,12 +1173,10 @@ export default function SourceEnginesPanel({
                     className="ghost-btn-secondary"
                     onClick={() =>
                       window.api.openExternalUrl(
-                        isScrapling
-                          ? 'https://github.com/D4Vinci/Scrapling'
-                          : 'https://github.com/h4ckf0r0day/obscura'
+                        `https://github.com/${info.repository}`
                       )
                     }
-                    title={`Abrir projeto oficial ${isScrapling ? 'Scrapling' : 'Obscura'} no GitHub pelo navegador`}
+                    title={`Abrir projeto oficial ${info.name} no GitHub pelo navegador`}
                   >
                     <FontAwesomeIcon icon={faGithub} />
                     <span>GitHub Oficial</span>

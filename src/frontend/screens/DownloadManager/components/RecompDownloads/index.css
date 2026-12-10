@@ -14,7 +14,8 @@
 .recompDownloadCard .recompCoverBusy {
   filter: grayscale(100%);
 }
-.recompDownloadCard.error {
+/* Status com prefixo: a classe solta "error" pegava o .error global das Configurações (max-width 513px). */
+.recompDownloadCard.recompStatus-error {
   border-color: rgba(248, 113, 113, 0.55);
 }
 .recompActionsLeft {
@@ -226,4 +227,50 @@
 .recompDownloadCard .dmActiveContent,
 .recompDownloadCard .dmActiveProgressCol {
   text-align: left;
+}
+
+/* Mesmo tamanho dos outros cards de "Baixando agora": 180px de altura e largura inteira da coluna. Só o log
+   aberto pelo usuário (dmExternalExpanded) faz o card crescer. */
+.downloadManagerActiveWrapper .recompDownloadCard:not(.dmExternalExpanded),
+.dmActiveCardsGrid .recompDownloadCard:not(.dmExternalExpanded),
+.recompDownloadCard:not(.dmExternalExpanded) {
+  height: 180px;
+  min-height: 180px;
+}
+.recompDownloadCard {
+  width: 100%;
+  box-sizing: border-box;
+}
+.recompDownloadCard .recompStages {
+  margin: 4px 0 2px;
+}
+.recompDownloadCard .recompErrorLine {
+  color: #fca5a5;
+}
+.recompDownloadCard .recompErrorCodeInline {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #00ffff;
+  font-size: 11px;
+  user-select: all;
+}
+
+/* Botões numa linha só: log, relatório e copiar viram ícones (o nome aparece ao passar o mouse). */
+.recompDownloadCard .dmActiveActionsRow {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.recompDownloadCard .dmActiveActionsLeft.recompActionsLeft {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.recompDownloadCard .recompIconBtn {
+  padding: 5px 10px !important;
+  min-width: 0;
+}
+.recompDownloadCard.dmExternalExpanded .dmActiveActionsLeft.recompActionsLeft {
+  flex-wrap: wrap;
 }

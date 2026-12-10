@@ -313,6 +313,17 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
       ...asArray(check.n64_id)
     ]
     if (ids.length) entry.romIds = ids
+    // Só pasta, e a pasta é a do jogo de Switch extraído (exefs/romfs): o Ghost extrai o .nsp/.xci numa cópia.
+    const onlyFolder =
+      formats.length > 0 && formats.every((format) => format.type === 'folder')
+    const switchFs =
+      /^(exefs|romfs)\//i.test(String(check.file || '')) ||
+      typeof check.nup_build_id === 'string' ||
+      /\bexefs\b/i.test(String(game.label || ''))
+    if (onlyFolder && switchFs)
+      entry.romSwitchFs = {
+        buildIds: asArray(check.nup_build_id).map((id) => id.toLowerCase())
+      }
     if (Array.isArray(game.dumps))
       entry.romDumps = game.dumps
         .filter(

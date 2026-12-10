@@ -710,6 +710,46 @@ async function checkSourceEngines(force = false) {
     checking = false
   }
 }
+/**
+ * Motor que saiu do Ghost (ex.: o hactool, testado e retirado em 12/2026): tira do estado salvo e apaga os
+ * arquivos baixados dele, para não sobrar executável sem uso nem quebrar a validação do estado.
+ */
+async function pruneRemovedEngines() {
+  const known = new Set<string>(ids)
+  const removed = new Set<string>()
+  const packages = new Set<string>()
+  for (const group of [state.installed, state.previous] as Array<
+    Record<string, { sha256?: unknown } | undefined>
+  >)
+    for (const [id, release] of Object.entries(group || {}))
+      if (!known.has(id) && typeof release?.sha256 === 'string')
+        packages.add(release.sha256)
+  for (const group of [
+    state.enabled,
+    state.installed,
+    state.previous,
+    state.rejected
+  ] as Array<Record<string, unknown>>)
+    for (const id of Object.keys(group || {}))
+      if (!known.has(id)) {
+        removed.add(id)
+        delete group[id]
+      }
+  if (!removed.size) return
+  for (const id of removed) {
+    if (!/^[a-z0-9-]+$/.test(id)) continue
+    await rm(join(root!, id), { recursive: true, force: true }).catch(
+      () => undefined
+    )
+  }
+  for (const sha of packages)
+    if (/^[a-f0-9]{64}$/.test(sha))
+      await rm(join(root!, 'packages', `${sha}.zip`), { force: true }).catch(
+        () => undefined
+      )
+  await persist().catch(() => undefined)
+}
+
 export async function initializeSourceEngines(
   dataRoot: string,
   bundleRoot: string,
@@ -739,6 +779,7 @@ export async function initializeSourceEngines(
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
       throw new Error('Não foi possível ler as configurações dos motores.')
   }
+  await pruneRemovedEngines()
   for (const id of ids) {
     for (const entry of [state.installed[id], state.previous[id]])
       if (entry)

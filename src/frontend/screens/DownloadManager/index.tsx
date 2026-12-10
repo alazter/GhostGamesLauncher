@@ -20,8 +20,10 @@ import ExternalActiveCard from './components/ExternalActiveCard'
 import ExternalFinishedCard from './components/ExternalFinishedCard'
 import ExternalQueueCard from './components/ExternalQueueCard'
 import RecompDownloadCards, {
+  RecompFinishedCard,
   useRecompDownloads
 } from './components/RecompDownloads'
+import type { RecompJob } from 'common/types/recomp'
 import { useExternalGames } from 'frontend/screens/ExternalGames/shared'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import { hasHelp } from 'frontend/hooks/hasHelp'
@@ -305,6 +307,10 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         job: ExternalDownloadJob
         timestamp: number
       }
+    | { type: 'recomp'; id: string; job: RecompJob; timestamp: number }
+
+  // Recomps concluídos (instalação, atualização, reconfiguração) vão para Concluídos.
+  const recomp = useRecompDownloads()
 
   const unifiedQueueItems: UnifiedQueueItem[] = React.useMemo(() => {
     const items: UnifiedQueueItem[] = []
@@ -349,8 +355,16 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         timestamp: new Date(job.createdAt).getTime() || 0
       })
     }
+    for (const job of recomp.doneJobs) {
+      items.push({
+        type: 'recomp',
+        id: `recomp-${job.id}`,
+        job,
+        timestamp: new Date(job.finishedAt || job.startedAt || 0).getTime() || 0
+      })
+    }
     return items.sort((a, b) => b.timestamp - a.timestamp)
-  }, [doneElements, completedExternalJobs])
+  }, [doneElements, completedExternalJobs, recomp.doneJobs])
 
   const finishedTitle =
     unifiedFinishedItems.length === 1
@@ -438,6 +452,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     for (const job of completedExternalJobs) {
       await window.api.externalGamesAction({ type: 'dismiss', jobId: job.id })
     }
+    for (const job of recomp.doneJobs) {
+      recomp.setState(await window.api.recompDismissJob(job.id))
+    }
     await refreshExternal()
   }
 
@@ -450,8 +467,6 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     await window.api.externalGamesAction({ type: 'dismiss', jobId })
     await refreshExternal()
   }
-
-  const recomp = useRecompDownloads()
 
   const renderActiveCards = () => {
     // Recomps (download, instalação, recompilação, "Precisa preparar" e falhas) também ficam em Baixando agora.
@@ -515,6 +530,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
           onOpenCoverPicker={(game) => setSgdbGame(game)}
         />
       )
+    }
+    if (item.type === 'recomp') {
+      return <RecompFinishedCard key={item.id} job={item.job} model={recomp} />
     }
     return (
       <ExternalFinishedCard
