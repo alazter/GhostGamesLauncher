@@ -344,6 +344,37 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
     } else entry.romHow = 'self'
   } else entry.romHow = 'none'
 
+  // Jogo de Switch: o prod.keys e a atualização o Ghost acha sozinho (pastas dos emuladores e pasta de ROMs).
+  const switchGame =
+    !!game &&
+    (Array.isArray(game.formats) ? game.formats : []).some((format: any) =>
+      asArray(format.extensions).some((ext) => /^(nsp|xci|nsz|xcz)$/i.test(ext))
+    )
+  const autoInputs = inputs.flatMap(
+    (input): NonNullable<RecompEntry['autoInputs']> => {
+      if (input === game || typeof input.id !== 'string') return []
+      const label = typeof input.label === 'string' ? input.label : undefined
+      if (
+        input.role === 'key' &&
+        (input.shared === 'switch.prod-keys' || /prod\.keys/i.test(label || ''))
+      )
+        return [{ id: input.id, kind: 'switch-keys' as const, label }]
+      if (input.role === 'update' && switchGame)
+        return [
+          {
+            id: input.id,
+            kind: 'switch-update' as const,
+            label,
+            versions: [...new Set(label?.match(/\b\d+\.\d+\.\d+\b/g) || [])],
+            ...(input.optional ? { optional: true } : {})
+          }
+        ]
+      return []
+    }
+  )
+  if (autoInputs.length) entry.autoInputs = autoInputs
+  const automatic = new Set(autoInputs.map((input) => input.id))
+
   // Outros arquivos que o jogo exige e o Ghost não consegue escolher sozinho.
   const requiredByFormat = new Set(
     inputs.flatMap((input) =>
@@ -358,6 +389,7 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
       (input) =>
         input !== game &&
         !input.optional &&
+        !automatic.has(input.id) &&
         !requiredByFormat.has(input.id) &&
         input.role !== 'dlc'
     )
@@ -370,6 +402,7 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
     )
     .map((input) => String(input.label || input.id))
   if (game?.id) referenced.delete(game.id)
+  for (const id of automatic) referenced.delete(id)
   for (const input of inputs)
     if (input.optional || requiredByFormat.has(input.id))
       referenced.delete(input.id)

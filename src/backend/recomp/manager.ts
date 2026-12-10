@@ -65,6 +65,7 @@ import type {
 import { fromManifest, RecompCatalog } from './catalog'
 import {
   buildSwitchGameFolder,
+  chooseSwitchUpdate,
   findProdKeys,
   readySwitchFolder,
   versionsInLabel
@@ -160,9 +161,17 @@ function globToRegExp(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`, 'i')
 }
 
-function placeholders(install: string, rom?: string, data?: string) {
+function placeholders(
+  install: string,
+  rom?: string,
+  data?: string,
+  inputs: Record<string, string> = {}
+) {
   const env = process.env
   return {
+    ...Object.fromEntries(
+      Object.entries(inputs).map(([id, value]) => [`{input:${id}}`, value])
+    ),
     '{install}': install,
     '{data}': data || join(install, 'recompdata'),
     '{game}': rom || '',
@@ -181,9 +190,10 @@ export function fillPlaceholders(
   value: string,
   install: string,
   rom?: string,
-  data?: string
+  data?: string,
+  inputs?: Record<string, string>
 ): string {
-  const map = placeholders(install, rom, data)
+  const map = placeholders(install, rom, data, inputs)
   return value.replace(/\{[a-z]+(?::[a-z0-9_.-]+)?\}/gi, (token) =>
     token in map ? map[token] : token
   )
@@ -201,6 +211,26 @@ const searchText = (value: string) =>
     .replace(/['’`´]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
+
+/**
+ * Argumentos com os marcadores trocados. Argumento que cita uma entrada opcional não preenchida
+ * (ex.: `--firmware={input:firmware}`) sai da lista, em vez de ir com o marcador cru.
+ */
+function fillArgs(
+  args: string[],
+  install: string,
+  rom?: string,
+  data?: string,
+  inputs: Record<string, string> = {}
+) {
+  return args
+    .filter((arg) =>
+      [...arg.matchAll(/\{input:([a-z0-9_.-]+)\}/gi)].every(
+        ([, id]) => id === 'game' || !!inputs[id]
+      )
+    )
+    .map((arg) => fillPlaceholders(arg, install, rom, data, inputs))
+}
 
 const needsRomInArgs = (values: string[]) =>
   values.some(
@@ -1597,7 +1627,12 @@ export class RecompManager {
           status: 'preparing',
           message: entry.prepare.label || 'Preparando o jogo…'
         })
-        await this.runPrepare(entry, root, installed, romPath, job)
+        const inputs = await this.autoInputValues(entry, rom?.path, job)
+        this.setJob(job, {
+          status: 'preparing',
+          message: entry.prepare.label || 'Preparando o jogo…'
+        })
+        await this.runPrepare(entry, root, installed, romPath, job, inputs)
         installed.prepared = true
         job.message = 'Pronto para jogar.'
       }
@@ -1605,6 +1640,54 @@ export class RecompManager {
       job.message = 'Instalado. Associe a ROM para jogar.'
     }
     this.save()
+  }
+
+  /**
+   * Entradas extras que o Ghost preenche sozinho (ver `RecompEntry.autoInputs`): o prod.keys do usuário e a
+   * atualização do jogo de Switch na pasta de ROMs, na versão que o recomp aceita.
+   */
+  private async autoInputValues(
+    entry: RecompEntry,
+    rom: string | undefined,
+    job: RecompJob
+  ): Promise<Record<string, string>> {
+    const values: Record<string, string> = {}
+    if (!entry.autoInputs?.length) return values
+    const romsDirectory =
+      this.state.settings.romsDirectory || (rom ? dirname(dirname(rom)) : '')
+    const keysFile = await findProdKeys(romsDirectory || undefined)
+    for (const input of entry.autoInputs) {
+      if (input.kind === 'switch-keys') {
+        if (!keysFile)
+          throw new Error(
+            'Este recomp pede o prod.keys do seu console. O Ghost procura nas pastas do Ryujinx, yuzu, Citron, Sudachi, Eden, suyu, torzu e na pasta bios do RetroBat, e também na pasta de ROMs. Coloque o seu prod.keys em um desses lugares e tente de novo.'
+          )
+        values[input.id] = keysFile
+      } else if (input.kind === 'switch-update') {
+        if (!rom)
+          throw new Error('Associe o jogo antes de procurar a atualização.')
+        this.setJob(job, {
+          status: 'preparing',
+          message: 'Procurando a atualização do jogo…'
+        })
+        const update = await chooseSwitchUpdate({
+          rom,
+          romsDirectory,
+          keysFile,
+          versions: input.versions || []
+        }).catch((error: Error) => {
+          if (input.optional) return undefined
+          throw error
+        })
+        if (!update) continue
+        logInfo(
+          `Recomp ${entry.id}: atualização ${update.version || '?'} em ${update.path}`,
+          LogPrefix.Backend
+        )
+        values[input.id] = update.path
+      }
+    }
+    return values
   }
 
   /**
@@ -1742,7 +1825,8 @@ export class RecompManager {
     root: string,
     installed: RecompInstalled,
     rom: string | undefined,
-    job: RecompJob
+    job: RecompJob,
+    inputs: Record<string, string> = {}
   ) {
     const prepare = entry.prepare!
     const program = await this.findProgram(root, prepare.programs, entry.name)
@@ -1753,16 +1837,14 @@ export class RecompManager {
     await rm(temp, { recursive: true, force: true })
     await mkdir(temp, { recursive: true })
     await mkdir(data, { recursive: true })
-    const args = prepare.args.map((arg) =>
-      fillPlaceholders(arg, root, rom, data)
-    )
+    const args = fillArgs(prepare.args, root, rom, data, inputs)
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       ...this.baseEnv(installed.directory),
       ...Object.fromEntries(
         Object.entries(prepare.env).map(([key, value]) => [
           key,
-          fillPlaceholders(value, root, rom, data)
+          fillPlaceholders(value, root, rom, data, inputs)
         ])
       ),
       TEMP: temp,

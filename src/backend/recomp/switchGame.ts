@@ -226,11 +226,15 @@ export async function findProdKeys(
   return best?.path
 }
 
-/** .nsp da atualização deste jogo na pasta de ROMs (a de versão mais alta). */
-export async function findUpdate(
+/**
+ * Atualizações deste jogo na pasta de ROMs (.nsp, e .nsz quando `compressed`), da versão mais alta para a mais
+ * baixa.
+ */
+export async function findUpdates(
   romsDirectory: string,
-  baseId: string
-): Promise<string | undefined> {
+  baseId: string,
+  compressed = false
+): Promise<string[]> {
   const updateId = (BigInt(`0x${baseId}`) | BigInt(0x800))
     .toString(16)
     .padStart(16, '0')
@@ -239,7 +243,7 @@ export async function findUpdate(
   }).catch((): string[] => [])
   const found: string[] = []
   for (const name of names) {
-    if (!/\.nsp$/i.test(name)) continue
+    if (!(compressed ? /\.ns[pz]$/i : /\.nsp$/i).test(name)) continue
     const path = join(romsDirectory, name)
     const idInName = basename(name).match(/\[(0100[0-9a-f]{12})\]/i)?.[1]
     if (idInName) {
@@ -258,7 +262,14 @@ export async function findUpdate(
       size: (await stat(path).catch(() => undefined))?.size || 0
     }))
   )
-  return sized.sort((a, b) => b.version - a.version || b.size - a.size)[0]?.path
+  return sized
+    .sort((a, b) => b.version - a.version || b.size - a.size)
+    .map((item) => item.path)
+}
+
+/** .nsp da atualização deste jogo na pasta de ROMs (a de versão mais alta). */
+export async function findUpdate(romsDirectory: string, baseId: string) {
+  return (await findUpdates(romsDirectory, baseId))[0]
 }
 
 const MARKER = '.ghost-switch-source.json'
@@ -710,6 +721,55 @@ export async function buildSwitchGameFolder(
     await Promise.all(packages.map((pack) => pack.close()))
     await rm(staging, { recursive: true, force: true }).catch(() => undefined)
   }
+}
+
+/**
+ * Escolhe a atualização do jogo de Switch para um recomp que pede o .nsp da atualização junto com o jogo: a
+ * de versão aceita (pelo texto do recomp) mais alta que estiver na pasta de ROMs. A versão é lida do próprio
+ * pacote (control.nacp); sem dar para ler, vale o número [vN] do nome.
+ */
+export async function chooseSwitchUpdate(options: {
+  rom: string
+  romsDirectory: string
+  keysFile?: string
+  versions: string[]
+}): Promise<{ path: string; version?: string }> {
+  const { rom, romsDirectory, versions } = options
+  const files = await packageFiles(rom).catch(() => [] as PackageFile[])
+  const keys = await packageTitleKeys(rom, files).catch(() => [] as TitleKey[])
+  const id = titleIdOf(rom, keys)
+  if (!id)
+    throw new Error(
+      `Não consegui identificar o jogo de ${basename(rom)} para achar a atualização. Use um nome com o ID do título, como [0100F2C0115B6000].`
+    )
+  const candidates = await findUpdates(romsDirectory, baseTitleId(id), true)
+  if (!candidates.length)
+    throw new Error(
+      `Este recomp pede a atualização do jogo${versions.length ? ` (versão ${versions.join(', ')})` : ''} em .nsp ou .nsz, e não achei nenhuma do ${basename(rom)} na pasta de ROMs (${romsDirectory}). Coloque o arquivo da atualização lá e tente de novo.`
+    )
+  let switchKeys: SwitchKeys | undefined
+  if (options.keysFile)
+    switchKeys = parseProdKeys(await readFile(options.keysFile, 'utf8'))
+  const found: Array<{ path: string; version?: string }> = []
+  for (const path of candidates) {
+    let version: string | undefined
+    if (switchKeys) {
+      const pack = await OpenPackage.open(path, switchKeys, new Map()).catch(
+        () => undefined
+      )
+      version = pack?.titles.find((title) => title.kind === PATCH)?.display
+      await pack?.close()
+    }
+    found.push({ path, version })
+    if (!versions.length) return { path, version }
+    if (version && versions.includes(version)) return { path, version }
+  }
+  const have = found
+    .map((item) => item.version || basename(item.path))
+    .join(', ')
+  throw new Error(
+    `Este recomp aceita a atualização ${versions.join(', ')} do jogo, e a que está na pasta de ROMs é a ${have}. Coloque uma das versões aceitas (.nsp ou .nsz) na pasta de ROMs e tente de novo.`
+  )
 }
 
 /**

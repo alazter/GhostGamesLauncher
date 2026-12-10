@@ -135,6 +135,18 @@ export interface RecompEntry {
     label?: string
     done?: string[]
   }
+  /**
+   * Entradas extras que o Ghost preenche sozinho: o prod.keys do usuário (`switch-keys`) e a atualização do
+   * jogo de Switch na pasta de ROMs (`switch-update`, só nas versões aceitas, quando o texto as cita).
+   */
+  autoInputs?: Array<{
+    id: string
+    kind: 'switch-keys' | 'switch-update'
+    label?: string
+    versions?: string[]
+    /** Entrada opcional: sem arquivo, o argumento que a cita é omitido. */
+    optional?: boolean
+  }>
   /** Outros arquivos obrigatórios (chaves, discos extras...) que o Ghost não preenche sozinho. */
   extraInputs: string[]
   supported: boolean

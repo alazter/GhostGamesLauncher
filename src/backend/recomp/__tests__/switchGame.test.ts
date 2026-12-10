@@ -173,3 +173,65 @@ describe('leitura de .nsp (PFS0) e tickets', () => {
     await expect(packageFiles(file)).rejects.toThrow(/desconhecido/)
   })
 })
+
+describe('recomp de Switch que pede a atualização e o prod.keys', () => {
+  it('o Ghost preenche as duas entradas e o recomp fica instalável', () => {
+    const { entries } = normalizeCatalog({
+      apps: [
+        {
+          ...switchApp({}),
+          id: 'totk',
+          launcher: {
+            inputs: [
+              {
+                id: 'game',
+                role: 'game',
+                label: 'Base game (version 1.0.0): XCI or NSP',
+                formats: [{ type: 'file', extensions: ['xci', 'nsp'] }]
+              },
+              {
+                id: 'update',
+                role: 'update',
+                label: 'Its update 1.4.3, 1.2.1 or 1.1.0 as NSP or NSZ',
+                formats: [{ type: 'file', extensions: ['nsp', 'nsz'] }]
+              },
+              {
+                id: 'keys',
+                role: 'key',
+                label: "Your console's prod.keys",
+                shared: 'switch.prod-keys'
+              },
+              {
+                id: 'firmware',
+                role: 'other',
+                optional: true,
+                formats: [{ type: 'folder' }]
+              }
+            ],
+            start: { program: ['totk.exe'] },
+            prepare: {
+              program: ['setup.exe'],
+              args: [
+                '--base={input:game}',
+                '--update={input:update}',
+                '--keys={input:keys}',
+                '--firmware={input:firmware}'
+              ]
+            }
+          }
+        }
+      ]
+    })
+    const entry = entries.find((item) => item.id === 'totk')!
+    expect(entry.supported).toBe(true)
+    expect(entry.extraInputs).toEqual([])
+    expect(entry.autoInputs).toEqual([
+      expect.objectContaining({
+        id: 'update',
+        kind: 'switch-update',
+        versions: ['1.4.3', '1.2.1', '1.1.0']
+      }),
+      expect.objectContaining({ id: 'keys', kind: 'switch-keys' })
+    ])
+  })
+})
