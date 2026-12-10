@@ -190,7 +190,7 @@ export function projectHost(
 }
 
 /** Sobe quando o formato normalizado muda: o cache antigo é baixado de novo, sem ETag. */
-const CACHE_SCHEMA = 7
+const CACHE_SCHEMA = 8
 
 interface CatalogCache {
   schema?: number
