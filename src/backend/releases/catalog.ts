@@ -106,9 +106,79 @@ const months = [
   'nov',
   'dec'
 ]
+/**
+ * With app.name set, Electron's UA becomes "... GhostGamesLauncher/x Safari/537.36"
+ * with no Chrome token. Tested by hand against the source's check: a UA without
+ * Chrome, or a Chrome UA stripped of the Electron token, makes Cloudflare issue
+ * cf_clearance and then refuse it on the next load, so the user is asked forever.
+ * Electron's own default format (Chrome + Electron tokens) is accepted.
+ */
+export function browserUserAgent(
+  current: string,
+  chrome = process.versions.chrome,
+  electron = process.versions.electron
+): string {
+  const platform =
+    /\(([^)]*)\)/.exec(current)?.[1] || 'Windows NT 10.0; Win64; x64'
+  if (!chrome || !electron) return current
+  return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chrome} Electron/${electron} Safari/537.36`
+}
+
+/**
+ * loadURL only settles on did-finish-load, and never settles when the window is
+ * destroyed first. A real page full of slow third-party resources used to keep it
+ * pending past the window's deadline, so the catalogue request was dropped
+ * ("reply was never sent"). The DOM is polled afterwards, so dom-ready is enough.
+ */
+function loadDocument(
+  window: BrowserWindow,
+  url: string,
+  timeoutMs: number
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    let settled = false
+    const contents = window.webContents
+    const finish = (error?: Error) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      contents.removeListener?.('dom-ready', onReady)
+      if (error) reject(error)
+      else resolve()
+    }
+    const onReady = () => finish()
+    const timer = setTimeout(
+      () => finish(new Error('A fonte não respondeu a tempo.')),
+      timeoutMs
+    )
+    contents.once?.('dom-ready', onReady)
+    window.once?.('closed', () => finish(new Error('Janela da fonte fechada.')))
+    window.loadURL(url).then(
+      () => finish(),
+      (error: unknown) => {
+        // A challenge or a redirect aborts the first navigation (ERR_ABORTED)
+        // while the next document keeps loading: wait for its dom-ready.
+        if (!/ERR_ABORTED|\(-3\)/.test(String(error)))
+          finish(error instanceof Error ? error : new Error(String(error)))
+      }
+    )
+  })
+}
+
+function settleWithin<T>(promise: Promise<T>, ms: number, fallback: T) {
+  return Promise.race([
+    promise.catch(() => fallback),
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))
+  ])
+}
+
 let queue: Promise<unknown> = Promise.resolve()
 const sourceSessionsReady = new Set<ReleaseRegion>()
 const interactiveVerificationRegions = new Set<ReleaseRegion>()
+// While the user is solving the source's check, no hidden window may load the
+// same partition: a second challenge rotates the pending tokens and the user is
+// asked again right after confirming.
+let sourceVerificationInFlight: Promise<boolean> | null = null
 export function getSourceSession(region: ReleaseRegion = 'us') {
   const result = session.fromPartition(
     `persist:ghost-release-catalog-${region}`
@@ -118,14 +188,7 @@ export function getSourceSession(region: ReleaseRegion = 'us') {
       typeof result.getUserAgent === 'function' &&
       typeof result.setUserAgent === 'function'
     ) {
-      result.setUserAgent(
-        result
-          .getUserAgent()
-          .replace(
-            /\s*(?:HeroicGamesLauncher|GhostGamesLauncher|Electron)\/[^\s]+/gi,
-            ''
-          )
-      )
+      result.setUserAgent(browserUserAgent(result.getUserAgent()))
     }
     // This partition only reads catalogue documents; ads, media playback, popups
     // and device permissions have no purpose in a data collector.
@@ -262,6 +325,7 @@ export async function ensureReleaseClearance(
   if (clearanceInFlight) return clearanceInFlight
   clearanceInFlight = (async () => {
     try {
+      if (sourceVerificationInFlight) return
       if (force) {
         if (Date.now() - lastForcedClearanceAt < 60_000) return
         lastForcedClearanceAt = Date.now()
@@ -366,6 +430,8 @@ export function catalogUrl(query: ReleaseQuery): string {
 async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
   const normalizedUrl = url === ORIGIN ? `${ORIGIN}/` : url
   const run = async () => {
+    if (sourceVerificationInFlight)
+      await settleWithin(sourceVerificationInFlight, 4 * 60_000, false)
     const sourceWindow = new BrowserWindow({
       show: false,
       width: 1280,
@@ -418,7 +484,7 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
             await new Promise((resolve) => setTimeout(resolve, 500 * attempt))
           }
           if (sourceWindow.isDestroyed()) break
-          await sourceWindow.loadURL(normalizedUrl)
+          await loadDocument(sourceWindow, normalizedUrl, 25_000)
           loaded = true
           break
         } catch (loadErr) {
@@ -532,8 +598,6 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
   return result
 }
 
-let sourceVerificationInFlight: Promise<boolean> | null = null
-
 /**
  * Abre uma janela visível do Releases.com usando a sessão isolada da região
  * para que o próprio usuário conclua a verificação de acesso exigida pela fonte.
@@ -586,9 +650,11 @@ export function verifyReleaseSourceAccess(
     )
 
     try {
-      await verifyWindow.loadURL(`${ORIGIN}/calendar`).catch((err) => {
-        console.warn('[Releases] Interactive verification loadURL:', err)
-      })
+      await loadDocument(verifyWindow, `${ORIGIN}/calendar`, 60_000).catch(
+        (err) => {
+          console.warn('[Releases] Interactive verification loadURL:', err)
+        }
+      )
       const deadline = Date.now() + 3 * 60_000
       while (!verifyWindow.isDestroyed() && Date.now() < deadline) {
         const status = (await verifyWindow.webContents
@@ -606,7 +672,9 @@ export function verifyReleaseSourceAccess(
           isChallenge?: boolean
         } | null
 
-        if (status?.hasRealContent && !status?.isChallenge) {
+        // Cloudflare keeps its challenge-platform script on the real pages
+        // after clearance, so only the site's own content marks success.
+        if (status?.hasRealContent) {
           await syncReleaseCookiesToDefaultSession(region).catch(() => {})
           await sourceSession.cookies?.flushStore?.().catch(() => {})
           if (!verifyWindow.isDestroyed()) verifyWindow.destroy()

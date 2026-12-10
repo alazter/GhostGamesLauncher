@@ -337,6 +337,9 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
           forwardHeaders['cookie'] = cookies
             .map((c) => `${c.name}=${c.value}`)
             .join('; ')
+          // cf_clearance only holds for the User-Agent that earned it.
+          if (typeof ses.getUserAgent === 'function')
+            forwardHeaders['user-agent'] = ses.getUserAgent()
         }
       } catch {}
     }

@@ -468,7 +468,8 @@ export default function NativeReleases() {
       const verified = await window.api.releasesVerifyAccess(prefs.region)
       if (!drmMounted.current) return
       if (verified) {
-        sourceVerifyAutoAttempted.current = false
+        // Keep the auto-open spent: if the source asks again, the user decides
+        // with the button instead of the window reopening in a loop.
         setSyncMessage('Verificação concluída! Atualizando lançamentos...')
         setReload((value) => value + 1)
       } else {
