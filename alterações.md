@@ -41,7 +41,7 @@
 
 - **📅 Data e Hora**: 09/12/2026 às 18:21
 - **🎯 Título / Funcionalidade**: Remoção definitiva do logo flutuante (`art_logo` / `.gameLogo`) sobreposto no meio das capas dos cards atribuídos a jogos Recomp na Biblioteca.
-- **💡 Motivação**: Relato do usuário com print mostrando que os cards de jogos Recomp (como *The Legend of Zelda: Ocarina of Time* e *Mario Kart World*) exibiam um segundo logo transparente no centro da capa vertical, que já contém o título/logo na própria arte.
+- **💡 Motivação**: Relato do usuário com print mostrando que os cards de jogos Recomp (como _The Legend of Zelda: Ocarina of Time_ e _Mario Kart World_) exibiam um segundo logo transparente no centro da capa vertical, que já contém o título/logo na própria arte.
 - **🛠️ O que foi feito**:
   1. Removida a atribuição de `art_logo` ao registrar ou atualizar jogos Recomp na Biblioteca em `RecompManager.registerInLibrary`.
   2. Adicionada proteção no `GameCard` para nunca renderizar `.gameLogo` em cards identificados como Recomp (`gameInstallInfo?.recompId` ou `appName.startsWith('recomp-')`), garantindo limpeza imediata inclusive para entradas legadas em `sideload_apps/library.json`.
