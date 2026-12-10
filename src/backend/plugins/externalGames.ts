@@ -396,6 +396,26 @@ export function findMatchingLibraryGame(
   return undefined
 }
 
+/** O save da pasta já tem os mesmos arquivos e conteúdo do snapshot? */
+async function sameSave(snapshot: string, savePath: string) {
+  const manifest = JSON.parse(
+    await readFile(join(snapshot, '.ghost-save-manifest.json'), 'utf8')
+  ) as { files: Array<{ path: string; sha256: string; bytes: number }> }
+  if (!existsSync(savePath)) return !manifest.files.length
+  const live = await regularFiles(savePath)
+  if (live.length !== manifest.files.length) return false
+  // Tamanho primeiro: só calcula hash quando tudo bate, para não ler à toa.
+  for (const file of manifest.files) {
+    const target = join(savePath, file.path)
+    if (!existsSync(target) || statSync(target).size !== file.bytes)
+      return false
+  }
+  for (const file of manifest.files)
+    if ((await hashFile(join(savePath, file.path))) !== file.sha256)
+      return false
+  return true
+}
+
 export class ExternalGames {
   private static instance: ExternalGames
   static getInstance() {
@@ -438,23 +458,7 @@ export class ExternalGames {
     this.state.backups = Array.isArray(this.state.backups)
       ? this.state.backups
       : []
-    for (const job of this.state.jobs) {
-      job.directWait = undefined
-      if (job.removalStarted) {
-        job.status = 'error'
-        job.error =
-          'A remoção foi interrompida. Retome para concluir a reinstalação; o backup foi preservado.'
-      } else if (job.commitStarted) {
-        this.recover(job)
-      } else if (['downloading', 'queued'].includes(job.status))
-        job.status = 'paused'
-      else if (['extracting', 'installing'].includes(job.status)) {
-        job.status = 'error'
-        job.error = job.oldRemoved
-          ? 'Reinstalação interrompida. O jogo está indisponível; o backup foi preservado.'
-          : 'Operação interrompida. O jogo anterior e os backups foram preservados.'
-      }
-    }
+    this.settleJobs()
     const migrationFlagFile = join(this.root, '.ghost-defaults-enabled-v1')
     const needsMigration = !existsSync(migrationFlagFile)
 
@@ -528,6 +532,134 @@ export class ExternalGames {
       }
     })
     this.save()
+  }
+
+  /** Downloads e instalações interrompidos não continuam sozinhos. */
+  private settleJobs() {
+    for (const job of this.state.jobs) {
+      job.directWait = undefined
+      if (job.removalStarted) {
+        job.status = 'error'
+        job.error =
+          'A remoção foi interrompida. Retome para concluir a reinstalação; o backup foi preservado.'
+      } else if (job.commitStarted) {
+        this.recover(job)
+      } else if (['downloading', 'queued'].includes(job.status))
+        job.status = 'paused'
+      else if (['extracting', 'installing'].includes(job.status)) {
+        job.status = 'error'
+        job.error = job.oldRemoved
+          ? 'Reinstalação interrompida. O jogo está indisponível; o backup foi preservado.'
+          : 'Operação interrompida. O jogo anterior e os backups foram preservados.'
+      }
+    }
+  }
+
+  /**
+   * Restauração de backup: troca o estado em memória e grava. Antes só o
+   * state.json era regravado, e o GhostShield já aberto o sobrescrevia com o
+   * estado anterior, perdendo jogos e saves restaurados.
+   */
+  restoreState(state: unknown) {
+    const next = (state && typeof state === 'object' ? state : {}) as Partial<StoredState>
+    this.state = {
+      ...next,
+      // Operações que estavam no meio de mover arquivos em outro PC não são
+      // retomadas aqui: só a fila de downloads, pausada.
+      jobs: (Array.isArray(next.jobs) ? next.jobs : []).filter(
+        (job) => !job.commitStarted && !job.removalStarted
+      ),
+      installations: Array.isArray(next.installations) ? next.installations : [],
+      backups: Array.isArray(next.backups) ? next.backups : []
+    } as StoredState
+    this.settleJobs()
+    this.healInstallations(libraryStore.get('games', []) || [])
+    this.save()
+  }
+
+  /**
+   * Depois de restaurar um backup, coloca cada save de volta na pasta do jogo,
+   * sem o usuário precisar clicar em Restaurar jogo a jogo. Só aplica em jogo
+   * instalado, com pasta de saves e fechado; o save atual vira um backup
+   * antes de ser sobrescrito (mesma regra do Restaurar manual). Quando o save
+   * da pasta já é igual ao do backup, não grava nada. `confirm` recebe os
+   * jogos que teriam o save substituído; recusando, nada é aplicado.
+   */
+  async applyRestoredSaves(
+    backupIds: string[],
+    confirm: (titles: string[]) => Promise<boolean> = async () => true
+  ) {
+    const applied: string[] = []
+    const pending: string[] = []
+    const failed: string[] = []
+    const declined: string[] = []
+    const targets: Array<{
+      title: string
+      installationId: string
+      backupId: string
+      empty: boolean
+    }> = []
+    for (const backupId of new Set(backupIds)) {
+      const backup = this.state.backups.find((item) => item.id === backupId)
+      const installation = this.state.installations.find(
+        (item) => item.id === backup?.installationId
+      )
+      if (!backup || !installation) continue
+      const latest = this.state.backups
+        .filter((item) => item.installationId === installation.id)
+        .every(
+          (item) =>
+            item.id === backup.id ||
+            (Date.parse(item.createdAt) || 0) <=
+              (Date.parse(backup.createdAt) || 0)
+        )
+      if (!latest) continue
+      const title = installation.game.title || installation.appName
+      if (
+        !installation.savePath ||
+        !installation.executable ||
+        !existsSync(installation.executable) ||
+        this.playing.has(installation.appName)
+      ) {
+        pending.push(title)
+        continue
+      }
+      try {
+        const snapshot = join(this.root, 'backups', backup.id)
+        if (await sameSave(snapshot, installation.savePath)) continue
+        targets.push({
+          title,
+          installationId: installation.id,
+          backupId: backup.id,
+          // Pasta sem save: não há progresso a perder, aplica sem perguntar.
+          empty: !(await regularFiles(installation.savePath)).length
+        })
+      } catch (error) {
+        failed.push(title)
+        logGhost(
+          `[ExternalGames] Save de ${title} não pôde ser comparado: ${externalErrorMessage(error)}`
+        )
+      }
+    }
+    const replacing = targets.filter((t) => !t.empty)
+    const approved =
+      !replacing.length || (await confirm(replacing.map((t) => t.title)))
+    if (!approved) declined.push(...replacing.map((t) => t.title))
+    for (const target of approved ? targets : targets.filter((t) => t.empty)) {
+      const result = await this.action({
+        type: 'restore',
+        installationId: target.installationId,
+        backupId: target.backupId
+      })
+      if (result.success) applied.push(target.title)
+      else {
+        failed.push(target.title)
+        logGhost(
+          `[ExternalGames] Save de ${target.title} não foi aplicado na pasta do jogo: ${result.error}`
+        )
+      }
+    }
+    return { applied, pending, failed, declined }
   }
 
   private saveStateOnly() {

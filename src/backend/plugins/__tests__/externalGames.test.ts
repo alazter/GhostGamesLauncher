@@ -1002,6 +1002,80 @@ it('restores a backup after live saves were removed', async () => {
   )
 })
 
+it('applies restored saves to installed games, backing up the live save first', async () => {
+  const installed = await install()
+  await service.action({ type: 'backup', installationId: installed.id })
+  const backupId = service.snapshot().backups[0].id
+  // Igual ao backup: nada é gravado nem vira backup novo.
+  expect(await service.applyRestoredSaves([backupId])).toEqual({
+    applied: [],
+    pending: [],
+    failed: [],
+    declined: []
+  })
+  expect(service.snapshot().backups).toHaveLength(1)
+
+  await writeFile(join(installed.savePath!, 'slot.dat'), 'other machine')
+  const ask = jest.fn(async () => false)
+  expect(await service.applyRestoredSaves([backupId], ask)).toEqual({
+    applied: [],
+    pending: [],
+    failed: [],
+    declined: ['Example']
+  })
+  expect(ask).toHaveBeenCalledWith(['Example'])
+  expect(await readFile(join(installed.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'other machine'
+  )
+  expect(service.snapshot().backups).toHaveLength(1)
+
+  expect(await service.applyRestoredSaves([backupId])).toEqual({
+    applied: ['Example'],
+    pending: [],
+    failed: [],
+    declined: []
+  })
+  expect(await readFile(join(installed.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'my progress'
+  )
+  expect(service.snapshot().backups).toHaveLength(2)
+})
+
+it('applies a restored save without asking when the save folder is empty', async () => {
+  const installed = await install()
+  await service.action({ type: 'backup', installationId: installed.id })
+  const backupId = service.snapshot().backups[0].id
+  await rm(installed.savePath!, { recursive: true })
+  const ask = jest.fn(async () => false)
+  expect(await service.applyRestoredSaves([backupId], ask)).toEqual({
+    applied: ['Example'],
+    pending: [],
+    failed: [],
+    declined: []
+  })
+  expect(ask).not.toHaveBeenCalled()
+  expect(await readFile(join(installed.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'my progress'
+  )
+})
+
+it('keeps restored saves in GhostShield while the game is not installed', async () => {
+  const installed = await install()
+  await service.action({ type: 'backup', installationId: installed.id })
+  const backupId = service.snapshot().backups[0].id
+  await rm(join(installed.directory, 'game.exe'))
+  await writeFile(join(installed.savePath!, 'slot.dat'), 'untouched')
+  expect(await service.applyRestoredSaves([backupId])).toEqual({
+    applied: [],
+    pending: ['Example'],
+    failed: [],
+    declined: []
+  })
+  expect(await readFile(join(installed.savePath!, 'slot.dat'), 'utf8')).toBe(
+    'untouched'
+  )
+})
+
 it('rejects a Switch package before touching a Windows installation', async () => {
   const installed: ExternalInstallation = await install()
   await expect(

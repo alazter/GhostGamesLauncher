@@ -103,10 +103,22 @@ const BackupRestoreSettings: React.FC = () => {
           window.dispatchEvent(new Event('customBgChanged'))
         }
         window.dispatchEvent(new Event('ghostTvPlaylistsChanged'))
-        setMessage({
-          type: 'success',
-          text: 'Backup e biblioteca restaurados com sucesso!'
-        })
+        setMessage(
+          res.warning
+            ? {
+                type: 'error',
+                text: [res.warning, res.savesSummary].filter(Boolean).join(' ')
+              }
+            : {
+                type: 'success',
+                text: [
+                  'Backup e biblioteca restaurados com sucesso!',
+                  res.savesSummary
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+              }
+        )
       } else if (res.error && res.error !== 'Importação cancelada.') {
         setMessage({ type: 'error', text: res.error })
       }
@@ -191,36 +203,40 @@ const BackupRestoreSettings: React.FC = () => {
     setDownloadingCloud(true)
     setMessage(null)
     try {
-      const res = await window.api.downloadBackupFromCloud()
-      if (res.success && res.data) {
-        // Use the importGhostBackup backend logic with the downloaded data
-        const restoreRes = await window.api.importGhostBackup(
-          JSON.stringify(res.data)
-        )
-        if (restoreRes.success) {
-          if (restoreRes.localStorageData) {
-            await restoreLocalStorageBackup(restoreRes.localStorageData)
-            window.dispatchEvent(new Event('heroicSettingsChanged'))
-            window.dispatchEvent(new Event('customBgChanged'))
-          }
-          window.dispatchEvent(new Event('ghostTvPlaylistsChanged'))
-          ;(configStore as any).set('backup.lastModified', Date.now())
-          ;(configStore as any).delete('backup.lastError')
-          window.dispatchEvent(new Event('backupStateChanged'))
-          setMessage({
-            type: 'success',
-            text: 'Backup baixado e restaurado com sucesso!'
-          })
-        } else {
-          setMessage({
-            type: 'error',
-            text: restoreRes.error || 'Erro ao restaurar backup baixado.'
-          })
+      // Baixa e restaura no backend (configurações e o .zip de cada jogo).
+      const restoreRes = await window.api.importGhostBackup({ cloud: true })
+      if (restoreRes.success) {
+        if (restoreRes.localStorageData) {
+          await restoreLocalStorageBackup(restoreRes.localStorageData)
+          window.dispatchEvent(new Event('heroicSettingsChanged'))
+          window.dispatchEvent(new Event('customBgChanged'))
         }
+        window.dispatchEvent(new Event('ghostTvPlaylistsChanged'))
+        ;(configStore as any).set('backup.lastModified', Date.now())
+        ;(configStore as any).delete('backup.lastError')
+        window.dispatchEvent(new Event('backupStateChanged'))
+        setMessage(
+          restoreRes.warning
+            ? {
+                type: 'error',
+                text: [restoreRes.warning, restoreRes.savesSummary]
+                  .filter(Boolean)
+                  .join(' ')
+              }
+            : {
+                type: 'success',
+                text: [
+                  'Backup baixado e restaurado com sucesso!',
+                  restoreRes.savesSummary
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+              }
+        )
       } else {
         setMessage({
           type: 'error',
-          text: res.error || 'Erro ao baixar backup.'
+          text: restoreRes.error || 'Erro ao restaurar backup baixado.'
         })
       }
     } catch (err) {

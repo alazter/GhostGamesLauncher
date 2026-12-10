@@ -622,9 +622,14 @@ interface AsyncIPCFunctions {
   exportGhostBackup: (frontendData?: {
     localStorageData?: Record<string, string>
   }) => Promise<{ success: boolean; filePath?: string; error?: string }>
-  importGhostBackup: (fileContent?: string) => Promise<{
+  /** Texto JSON, { cloud: true } para restaurar da nuvem, ou nada (escolher arquivo). */
+  importGhostBackup: (source?: string | { cloud: true }) => Promise<{
     success: boolean
     error?: string
+    /** Restaurou, mas algum save não pôde ser extraído. */
+    warning?: string
+    /** Quantos saves foram aplicados nas pastas dos jogos e quantos aguardam. */
+    savesSummary?: string
     localStorageData?: Record<string, string>
   }>
   connectCloudProvider: (
@@ -649,11 +654,6 @@ interface AsyncIPCFunctions {
     /** Rotina automática: pula o envio se nada mudou desde o último. */
     automatic?: boolean
   }) => Promise<{ success: boolean; error?: string; skipped?: boolean }>
-  downloadBackupFromCloud: () => Promise<{
-    success: boolean
-    data?: any
-    error?: string
-  }>
   preCacheImages: (urls: string[]) => Promise<void>
   clearImageCacheNegative: () => Promise<boolean>
   detectGameVersion: (game: GameInfo) => Promise<DetectedVersionResult | null>

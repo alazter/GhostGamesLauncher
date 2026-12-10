@@ -6,13 +6,14 @@ import { getBlacklist } from '../storeManagers/sideload/scanner'
 import { userDataPath } from '../constants/paths'
 import { join } from 'path'
 import { existsSync, readFileSync, readdirSync, lstatSync } from 'graceful-fs'
+import { collectLatestSnapshots, savesDirectory } from './saveArchive'
+import { collectFilePacks } from './filePacks'
 import { getReleaseArchive } from '../releases/archive'
 import {
   collectGhostIptvBackupData,
   GhostIptvBackupData
 } from './ghostIptvBackup'
 import { getGhostIptvAddonsFallbackPaths } from '../plugins/ghostIptvServer'
-import { logWarning, LogPrefix } from '../logger'
 
 export async function getBackupPayload(): Promise<any> {
   const settings = (configStore.get_nodefault('settings') || {}) as any
@@ -36,158 +37,15 @@ export async function getBackupPayload(): Promise<any> {
     await externalGamesInstance.ensureMissingSavesBackedUp()
     const externalState = externalGamesInstance.snapshot()
 
-    const backupsDir = join(userDataPath, 'external-games', 'backups')
-    const snapshotPacks: Array<{
-      backupId: string
-      files: Array<{
-        relativePath: string
-        contentBase64: string
-        bytes: number
-      }>
-    }> = []
-
-    // Saves que não cabem nos limites: antes ficavam de fora sem aviso.
-    const skipped: string[] = []
-
-    if (existsSync(backupsDir)) {
-      const diskFolders = new Set(readdirSync(backupsDir))
-      const knownBackupIds = new Set<string>()
-      const latestByInstallation = new Map<
-        string,
-        { id: string; createdAtMs: number }
-      >()
-
-      if (Array.isArray(externalState?.backups)) {
-        for (const entry of externalState.backups) {
-          if (!entry?.id) continue
-          knownBackupIds.add(entry.id)
-          if (!diskFolders.has(entry.id)) continue
-          const instKey = entry.installationId || entry.id
-          const createdAtMs = Date.parse(entry.createdAt || '') || 0
-          const prev = latestByInstallation.get(instKey)
-          if (!prev || createdAtMs >= prev.createdAtMs) {
-            latestByInstallation.set(instKey, { id: entry.id, createdAtMs })
-          }
-        }
-      }
-
-      // Prioriza apenas o snapshot mais recente de cada jogo + pastas órfãs ordenadas por data,
-      // evitando empacotar dezenas de cópias antigas do mesmo jogo e estourar o limite de string do V8 (RangeError).
-      const selectedFolders: Array<{ folder: string; sortTime: number }> =
-        Array.from(latestByInstallation.values()).map((item) => ({
-          folder: item.id,
-          sortTime: item.createdAtMs
-        }))
-
-      for (const folder of diskFolders) {
-        if (knownBackupIds.has(folder)) continue
-        try {
-          const st = lstatSync(join(backupsDir, folder))
-          if (st.isDirectory()) {
-            selectedFolders.push({ folder, sortTime: st.mtimeMs || 0 })
-          }
-        } catch {}
-      }
-
-      selectedFolders.sort((a, b) => b.sortTime - a.sortTime)
-
-      const maxFileBytes = 5 * 1024 * 1024 // 5 MB por arquivo individual
-      const maxFolderBytes = 10 * 1024 * 1024 // 10 MB por pasta de jogo
-      const maxTotalSnapshotBytes = 64 * 1024 * 1024 // 64 MB globais (~85 MB Base64) para nunca estourar V8 JSON.stringify
-      let totalSnapshotBytes = 0
-
-      for (const { folder } of selectedFolders) {
-        if (totalSnapshotBytes >= maxTotalSnapshotBytes) {
-          skipped.push(`${folder}/ (limite total de 64 MB)`)
-          continue
-        }
-        const folderPath = join(backupsDir, folder)
-        try {
-          if (lstatSync(folderPath).isDirectory()) {
-            const filesInFolder: Array<{
-              relativePath: string
-              contentBase64: string
-              bytes: number
-            }> = []
-            let folderBytes = 0
-
-            const readDirRecursive = (
-              currentDir: string,
-              relativePrefix = ''
-            ) => {
-              const items = readdirSync(currentDir)
-              for (const item of items) {
-                if (
-                  folderBytes >= maxFolderBytes ||
-                  totalSnapshotBytes >= maxTotalSnapshotBytes
-                ) {
-                  break
-                }
-                const fullPath = join(currentDir, item)
-                const rel = relativePrefix ? `${relativePrefix}/${item}` : item
-                const stat = lstatSync(fullPath)
-                if (stat.isDirectory()) {
-                  readDirRecursive(fullPath, rel)
-                } else if (stat.isFile()) {
-                  const lower = item.toLowerCase()
-                  // Do not embed huge logs, crash dumps or caches into cloud JSON payload
-                  if (
-                    lower.endsWith('.log') ||
-                    lower.endsWith('.dmp') ||
-                    lower.endsWith('.tmp') ||
-                    lower.includes('cache')
-                  ) {
-                    continue
-                  }
-                  const fits =
-                    stat.size <= maxFileBytes &&
-                    folderBytes + stat.size <= maxFolderBytes &&
-                    totalSnapshotBytes + stat.size <= maxTotalSnapshotBytes
-                  if (!fits) {
-                    skipped.push(
-                      `${folder}/${rel} (${Math.ceil(stat.size / 1024)} KB)`
-                    )
-                  } else {
-                    const contentBase64 =
-                      readFileSync(fullPath).toString('base64')
-                    folderBytes += stat.size
-                    totalSnapshotBytes += stat.size
-                    filesInFolder.push({
-                      relativePath: rel,
-                      contentBase64,
-                      bytes: stat.size
-                    })
-                  }
-                }
-              }
-            }
-            readDirRecursive(folderPath)
-            if (folderBytes >= maxFolderBytes)
-              skipped.push(`${folder}/ (limite de 10 MB por jogo)`)
-            if (filesInFolder.length > 0) {
-              snapshotPacks.push({ backupId: folder, files: filesInFolder })
-            }
-          }
-        } catch {
-          // Ignora erro em pasta individual
-        }
-      }
-    }
-
-    if (skipped.length > 0) {
-      logWarning(
-        [
-          `Cloud backup: ${skipped.length} save(s) left out by size limits:`,
-          skipped.slice(0, 20).join(', ') +
-            (skipped.length > 20 ? ` (+${skipped.length - 20})` : '')
-        ],
-        LogPrefix.Backend
-      )
-    }
-
+    // Os arquivos dos saves não entram no JSON: vão inteiros no .zip, sem
+    // limite de tamanho (ver saveArchive.ts). Aqui fica só a lista.
     externalGamesBackup = {
       state: externalState,
-      snapshots: snapshotPacks
+      savesFormat: 'zip',
+      saves: collectLatestSnapshots(
+        savesDirectory(userDataPath),
+        externalState as { backups?: unknown }
+      )
     }
   } catch {
     // Ignora se módulo de plugins não estiver disponível
@@ -346,7 +204,10 @@ export async function getBackupPayload(): Promise<any> {
     pluginsState,
     sourceEnginesState,
     sourceSettings,
-    stremioData
+    stremioData,
+    // Capas, configurações por jogo, recomps, endereços das fontes e plugins:
+    // a lista vai aqui, os arquivos vão no .zip (ver filePacks.ts).
+    filePacks: collectFilePacks()
   }
 
   if (ghostIptvSources) {

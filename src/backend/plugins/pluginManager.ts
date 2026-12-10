@@ -1261,6 +1261,32 @@ export class PluginManager {
     }
   }
 
+  /**
+   * Liga os plugins que a restauração de backup acabou de colocar na pasta e
+   * reinicia os que ela trocou por uma versão mais nova (`replaced`: pastas).
+   */
+  public async startRestoredPlugins(replaced: string[] = []): Promise<void> {
+    this.loadStates()
+    const restart = new Set(replaced)
+    for (const plugin of this.getPlugins()) {
+      const folder = plugin.installedPath.split(/[\\/]/).pop() || ''
+      if (
+        !plugin.isEnabled ||
+        (this.hosts.has(plugin.id) && !restart.has(folder))
+      )
+        continue
+      try {
+        await this.startPluginHost(plugin)
+      } catch (err) {
+        logError(
+          [`[PluginManager] Failed to start restored plugin "${plugin.id}":`, err],
+          LogPrefix.Backend
+        )
+      }
+    }
+    this.broadcastUpdates()
+  }
+
   public reloadAllHostStorages(): void {
     this.loadStates()
     for (const host of this.hosts.values()) {

@@ -2,7 +2,29 @@ import { safeStorage, shell } from 'electron'
 import http from 'http'
 import url from 'url'
 import crypto from 'crypto'
+import { createWriteStream, rmSync } from 'graceful-fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { Readable } from 'stream'
+import { pipeline } from 'stream/promises'
 import { configStore } from '../constants/key_value_stores'
+import { userDataPath } from '../constants/paths'
+import { isKnownPack, packEntries, type FilePack } from './filePacks'
+import {
+  extractZipFolder,
+  isSafeBackupId,
+  readZipText,
+  savesDirectory,
+  snapshotEntries,
+  type SaveSnapshot
+} from './saveArchive'
+import {
+  bufferEntry,
+  fixedChunks,
+  zipChunks,
+  zipSize,
+  type ZipEntry
+} from './zipStream'
 import { logInfo, logError, logWarning, LogPrefix } from '../logger'
 
 // Client IDs (In a production app, these would be configured in your developer consoles)
@@ -443,8 +465,6 @@ async function getValidAccessToken(
   return updatedTokens.access_token
 }
 
-const BACKUP_NAME_PATTERN = /\.ghost\.?backup$/i
-
 /**
  * Impressão digital do conteúdo, ignorando o campo exportedAt (muda a cada
  * montagem). Lê o buffer já existente, sem copiar o pacote de ~100 MB.
@@ -464,238 +484,522 @@ function backupFingerprint(provider: string, buffer: Buffer): string {
   return `${provider}:${hash.digest('hex')}`
 }
 
+/**
+ * Formato na nuvem (pasta GhostBackups):
+ *   ghost-config.zip       backup.json com configurações, biblioteca e a
+ *                          lista dos saves
+ *   saves/<snapshot>.zip   um .zip por jogo, com o save inteiro
+ *
+ * Só sobe o .zip de um jogo quando ele não está na nuvem com o mesmo tamanho,
+ * então depois do primeiro envio os seguintes são pequenos. Os .zip são
+ * comuns e abrem no Windows e no 7-Zip.
+ */
+const CLOUD_FOLDER = 'GhostBackups'
+const CONFIG_ZIP = 'ghost-config.zip'
+const BACKUP_JSON = 'backup.json'
+/** Múltiplo de 256 KiB (Google) e de 320 KiB (OneDrive). */
+const CHUNK_BYTES = 10 * 1024 * 1024
+/** Backups antigos, em JSON único (antes desta versão). */
+const LEGACY_PATTERN = /\.ghost\.?backup$/i
+
+type Area = 'root' | 'saves'
+
+interface CloudFile {
+  id: string
+  name: string
+  size: number
+}
+
+interface CloudDrive {
+  list(area: Area): Promise<CloudFile[]>
+  upload(
+    area: Area,
+    name: string,
+    size: number,
+    content: AsyncIterable<Buffer>
+  ): Promise<CloudFile>
+  remove(file: CloudFile): Promise<void>
+  download(file: CloudFile): Promise<Response>
+  /** Backups no formato antigo, do mais novo para o mais antigo. */
+  legacy(): Promise<CloudFile[]>
+}
+
+type CloudRequest = (target: string, init?: RequestInit) => Promise<Response>
+
+async function ensureOk(res: Response, what: string) {
+  if (!res.ok) throw new Error(`${what} failed: ${await res.text()}`)
+  return res
+}
+
+function googleDrive(request: CloudRequest, token: string): CloudDrive {
+  const auth = { Authorization: `Bearer ${token}` }
+  const api = 'https://www.googleapis.com/drive/v3/files'
+  const folderType = 'application/vnd.google-apps.folder'
+  const folders = new Map<Area, string>()
+
+  const findFolder = async (name: string, parent: string, create: boolean) => {
+    const query = encodeURIComponent(
+      `name = '${name}' and mimeType = '${folderType}' and '${parent}' in parents and trashed = false`
+    )
+    const res = await ensureOk(
+      await request(`${api}?q=${query}&fields=files(id)&spaces=drive`, {
+        headers: auth
+      }),
+      'Google Drive list'
+    )
+    const found = (await res.json()).files?.[0]?.id as string | undefined
+    if (found || !create) return found
+    const made = await ensureOk(
+      await request(`${api}?fields=id`, {
+        method: 'POST',
+        headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, mimeType: folderType, parents: [parent] })
+      }),
+      'Google Drive folder'
+    )
+    return (await made.json()).id as string
+  }
+
+  const folder = async (area: Area, create: boolean) => {
+    if (folders.has(area)) return folders.get(area)
+    const root =
+      folders.get('root') || (await findFolder(CLOUD_FOLDER, 'root', create))
+    if (!root) return undefined
+    folders.set('root', root)
+    if (area === 'root') return root
+    const saves = await findFolder('saves', root, create)
+    if (saves) folders.set('saves', saves)
+    return saves
+  }
+
+  const listQuery = async (q: string, order = '') => {
+    const files: CloudFile[] = []
+    let page = ''
+    do {
+      const res = await ensureOk(
+        await request(
+          `${api}?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,size)&spaces=drive&pageSize=1000${order}${page ? `&pageToken=${page}` : ''}`,
+          { headers: auth }
+        ),
+        'Google Drive list'
+      )
+      const data = await res.json()
+      for (const file of data.files || [])
+        files.push({ id: file.id, name: file.name, size: Number(file.size) })
+      page = data.nextPageToken || ''
+    } while (page)
+    return files
+  }
+
+  return {
+    async list(area) {
+      const id = await folder(area, false)
+      if (!id) return []
+      return listQuery(
+        `'${id}' in parents and trashed = false and mimeType != '${folderType}'`
+      )
+    },
+    async upload(area, name, size, content) {
+      const parent = await folder(area, true)
+      const session = await ensureOk(
+        await request(
+          'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size',
+          {
+            method: 'POST',
+            headers: {
+              ...auth,
+              'Content-Type': 'application/json; charset=UTF-8',
+              'X-Upload-Content-Type': 'application/zip',
+              'X-Upload-Content-Length': String(size)
+            },
+            body: JSON.stringify({
+              name,
+              parents: [parent],
+              mimeType: 'application/zip'
+            })
+          }
+        ),
+        'Google Drive upload'
+      )
+      const target = session.headers.get('location')
+      if (!target) throw new Error('Google Drive upload failed: no session')
+      let offset = 0
+      let last: Response | undefined
+      for await (const chunk of fixedChunks(content, CHUNK_BYTES)) {
+        last = await request(target, {
+          method: 'PUT',
+          headers: {
+            'Content-Range': `bytes ${offset}-${offset + chunk.length - 1}/${size}`
+          },
+          body: chunk
+        })
+        offset += chunk.length
+        // 308 = parte recebida, ainda falta o resto.
+        if (last.status !== 308) await ensureOk(last, 'Google Drive upload')
+      }
+      if (!last || offset !== size || last.status === 308)
+        throw new Error('Google Drive upload failed: tamanho não confere.')
+      const data = await last.json()
+      return { id: data.id, name, size }
+    },
+    async remove(file) {
+      const res = await request(`${api}/${file.id}`, {
+        method: 'DELETE',
+        headers: auth
+      })
+      if (res.status !== 404) await ensureOk(res, 'Google Drive delete')
+    },
+    async download(file) {
+      return ensureOk(
+        await request(`${api}/${file.id}?alt=media`, { headers: auth }),
+        'Google Drive download'
+      )
+    },
+    legacy() {
+      return listQuery(
+        "(name contains '.GhostBackup' or name contains '.ghostbackup' or name contains '.Ghost.Backup' or name = 'Ghost_Backup.ghostbackup') and trashed = false",
+        '&orderBy=createdTime%20desc'
+      ).then((files) => files.filter((f) => LEGACY_PATTERN.test(f.name)))
+    }
+  }
+}
+
+function dropboxDrive(request: CloudRequest, token: string): CloudDrive {
+  const auth = { Authorization: `Bearer ${token}` }
+  const path = (area: Area) =>
+    area === 'saves' ? `/${CLOUD_FOLDER}/saves` : `/${CLOUD_FOLDER}`
+  const rpc = (endpoint: string, body: unknown) =>
+    request(`https://api.dropboxapi.com/2/${endpoint}`, {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  const content = (endpoint: string, arg: unknown, body?: Buffer) =>
+    request(`https://content.dropboxapi.com/2/${endpoint}`, {
+      method: 'POST',
+      headers: {
+        ...auth,
+        'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': JSON.stringify(arg)
+      },
+      body
+    })
+  const listFolder = async (folder: string) => {
+    const entries: Array<Record<string, any>> = []
+    let res = await rpc('files/list_folder', { path: folder })
+    // Pasta ainda não existe: nada enviado.
+    if (res.status === 409) return entries
+    for (;;) {
+      const data = await (await ensureOk(res, 'Dropbox list')).json()
+      entries.push(...(data.entries || []))
+      if (!data.has_more) return entries
+      res = await rpc('files/list_folder/continue', { cursor: data.cursor })
+    }
+  }
+  const asFile = (entry: Record<string, any>): CloudFile => ({
+    id: entry.path_lower || entry.path_display,
+    name: entry.name,
+    size: Number(entry.size)
+  })
+
+  return {
+    async list(area) {
+      return (await listFolder(path(area)))
+        .filter((e) => e['.tag'] === 'file')
+        .map(asFile)
+    },
+    async upload(area, name, size, chunks) {
+      const start = await ensureOk(
+        await content('files/upload_session/start', { close: false }),
+        'Dropbox upload'
+      )
+      const session = (await start.json()).session_id as string
+      let offset = 0
+      for await (const chunk of fixedChunks(chunks, CHUNK_BYTES)) {
+        await ensureOk(
+          await content(
+            'files/upload_session/append_v2',
+            { cursor: { session_id: session, offset }, close: false },
+            chunk
+          ),
+          'Dropbox upload'
+        )
+        offset += chunk.length
+      }
+      if (offset !== size)
+        throw new Error('Dropbox upload failed: tamanho não confere.')
+      const done = await ensureOk(
+        await content('files/upload_session/finish', {
+          cursor: { session_id: session, offset },
+          commit: {
+            path: `${path(area)}/${name}`,
+            mode: 'overwrite',
+            mute: true
+          }
+        }),
+        'Dropbox upload'
+      )
+      return asFile(await done.json())
+    },
+    async remove(file) {
+      const res = await rpc('files/delete_v2', { path: file.id })
+      if (res.status !== 409) await ensureOk(res, 'Dropbox delete')
+    },
+    async download(file) {
+      return ensureOk(
+        await content('files/download', { path: file.id }),
+        'Dropbox download'
+      )
+    },
+    async legacy() {
+      return (await listFolder(''))
+        .filter((e) => e['.tag'] === 'file' && LEGACY_PATTERN.test(e.name))
+        .sort((a, b) =>
+          String(b.server_modified || '').localeCompare(
+            String(a.server_modified || '')
+          )
+        )
+        .map(asFile)
+    }
+  }
+}
+
+function oneDrive(request: CloudRequest, token: string): CloudDrive {
+  const auth = { Authorization: `Bearer ${token}` }
+  const base = 'https://graph.microsoft.com/v1.0/me/drive'
+  const path = (area: Area) =>
+    area === 'saves' ? `${CLOUD_FOLDER}/saves` : CLOUD_FOLDER
+  const children = async (folder: string) => {
+    const items: Array<Record<string, any>> = []
+    let next = `${base}/root:/${folder}:/children?$select=id,name,size,file,lastModifiedDateTime&$top=999`
+    while (next) {
+      const res = await request(next, { headers: auth })
+      // Pasta ainda não existe: nada enviado.
+      if (res.status === 404) return items
+      const data = await (await ensureOk(res, 'OneDrive list')).json()
+      items.push(...(data.value || []))
+      next = data['@odata.nextLink'] || ''
+    }
+    return items
+  }
+  const asFile = (item: Record<string, any>): CloudFile => ({
+    id: item.id,
+    name: item.name,
+    size: Number(item.size)
+  })
+
+  return {
+    async list(area) {
+      return (await children(path(area))).filter((e) => e.file).map(asFile)
+    },
+    async upload(area, name, size, chunks) {
+      const session = await ensureOk(
+        await request(
+          `${base}/root:/${path(area)}/${name}:/createUploadSession`,
+          {
+            method: 'POST',
+            headers: { ...auth, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              item: { '@microsoft.graph.conflictBehavior': 'replace' }
+            })
+          }
+        ),
+        'OneDrive upload'
+      )
+      const target = (await session.json()).uploadUrl as string
+      let offset = 0
+      let last: Response | undefined
+      for await (const chunk of fixedChunks(chunks, CHUNK_BYTES)) {
+        // A URL da sessão já autoriza o envio; o token não vai junto.
+        last = await ensureOk(
+          await request(target, {
+            method: 'PUT',
+            headers: {
+              'Content-Range': `bytes ${offset}-${offset + chunk.length - 1}/${size}`
+            },
+            body: chunk
+          }),
+          'OneDrive upload'
+        )
+        offset += chunk.length
+      }
+      if (!last || offset !== size)
+        throw new Error('OneDrive upload failed: tamanho não confere.')
+      return asFile(await last.json())
+    },
+    async remove(file) {
+      const res = await request(`${base}/items/${file.id}`, {
+        method: 'DELETE',
+        headers: auth
+      })
+      if (res.status !== 404) await ensureOk(res, 'OneDrive delete')
+    },
+    async download(file) {
+      return ensureOk(
+        await request(`${base}/items/${file.id}/content`, { headers: auth }),
+        'OneDrive download'
+      )
+    },
+    async legacy() {
+      return (await children(CLOUD_FOLDER))
+        .filter((e) => e.file && LEGACY_PATTERN.test(e.name || ''))
+        .sort((a, b) =>
+          String(b.lastModifiedDateTime || '').localeCompare(
+            String(a.lastModifiedDateTime || '')
+          )
+        )
+        .map(asFile)
+    }
+  }
+}
+
+async function connectDrive(signal?: AbortSignal) {
+  const { provider, tokens } = loadTokens()
+  if (!provider || !tokens) return undefined
+  signal?.throwIfAborted()
+  const token = await getValidAccessToken(provider, tokens, signal)
+  const request: CloudRequest = (target, init = {}) => {
+    signal?.throwIfAborted()
+    return fetch(target, { ...init, signal })
+  }
+  const drive =
+    provider === 'google'
+      ? googleDrive(request, token)
+      : provider === 'dropbox'
+        ? dropboxDrive(request, token)
+        : provider === 'onedrive'
+          ? oneDrive(request, token)
+          : undefined
+  return drive && { provider, drive }
+}
+
+function placeholderEntries(snapshot: {
+  files: SaveSnapshot['files']
+}): ZipEntry[] {
+  return snapshot.files.map((file) => ({
+    name: file.relativePath,
+    size: file.bytes,
+    crc: 0,
+    mtime: new Date(0)
+  }))
+}
+
 // Upload backup to the connected cloud service
 export async function uploadBackupToCloud(
   backupData: any,
   signal?: AbortSignal,
   options: { skipIfUnchanged?: boolean } = {}
 ): Promise<{ success: boolean; error?: string; skipped?: boolean }> {
-  const { provider, tokens } = loadTokens()
-  if (!provider || !tokens) {
+  const { provider: connected, tokens } = loadTokens()
+  if (!connected || !tokens) {
     return { success: false, error: 'Nenhuma conta de nuvem conectada.' }
   }
 
   try {
     signal?.throwIfAborted()
-    const backupBuffer = Buffer.from(JSON.stringify(backupData), 'utf-8')
-    const fingerprint = backupFingerprint(provider, backupBuffer)
+    const json = Buffer.from(JSON.stringify(backupData), 'utf-8')
+    const fingerprint = backupFingerprint(connected, json)
+    const connection = await connectDrive(signal)
+    if (!connection) throw new Error(`Serviço de nuvem desconhecido.`)
+    const { provider, drive } = connection
+    const backupsDir = savesDirectory(userDataPath)
+    const saves: SaveSnapshot[] = Array.isArray(
+      backupData?.externalGames?.saves
+    )
+      ? backupData.externalGames.saves
+      : []
 
-    // Envio automático (ao sair ou diário) com o mesmo conteúdo do último
-    // envio bem-sucedido: não manda de novo ~100 MB que já estão na nuvem.
-    // O botão manual sempre envia, para recriar um arquivo apagado na nuvem.
-    const previousState = readBackupState()
-    if (
-      options.skipIfUnchanged &&
-      previousState.lastUploadFingerprint === fingerprint
-    ) {
-      logInfo(
-        'Cloud backup unchanged since last upload; nothing to send.',
-        LogPrefix.Backend
+    // 1. Saves: um .zip por jogo, só os que ainda não estão na nuvem.
+    const inCloud = await drive.list('saves')
+    const wanted = new Set<string>()
+    let sent = 0
+    let sentBytes = 0
+    for (const snapshot of saves) {
+      if (!isSafeBackupId(snapshot?.backupId)) continue
+      const name = `${snapshot.backupId}.zip`
+      wanted.add(name)
+      // O tamanho do .zip sai só do tamanho dos arquivos: dá para saber se
+      // a nuvem já tem este snapshot sem ler os saves do disco.
+      const size = zipSize(placeholderEntries(snapshot))
+      const existing = inCloud.filter((file) => file.name === name)
+      if (existing.some((file) => file.size === size)) continue
+      const entries = await snapshotEntries(backupsDir, snapshot)
+      const uploaded = await drive.upload(
+        'saves',
+        name,
+        zipSize(entries),
+        zipChunks(entries, signal)
       )
-      const { lastError, pendingUpload, ...rest } = previousState
-      writeBackupState({ ...rest, lastSuccess: Date.now() })
-      return { success: true, skipped: true }
+      for (const old of existing)
+        if (old.id !== uploaded.id) await drive.remove(old).catch(() => {})
+      sent++
+      sentBytes += size
+    }
+    // Capas, plugins e outras pastas: mesmo esquema, um .zip por pacote com
+    // o conteúdo no nome; o que não mudou não sobe de novo.
+    for (const pack of Array.isArray(backupData?.filePacks)
+      ? backupData.filePacks
+      : []) {
+      if (!isKnownPack(pack)) continue
+      wanted.add(pack.zip)
+      const size = zipSize(placeholderEntries(pack))
+      const existing = inCloud.filter((file) => file.name === pack.zip)
+      if (existing.some((file) => file.size === size)) continue
+      const entries = await packEntries(pack)
+      const uploaded = await drive.upload(
+        'saves',
+        pack.zip,
+        zipSize(entries),
+        zipChunks(entries, signal)
+      )
+      for (const old of existing)
+        if (old.id !== uploaded.id) await drive.remove(old).catch(() => {})
+      sent++
+      sentBytes += size
     }
 
-    const accessToken = await getValidAccessToken(provider, tokens, signal)
-    const request = (target: string, init: RequestInit) => {
-      signal?.throwIfAborted()
-      return fetch(target, { ...init, signal })
+    // 2. Configurações: sobem por último, para a lista de saves que elas
+    //    carregam só apontar para .zip que já estão na nuvem.
+    const configs = (await drive.list('root')).filter(
+      (file) => file.name === CONFIG_ZIP
+    )
+    const previous = readBackupState()
+    const configUnchanged =
+      options.skipIfUnchanged === true &&
+      configs.length > 0 &&
+      previous.lastUploadFingerprint === fingerprint
+    if (!configUnchanged) {
+      const entries = [bufferEntry(BACKUP_JSON, json)]
+      const uploaded = await drive.upload(
+        'root',
+        CONFIG_ZIP,
+        zipSize(entries),
+        zipChunks(entries, signal)
+      )
+      for (const old of configs)
+        if (old.id !== uploaded.id) await drive.remove(old).catch(() => {})
     }
-    const authHeader = { Authorization: `Bearer ${accessToken}` }
-    const now = new Date()
-    const dd = String(now.getDate()).padStart(2, '0')
-    const mm = String(now.getMonth() + 1).padStart(2, '0')
-    const yyyy = now.getFullYear()
-    const fileName = `${dd}-${mm}-${yyyy}.GhostBackup`
 
-    // Backups antigos do Ghost, apagados só depois que o novo foi confirmado.
-    let previousFiles: Array<{ id: string; name: string }> = []
-
-    if (provider === 'google') {
+    // 3. Saves de snapshots que não são mais os atuais.
+    for (const file of inCloud) {
+      if (wanted.has(file.name)) continue
       try {
-        const query = encodeURIComponent(
-          "(name contains '.GhostBackup' or name contains '.ghostbackup' or name contains '.Ghost.Backup' or name = 'Ghost_Backup.ghostbackup') and trashed = false"
-        )
-        const listRes = await request(
-          `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)&spaces=drive&pageSize=100`,
-          { headers: authHeader }
-        )
-        if (listRes.ok) {
-          const listData = await listRes.json()
-          previousFiles = listData.files || []
-        }
+        await drive.remove(file)
       } catch (err) {
         signal?.throwIfAborted()
         logError(
-          `Erro ao listar backups anteriores no Google Drive: ${err}`,
-          LogPrefix.Backend
-        )
-      }
-
-      // Upload "resumable": o "multipart" é indicado pelo Google só para
-      // arquivos de até 5 MB, e o backup passa de 100 MB. Também evita a
-      // cópia extra do pacote que o corpo multipart montava em memória.
-      const sessionRes = await request(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',
-        {
-          method: 'POST',
-          headers: {
-            ...authHeader,
-            'Content-Type': 'application/json; charset=UTF-8',
-            'X-Upload-Content-Type': 'application/octet-stream',
-            'X-Upload-Content-Length': String(backupBuffer.length)
-          },
-          body: JSON.stringify({
-            name: fileName,
-            mimeType: 'application/octet-stream'
-          })
-        }
-      )
-      const sessionUrl = sessionRes.headers.get('location')
-      if (!sessionRes.ok || !sessionUrl)
-        throw new Error(
-          `Google Drive upload failed: ${await sessionRes.text()}`
-        )
-      const uploadRes = await request(sessionUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: backupBuffer
-      })
-      if (!uploadRes.ok)
-        throw new Error(`Google Drive upload failed: ${await uploadRes.text()}`)
-      const uploadedData = await uploadRes.json()
-      const newFileId = uploadedData.id
-      previousFiles = previousFiles.filter((f) => f.id && f.id !== newFileId)
-    } else if (provider === 'dropbox') {
-      const res = await request(
-        'https://content.dropboxapi.com/2/files/upload',
-        {
-          method: 'POST',
-          headers: {
-            ...authHeader,
-            'Content-Type': 'application/octet-stream',
-            'Dropbox-API-Arg': JSON.stringify({
-              path: `/${fileName}`,
-              mode: 'overwrite',
-              mute: true
-            })
-          },
-          body: backupBuffer
-        }
-      )
-      if (!res.ok) throw new Error(`Dropbox upload failed: ${await res.text()}`)
-      try {
-        const listRes = await request(
-          'https://api.dropboxapi.com/2/files/list_folder',
-          {
-            method: 'POST',
-            headers: { ...authHeader, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: '' })
-          }
-        )
-        if (listRes.ok) {
-          const listData = await listRes.json()
-          previousFiles = (listData.entries || [])
-            .filter(
-              (e: any) =>
-                e['.tag'] === 'file' &&
-                BACKUP_NAME_PATTERN.test(e.name || '') &&
-                e.name.toLowerCase() !== fileName.toLowerCase()
-            )
-            .map((e: any) => ({
-              id: e.path_lower || `/${e.name}`,
-              name: e.name
-            }))
-        }
-      } catch (err) {
-        signal?.throwIfAborted()
-        logError(
-          `Erro ao listar backups anteriores no Dropbox: ${err}`,
-          LogPrefix.Backend
-        )
-      }
-    } else if (provider === 'onedrive') {
-      const res = await request(
-        `https://graph.microsoft.com/v1.0/me/drive/root:/GhostBackups/${fileName}:/content`,
-        {
-          method: 'PUT',
-          headers: {
-            ...authHeader,
-            'Content-Type': 'application/json'
-          },
-          body: backupBuffer
-        }
-      )
-      if (!res.ok)
-        throw new Error(`OneDrive upload failed: ${await res.text()}`)
-      const uploaded = await res.json().catch(() => ({}))
-      try {
-        const listRes = await request(
-          'https://graph.microsoft.com/v1.0/me/drive/root:/GhostBackups:/children?$select=id,name,file',
-          { headers: authHeader }
-        )
-        if (listRes.ok) {
-          const listData = await listRes.json()
-          previousFiles = (listData.value || [])
-            .filter(
-              (e: any) =>
-                e.file &&
-                BACKUP_NAME_PATTERN.test(e.name || '') &&
-                e.id !== uploaded?.id &&
-                e.name.toLowerCase() !== fileName.toLowerCase()
-            )
-            .map((e: any) => ({ id: e.id, name: e.name }))
-        }
-      } catch (err) {
-        signal?.throwIfAborted()
-        logError(
-          `Erro ao listar backups anteriores no OneDrive: ${err}`,
-          LogPrefix.Backend
-        )
-      }
-    }
-
-    // O novo backup já está na nuvem: mantém só ele. Antes, Dropbox e
-    // OneDrive acumulavam um arquivo de ~100 MB por dia.
-    for (const prev of previousFiles) {
-      try {
-        const res =
-          provider === 'google'
-            ? await request(
-                `https://www.googleapis.com/drive/v3/files/${prev.id}`,
-                { method: 'DELETE', headers: authHeader }
-              )
-            : provider === 'dropbox'
-              ? await request('https://api.dropboxapi.com/2/files/delete_v2', {
-                  method: 'POST',
-                  headers: {
-                    ...authHeader,
-                    'Content-Type': 'application/json'
-                  },
-                  body: JSON.stringify({ path: prev.id })
-                })
-              : await request(
-                  `https://graph.microsoft.com/v1.0/me/drive/items/${prev.id}`,
-                  { method: 'DELETE', headers: authHeader }
-                )
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        logInfo(
-          `Backup anterior excluído da nuvem (${provider}): ${prev.name}`,
-          LogPrefix.Backend
-        )
-      } catch (delErr) {
-        signal?.throwIfAborted()
-        logError(
-          `Falha ao excluir backup anterior da nuvem (${provider}, ${prev.name}): ${delErr}`,
+          `Falha ao excluir save antigo da nuvem (${provider}, ${file.name}): ${err}`,
           LogPrefix.Backend
         )
       }
     }
 
     signal?.throwIfAborted()
+    const skipped = sent === 0 && configUnchanged
     logInfo(
-      `Backup successfully uploaded to ${provider} as ${fileName}`,
+      skipped
+        ? 'Cloud backup unchanged since last upload; nothing to send.'
+        : `Backup successfully uploaded to ${provider}: ${sent} save(s) (${Math.round(sentBytes / 1048576)} MB)${configUnchanged ? '' : ' and settings'}.`,
       LogPrefix.Backend
     )
     // Uma gravação só: o config.json carrega o localStorageBackup e passa de
@@ -706,11 +1010,11 @@ export async function uploadBackupToCloud(
       lastSuccess: Date.now(),
       lastUploadFingerprint: fingerprint
     })
-    return { success: true }
+    return skipped ? { success: true, skipped } : { success: true }
   } catch (err) {
     if (signal?.aborted) {
-      // Encerramento do app: não é falha. Fica pendente e é enviado na
-      // próxima abertura, sem marcar o ícone da nuvem como erro.
+      // Encerramento do app: não é falha. Os .zip de jogos que terminaram de
+      // subir ficam na nuvem; o resto é enviado na próxima abertura.
       logWarning(
         'Cloud backup upload interrupted by app shutdown; it will be sent on next start.',
         LogPrefix.Backend
@@ -748,140 +1052,104 @@ function writeBackupState(state: BackupState) {
   ;(configStore as any).set('backup', state)
 }
 
-// Download backup from the connected cloud service
-export async function downloadBackupFromCloud(): Promise<{
-  success: boolean
-  data?: any
-  error?: string
-}> {
-  const { provider, tokens } = loadTokens()
-  if (!provider || !tokens) {
-    return { success: false, error: 'Nenhuma conta de nuvem conectada.' }
+/** Baixa para um arquivo temporário, sem juntar o conteúdo na memória. */
+async function downloadToTemp(res: Response) {
+  const target = join(
+    tmpdir(),
+    `ghost-backup-${crypto.randomBytes(6).toString('hex')}.zip`
+  )
+  if (!res.body) throw new Error('Download vazio.')
+  await pipeline(
+    Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]),
+    createWriteStream(target)
+  )
+  return target
+}
+
+export interface OpenedBackup {
+  backupData: any
+  /** Extrai o save de um snapshot para a pasta indicada. */
+  restoreSave?: (backupId: string, target: string) => Promise<number>
+  /** Extrai um pacote de arquivos (capas, plugins...) para a pasta indicada. */
+  restorePack?: (
+    pack: FilePack,
+    target: string,
+    skip?: (relativePath: string) => boolean
+  ) => Promise<number>
+  close: () => void
+}
+
+/**
+ * Abre o backup mais recente da nuvem. No formato atual, baixa só o .zip de
+ * configurações; o de cada jogo é baixado na hora de restaurar aquele save.
+ * Sem ele, cai no backup antigo em JSON.
+ */
+export async function openCloudBackup(): Promise<
+  { success: true; backup: OpenedBackup } | { success: false; error: string }
+> {
+  const temporary: string[] = []
+  const close = () => {
+    for (const file of temporary.splice(0)) rmSync(file, { force: true })
   }
-
   try {
-    const accessToken = await getValidAccessToken(provider, tokens)
-    let content = ''
+    const connection = await connectDrive()
+    if (!connection)
+      return { success: false, error: 'Nenhuma conta de nuvem conectada.' }
+    const { drive } = connection
 
-    if (provider === 'google') {
-      // 1. Buscar o backup mais recente ordenado por createdTime decrescente
-      const searchRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files?q=(name contains '.GhostBackup' or name contains '.ghostbackup' or name contains '.Ghost.Backup' or name = 'Ghost_Backup.ghostbackup') and trashed = false&orderBy=createdTime desc&fields=files(id, name, createdTime)&spaces=drive`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        }
+    const config = (await drive.list('root')).find(
+      (file) => file.name === CONFIG_ZIP
+    )
+    if (config) {
+      const configZip = await downloadToTemp(await drive.download(config))
+      temporary.push(configZip)
+      const backupData = JSON.parse(
+        (await readZipText(configZip, BACKUP_JSON)).replace(/^\uFEFF/, '')
       )
-      const searchData = await searchRes.json()
-      const existingFile = searchData.files?.[0]
-
-      if (!existingFile) {
-        return {
-          success: false,
-          error: 'Arquivo de backup não encontrado no Google Drive.'
+      const saves = await drive.list('saves')
+      const restoreSave = async (backupId: string, target: string) => {
+        const file = saves.find((item) => item.name === `${backupId}.zip`)
+        if (!file) throw new Error(`Save ${backupId} não está na nuvem.`)
+        const zip = await downloadToTemp(await drive.download(file))
+        try {
+          return await extractZipFolder(zip, '', target)
+        } finally {
+          rmSync(zip, { force: true })
         }
       }
-
-      // 2. Download do conteúdo do arquivo mais recente
-      const res = await fetch(
-        `https://www.googleapis.com/drive/v3/files/${existingFile.id}?alt=media`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` }
+      const restorePack = async (
+        pack: FilePack,
+        target: string,
+        skip?: (relativePath: string) => boolean
+      ) => {
+        const file = saves.find((item) => item.name === pack.zip)
+        if (!file) throw new Error(`${pack.zip} não está na nuvem.`)
+        const zip = await downloadToTemp(await drive.download(file))
+        try {
+          return await extractZipFolder(zip, '', target, skip)
+        } finally {
+          rmSync(zip, { force: true })
         }
-      )
-      if (!res.ok)
-        throw new Error(`Google Drive download failed: ${await res.text()}`)
-      content = await res.text()
-    } else if (provider === 'dropbox') {
-      // Tenta listar arquivos na pasta raiz e encontrar o .GhostBackup mais recente
-      let path = '/Ghost_Backup.ghostbackup'
-      try {
-        const listRes = await fetch(
-          'https://api.dropboxapi.com/2/files/list_folder',
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ path: '' })
-          }
-        )
-        if (listRes.ok) {
-          const listData = await listRes.json()
-          const ghostFiles = (listData.entries || [])
-            .filter(
-              (e: any) =>
-                e['.tag'] === 'file' &&
-                (e.name.includes('.GhostBackup') ||
-                  e.name.includes('.ghostbackup') ||
-                  e.name.includes('.Ghost.Backup'))
-            )
-            .sort((a: any, b: any) =>
-              (b.server_modified || '').localeCompare(a.server_modified || '')
-            )
-          if (ghostFiles.length > 0) {
-            path = ghostFiles[0].path_display || `/${ghostFiles[0].name}`
-          }
-        }
-      } catch {}
-
-      const res = await fetch(
-        'https://content.dropboxapi.com/2/files/download',
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Dropbox-API-Arg': JSON.stringify({ path })
-          }
-        }
-      )
-      if (!res.ok)
-        throw new Error(`Dropbox download failed: ${await res.text()}`)
-      content = await res.text()
-    } else if (provider === 'onedrive') {
-      let path = '/GhostBackups/Ghost_Backup.ghostbackup'
-      try {
-        const listRes = await fetch(
-          'https://graph.microsoft.com/v1.0/me/drive/root:/GhostBackups:/children',
-          {
-            headers: { Authorization: `Bearer ${accessToken}` }
-          }
-        )
-        if (listRes.ok) {
-          const listData = await listRes.json()
-          const ghostFiles = (listData.value || [])
-            .filter(
-              (e: any) =>
-                e.file &&
-                (e.name.includes('.GhostBackup') ||
-                  e.name.includes('.ghostbackup') ||
-                  e.name.includes('.Ghost.Backup'))
-            )
-            .sort((a: any, b: any) =>
-              (b.lastModifiedDateTime || '').localeCompare(
-                a.lastModifiedDateTime || ''
-              )
-            )
-          if (ghostFiles.length > 0) {
-            path = `/GhostBackups/${ghostFiles[0].name}`
-          }
-        }
-      } catch {}
-
-      const res = await fetch(
-        `https://graph.microsoft.com/v1.0/me/drive/root:${path}:/content`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        }
-      )
-      if (!res.ok)
-        throw new Error(`OneDrive download failed: ${await res.text()}`)
-      content = await res.text()
+      }
+      return {
+        success: true,
+        backup: { backupData, restoreSave, restorePack, close }
+      }
     }
 
-    const backupData = JSON.parse(content.replace(/^\uFEFF/, '').trim())
-    return { success: true, data: backupData }
+    const legacy = (await drive.legacy())[0]
+    if (!legacy)
+      return { success: false, error: 'Nenhum backup encontrado na nuvem.' }
+    const text = await (await drive.download(legacy)).text()
+    return {
+      success: true,
+      backup: {
+        backupData: JSON.parse(text.replace(/^\uFEFF/, '').trim()),
+        close
+      }
+    }
   } catch (err) {
+    close()
     logError(`Cloud backup download failed: ${err}`, LogPrefix.Backend)
     return { success: false, error: String(err) }
   }

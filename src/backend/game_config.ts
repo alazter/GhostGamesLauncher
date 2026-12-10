@@ -48,6 +48,11 @@ abstract class GameConfig {
    * @param appName Game to get handler of.
    * @returns GameConfig instance.
    */
+  /** Esquece as configurações carregadas: relidas do disco (restauração de backup). */
+  public static forgetLoaded(): void {
+    GameConfig.instances.clear()
+  }
+
   public static get(appName: string): GameConfig {
     const existing = GameConfig.instances.get(appName)
     if (existing) {

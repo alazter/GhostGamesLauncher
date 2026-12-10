@@ -230,6 +230,25 @@ export class RecompManager {
   private repaired = false
 
   private constructor() {
+    this.load()
+  }
+
+  /**
+   * Relê o state.json depois de restaurar um backup. Sem isto o estado em
+   * memória sobrescreveria o arquivo restaurado na próxima gravação.
+   */
+  reloadAfterRestore(): boolean {
+    if (this.running || this.queue.length) return false
+    this.jobs = {}
+    this.matches.clear()
+    this.romFiles = undefined
+    this.repaired = false
+    this.load()
+    this.emit()
+    return true
+  }
+
+  private load() {
     try {
       if (existsSync(this.stateFile)) {
         const data = JSON.parse(

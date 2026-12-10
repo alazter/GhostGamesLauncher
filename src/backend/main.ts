@@ -43,6 +43,7 @@ import {
   readFileSync,
   writeFileSync,
   mkdirSync,
+  renameSync,
   unlinkSync
 } from 'graceful-fs'
 import { execFile } from 'child_process'
@@ -237,12 +238,15 @@ import {
   clearCloudTokens,
   getCloudProviderStatus,
   uploadBackupToCloud,
-  downloadBackupFromCloud,
+  openCloudBackup,
+  type OpenedBackup,
   getGoogleCredentials,
   setGoogleCredentials
 } from './backup/cloudBackup'
 
 import { getBackupPayload } from './backup/backupHelper'
+import { openLocalBackup, writeLocalBackup } from './backup/backupFile'
+import { isSafeBackupId } from './backup/saveArchive'
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -1594,17 +1598,12 @@ addHandler(
     const dd = String(now.getDate()).padStart(2, '0')
     const mm = String(now.getMonth() + 1).padStart(2, '0')
     const yyyy = now.getFullYear()
-    const defaultBackupName = `${dd}-${mm}-${yyyy}.GhostBackup`
+    const defaultBackupName = `${dd}-${mm}-${yyyy}.GhostBackup.zip`
 
     const { filePath, canceled } = await dialog.showSaveDialog(mainWindow!, {
       title: 'Exportar Backup do Ghost Games Launcher',
       defaultPath: defaultBackupName,
-      filters: [
-        {
-          name: 'Ghost Backup (*.GhostBackup)',
-          extensions: ['GhostBackup', 'Ghost.Backup', 'ghostbackup', 'json']
-        }
-      ]
+      filters: [{ name: 'Ghost Backup (*.zip)', extensions: ['zip'] }]
     })
 
     if (canceled || !filePath) {
@@ -1617,7 +1616,8 @@ addHandler(
       }
       const backupData = await getBackupPayload()
 
-      writeFileSync(filePath, JSON.stringify(backupData, null, 2), 'utf-8')
+      // .zip único com configurações e todos os saves, sem limite de tamanho.
+      await writeLocalBackup(filePath, backupData)
       return { success: true, filePath }
     } catch (error) {
       logError(['Failed to export backup:', error], LogPrefix.Backend)
@@ -1626,20 +1626,33 @@ addHandler(
   }
 )
 
-addHandler('importGhostBackup', async (event, fileContent?: string) => {
+addHandler('importGhostBackup', async (event, source) => {
+  let opened: OpenedBackup | undefined
   try {
     let backupData: any
 
-    if (fileContent) {
-      backupData = JSON.parse(fileContent)
+    if (typeof source === 'string') {
+      backupData = JSON.parse(source)
+    } else if (source?.cloud) {
+      // Baixa e restaura no backend: o backup não passa mais pela interface.
+      const cloud = await openCloudBackup()
+      if (!cloud.success) return { success: false, error: cloud.error }
+      opened = cloud.backup
+      backupData = opened.backupData
     } else {
       const mainWindow = getMainWindow()
       const { filePaths, canceled } = await dialog.showOpenDialog(mainWindow!, {
         title: 'Importar Backup do Ghost Games Launcher',
         filters: [
           {
-            name: 'Ghost Backup (*.GhostBackup, *.json)',
-            extensions: ['GhostBackup', 'Ghost.Backup', 'ghostbackup', 'json']
+            name: 'Ghost Backup (*.zip, *.GhostBackup, *.json)',
+            extensions: [
+              'zip',
+              'GhostBackup',
+              'Ghost.Backup',
+              'ghostbackup',
+              'json'
+            ]
           }
         ],
         properties: ['openFile']
@@ -1649,10 +1662,13 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
         return { success: false, error: 'Importação cancelada.' }
       }
 
-      const filePath = filePaths[0]
-      const rawContent = readFileSync(filePath, 'utf-8')
-      backupData = JSON.parse(rawContent)
+      opened = await openLocalBackup(filePaths[0])
+      backupData = opened.backupData
     }
+    const restoreSave = opened?.restoreSave
+    const failedSaves: string[] = []
+    const restoredSaves: string[] = []
+    let savesSummary: string | undefined
 
     // Validate and merge protected release history before changing any other settings.
     if (backupData.releaseArchive !== undefined) {
@@ -1701,7 +1717,17 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
         )
       }
     }
-    if (backupData.gameOverrides) {
+    if (
+      backupData.gameOverrides &&
+      typeof backupData.gameOverrides === 'object'
+    ) {
+      // Capas personalizadas: o backup traz o caminho do PC de origem.
+      const { relocateCustomCover } = await import('./backup/filePacks')
+      for (const override of Object.values(backupData.gameOverrides))
+        if (override && typeof override === 'object')
+          for (const [key, value] of Object.entries(override))
+            (override as Record<string, unknown>)[key] =
+              relocateCustomCover(value)
       gameOverridesStore.set('overrides', backupData.gameOverrides)
       sendFrontendMessage('metadataChanged', backupData.gameOverrides)
     }
@@ -1755,13 +1781,10 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
         const { userDataPath } = await import('./constants/paths')
 
         if (backupData.externalGames.state) {
-          const externalRoot = join(userDataPath, 'external-games')
-          mkdirSync(externalRoot, { recursive: true })
-          const statePath = join(externalRoot, 'state.json')
-          writeFileSync(
-            statePath,
-            JSON.stringify(backupData.externalGames.state, null, 2),
-            'utf8'
+          // Troca o estado em memória: gravar só o state.json não bastava,
+          // o GhostShield já aberto o sobrescrevia com o estado anterior.
+          ExternalGames.getInstance().restoreState(
+            backupData.externalGames.state
           )
         }
 
@@ -1777,6 +1800,7 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
               ''
             )
             if (safeBackupId && Array.isArray(pack.files)) {
+              restoredSaves.push(safeBackupId)
               const targetFolder = path.resolve(backupsDir, safeBackupId)
               if (!targetFolder.startsWith(backupsDir + path.sep)) continue
               mkdirSync(targetFolder, { recursive: true })
@@ -1798,6 +1822,76 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
             }
           }
         }
+        // Formato .zip: cada save vem inteiro, extraído direto para a pasta
+        // do snapshot (da nuvem, um .zip por jogo; do arquivo, saves/<id>/).
+        if (
+          backupData.externalGames.savesFormat === 'zip' &&
+          Array.isArray(backupData.externalGames.saves)
+        ) {
+          const backupsDir = path.resolve(
+            userDataPath,
+            'external-games',
+            'backups'
+          )
+          for (const save of backupData.externalGames.saves) {
+            if (!isSafeBackupId(save?.backupId)) continue
+            try {
+              if (!restoreSave) throw new Error('backup sem saves')
+              await restoreSave(
+                save.backupId,
+                path.resolve(backupsDir, save.backupId)
+              )
+              restoredSaves.push(save.backupId)
+            } catch (err) {
+              failedSaves.push(save.backupId)
+              logWarning(
+                [`Failed to restore save ${save.backupId}:`, err],
+                LogPrefix.Backend
+              )
+            }
+          }
+        }
+        // Coloca os saves de volta nas pastas dos jogos instalados.
+        const { applied, pending, failed, declined } =
+          await ExternalGames.getInstance().applyRestoredSaves(
+            restoredSaves,
+            async (titles) => {
+              const list = titles.slice(0, 15).join('\n• ')
+              const more =
+                titles.length > 15 ? `\n…e mais ${titles.length - 15}` : ''
+              const options = {
+                type: 'question' as const,
+                title: 'Restaurar saves dos jogos',
+                message: `Aplicar os saves do backup em ${titles.length} jogo(s) instalado(s)?`,
+                detail:
+                  `O save que está hoje na pasta destes jogos será substituído pelo do backup:\n• ${list}${more}\n\n` +
+                  'Por segurança, o Ghost guarda uma cópia do save atual no GhostShield antes de substituir. ' +
+                  'Se escolher manter, os saves do backup ficam no GhostShield e podem ser aplicados depois em Restaurar.',
+                buttons: ['Substituir saves', 'Manter os saves atuais'],
+                defaultId: 0,
+                cancelId: 1,
+                noLink: true
+              }
+              const window = getMainWindow()
+              const { response } = window
+                ? await dialog.showMessageBox(window, options)
+                : await dialog.showMessageBox(options)
+              return response === 0
+            }
+          )
+        const parts = [
+          applied.length && `${applied.length} save(s) aplicados nos jogos`,
+          declined.length &&
+            `${declined.length} save(s) mantidos no GhostShield, como você escolheu`,
+          pending.length &&
+            `${pending.length} guardado(s) no GhostShield até o jogo ser instalado`,
+          failed.length && `${failed.length} não aplicado(s), veja o log`
+        ].filter(Boolean)
+        if (parts.length) savesSummary = parts.join('; ') + '.'
+        logInfo(
+          `[Backup] Saves: aplicados ${applied.join(', ') || 'nenhum'}; aguardando instalação ${pending.join(', ') || 'nenhum'}; mantidos por escolha ${declined.join(', ') || 'nenhum'}; falharam ${failed.join(', ') || 'nenhum'}.`,
+          LogPrefix.Backend
+        )
         sendFrontendMessage(
           'external-games-updated',
           ExternalGames.getInstance().snapshot()
@@ -1810,11 +1904,55 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
       }
     }
 
+    // Pastas inteiras: capas, configurações por jogo, recomps, endereços
+    // das fontes e plugins. Vêm antes dos dados dos plugins abaixo.
+    const failedPacks: string[] = []
+    const replacedPlugins: string[] = []
+    if (Array.isArray(backupData.filePacks) && opened?.restorePack) {
+      const { isKnownPack, restoreFilePack } =
+        await import('./backup/filePacks')
+      for (const pack of backupData.filePacks) {
+        if (!isKnownPack(pack)) continue
+        try {
+          const { replaced } = await restoreFilePack(pack, (target, skip) =>
+            opened!.restorePack!(pack, target, skip)
+          )
+          if (pack.id === 'plugins') replacedPlugins.push(...replaced)
+          if (pack.id === 'games-config') GameConfig.forgetLoaded()
+          else if (pack.id === 'source-addresses') {
+            const { initializeSourceSettings } =
+              await import('./plugins/sourceSettings')
+            const { userDataPath } = await import('./constants/paths')
+            initializeSourceSettings(userDataPath)
+          } else if (pack.id === 'plugin-updates') {
+            const { userDataPath } = await import('./constants/paths')
+            const { initializeNuvioAddonUpdate } =
+              await import('./plugins/nuvioAddonUpdate')
+            const { initializeGhostIptvUpdate } =
+              await import('./plugins/ghostIptvUpdate')
+            initializeNuvioAddonUpdate(userDataPath)
+            initializeGhostIptvUpdate(userDataPath)
+          } else if (pack.id === 'recomp') {
+            const { RecompManager } = await import('./recomp/manager')
+            if (!RecompManager.get().reloadAfterRestore())
+              throw new Error('recomp instalando agora; tente de novo depois')
+          }
+        } catch (err) {
+          failedPacks.push(pack.id)
+          logWarning(
+            [`Failed to restore ${pack.id} from backup:`, err],
+            LogPrefix.Backend
+          )
+        }
+      }
+    }
+
     // Restaurar dados de Plugins (Alazterflix playback_history, filmes assistidos, catálogo, addons Stremio e IPTV)
     try {
       const { userDataPath } = await import('./constants/paths')
-      const { mkdirSync, writeFileSync, renameSync } =
-        await import('graceful-fs')
+      // Antes vinha de `await import('graceful-fs')`, que no build devolve o
+      // módulo sem as funções ("mkdirSync is not a function"): plugins,
+      // Stremio e IPTV nunca eram restaurados.
 
       const writeAtomicJson = (targetPath: string, payload: unknown) => {
         mkdirSync(path.dirname(targetPath), { recursive: true })
@@ -1951,6 +2089,7 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
       }
 
       PluginManager.getInstance().reloadAllHostStorages()
+      await PluginManager.getInstance().startRestoredPlugins(replacedPlugins)
     } catch (err) {
       logWarning(
         ['Failed to restore plugins data from backup:', err],
@@ -1961,11 +2100,27 @@ addHandler('importGhostBackup', async (event, fileContent?: string) => {
     sendFrontendMessage('refreshLibrary')
     return {
       success: true,
-      localStorageData: backupData.localStorageData || {}
+      localStorageData: backupData.localStorageData || {},
+      savesSummary,
+      ...(failedSaves.length || failedPacks.length
+        ? {
+            warning: [
+              failedSaves.length &&
+                `${failedSaves.length} save(s) não puderam ser restaurados.`,
+              failedPacks.length &&
+                `Não foi possível restaurar: ${failedPacks.join(', ')}.`,
+              'Veja o log.'
+            ]
+              .filter(Boolean)
+              .join(' ')
+          }
+        : {})
     }
   } catch (error) {
     logError(['Failed to import backup:', error], LogPrefix.Backend)
     return { success: false, error: String(error) }
+  } finally {
+    opened?.close()
   }
 })
 
@@ -2012,22 +2167,6 @@ addHandler(
     }
   }
 )
-
-addHandler('downloadBackupFromCloud', async () => {
-  try {
-    const res = await downloadBackupFromCloud()
-    if (res.success && res.data) {
-      return { success: true, data: res.data }
-    }
-    return { success: false, error: res.error || 'Falha ao baixar da nuvem.' }
-  } catch (error) {
-    logError(
-      ['Failed to download backup from cloud:', error],
-      LogPrefix.Backend
-    )
-    return { success: false, error: String(error) }
-  }
-})
 
 addHandler('detectGameVersion', async (_event, game) => {
   const { ExternalGames } = await import('./plugins/externalGames')
