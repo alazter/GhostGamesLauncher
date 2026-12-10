@@ -64,6 +64,12 @@ import type {
 } from 'common/types/recomp'
 import { fromManifest, RecompCatalog } from './catalog'
 import {
+  buildSwitchGameFolder,
+  findProdKeys,
+  readySwitchFolder,
+  versionsInLabel
+} from './switchGame'
+import {
   isArchiveRom,
   matchRom,
   readRomIds,
@@ -143,6 +149,8 @@ function userTitle(appName: string): string | undefined {
     return undefined
   }
 }
+
+const SWITCH_ANY = /\.(nsp|xci|nsz|xcz)$/i
 
 function globToRegExp(pattern: string): RegExp {
   const escaped = pattern
@@ -1298,18 +1306,31 @@ export class RecompManager {
     const site = entry.hostName || 'GitHub'
     const tag = encodeURIComponent(entry.tag)
     // GitHub e Forgejo têm o mesmo endereço de download direto: <site>/<dono>/<repo>/releases/download/<tag>/<arquivo>.
-    if (entry.assetName && entry.tag && host !== 'gitlab')
-      return {
-        url: `${entry.repoUrl || `https://github.com/${entry.repo}`}/releases/download/${tag}/${encodeURIComponent(entry.assetName)}`,
-        name: entry.assetName,
-        sha256: entry.sha256
-      }
+    if (entry.assetName && entry.tag && host !== 'gitlab') {
+      const direct = `${entry.repoUrl || `https://github.com/${entry.repo}`}/releases/download/${tag}/${encodeURIComponent(entry.assetName)}`
+      // Tags fixas como "nightly" são republicadas com outro nome de arquivo
+      // antes do catálogo do RecompLauncher se atualizar: o arquivo listado
+      // some (404) e só a release atual tem o build. Nesse caso procura pelo
+      // padrão na própria release, como quando o catálogo não traz o nome.
+      const probe = await fetch(direct, {
+        method: 'HEAD',
+        headers: { 'User-Agent': USER_AGENT },
+        redirect: 'follow',
+        signal
+      }).catch(() => undefined)
+      if (probe?.status !== 404)
+        return { url: direct, name: entry.assetName, sha256: entry.sha256 }
+    }
     const pattern = globToRegExp(entry.assetPattern || '')
     const get = async (url: string) => {
       const response = await fetch(url, {
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
         signal
       })
+      if (response.status === 404 && entry.tag)
+        throw new Error(
+          `A versão ${entry.tag} não existe mais no ${site} do recomp (o autor removeu ou trocou a release). Tente de novo quando o catálogo atualizar.`
+        )
       if (!response.ok)
         throw new Error(
           `O ${site} do recomp respondeu ${response.status} ao procurar a versão ${entry.tag}.`
@@ -1340,10 +1361,16 @@ export class RecompManager {
       })
       if (!link)
         throw new Error('A release do recomp não tem o arquivo para Windows.')
+      // Se a release trocou o arquivo, o SHA-256 do catálogo não vale para ele.
+      const listed =
+        Boolean(wanted) &&
+        [wanted, wanted!.replace(/\.(zip|7z|exe|rar)$/i, '')].includes(
+          link.name.toLowerCase()
+        )
       return {
         url: link.direct_asset_url || link.url,
         name: entry.assetName || link.name,
-        sha256: entry.sha256
+        sha256: listed ? entry.sha256 : undefined
       }
     }
     const api =
@@ -1357,15 +1384,21 @@ export class RecompManager {
         name: string
         browser_download_url: string
         size: number
+        digest?: string | null
       }>
     }
     const asset = release.assets?.find((item) => pattern.test(item.name))
     if (!asset)
       throw new Error('A release do recomp não tem o arquivo para Windows.')
+    // O SHA-256 do catálogo só vale para o arquivo que ele lista; para outro
+    // arquivo, confere com o digest que o próprio GitHub publica no asset.
+    const digest = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || '')?.[1]
     return {
       url: asset.browser_download_url,
       name: asset.name,
-      size: asset.size
+      size: asset.size,
+      sha256:
+        asset.name === entry.assetName ? entry.sha256 : digest?.toLowerCase()
     }
   }
 
@@ -1547,7 +1580,7 @@ export class RecompManager {
       installed.directory
     )
     const romPath = rom
-      ? await this.romFile(entry, installed.directory, rom.path)
+      ? await this.romFile(entry, installed.directory, rom.path, job)
       : undefined
     if (romPath && entry.romHow === 'folder')
       await this.placeRom(entry, root, romPath)
@@ -1581,9 +1614,13 @@ export class RecompManager {
   private async romFile(
     entry: RecompEntry,
     installDirectory: string,
-    rom: string
+    rom: string,
+    job?: RecompJob
   ): Promise<string> {
     const ext = extname(rom).slice(1).toLowerCase()
+    // Recomp que só aceita a pasta extraída (exefs/romfs): o Ghost monta essa pasta a partir do .nsp/.xci.
+    if (entry.romSwitchFs && /^(nsp|xci|nsz|xcz)$/.test(ext))
+      return this.switchGameFolder(entry, installDirectory, rom, job)
     if (!isArchiveRom({ ext }) || entry.romExtensions.includes(ext)) return rom
     const folder = join(installDirectory, 'recompdata', 'rom')
     const info = await stat(rom)
@@ -1630,6 +1667,58 @@ export class RecompManager {
       LogPrefix.Backend
     )
     return extracted
+  }
+
+  private switchGameTarget(installDirectory: string) {
+    return join(installDirectory, 'recompdata', 'switch-game')
+  }
+
+  /**
+   * Recomp que só aceita a pasta do jogo de Switch extraído (exefs/romfs): o Ghost monta essa pasta em
+   * `recompdata/switch-game` com o leitor nativo (switchNca.ts), aplicando a atualização da versão pedida e
+   * conferindo os hashes. O .nsp/.xci e a atualização só são lidos. Ao abrir o jogo (sem job), só reaproveita.
+   */
+  private async switchGameFolder(
+    entry: RecompEntry,
+    installDirectory: string,
+    rom: string,
+    job?: RecompJob
+  ): Promise<string> {
+    const target = this.switchGameTarget(installDirectory)
+    if (!job) {
+      const ready = await readySwitchFolder(target, rom)
+      if (ready) return ready
+    }
+    const romsDirectory =
+      this.state.settings.romsDirectory || dirname(dirname(rom))
+    const keysFile = await findProdKeys(romsDirectory)
+    if (!keysFile)
+      throw new Error(
+        'Para montar o jogo de Switch é preciso o prod.keys do seu console. O Ghost procura nas pastas do Ryujinx, yuzu, Citron, Sudachi, Eden, suyu, torzu e na pasta bios do RetroBat, e também na pasta de ROMs. Coloque o seu prod.keys em um desses lugares e tente de novo.'
+      )
+    const report = (message: string, bytes?: number, total?: number) => {
+      if (job)
+        this.setJob(job, {
+          status: 'preparing',
+          message,
+          ...(total ? { bytes: bytes || 0, total } : {})
+        })
+    }
+    const started = Date.now()
+    const result = await buildSwitchGameFolder({
+      rom,
+      romsDirectory,
+      target,
+      keysFile,
+      wantedVersions: versionsInLabel(entry.romLabel),
+      buildIds: entry.romSwitchFs?.buildIds || [],
+      progress: report
+    })
+    logInfo(
+      `Recomp ${entry.id}: jogo de Switch pronto em ${target} (versão ${result.version || '?'}${result.update ? `, atualização ${basename(result.update)}` : ''}, ${Math.round((Date.now() - started) / 1000)} s)`,
+      LogPrefix.Backend
+    )
+    return target
   }
 
   private async placeRom(entry: RecompEntry, directory: string, rom: string) {
@@ -2087,9 +2176,20 @@ export class RecompManager {
       throw new Error(
         `A ROM de ${entry.game} não foi encontrada na pasta de ROMs. Associe a ROM na aba Recomp da busca.`
       )
-    const romPath = rom
-      ? await this.romFile(entry, installed.directory, rom.path)
-      : undefined
+    // Ao abrir o jogo, a pasta de Switch já montada é reaproveitada; montar de novo fica para a preparação.
+    const romPath =
+      rom && entry.romSwitchFs && SWITCH_ANY.test(rom.path)
+        ? await readySwitchFolder(
+            this.switchGameTarget(installed.directory),
+            rom.path
+          )
+        : rom
+          ? await this.romFile(entry, installed.directory, rom.path)
+          : undefined
+    if (needsRom && !romPath)
+      throw new Error(
+        `A pasta do jogo extraído de ${entry.game} não está pronta. Use "Preparar de novo" no recomp para o Ghost montá-la a partir do .nsp/.xci.`
+      )
     if (romPath && entry.romHow === 'folder')
       await this.placeRom(entry, root, romPath)
     const args = entry.args.map((arg) =>
