@@ -49,6 +49,7 @@ import { execFile } from 'child_process'
 import 'source-map-support/register'
 import { registerPluginsIPC } from './plugins/ipcHandler'
 import { registerReleasesIPC } from './releases/ipc'
+import { registerRecompIPC } from './recomp/ipc'
 import {
   installRendererRequestHeaders,
   isYouTubeOrVideoEmbedDomain
@@ -501,6 +502,7 @@ if (!gotTheLock) {
     initImagesCache()
     registerPluginsIPC()
     registerReleasesIPC()
+    registerRecompIPC()
     try {
       await PluginManager.getInstance().init()
     } catch (err) {
@@ -1273,6 +1275,17 @@ addHandler(
           )
         }
 
+        // Recomps com versão nova no catálogo do RecompLauncher.
+        try {
+          const { RecompManager } = await import('./recomp/manager')
+          oldGames.push(...RecompManager.get().pendingUpdates())
+        } catch (err) {
+          logWarning(
+            ['Erro ao checar atualizações de recomps:', err],
+            LogPrefix.Backend
+          )
+        }
+
         lastGameUpdatesCheck = Date.now()
         cachedGameUpdates = oldGames
         return oldGames
@@ -1980,14 +1993,19 @@ addHandler(
   'uploadBackupToCloud',
   async (
     event,
-    frontendData?: { localStorageData?: Record<string, string> }
+    frontendData?: {
+      localStorageData?: Record<string, string>
+      automatic?: boolean
+    }
   ) => {
     try {
       if (frontendData?.localStorageData) {
         await syncBackupPreferences(frontendData.localStorageData)
       }
       const backupData = await getBackupPayload()
-      return await uploadBackupToCloud(backupData)
+      return await uploadBackupToCloud(backupData, undefined, {
+        skipIfUnchanged: frontendData?.automatic === true
+      })
     } catch (error) {
       logError(['Failed to upload backup to cloud:', error], LogPrefix.Backend)
       return { success: false, error: String(error) }

@@ -1,0 +1,1185 @@
+/* Segmento Recomp na página Buscar Jogos */
+.recompPanel,
+.recompSetup {
+  margin: 18px 0 32px;
+  color: #e2e8f0;
+}
+
+.recompSetup {
+  max-width: 760px;
+  padding: 26px 28px;
+  background: #0d131a;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+}
+
+.recompSetupHeader {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.recompSetupHeader > svg {
+  font-size: 30px;
+  color: #00ffff;
+  margin-top: 4px;
+}
+
+.recompSetupHeader h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.recompSetupHeader p {
+  margin: 0;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.recompSetupField {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.recompSetupLabel {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.recompSetupField small {
+  color: #7c8ba1;
+}
+
+.recompSetupRow {
+  display: flex;
+  gap: 10px;
+}
+
+.recompSetupRow input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 32, 0.9);
+  color: #e2e8f0;
+  font-size: 13px;
+}
+
+.recompSetupRow button,
+.recompGhostBtn,
+.recompPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.recompSetupRow button,
+.recompGhostBtn {
+  background: rgba(25, 39, 55, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+}
+
+.recompSetupRow button:hover,
+.recompGhostBtn:hover:not(:disabled) {
+  border-color: rgba(0, 255, 255, 0.45);
+  color: #fff;
+}
+
+.recompPrimaryBtn {
+  background: rgba(0, 242, 254, 0.14);
+  border: 1px solid #00ffff;
+  color: #00ffff;
+}
+
+.recompPrimaryBtn:hover:not(:disabled) {
+  background: rgba(0, 242, 254, 0.24);
+  box-shadow: 0 0 14px rgba(0, 255, 255, 0.3);
+}
+
+.recompPrimaryBtn:disabled,
+.recompGhostBtn:disabled,
+.recompIconBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.recompSetupCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #cbd5e1;
+  margin: 6px 0 18px;
+}
+
+.recompSetupActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.recompCredit {
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.recompCredit a {
+  color: #67e8f9;
+}
+
+.recompToolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.recompInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recompInfo strong {
+  font-size: 18px;
+  color: #fff;
+}
+
+.recompInfo span {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.recompToolbarActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recompFilters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.recompFilters select {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0f1720;
+  color: #e2e8f0;
+}
+
+.recompFilters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.recompJobsBadge {
+  color: #00ffff;
+  font-weight: 600;
+}
+
+.recompGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 16px;
+}
+
+.recompCard {
+  display: flex;
+  flex-direction: column;
+  background: #0d131a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.recompCard:hover {
+  border-color: rgba(0, 255, 255, 0.35);
+  transform: translateY(-2px);
+}
+
+.recompCard.installed {
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.recompCard.unsupported .recompCover img {
+  filter: grayscale(0.6) brightness(0.75);
+}
+
+.recompCover {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  background: #111a24;
+}
+
+.recompCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recompOrigin,
+.recompInstalledBadge {
+  position: absolute;
+  top: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+
+.recompOrigin {
+  left: 8px;
+  background: rgba(8, 12, 18, 0.78);
+  color: #e2e8f0;
+}
+
+.recompInstalledBadge {
+  right: 8px;
+  background: rgba(34, 197, 94, 0.88);
+  color: #04120a;
+}
+
+.recompBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px 12px;
+  flex: 1;
+}
+
+.recompBody h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recompGame {
+  font-size: 12px;
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recompMeta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #7c8ba1;
+}
+
+.recompMeta .warn {
+  color: #fbbf24;
+}
+
+.recompRom {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recompRom em {
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.recompRom.ok {
+  color: #4ade80;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+  text-align: left;
+}
+
+.recompRom.ok > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.recompRomText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* Nome da ROM: até duas linhas, sem cortar no meio da primeira palavra. */
+.recompRomName {
+  line-height: 1.3;
+}
+
+.recompRomText em {
+  font-size: 11px;
+  color: #7c8ba1;
+  opacity: 1;
+}
+
+/* Nome do projeto e do jogo alinhados à esquerda, como versão e tamanho logo abaixo. */
+.recompBody,
+.recompBody h3,
+.recompGame {
+  text-align: left;
+}
+
+/* X para desfazer a ROM (fica sempre visível, mesmo com nome longo). */
+.recompRomClear {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(25, 39, 55, 0.7);
+  color: #cbd5e1;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.recompRomClear:hover {
+  border-color: #f87171;
+  color: #f87171;
+}
+
+.recompRom.missing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #fbbf24;
+}
+
+.recompRom.missing > svg {
+  flex-shrink: 0;
+}
+
+.recompRom.muted {
+  color: #7c8ba1;
+}
+
+.recompProgress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #67e8f9;
+}
+
+.recompProgressBar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.recompProgressBar > div {
+  height: 100%;
+  background: #00ffff;
+  transition: width 0.3s ease;
+}
+
+.recompProgressBar > div.indeterminate {
+  animation: recompPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes recompPulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.recompError,
+.recompDone,
+.recompUnsupported {
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 7px 9px;
+  white-space: pre-line;
+}
+
+.recompError {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  margin-bottom: 10px;
+}
+
+.recompError.small {
+  margin: 0;
+  cursor: pointer;
+}
+
+.recompDone {
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #86efac;
+  cursor: pointer;
+}
+
+.recompUnsupported {
+  background: rgba(148, 163, 184, 0.08);
+  color: #94a3b8;
+}
+
+.recompActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.recompActions .recompPrimaryBtn,
+.recompActions .recompGhostBtn {
+  flex: 1;
+  padding: 7px 10px;
+}
+
+.recompReady {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4ade80;
+}
+
+.recompIconBtn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(25, 39, 55, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.recompIconBtn:hover:not(:disabled) {
+  border-color: rgba(0, 255, 255, 0.45);
+  color: #fff;
+}
+
+.recompIconBtn.danger:hover:not(:disabled) {
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+}
+
+.recompLoading,
+.recompEmpty {
+  padding: 40px 0;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.recompMore {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+/* Prateleira RecompLauncher nos Destaques por Loja */
+.modernShelfIconWrapper.theme-recomp {
+  background: rgba(0, 255, 255, 0.12);
+  border: 1px solid rgba(0, 255, 255, 0.35);
+}
+
+.modernShelfTagBadge.theme-recomp {
+  background: rgba(0, 255, 255, 0.12);
+  color: #67e8f9;
+  border: 1px solid rgba(0, 255, 255, 0.35);
+}
+
+.modernStoreCard.theme-recomp:hover {
+  border-color: #00ffff;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(0, 255, 255, 0.3);
+  transform: translateY(-5px);
+}
+
+.modernStoreBadgeOnCover.theme-recomp {
+  background: rgba(6, 22, 28, 0.85);
+  border: 1px solid rgba(0, 255, 255, 0.45);
+  color: #67e8f9;
+}
+
+.modernShelfNavBtn.recompShelfAllBtn {
+  width: auto;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.recompRomHint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #94a3b8;
+  background: rgba(251, 191, 36, 0.06);
+  border: 1px solid rgba(251, 191, 36, 0.18);
+  border-radius: 8px;
+  padding: 6px 8px;
+  /* Até 5 linhas visíveis; o resto rola sozinho (AutoScroll vertical). */
+  max-height: calc(11px * 1.4 * 5 + 12px);
+}
+
+.recompRomHint b {
+  color: #fbbf24;
+}
+
+.recompRomHint .autoScrollInner > span {
+  display: block;
+  margin-top: 3px;
+  color: #67e8f9;
+}
+
+/* Detalhes de um recomp no padrão das lojas */
+.recompCover.clickable,
+.recompBody h3.clickable {
+  cursor: pointer;
+}
+
+.recompDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #e2e8f0;
+}
+
+.recompDetailsStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recompStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: rgba(15, 23, 32, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+.recompStat.accent {
+  border-color: rgba(0, 255, 255, 0.45);
+  color: #67e8f9;
+}
+
+.recompStat.good {
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+
+.recompVersions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(10, 16, 24, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.recompVersionsTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.recompVersionRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recompVersionRow:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.recompVersionRow.selected {
+  background: rgba(0, 255, 255, 0.07);
+  border-color: rgba(0, 255, 255, 0.4);
+}
+
+.recompVersionRow img {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.recompVersionMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.recompVersionName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+
+.recompVersionApproval {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+.recompVersionBadge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(0, 255, 255, 0.14);
+  color: #67e8f9;
+}
+
+.recompVersionBadge.installed {
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+.recompVersionAuthor {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.recompVersionHighlights {
+  font-size: 12px;
+  color: #22d3ee;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recompVersionDownloads {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.recompVersionDownloads strong {
+  font-size: 15px;
+  color: #fff;
+}
+
+.recompVersionDownloads small {
+  font-size: 11px;
+  color: #7c8ba1;
+}
+
+.recompVersionActions {
+  display: flex;
+  flex-shrink: 0;
+  cursor: default;
+}
+
+/* Instalar, escolher ROM e GitHub ao lado direito de cada versão. */
+.recompVersionActions .recompActions {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.recompVersionActions .recompActions .recompPrimaryBtn,
+.recompVersionActions .recompActions .recompGhostBtn,
+.recompVersionActions .recompReady {
+  flex: none;
+  white-space: nowrap;
+}
+
+.recompVersionMain .recompError,
+.recompVersionMain .recompDone,
+.recompVersionMain .recompProgress {
+  margin-top: 4px;
+}
+
+.recompDetailsInstall {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+
+.recompFeatures summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.recompFeatures ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+/* Fila de instalação de recomps: número no canto superior direito (1 = instalando agora). */
+.recompQueueBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #e2e8f0;
+  background: rgba(8, 12, 18, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.recompQueueBadge.active {
+  color: #04141a;
+  background: #00e5ff;
+  border-color: #00ffff;
+  box-shadow: 0 0 12px rgba(0, 255, 255, 0.55);
+}
+
+.recompQueueBadge.corner {
+  top: 6px;
+  right: 6px;
+}
+
+.recompMiniCard,
+.recompVersionRow {
+  position: relative;
+}
+
+/* Na linha de versão o selo fica no canto, sem cobrir os botões. */
+.recompVersionRow .recompQueueBadge.corner {
+  top: -8px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.recompBody h3 .autoScroll,
+.recompGame .autoScroll {
+  text-overflow: clip;
+}
+
+/* Avaliações e ficha do recomp (janela de detalhes) */
+.recompInfo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .recompInfo {
+    grid-template-columns: 1fr;
+  }
+}
+.recompInfo section {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+  text-align: left;
+}
+.recompInfo h4 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+.recompInfoMuted {
+  opacity: 0.7;
+  margin: 0;
+}
+.recompInfo .good {
+  color: #5fd38d;
+}
+.recompInfo .mixed {
+  color: #f2c14e;
+}
+.recompInfo .bad {
+  color: #ef6b6b;
+}
+.recompScoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.recompScore {
+  display: flex;
+  flex-direction: column;
+}
+.recompScore strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+.recompScore span {
+  color: var(--text-secondary, #bbb);
+  font-size: 0.8rem;
+}
+.recompScoreAll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.recompVerdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.recompVerdicts em {
+  font-style: normal;
+}
+.recompSystems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.recompSystem {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+}
+.recompSystem small {
+  opacity: 0.7;
+  margin-left: 4px;
+}
+.recompReports {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recompReports li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 8px;
+  font-size: 0.82rem;
+}
+.recompVerdict {
+  font-weight: 600;
+}
+.recompReportMeta {
+  color: var(--text-secondary, #bbb);
+}
+.recompReportSpecs {
+  flex-basis: 100%;
+  opacity: 0.75;
+  font-size: 0.78rem;
+}
+.recompReportNote {
+  flex-basis: 100%;
+  font-style: italic;
+}
+.recompFacts dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recompFacts dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+.recompFacts dt {
+  color: var(--text-secondary, #bbb);
+}
+.recompFacts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.recompLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.recompLinks a {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  color: inherit;
+}
+.recompProject {
+  min-width: 0;
+}
+.recompProject h4:not(:first-child) {
+  margin-top: 14px;
+}
+.recompProject p,
+.recompProject ol {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.recompCredits {
+  opacity: 0.8;
+}
+/* "Ler avaliações" do recomp: avaliações num diálogo dentro do Ghost */
+.recompReviewsDialog {
+  width: min(760px, 92vw);
+}
+.recompReviewsDialog .recompReviews {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+}
+.recompReviewsDialog .good {
+  color: #5fd38d;
+}
+.recompReviewsDialog .mixed {
+  color: #f2c14e;
+}
+.recompReviewsDialog .bad {
+  color: #ef6b6b;
+}
+.recompReviewsDialog .recompReports {
+  max-height: 55vh;
+  overflow: auto;
+  padding-right: 6px;
+}
+
+/* Selo "Seguro" (checagem antivírus do RecompLauncher) */
+.recompScanBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.recompScanBadge.green {
+  color: #d7ffe6;
+  background: rgba(34, 197, 94, 0.25);
+  border-color: rgba(34, 197, 94, 0.75);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
+}
+.recompScanBadge.yellow {
+  color: #fff3cc;
+  background: rgba(234, 179, 8, 0.22);
+  border-color: rgba(234, 179, 8, 0.7);
+}
+.recompScanBadge.pending {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.2);
+  border-color: rgba(148, 163, 184, 0.55);
+}
+.recompScanBadge.red {
+  color: #ffd6d4;
+  background: rgba(229, 37, 33, 0.25);
+  border-color: rgba(229, 37, 33, 0.7);
+}
+.recompScanBadge.onCover {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  backdrop-filter: blur(6px);
+}
+.recompScanBadge.green.onCover {
+  background: rgba(22, 163, 74, 0.88);
+  color: #fff;
+}
+.recompVersionName .recompScanBadge {
+  margin-left: 6px;
+}
+
+/* ROM achada só pelo nome quando o RecompLauncher informa a ROM exata (dump/ID) */
+.recompRom.unverified {
+  color: #fbbf24;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+  text-align: left;
+}
+.recompRom.unverified > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Filtros dos relatos no diálogo "Ler avaliações" */
+.recompReportFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.recompFilterChip {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.recompFilterChip:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.recompFilterChip.active {
+  border-color: #00e5ff;
+  background: rgba(0, 229, 255, 0.16);
+  color: #c9fbff;
+}
+.recompFilterDivider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.15);
+  margin: 0 2px;
+}
+.recompReportsCount {
+  margin-top: 8px;
+  font-size: 0.78rem;
+}
+
+/* Avisos de "Escolher ROM" e "Instalar" sem ROM */
+.recompConfirmDialog {
+  width: min(560px, 92vw);
+  text-align: left;
+}
+.recompConfirmDialog p {
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.recompConfirmFile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  word-break: break-word;
+}
+.recompConfirmFile em {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+.recompConfirmDialog .recompPrimaryBtn,
+.recompConfirmDialog .recompGhostBtn {
+  margin-left: 8px;
+}
+.recompVersionBadge.archived {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+/* Aba Recomp nas Configurações de Buscar Jogos */
+.recompSettingsTab .recompSetup {
+  margin: 0;
+}
+.recompSettingsCatalog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.recompSettingsCatalogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recompShelfPlaceholder .modernShelfControls {
+  align-items: center;
+  gap: 10px;
+}

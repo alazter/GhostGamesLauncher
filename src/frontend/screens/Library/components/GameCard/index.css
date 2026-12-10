@@ -822,3 +822,45 @@
     transform: scaleX(1);
   }
 }
+
+/* Recomp baixando/instalando/recompilando: tag com % e capa cinza até terminar. */
+.gameCard .gameCardRecompBadge {
+  position: absolute;
+  z-index: 6;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  overflow: hidden;
+  padding: 4px 8px 6px;
+  border-radius: 6px;
+  background: rgba(10, 14, 22, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-align: center;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.gameCard .gameCardRecompBadge.waiting {
+  border-color: rgba(250, 204, 21, 0.6);
+  color: #fde68a;
+}
+.gameCard .gameCardRecompBadge i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #38bdf8, #22d3ee);
+  transition: width 0.4s ease;
+}
+.gameImg.recompBusy,
+.gameLogo.recompBusy,
+.gameCard:hover .gameImg.recompBusy,
+.gameCard:hover .gameLogo.recompBusy,
+.allTilesInColor .gameImg.recompBusy,
+.allTilesInColor .gameLogo.recompBusy {
+  filter: grayscale(var(--installing-effect, 100%));
+}

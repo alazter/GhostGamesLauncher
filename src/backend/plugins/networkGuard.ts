@@ -124,7 +124,9 @@ export class NetworkGuard {
         },
         (error, stdout) => {
           if (error) {
-            return reject(error as Error)
+            return reject(
+              error instanceof Error ? error : new Error(String(error))
+            )
           }
           const status = Number(stdout.subarray(-3).toString())
           if (status < 200 || status >= 300) {

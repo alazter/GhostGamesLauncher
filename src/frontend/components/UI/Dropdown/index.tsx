@@ -105,7 +105,7 @@ export default function Dropdown({
 
   const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
     // Se o foco mudou para outro elemento filho dentro do dropdown, mantém aberto
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return
+    if (e.currentTarget.contains(e.relatedTarget)) return
 
     // Se popUpOnHover estiver ativo, o mouseleave com closeDelay ou clique externo gerenciam o fechamento
     if (popUpOnHover) return

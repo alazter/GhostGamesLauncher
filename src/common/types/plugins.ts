@@ -73,6 +73,14 @@ export interface GhostSearchResult {
   controllerSupport?: string
   rating?: string
   recommendPercent?: string
+  /** Destaques da fonte escolhida, mostrados na faixa de informações do jogo (ex.: recomp: aprovação, downloads, Deck). */
+  detailHighlights?: string[]
+  /** Selo de destaque no card da fonte (ex.: "Recomendada" na versão de recomp mais bem avaliada). */
+  sourceBadge?: string
+  /** Checagem antivírus da fonte (recomps): green = "Seguro", yellow = alerta, pending = em verificação. */
+  scanStatus?: 'green' | 'yellow' | 'pending' | 'red'
+  /** Ordem na fila de instalação (recomps): número no canto superior direito do card. */
+  queuePosition?: number
 }
 
 type DownloadSourceType =

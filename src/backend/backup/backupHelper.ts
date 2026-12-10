@@ -12,6 +12,7 @@ import {
   GhostIptvBackupData
 } from './ghostIptvBackup'
 import { getGhostIptvAddonsFallbackPaths } from '../plugins/ghostIptvServer'
+import { logWarning, LogPrefix } from '../logger'
 
 export async function getBackupPayload(): Promise<any> {
   const settings = (configStore.get_nodefault('settings') || {}) as any
@@ -44,6 +45,9 @@ export async function getBackupPayload(): Promise<any> {
         bytes: number
       }>
     }> = []
+
+    // Saves que não cabem nos limites: antes ficavam de fora sem aviso.
+    const skipped: string[] = []
 
     if (existsSync(backupsDir)) {
       const diskFolders = new Set(readdirSync(backupsDir))
@@ -93,7 +97,10 @@ export async function getBackupPayload(): Promise<any> {
       let totalSnapshotBytes = 0
 
       for (const { folder } of selectedFolders) {
-        if (totalSnapshotBytes >= maxTotalSnapshotBytes) break
+        if (totalSnapshotBytes >= maxTotalSnapshotBytes) {
+          skipped.push(`${folder}/ (limite total de 64 MB)`)
+          continue
+        }
         const folderPath = join(backupsDir, folder)
         try {
           if (lstatSync(folderPath).isDirectory()) {
@@ -132,11 +139,15 @@ export async function getBackupPayload(): Promise<any> {
                   ) {
                     continue
                   }
-                  if (
+                  const fits =
                     stat.size <= maxFileBytes &&
                     folderBytes + stat.size <= maxFolderBytes &&
                     totalSnapshotBytes + stat.size <= maxTotalSnapshotBytes
-                  ) {
+                  if (!fits) {
+                    skipped.push(
+                      `${folder}/${rel} (${Math.ceil(stat.size / 1024)} KB)`
+                    )
+                  } else {
                     const contentBase64 =
                       readFileSync(fullPath).toString('base64')
                     folderBytes += stat.size
@@ -151,6 +162,8 @@ export async function getBackupPayload(): Promise<any> {
               }
             }
             readDirRecursive(folderPath)
+            if (folderBytes >= maxFolderBytes)
+              skipped.push(`${folder}/ (limite de 10 MB por jogo)`)
             if (filesInFolder.length > 0) {
               snapshotPacks.push({ backupId: folder, files: filesInFolder })
             }
@@ -159,6 +172,17 @@ export async function getBackupPayload(): Promise<any> {
           // Ignora erro em pasta individual
         }
       }
+    }
+
+    if (skipped.length > 0) {
+      logWarning(
+        [
+          `Cloud backup: ${skipped.length} save(s) left out by size limits:`,
+          skipped.slice(0, 20).join(', ') +
+            (skipped.length > 20 ? ` (+${skipped.length - 20})` : '')
+        ],
+        LogPrefix.Backend
+      )
     }
 
     externalGamesBackup = {

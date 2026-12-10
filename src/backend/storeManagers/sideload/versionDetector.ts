@@ -560,7 +560,7 @@ function fetchJson<T>(url: string, timeoutMs = 5000): Promise<T> {
           try {
             resolve(JSON.parse(data))
           } catch (e) {
-            reject(e as Error)
+            reject(e instanceof Error ? e : new Error(String(e)))
           }
         })
       }

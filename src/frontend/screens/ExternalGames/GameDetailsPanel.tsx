@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faCalendarAlt,
+  faComments,
   faExternalLinkAlt,
   faGamepad,
   faListCheck,
@@ -28,11 +29,15 @@ type Props = {
   game: GhostSearchResult
   title: string
   sources: GhostSearchResult[]
+  /** Fontes extras só para os cards de download (ex.: recomps do mesmo jogo); não mexem na capa. */
+  extraSources?: GhostSearchResult[]
   sourcesLoading?: boolean
   sourcesFailed?: boolean
   description: string
   onGameplay: () => void
   onSelectSource: (source: GhostSearchResult) => void
+  /** "Ler avaliações" abre as avaliações dentro do Ghost em vez da página da fonte (ex.: recomps). */
+  onReadReviews?: () => void
   children: ReactNode
 }
 
@@ -40,11 +45,13 @@ export default function GameDetailsPanel({
   game,
   title,
   sources,
+  extraSources,
   sourcesLoading,
   sourcesFailed,
   description,
   onGameplay,
   onSelectSource,
+  onReadReviews,
   children
 }: Props) {
   const { cover, rejectCover } = useExternalGameCover(game, sources)
@@ -155,14 +162,25 @@ export default function GameDetailsPanel({
                   recomendam
                 </span>
               )}
-              {canOpenSource && game.rating && (
+              {onReadReviews ? (
                 <button
                   type="button"
                   className="gdpButton gdpReview"
-                  onClick={() => openSource(true)}
+                  onClick={onReadReviews}
                 >
-                  Ler avaliações <FontAwesomeIcon icon={faExternalLinkAlt} />
+                  Ler avaliações <FontAwesomeIcon icon={faComments} />
                 </button>
+              ) : (
+                canOpenSource &&
+                game.rating && (
+                  <button
+                    type="button"
+                    className="gdpButton gdpReview"
+                    onClick={() => openSource(true)}
+                  >
+                    Ler avaliações <FontAwesomeIcon icon={faExternalLinkAlt} />
+                  </button>
+                )
               )}
             </div>
             <div className="gdpRelease">
@@ -213,7 +231,16 @@ export default function GameDetailsPanel({
                     <span className="gdpPlatformTag">
                       {game.platform === 'switch' ? 'Switch' : 'PC'}
                     </span>
-                    {game.platform !== 'switch' && <span>Windows</span>}
+                    {game.platform === 'switch' ? (
+                      <span
+                        className="gdpRomBadge"
+                        title="ROM de Nintendo Switch: roda num emulador, não é um jogo de PC"
+                      >
+                        ROM
+                      </span>
+                    ) : (
+                      <span>Windows</span>
+                    )}
                   </dd>
                 </div>
                 <div>
@@ -266,12 +293,22 @@ export default function GameDetailsPanel({
                   ))}
                 </div>
               )}
+              {Boolean(game.detailHighlights?.length) && (
+                <div className="gdpGenres gdpHighlights">
+                  <span className="gdpGenreLabel">Destaques</span>
+                  {game.detailHighlights?.map((text) => (
+                    <span key={text}>{text}</span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
         <StoreSourceCards
           game={game}
-          sources={sources}
+          sources={
+            extraSources?.length ? [...sources, ...extraSources] : sources
+          }
           loading={sourcesLoading}
           failed={sourcesFailed}
           onSelect={onSelectSource}

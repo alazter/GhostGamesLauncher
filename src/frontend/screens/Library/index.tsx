@@ -1484,6 +1484,49 @@ export default memo(function Library(): JSX.Element {
       )
   }, [])
 
+  // ====================================================================
+  // EDIÇÃO EM MASSA / SEM CLASSIFICAÇÃO / DUPLICADOS: EXIBIÇÃO IMEDIATA
+  // Ao entrar em um desses modos, sai de onde estiver (painel da capa à
+  // esquerda, configurações inline, rolagem, foco em uma capa) e mostra o
+  // conteúdo da página clicada no topo, já com o foco nela.
+  // ====================================================================
+  const [isMassEditActive, setIsMassEditActive] = useState(false)
+
+  useEffect(() => {
+    const handleMassEditToggle = (e: Event) => {
+      const customEvent = e as CustomEvent<{ active: boolean }>
+      const isActive = !!customEvent.detail?.active
+      setIsMassEditActive(isActive)
+      if (!isActive) return
+
+      setShowInlineSettings(false)
+      setSelectedInlineGame(null)
+
+      const active = document.activeElement as HTMLElement | null
+      if (
+        active &&
+        (active.closest('.gameCard') || active.closest('.gameListItem'))
+      ) {
+        active.blur()
+      }
+
+      const scrollArea = document.getElementById('games-scroll-area')
+      if (scrollArea) scrollArea.scrollTop = 0
+
+      requestAnimationFrame(() => {
+        const area = document.getElementById('games-scroll-area')
+        if (area) area.scrollTop = 0
+        const panelButton = area?.querySelector<HTMLElement>(
+          '[data-mass-edit-panel] button'
+        )
+        panelButton?.focus({ preventScroll: true })
+      })
+    }
+    window.addEventListener('heroicToggleMassEdit', handleMassEditToggle)
+    return () =>
+      window.removeEventListener('heroicToggleMassEdit', handleMassEditToggle)
+  }, [])
+
   const [showAlphabetFilter, setShowAlphabetFilter] = useState<boolean>(
     initialStoreSettings.showAlphabetFilter
   )
@@ -3025,7 +3068,7 @@ export default memo(function Library(): JSX.Element {
               }}
             >
               <div style={{ flexShrink: 0 }}>
-                {!filterText && showRecentGames && (
+                {!filterText && !isMassEditActive && showRecentGames && (
                   <RecentlyPlayed
                     handleModal={handleModal}
                     onlyInstalled={libraryTopSection.endsWith('installed')}
@@ -3033,24 +3076,27 @@ export default memo(function Library(): JSX.Element {
                   />
                 )}
 
-                {!filterText && showFavourites && !showFavouritesLibrary && (
-                  <>
-                    <div
-                      className="library-section-header"
-                      data-tour="library-header"
-                    >
-                      <h3 className="libraryHeader">
-                        {t('favourites', 'Favourites')}
-                      </h3>
-                    </div>
-                    <GamesList
-                      library={favourites}
-                      handleGameCardClick={handleModal}
-                      isFavourite
-                      isFirstLane
-                    />
-                  </>
-                )}
+                {!filterText &&
+                  !isMassEditActive &&
+                  showFavourites &&
+                  !showFavouritesLibrary && (
+                    <>
+                      <div
+                        className="library-section-header"
+                        data-tour="library-header"
+                      >
+                        <h3 className="libraryHeader">
+                          {t('favourites', 'Favourites')}
+                        </h3>
+                      </div>
+                      <GamesList
+                        library={favourites}
+                        handleGameCardClick={handleModal}
+                        isFavourite
+                        isFirstLane
+                      />
+                    </>
+                  )}
               </div>
 
               <div

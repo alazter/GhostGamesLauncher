@@ -1,3 +1,4 @@
+import type { RecompState } from 'common/types/recomp'
 import {
   faGamepad,
   faSlidersH,
@@ -86,6 +87,44 @@ export default function SidebarLinks() {
     }
   }, [])
 
+  // Recomps: download, instalação e recompilação também acendem o ícone de Downloads.
+  const [recompState, setRecompState] = useState<RecompState>()
+  useEffect(() => {
+    let alive = true
+    window.api
+      .recompGetState?.()
+      .then((next) => alive && setRecompState(next))
+      .catch(() => undefined)
+    const stop = window.api.onRecompUpdated?.((_event, next) =>
+      setRecompState(next)
+    )
+    return () => {
+      alive = false
+      stop?.()
+    }
+  }, [])
+  const recompActive = Object.values(recompState?.jobs || {}).filter(
+    (job) => !['done', 'error'].includes(job.status)
+  )
+  // Pendências que ficam no card até terminar: falha a ver e recomp ainda não preparado.
+  const recompPending =
+    Object.values(recompState?.jobs || {}).filter(
+      (job) => job.status === 'error'
+    ).length +
+    Object.values(recompState?.installed || {}).filter(
+      (installed) =>
+        !installed.prepared &&
+        !recompActive.some((job) => job.id === installed.id)
+    ).length
+  const recompRunning = recompActive.find((job) => job.status !== 'queued')
+  const recompPercent =
+    recompRunning && recompRunning.total > 0
+      ? Math.min(
+          100,
+          Math.round((recompRunning.bytes / recompRunning.total) * 100)
+        )
+      : undefined
+
   const { libraryStatus } = useContext(ContextProvider)
   const isDownloading = Boolean(
     libraryStatus?.some(
@@ -100,7 +139,13 @@ export default function SidebarLinks() {
   const downloadBadgeText =
     isDownloading && currentDMElement
       ? `${Math.round(currentDownloadProgress?.percent ?? 0)}%`
-      : undefined
+      : recompPercent !== undefined
+        ? `${recompPercent}%`
+        : undefined
+  // Sem % para mostrar: o número de recomps trabalhando ou esperando o usuário.
+  const downloadBadgeCount = downloadBadgeText
+    ? undefined
+    : recompActive.length + recompPending || undefined
   const [isStoreHovered, setIsStoreHovered] = useState(false)
   const [storeAnchorRect, setStoreAnchorRect] = useState<DOMRect | null>(null)
   const hoverTimeoutRef = useState<{ timer: NodeJS.Timeout | null }>({
@@ -571,6 +616,7 @@ export default function SidebarLinks() {
             label={t('download-manager.link', 'Downloads')}
             dataTour="sidebar-downloads"
             badgeText={downloadBadgeText}
+            badgeCount={downloadBadgeCount}
             badgeVariant={downloadBadgeText ? 'percent' : undefined}
             {...dragProps}
           />

@@ -1,4 +1,4 @@
-import { createExitHandler } from '../applicationExit'
+import { createExitHandler, ExitDeadlineError } from '../applicationExit'
 
 beforeEach(() => jest.useFakeTimers())
 afterEach(() => jest.useRealTimers())
@@ -60,9 +60,42 @@ it('aborts a stalled presence request and waits for the configured backup indepe
   expect(backupSignal?.aborted).toBe(false)
   expect(f.exit).not.toHaveBeenCalled()
   await jest.advanceTimersByTimeAsync(13500)
-  await pending
   expect(backupSignal?.aborted).toBe(true)
+  // Um backup que ignora o abort ainda é limitado pela folga de 1 s.
+  await jest.advanceTimersByTimeAsync(1000)
+  await pending
   expect(f.exit).toHaveBeenCalledTimes(1)
+  expect(f.report).toHaveBeenCalledWith(
+    'Cloud backup',
+    expect.any(ExitDeadlineError)
+  )
+  expect(jest.getTimerCount()).toBe(0)
+})
+
+it('lets an aborted backup record its pending state before exiting', async () => {
+  const events: string[] = []
+  const f = fixture({
+    backup: (signal) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          setTimeout(() => {
+            events.push('pending saved')
+            reject(new Error('aborted'))
+          }, 50)
+        })
+      }),
+    exit: () => {
+      events.push('exit')
+    }
+  })
+  const pending = f.request()
+  await jest.advanceTimersByTimeAsync(15050)
+  await pending
+  expect(events).toEqual(['pending saved', 'exit'])
+  expect(f.report).toHaveBeenCalledWith(
+    'Cloud backup',
+    expect.any(ExitDeadlineError)
+  )
   expect(jest.getTimerCount()).toBe(0)
 })
 

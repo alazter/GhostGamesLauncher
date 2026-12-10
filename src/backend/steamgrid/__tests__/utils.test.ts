@@ -78,7 +78,8 @@ describe('SteamGridDB Utils', () => {
       expect(mockedAxios.get).toHaveBeenCalledWith(
         'https://www.steamgriddb.com/api/v2/grids/game/123',
         {
-          // Default grid styles and both static and animated grids
+          // getGrids always asks for static and animated grids and, without
+          // explicit styles, for the default artwork styles
           params: {
             styles: 'alternate,white_logo,material,no_logo',
             types: 'static,animated'

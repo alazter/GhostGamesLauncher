@@ -1,0 +1,229 @@
+/* Seção RECOMPS: os cards usam o visual dos cards do Ghost (dmActiveCard); aqui só o que é do recomp. */
+.recompDownloads {
+  margin: 12px 0 18px;
+}
+.recompDownloadsTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.recompDownloadsNotice {
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.recompDownloadCard .recompCoverBusy {
+  filter: grayscale(100%);
+}
+.recompDownloadCard.error {
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.recompActionsLeft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.recompErrorCode code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #00ffff;
+  user-select: all;
+}
+.recompDownloadLog {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 200px;
+  overflow: auto;
+  list-style: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 255, 255, 0.15);
+  font-family: monospace;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.recompDownloadLog li {
+  display: grid;
+  grid-template-columns: 64px 92px 1fr;
+  gap: 6px;
+}
+.recompDownloadLog .error {
+  color: #fca5a5;
+}
+
+.recompDownloadCard.needsPrepare {
+  border-color: rgba(250, 204, 21, 0.55);
+}
+.recompNeedsPrepare {
+  color: #fde68a !important;
+}
+
+/* Etapas do recomp: fila → download → conferência → instalação → recompilação → pronto. */
+.recompStages {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.recompStage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.recompStage i {
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.recompStage span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recompStage.done {
+  color: #e2e8f0;
+}
+.recompStage.done i {
+  background: rgba(0, 255, 255, 0.55);
+}
+.recompStage.current {
+  color: #00ffff;
+  font-weight: 800;
+  text-shadow: 0 0 6px rgba(0, 255, 255, 0.6);
+}
+.recompStage.current i {
+  background: #00ffff;
+  box-shadow: 0 0 8px rgba(0, 255, 255, 0.7);
+  animation: recompStagePulse 1.2s ease-in-out infinite;
+}
+.recompStage.failed {
+  color: #fca5a5;
+  font-weight: 700;
+}
+.recompStage.failed i {
+  background: #f87171;
+}
+.recompStage.skipped {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.needsPrepare .recompStage.pending:nth-child(5) {
+  color: #fde68a;
+  font-weight: 700;
+}
+.needsPrepare .recompStage.pending:nth-child(5) i {
+  background: rgba(250, 204, 21, 0.7);
+}
+@keyframes recompStagePulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Etapas legíveis também na coluna estreita de "Baixando agora". */
+.downloadManagerActiveWrapper .recompDownloadCard {
+  height: auto;
+  min-height: 0;
+}
+.recompDownloadCard .dmActiveEtaRow {
+  font-size: 12.5px;
+  color: #e2e8f0;
+}
+
+/* Legibilidade das etapas sobre a arte clara: painel escuro, texto claro e sem corte. */
+/* Sem painel de fundo nem sombra: a legibilidade vem só da cor clara do texto. */
+.recompDownloadCard .recompStages {
+  padding: 0;
+  background: none;
+}
+.recompDownloadCard .recompStage {
+  color: #e2e8f0;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.recompDownloadCard .recompStage .autoScroll {
+  text-align: center;
+  line-height: 1.2;
+}
+.recompDownloadCard .recompStage.pending {
+  color: #334155;
+}
+.recompDownloadCard .recompStage.done {
+  color: #ffffff;
+}
+.recompDownloadCard .recompStage.current {
+  color: #00ffff;
+}
+.recompDownloadCard .recompStage.failed {
+  color: #fca5a5;
+}
+.recompDownloadCard.needsPrepare .recompStage.pending:nth-child(5) {
+  color: #fde68a;
+}
+.recompDownloadCard .recompStage.skipped {
+  opacity: 0.6;
+}
+
+/* Texto cortado rola sozinho (AutoScroll) em vez de reticências: título, linha de status, detalhes e erro. */
+.recompDownloadCard .recompScrollTitle,
+.recompDownloadCard .recompScrollLine {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.recompDownloadCard .recompScrollTitle .autoScroll {
+  text-overflow: clip;
+}
+.recompDownloadCard .dmActiveStatusRow {
+  min-width: 0;
+}
+.recompDownloadCard .recompScrollLine {
+  flex: 1;
+  display: block;
+}
+.recompDownloadCard .recompScrollError {
+  max-height: 3.6em;
+  white-space: normal;
+  display: block;
+}
+
+/* Nome da etapa nunca quebra no meio da palavra: fica numa linha e rola se não couber. */
+.recompDownloadCard .recompStage span,
+.recompDownloadCard .recompStage .autoScroll,
+.recompDownloadCard .recompStage .autoScrollInner {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.recompDownloadCard .recompStage .autoScroll {
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+/* A arte atrás tem partes claras e escuras: só a cor não basta. Um contorno fino escuro nas próprias letras
+   (sem fundo) deixa todas as etapas legíveis sobre as duas. */
+.recompDownloadCard .recompStage span,
+.recompDownloadCard .recompStage .autoScrollInner {
+  -webkit-text-stroke: 3px rgba(2, 6, 23, 0.9);
+  paint-order: stroke fill;
+}
+.recompDownloadCard .recompStage.pending {
+  color: #e2e8f0;
+}
+.recompDownloadCard .recompStage.pending i {
+  background: rgba(226, 232, 240, 0.35);
+}
+.recompDownloadCard .dmActiveContent,
+.recompDownloadCard .dmActiveProgressCol {
+  text-align: left;
+}

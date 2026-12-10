@@ -12,8 +12,10 @@ import {
   faNewspaper,
   faUsers,
   faUser,
-  faExclamationTriangle
+  faExclamationTriangle,
+  faWrench
 } from '@fortawesome/free-solid-svg-icons'
+import useRecompPrepare from 'frontend/hooks/useRecompPrepare'
 import { GameInfo, Runner } from 'common/types'
 import { accountProviderNames } from 'common/types/connectedAccounts'
 import { useContext, useState, useEffect, useMemo } from 'react'
@@ -24,6 +26,7 @@ import { launch, sendKill, updateGame } from 'frontend/helpers'
 import { openInstallGameModal } from 'frontend/state/InstallGameModal'
 import { timestampStore } from 'frontend/helpers/electronStores'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
+import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
 import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/ExternalStoreLogo'
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
 import steamripLogo from 'frontend/assets/steamrip-logo.png'
@@ -64,6 +67,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         game.install.executable.trim() !== ''
       )
     : Boolean(game.is_installed)
+  const recomp = useRecompPrepare(game.install?.recompId)
   const hasUpdate = Boolean(isInstalled && gameUpdates?.includes(game.app_name))
 
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
@@ -423,6 +427,11 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       return
     }
 
+    if (isInstalled && (recomp.needsPrepare || recomp.preparing)) {
+      await recomp.prepare()
+      return
+    }
+
     if (isInstalled) {
       setIsLaunching(true)
       const isOffline = connectivity.status !== 'online'
@@ -588,6 +597,15 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
     if (!isInstalled && game.runner !== 'sideload') {
       return <FontAwesomeIcon icon={faDownload} style={{ fontSize: '16px' }} />
     }
+    if (isInstalled && (recomp.needsPrepare || recomp.preparing)) {
+      return (
+        <FontAwesomeIcon
+          icon={recomp.preparing ? faSpinner : faWrench}
+          spin={recomp.preparing}
+          style={{ fontSize: '16px' }}
+        />
+      )
+    }
     return (
       <FontAwesomeIcon
         icon={faPlay}
@@ -610,13 +628,13 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         background: 'rgba(30, 34, 40, 0.4)',
         backdropFilter: 'blur(10px)',
         borderRadius: '16px',
-        padding: '15px 15px 10px 15px',
+        padding: '15px 15px 6px 15px',
         marginLeft: '15px',
         marginRight: '15px',
         marginTop: '0px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '4px',
+        gap: '2px',
         border: '1px solid rgba(255, 255, 255, 0.1)',
         boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)'
       }}
@@ -678,7 +696,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           fontSize: '18px',
           fontWeight: '700',
           color: '#fff',
-          margin: '6px 0 2px 0',
+          margin: '4px 0 0 0',
           textAlign: 'center'
         }}
       >
@@ -720,7 +738,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           gap: '16px',
           alignItems: 'center',
           justifyContent: 'center',
-          margin: '6px 0'
+          margin: '3px 0'
         }}
       >
         {/* 1. Ícone da Loja (Badge informativo, sem link, sem zoom, tamanho ampliado) */}
@@ -763,7 +781,11 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
               justifyContent: 'center'
             }}
           >
-            <StoreLogos runner={game.runner} appName={game.app_name} />
+            {game.install?.recompId ? (
+              <RecompLogo size={38} />
+            ) : (
+              <StoreLogos runner={game.runner} appName={game.app_name} />
+            )}
           </div>
         </div>
 
@@ -943,7 +965,11 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
                     : '0 0 10px rgba(0, 255, 255, 0.4)'
             }
           }}
-          title={playButtonTitle}
+          title={
+            isInstalled && (recomp.needsPrepare || recomp.preparing)
+              ? recomp.label
+              : playButtonTitle
+          }
         >
           {renderPlayIcon()}
         </button>
@@ -955,7 +981,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           color: 'rgba(255, 255, 255, 0.6)',
           fontSize: '13px',
           textAlign: 'center',
-          margin: '6px 0',
+          margin: '3px 0',
           lineHeight: '1.4'
         }}
       >
@@ -1068,7 +1094,7 @@ function HeroLink({
         alignItems: 'center',
         justifyContent: center ? 'center' : 'flex-start',
         gap: '8px',
-        padding: '4px 8px',
+        padding: '2px 8px',
         cursor: 'pointer',
         fontSize: '14px',
         fontWeight: '500',
@@ -1093,7 +1119,7 @@ function HeroLink({
           alignItems: 'center',
           justifyContent: 'center',
           width: '24px',
-          height: '24px',
+          height: '22px',
           flexShrink: 0
         }}
       >

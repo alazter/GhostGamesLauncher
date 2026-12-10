@@ -20,7 +20,25 @@ module.exports = {
   // Jest transformations -- this adds support for TypeScript
   // using ts-jest
   transform: {
-    '^.+\\.tsx?$': 'ts-jest'
+    '^.+\\.tsx?$': 'ts-jest',
+    // sanitize-html >= 2.17.7 depends on ESM-only htmlparser2 and friends.
+    // Jest runs CommonJS, so transpile just those nested packages.
+    '^.+[\\\\/]node_modules[\\\\/]sanitize-html[\\\\/]node_modules[\\\\/].+\\.js$':
+      [
+        'ts-jest',
+        {
+          isolatedModules: true,
+          tsconfig: { allowJs: true, module: 'commonjs' }
+        }
+      ]
+  },
+  transformIgnorePatterns: [
+    '^(?!.*[\\\\/]node_modules[\\\\/]sanitize-html[\\\\/]node_modules[\\\\/]).*[\\\\/]node_modules[\\\\/]'
+  ],
+
+  // Frontend modules imported by backend tests may pull in stylesheets
+  moduleNameMapper: {
+    '\\.css$': '<rootDir>/src/backend/__mocks__/styleMock.js'
   },
 
   // Frontend components imported by backend tests pull in stylesheets

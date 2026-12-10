@@ -137,3 +137,46 @@ describe('Ghost Game Manifest - Integridade e Identificador Único Universal', (
     expect(found).toBeNull()
   })
 })
+
+describe('findManifestForExecutable em pastas com vários jogos', () => {
+  let root: string
+  beforeEach(() => {
+    root = join(tmpdir(), `ghost-manifest-shared-${randomUUID()}`)
+    mkdirSync(root, { recursive: true })
+  })
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  const exe = (...parts: string[]) => {
+    const path = join(root, ...parts)
+    mkdirSync(join(path, '..'), { recursive: true })
+    writeFileSync(path, '')
+    return path
+  }
+  const manifest = (dir: string, ghostAppId: string, rel: string) =>
+    writeGhostManifest(dir, {
+      ghostAppId,
+      title: ghostAppId,
+      executableRelPath: rel,
+      installedAt: new Date().toISOString()
+    })
+
+  it("ignores another game's manifest in a shared parent folder", () => {
+    const mkw = exe('MKW Recomp', 'mkw-recomp', 'mkw.exe')
+    const longshot = exe('Longshot', 'Longshot.exe')
+    manifest(root, 'recomp-mkw-recomp', join('MKW Recomp', 'mkw-recomp', 'mkw.exe'))
+
+    expect(findManifestForExecutable(longshot)).toBeNull()
+    expect(findManifestForExecutable(join(root, 'Longshot'))).toBeNull()
+    expect(findManifestForExecutable(mkw)?.manifest.ghostAppId).toBe(
+      'recomp-mkw-recomp'
+    )
+  })
+
+  it('still finds the game manifest from a deeper executable', () => {
+    const shipping = exe('Game', 'Binaries', 'Win64', 'Game-Shipping.exe')
+    manifest(join(root, 'Game'), 'game', 'Game.exe')
+    expect(findManifestForExecutable(shipping)?.manifestDir).toBe(
+      join(root, 'Game')
+    )
+  })
+})

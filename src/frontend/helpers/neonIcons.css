@@ -1,0 +1,78 @@
+/* Neon no formato do ícone (ver helpers/neonIcons.ts). Sem `filter`: o Electron desenha o
+   drop-shadow como um quadrado escuro dentro de painéis com backdrop-filter. */
+
+html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon {
+  overflow: visible !important;
+  filter: none !important;
+  --neon-glow-color: currentColor;
+}
+
+html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon *:not(.neonGlowLayer) {
+  filter: none !important;
+}
+
+html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon .neonGlowLayer {
+  fill: none !important;
+  stroke: var(--neon-glow-color) !important;
+  stroke-opacity: 0;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  transition: stroke-opacity 0.2s ease;
+}
+
+html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon .neonGlowLayer--halo {
+  stroke-width: 9px;
+}
+html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon .neonGlowLayer--outer {
+  stroke-width: 5.5px;
+}
+html body svg.neonGlowIcon.neonGlowIcon.neonGlowIcon .neonGlowLayer--inner {
+  stroke-width: 2.6px;
+}
+
+/* Acende no hover/foco do elemento clicável e quando ele está ativo/selecionado */
+:is(button, [role='button'], a, [role='tab'], [role='menuitem'], .clickable):is(
+    :hover,
+    :focus-visible,
+    .active,
+    .is-active,
+    [aria-pressed='true'],
+    [aria-selected='true']
+  )
+  svg.neonGlowIcon.neonGlowIcon.neonGlowIcon
+  .neonGlowLayer--halo {
+  stroke-opacity: 0.08;
+}
+:is(button, [role='button'], a, [role='tab'], [role='menuitem'], .clickable):is(
+    :hover,
+    :focus-visible,
+    .active,
+    .is-active,
+    [aria-pressed='true'],
+    [aria-selected='true']
+  )
+  svg.neonGlowIcon.neonGlowIcon.neonGlowIcon
+  .neonGlowLayer--outer {
+  stroke-opacity: 0.22;
+}
+:is(button, [role='button'], a, [role='tab'], [role='menuitem'], .clickable):is(
+    :hover,
+    :focus-visible,
+    .active,
+    .is-active,
+    [aria-pressed='true'],
+    [aria-selected='true']
+  )
+  svg.neonGlowIcon.neonGlowIcon.neonGlowIcon
+  .neonGlowLayer--inner {
+  stroke-opacity: 0.6;
+}
+
+/* Botões desabilitados não acendem */
+:is(button, [role='button']):disabled
+  svg.neonGlowIcon.neonGlowIcon.neonGlowIcon
+  .neonGlowLayer {
+  stroke-opacity: 0 !important;
+}

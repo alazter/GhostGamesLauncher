@@ -9,6 +9,7 @@ import { logInfo, logError } from 'backend/logger'
 import short from 'short-uuid'
 import { GameCandidate } from 'common/types'
 import { sendFrontendMessage } from 'backend/ipc'
+import { getUserAssignedTitle } from 'backend/game_overrides'
 import { getApiKey, fetchCoverFromSteamGridDB } from './steamgridHelper'
 
 interface RegistryEntry {
@@ -32,7 +33,7 @@ interface ScannerRules {
 }
 
 import loadedRulesJson from './scanner_rules.json'
-const loadedRules = loadedRulesJson as ScannerRules
+const loadedRules: ScannerRules = loadedRulesJson
 
 function cleanScannedGameTitle(rawTitle: string): string {
   if (!rawTitle) return ''
@@ -1881,6 +1882,8 @@ export function sanitizeExistingSideloadLibrary(): void {
     }
 
     if (!game.title) continue
+    // Jogo renomeado pelo usuário: o nome dele não passa pela limpeza automática
+    if (getUserAssignedTitle(game.app_name)) continue
     const cleaned = cleanScannedGameTitle(game.title)
     if (cleaned !== game.title && cleaned.length > 0) {
       logInfo(

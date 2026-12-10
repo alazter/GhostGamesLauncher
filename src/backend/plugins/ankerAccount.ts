@@ -630,7 +630,7 @@ export class AnkerAccount {
                     archive = await finalizeArchive(segmentedArchive)
                     resolve(archive)
                   } catch (error) {
-                    reject(error as Error)
+                    reject(error instanceof Error ? error : new Error(String(error)))
                   }
                   return
                 }

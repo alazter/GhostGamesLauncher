@@ -1,0 +1,109 @@
+/* Arte do banner "Jogo da Semana": nunca estica nem corta capas pequenas. */
+.spotlightArtwork {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #080c12;
+  --spotlight-max-width: 100%;
+  --spotlight-max-height: 100%;
+}
+
+.spotlightArtworkAmbient {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(32px) saturate(1.25) brightness(0.5);
+  transform: scale(1.08);
+}
+
+.spotlightArtworkImage {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+/* Arte larga e nítida: preenche o banner com corte mínimo e seguro. */
+.spotlightArtwork--fill .spotlightArtworkImage {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: 1;
+}
+
+/* Arte larga mas pequena ou com outra proporção: inteira, ancorada à direita. */
+.spotlightArtwork--framed-wide {
+  --spotlight-max-width: 68%;
+  --spotlight-max-height: 100%;
+}
+
+.spotlightArtwork--framed-wide .spotlightArtworkImage {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  width: var(--spotlight-max-width);
+  height: auto;
+  object-fit: contain;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%);
+}
+
+/* Capa em pé (pôster): inteira, nítida, como um card à direita. */
+.spotlightArtwork--framed-portrait {
+  --spotlight-max-width: 34%;
+  --spotlight-max-height: calc(100% - 84px);
+}
+
+.spotlightArtwork--framed-portrait .spotlightArtworkImage {
+  top: 28px;
+  right: 48px;
+  width: auto;
+  height: var(--spotlight-max-height);
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  opacity: 1;
+  /* Fica acima da sombra do texto para a capa aparecer sem escurecer. */
+  z-index: 2;
+}
+
+/* Mantém o texto legível sobre qualquer arte. */
+.spotlightArtworkShade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      0deg,
+      #0a0e14 0%,
+      rgba(10, 14, 20, 0.35) 45%,
+      transparent 80%
+    ),
+    linear-gradient(
+      to right,
+      #080c12 0%,
+      rgba(8, 12, 18, 0.55) 45%,
+      rgba(8, 12, 18, 0) 75%
+    );
+}
+
+/* Com a arte emoldurada à direita, o texto não invade a capa. */
+.spotlightArtwork--framed-portrait ~ .modernHeroContent {
+  max-width: min(740px, 60%);
+}
+
+@media (max-width: 900px) {
+  .spotlightArtwork--framed-portrait .spotlightArtworkImage {
+    opacity: 0.35;
+  }
+
+  .spotlightArtwork--framed-portrait ~ .modernHeroContent {
+    max-width: 100%;
+  }
+}

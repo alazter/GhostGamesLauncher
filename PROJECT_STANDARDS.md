@@ -52,6 +52,8 @@ Este documento resume as regras e convenções deste repositório: o que o proje
   👉 **USE EM VEZ DISSO**: modais Cyber Neon do próprio app.
 - **NÃO CRIE** estado novo no `GlobalState.tsx` legado.
   👉 **USE EM VEZ DISSO**: slices Zustand em `GlobalStateV2.ts`.
+- **NÃO USE** `filter: drop-shadow` para brilho neon em ícones/botões (o Electron desenha um quadrado escuro dentro de painéis com `backdrop-filter`).
+  👉 **USE EM VEZ DISSO**: `<NeonIcon />` (camadas de traço) para ícones de linha e contorno por `stroke` + `paint-order: stroke` nos ícones preenchidos. Detalhes em `.agents/AGENTS.md` (Regra do Neon no Formato do Ícone).
 - **NÃO USE** `querySelectorAll('*')` na sidebar da tela de Lançamentos.
   👉 **USE EM VEZ DISSO**: os seletores de `docs/RELEASES_SIDEBAR_GUIDE.md`.
 

@@ -474,7 +474,7 @@ function readRequestJsonBody(
         const raw = Buffer.concat(chunks).toString('utf-8').trim()
         resolveBody(raw ? JSON.parse(raw) : {})
       } catch (err) {
-        rejectBody(err as Error)
+        rejectBody(err instanceof Error ? err : new Error(String(err)))
       }
     })
     req.on('error', rejectBody)

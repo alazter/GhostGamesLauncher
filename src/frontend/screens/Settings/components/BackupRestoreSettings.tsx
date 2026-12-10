@@ -122,7 +122,7 @@ const BackupRestoreSettings: React.FC = () => {
     setConnecting(true)
     setMessage(null)
     try {
-      const res = await window.api.connectCloudProvider(cloudProvider as any)
+      const res = await window.api.connectCloudProvider(cloudProvider)
       if (res.success) {
         await fetchCloudStatus()
         setMessage({

@@ -18,6 +18,7 @@ import SteamConfigModal from './components/SteamConfigModal'
 import ConnectedAccounts from './components/ConnectedAccounts'
 import ContextProvider from '../../state/ContextProvider'
 import { useAwaited } from '../../hooks/useAwaited'
+import { nileConfigStore } from '../../helpers/electronStores'
 import { hasHelp } from 'frontend/hooks/hasHelp'
 
 export const epicLoginPath = '/loginweb/legendary'
@@ -44,6 +45,11 @@ export default React.memo(function NewLogin() {
   const [isGogLoggedIn, setIsGogLoggedIn] = useState(Boolean(gog.username))
   const [isAmazonLoggedIn, setIsAmazonLoggedIn] = useState(
     Boolean(amazon.user_id)
+  )
+  // Set by the backend only when Amazon rejected the saved credentials during
+  // a sync; re-read whenever the Amazon library state changes.
+  const [isAmazonSessionExpired, setIsAmazonSessionExpired] = useState(() =>
+    Boolean(nileConfigStore.get('sessionExpired', false))
   )
   const [isZoomLoggedIn, setIsZoomLoggedIn] = useState(Boolean(zoom.username))
   const [isSteamLoggedIn, setIsSteamLoggedIn] = useState(
@@ -89,6 +95,22 @@ export default React.memo(function NewLogin() {
     steam.username,
     t
   ])
+
+  useEffect(() => {
+    setIsAmazonSessionExpired(
+      Boolean(amazon.user_id) &&
+        Boolean(nileConfigStore.get('sessionExpired', false))
+    )
+  }, [amazon.user_id, amazon.library])
+
+  async function reconnectAmazon() {
+    // Nile refuses a new login while a user is stored, so drop the rejected
+    // session first and go straight to the Amazon sign-in page.
+    await window.api.logoutAmazon()
+    nileConfigStore.delete('userData')
+    setIsAmazonSessionExpired(false)
+    navigate(amazonLoginPath)
+  }
 
   async function handleLibraryClick() {
     await refreshLibrary({ runInBackground: false })
@@ -180,6 +202,12 @@ export default React.memo(function NewLogin() {
               isLoggedIn={isAmazonLoggedIn}
               user={amazon.username || 'Unknown'}
               logoutAction={amazon.logout}
+              warning={
+                isAmazonSessionExpired
+                  ? t('login.session_expired', 'Session expired')
+                  : undefined
+              }
+              reconnectAction={reconnectAmazon}
               disabled={oldMac}
             />
             {zoom.enabled && (

@@ -3,7 +3,7 @@ import http from 'http'
 import url from 'url'
 import crypto from 'crypto'
 import { configStore } from '../constants/key_value_stores'
-import { logInfo, logError, LogPrefix } from '../logger'
+import { logInfo, logError, logWarning, LogPrefix } from '../logger'
 
 // Client IDs (In a production app, these would be configured in your developer consoles)
 const DEFAULT_GOOGLE_CLIENT_ID =
@@ -443,11 +443,33 @@ async function getValidAccessToken(
   return updatedTokens.access_token
 }
 
+const BACKUP_NAME_PATTERN = /\.ghost\.?backup$/i
+
+/**
+ * Impressão digital do conteúdo, ignorando o campo exportedAt (muda a cada
+ * montagem). Lê o buffer já existente, sem copiar o pacote de ~100 MB.
+ */
+function backupFingerprint(provider: string, buffer: Buffer): string {
+  const hash = crypto.createHash('sha256')
+  const key = '"exportedAt":"'
+  const marker = buffer.indexOf(key)
+  const valueStart = marker < 0 ? -1 : marker + key.length
+  const valueEnd = valueStart < 0 ? -1 : buffer.indexOf('"', valueStart)
+  if (valueEnd > 0) {
+    hash.update(buffer.subarray(0, valueStart))
+    hash.update(buffer.subarray(valueEnd))
+  } else {
+    hash.update(buffer)
+  }
+  return `${provider}:${hash.digest('hex')}`
+}
+
 // Upload backup to the connected cloud service
 export async function uploadBackupToCloud(
   backupData: any,
-  signal?: AbortSignal
-): Promise<{ success: boolean; error?: string }> {
+  signal?: AbortSignal,
+  options: { skipIfUnchanged?: boolean } = {}
+): Promise<{ success: boolean; error?: string; skipped?: boolean }> {
   const { provider, tokens } = loadTokens()
   if (!provider || !tokens) {
     return { success: false, error: 'Nenhuma conta de nuvem conectada.' }
@@ -455,98 +477,103 @@ export async function uploadBackupToCloud(
 
   try {
     signal?.throwIfAborted()
-    const accessToken = await getValidAccessToken(provider, tokens, signal)
-    const request = (target: string, options: RequestInit) => {
-      signal?.throwIfAborted()
-      return fetch(target, { ...options, signal })
-    }
     const backupBuffer = Buffer.from(JSON.stringify(backupData), 'utf-8')
+    const fingerprint = backupFingerprint(provider, backupBuffer)
+
+    // Envio automático (ao sair ou diário) com o mesmo conteúdo do último
+    // envio bem-sucedido: não manda de novo ~100 MB que já estão na nuvem.
+    // O botão manual sempre envia, para recriar um arquivo apagado na nuvem.
+    const previousState = readBackupState()
+    if (
+      options.skipIfUnchanged &&
+      previousState.lastUploadFingerprint === fingerprint
+    ) {
+      logInfo(
+        'Cloud backup unchanged since last upload; nothing to send.',
+        LogPrefix.Backend
+      )
+      const { lastError, pendingUpload, ...rest } = previousState
+      writeBackupState({ ...rest, lastSuccess: Date.now() })
+      return { success: true, skipped: true }
+    }
+
+    const accessToken = await getValidAccessToken(provider, tokens, signal)
+    const request = (target: string, init: RequestInit) => {
+      signal?.throwIfAborted()
+      return fetch(target, { ...init, signal })
+    }
+    const authHeader = { Authorization: `Bearer ${accessToken}` }
     const now = new Date()
     const dd = String(now.getDate()).padStart(2, '0')
     const mm = String(now.getMonth() + 1).padStart(2, '0')
     const yyyy = now.getFullYear()
     const fileName = `${dd}-${mm}-${yyyy}.GhostBackup`
 
+    // Backups antigos do Ghost, apagados só depois que o novo foi confirmado.
+    let previousFiles: Array<{ id: string; name: string }> = []
+
     if (provider === 'google') {
-      // 1. Buscar backups existentes do Ghost para deletar após o novo upload
-      let previousFiles: Array<{ id: string; name: string }> = []
       try {
+        const query = encodeURIComponent(
+          "(name contains '.GhostBackup' or name contains '.ghostbackup' or name contains '.Ghost.Backup' or name = 'Ghost_Backup.ghostbackup') and trashed = false"
+        )
         const listRes = await request(
-          `https://www.googleapis.com/drive/v3/files?q=(name contains '.GhostBackup' or name contains '.ghostbackup' or name contains '.Ghost.Backup' or name = 'Ghost_Backup.ghostbackup') and trashed = false&fields=files(id, name, createdTime)&spaces=drive`,
-          { headers: { Authorization: `Bearer ${accessToken}` } }
+          `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)&spaces=drive&pageSize=100`,
+          { headers: authHeader }
         )
         if (listRes.ok) {
           const listData = await listRes.json()
           previousFiles = listData.files || []
         }
       } catch (err) {
+        signal?.throwIfAborted()
         logError(
           `Erro ao listar backups anteriores no Google Drive: ${err}`,
           LogPrefix.Backend
         )
       }
 
-      // 2. Criar novo arquivo via upload multipart com Buffer
-      const metadata = { name: fileName, mimeType: 'application/octet-stream' }
-      const boundary = `ghost_backup_boundary_${Date.now()}`
-      const headerPart = Buffer.from(
-        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
-          `--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`,
-        'utf-8'
-      )
-      const footerPart = Buffer.from(`\r\n--${boundary}--`, 'utf-8')
-      const multipartBody = Buffer.concat([
-        headerPart,
-        backupBuffer,
-        footerPart
-      ])
-
-      const uploadRes = await request(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+      // Upload "resumable": o "multipart" é indicado pelo Google só para
+      // arquivos de até 5 MB, e o backup passa de 100 MB. Também evita a
+      // cópia extra do pacote que o corpo multipart montava em memória.
+      const sessionRes = await request(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',
         {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': `multipart/related; boundary=${boundary}`
+            ...authHeader,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Type': 'application/octet-stream',
+            'X-Upload-Content-Length': String(backupBuffer.length)
           },
-          body: multipartBody
+          body: JSON.stringify({
+            name: fileName,
+            mimeType: 'application/octet-stream'
+          })
         }
       )
+      const sessionUrl = sessionRes.headers.get('location')
+      if (!sessionRes.ok || !sessionUrl)
+        throw new Error(
+          `Google Drive upload failed: ${await sessionRes.text()}`
+        )
+      const uploadRes = await request(sessionUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: backupBuffer
+      })
       if (!uploadRes.ok)
         throw new Error(`Google Drive upload failed: ${await uploadRes.text()}`)
       const uploadedData = await uploadRes.json()
       const newFileId = uploadedData.id
-
-      // 3. Deletar backups anteriores para liberar espaço e manter apenas o mais recente
-      for (const prev of previousFiles) {
-        if (prev.id && prev.id !== newFileId) {
-          try {
-            await request(
-              `https://www.googleapis.com/drive/v3/files/${prev.id}`,
-              {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${accessToken}` }
-              }
-            )
-            logInfo(
-              `Backup anterior do Google Drive excluído com sucesso: ${prev.name} (${prev.id})`,
-              LogPrefix.Backend
-            )
-          } catch (delErr) {
-            logError(
-              `Falha ao excluir backup anterior do Google Drive (${prev.id}): ${delErr}`,
-              LogPrefix.Backend
-            )
-          }
-        }
-      }
+      previousFiles = previousFiles.filter((f) => f.id && f.id !== newFileId)
     } else if (provider === 'dropbox') {
       const res = await request(
         'https://content.dropboxapi.com/2/files/upload',
         {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            ...authHeader,
             'Content-Type': 'application/octet-stream',
             'Dropbox-API-Arg': JSON.stringify({
               path: `/${fileName}`,
@@ -558,13 +585,43 @@ export async function uploadBackupToCloud(
         }
       )
       if (!res.ok) throw new Error(`Dropbox upload failed: ${await res.text()}`)
+      try {
+        const listRes = await request(
+          'https://api.dropboxapi.com/2/files/list_folder',
+          {
+            method: 'POST',
+            headers: { ...authHeader, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: '' })
+          }
+        )
+        if (listRes.ok) {
+          const listData = await listRes.json()
+          previousFiles = (listData.entries || [])
+            .filter(
+              (e: any) =>
+                e['.tag'] === 'file' &&
+                BACKUP_NAME_PATTERN.test(e.name || '') &&
+                e.name.toLowerCase() !== fileName.toLowerCase()
+            )
+            .map((e: any) => ({
+              id: e.path_lower || `/${e.name}`,
+              name: e.name
+            }))
+        }
+      } catch (err) {
+        signal?.throwIfAborted()
+        logError(
+          `Erro ao listar backups anteriores no Dropbox: ${err}`,
+          LogPrefix.Backend
+        )
+      }
     } else if (provider === 'onedrive') {
       const res = await request(
         `https://graph.microsoft.com/v1.0/me/drive/root:/GhostBackups/${fileName}:/content`,
         {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            ...authHeader,
             'Content-Type': 'application/json'
           },
           body: backupBuffer
@@ -572,6 +629,68 @@ export async function uploadBackupToCloud(
       )
       if (!res.ok)
         throw new Error(`OneDrive upload failed: ${await res.text()}`)
+      const uploaded = await res.json().catch(() => ({}))
+      try {
+        const listRes = await request(
+          'https://graph.microsoft.com/v1.0/me/drive/root:/GhostBackups:/children?$select=id,name,file',
+          { headers: authHeader }
+        )
+        if (listRes.ok) {
+          const listData = await listRes.json()
+          previousFiles = (listData.value || [])
+            .filter(
+              (e: any) =>
+                e.file &&
+                BACKUP_NAME_PATTERN.test(e.name || '') &&
+                e.id !== uploaded?.id &&
+                e.name.toLowerCase() !== fileName.toLowerCase()
+            )
+            .map((e: any) => ({ id: e.id, name: e.name }))
+        }
+      } catch (err) {
+        signal?.throwIfAborted()
+        logError(
+          `Erro ao listar backups anteriores no OneDrive: ${err}`,
+          LogPrefix.Backend
+        )
+      }
+    }
+
+    // O novo backup já está na nuvem: mantém só ele. Antes, Dropbox e
+    // OneDrive acumulavam um arquivo de ~100 MB por dia.
+    for (const prev of previousFiles) {
+      try {
+        const res =
+          provider === 'google'
+            ? await request(
+                `https://www.googleapis.com/drive/v3/files/${prev.id}`,
+                { method: 'DELETE', headers: authHeader }
+              )
+            : provider === 'dropbox'
+              ? await request('https://api.dropboxapi.com/2/files/delete_v2', {
+                  method: 'POST',
+                  headers: {
+                    ...authHeader,
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({ path: prev.id })
+                })
+              : await request(
+                  `https://graph.microsoft.com/v1.0/me/drive/items/${prev.id}`,
+                  { method: 'DELETE', headers: authHeader }
+                )
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        logInfo(
+          `Backup anterior excluído da nuvem (${provider}): ${prev.name}`,
+          LogPrefix.Backend
+        )
+      } catch (delErr) {
+        signal?.throwIfAborted()
+        logError(
+          `Falha ao excluir backup anterior da nuvem (${provider}, ${prev.name}): ${delErr}`,
+          LogPrefix.Backend
+        )
+      }
     }
 
     signal?.throwIfAborted()
@@ -579,16 +698,54 @@ export async function uploadBackupToCloud(
       `Backup successfully uploaded to ${provider} as ${fileName}`,
       LogPrefix.Backend
     )
-    const storeAny = configStore as any
-    storeAny.set('backup.lastSuccess', Date.now())
-    storeAny.delete('backup.lastError')
+    // Uma gravação só: o config.json carrega o localStorageBackup e passa de
+    // 4 MB, então cada set/delete separado regravava o arquivo inteiro.
+    const { lastError, pendingUpload, ...rest } = readBackupState()
+    writeBackupState({
+      ...rest,
+      lastSuccess: Date.now(),
+      lastUploadFingerprint: fingerprint
+    })
     return { success: true }
   } catch (err) {
+    if (signal?.aborted) {
+      // Encerramento do app: não é falha. Fica pendente e é enviado na
+      // próxima abertura, sem marcar o ícone da nuvem como erro.
+      logWarning(
+        'Cloud backup upload interrupted by app shutdown; it will be sent on next start.',
+        LogPrefix.Backend
+      )
+      writeBackupState({ ...readBackupState(), pendingUpload: true })
+      return { success: false, error: INTERRUPTED_UPLOAD }
+    }
     logError(`Cloud backup upload failed: ${err}`, LogPrefix.Backend)
-    const storeAny = configStore as any
-    storeAny.set('backup.lastError', String(err))
+    writeBackupState({
+      ...readBackupState(),
+      lastError: String(err),
+      pendingUpload: true
+    })
     return { success: false, error: String(err) }
   }
+}
+
+const INTERRUPTED_UPLOAD =
+  'Envio interrompido ao fechar o launcher; será concluído na próxima abertura.'
+
+interface BackupState {
+  lastSuccess?: number
+  lastModified?: number
+  lastError?: string
+  pendingUpload?: boolean
+  lastUploadFingerprint?: string
+}
+
+function readBackupState(): BackupState {
+  const state = (configStore as any).get('backup', {})
+  return state && typeof state === 'object' ? { ...state } : {}
+}
+
+function writeBackupState(state: BackupState) {
+  ;(configStore as any).set('backup', state)
 }
 
 // Download backup from the connected cloud service

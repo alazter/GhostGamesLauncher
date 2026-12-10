@@ -122,5 +122,6 @@ describe('Utilities - Unzip', () => {
 
     expect(progress).toBeCalledWith({ status: 'unzipping' })
     expect(progress).toBeCalledWith({ status: 'idle' })
-  })
+    // Extracting twice is slow on Windows (antivirus scans every file)
+  }, 30_000)
 })

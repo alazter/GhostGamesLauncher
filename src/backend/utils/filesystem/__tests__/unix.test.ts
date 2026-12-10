@@ -2,6 +2,7 @@ import fs from 'fs'
 import * as util_os_processes from '../../os/processes'
 import { getDiskInfo_unix } from '../unix'
 import type { Path } from 'backend/schemas'
+import { testSkipOnWindows } from 'backend/__tests__/skip'
 
 describe('getDiskInfo_unix', () => {
   it('Works with root path', async () => {
@@ -28,7 +29,8 @@ describe('getDiskInfo_unix', () => {
     expect(spawnWrapperSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('Works with nested path', async () => {
+  // getDiskInfo_unix builds paths with the host separator; only meaningful on Unix
+  testSkipOnWindows('Works with nested path', async () => {
     const accessSyp = jest
       .spyOn(fs.promises, 'access')
       .mockImplementation(async (path) => {

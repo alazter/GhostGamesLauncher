@@ -640,6 +640,7 @@
         "gog": "GOG Login",
         "message": "Login with your platform. You can login to more than one platform at the same time.",
         "old-mac": "Your macOS version is {{version}}. macOS 12 or newer is required to log in.",
+        "session_expired": "Session expired",
         "steam": "Conectar Conta Steam",
         "zoom": "Zoom Login"
     },
@@ -1240,7 +1241,8 @@
         "logout_confirmation": "Are you sure you want to log out?",
         "manageaccounts": "Manage Accounts",
         "quit": "Quit",
-        "quitMessage": "Are you sure you want to quit?"
+        "quitMessage": "Are you sure you want to quit?",
+        "reconnect": "Reconnect"
     },
     "webview": {
         "controls": {

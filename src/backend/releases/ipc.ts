@@ -5,7 +5,8 @@ import { ensurePermanentAppIcon } from 'backend/constants/paths'
 import {
   getReleaseCatalog,
   getReleaseDetails,
-  syncReleaseCookiesToDefaultSession
+  syncReleaseCookiesToDefaultSession,
+  verifyReleaseSourceAccess
 } from './catalog'
 import { getReleaseDrm, setReleaseDrmManual, openReleaseDrmSource } from './drm'
 
@@ -13,6 +14,9 @@ export function registerReleasesIPC() {
   syncReleaseCookiesToDefaultSession('us').catch(() => {})
   syncReleaseCookiesToDefaultSession('uk').catch(() => {})
   addHandler('releasesCatalog', (_event, query) => getReleaseCatalog(query))
+  addHandler('releasesVerifyAccess', (_event, region) =>
+    verifyReleaseSourceAccess(region === 'uk' ? 'uk' : 'us')
+  )
   addHandler('releasesDrm', (_event, query) => getReleaseDrm(query))
   addHandler('releasesDrmOpenSource', (_event, query) =>
     openReleaseDrmSource(query)

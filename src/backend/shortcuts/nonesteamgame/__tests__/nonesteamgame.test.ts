@@ -8,6 +8,7 @@ import { logInfo, logError, logWarning } from 'backend/logger'
 import { app } from 'electron'
 import * as pathUtils from 'backend/utils/os/path'
 import type { Game } from 'common/types/game_manager'
+import { testSkipOnWindows } from 'backend/__tests__/skip'
 
 jest.mock('electron')
 jest.mock('backend/logger')
@@ -236,17 +237,21 @@ describe('NonSteamGame', () => {
     }
   })
 
-  test('Searches for Heroic wrapper if executable is not `heroic`', async () => {
-    const game = makeGameMock()
+  // The wrapper lookup only runs on Linux (isLinux in addNonSteamGame)
+  testSkipOnWindows(
+    'Searches for Heroic wrapper if executable is not `heroic`',
+    async () => {
+      const game = makeGameMock()
 
-    const getPathSpy = jest
-      .spyOn(app, 'getPath')
-      .mockImplementation(() => '/usr/bin/electron43')
-    const searchExeSpy = jest.spyOn(pathUtils, 'searchForExecutableOnPath')
+      const getPathSpy = jest
+        .spyOn(app, 'getPath')
+        .mockImplementation(() => '/usr/bin/electron43')
+      const searchExeSpy = jest.spyOn(pathUtils, 'searchForExecutableOnPath')
 
-    await addNonSteamGame(game)
+      await addNonSteamGame(game)
 
-    expect(getPathSpy).toHaveBeenCalled()
-    expect(searchExeSpy).toHaveBeenCalledWith('heroic')
-  })
+      expect(getPathSpy).toHaveBeenCalled()
+      expect(searchExeSpy).toHaveBeenCalledWith('heroic')
+    }
+  )
 })

@@ -4,6 +4,7 @@ import { openInstallGameModal } from 'frontend/state/InstallGameModal'
 import GameContext from '../../GameContext'
 import {
   ArrowBackIosNew,
+  Build,
   Cancel,
   CloudQueue,
   Download,
@@ -16,6 +17,7 @@ import {
 import classNames from 'classnames'
 import { GameInfo } from 'common/types'
 import useSetting from 'frontend/hooks/useSetting'
+import useRecompPrepare from 'frontend/hooks/useRecompPrepare'
 
 interface Props {
   gameInfo: GameInfo
@@ -29,6 +31,12 @@ const MainButton = ({ gameInfo, handlePlay, handleInstall }: Props) => {
   const { t } = useTranslation('gamepage')
   const { is } = useContext(GameContext)
   const [verboseLogs, setVerboseLogs] = useSetting('verboseLogs', true)
+  const recomp = useRecompPrepare(gameInfo.install?.recompId)
+  // Recomp ainda não preparado: mesmo botão Play, com a chave de boca, rodando o preparo.
+  const recompPrepare =
+    gameInfo.is_installed &&
+    !is.playing &&
+    (recomp.needsPrepare || recomp.preparing)
 
   const is_installed = gameInfo.is_installed
   const disabledPlayButtons =
@@ -53,6 +61,14 @@ const MainButton = ({ gameInfo, handlePlay, handleInstall }: Props) => {
     is.importing
 
   function getPlayLabel(): React.ReactNode {
+    if (recompPrepare) {
+      return (
+        <span className="buttonWithIcon">
+          <Build data-icon="play" />
+          {recomp.preparing ? 'Preparando…' : 'Preparar'}
+        </span>
+      )
+    }
     if (is.playing) {
       return (
         <span className="buttonWithIcon">
@@ -97,7 +113,7 @@ const MainButton = ({ gameInfo, handlePlay, handleInstall }: Props) => {
   }
 
   function altPlayAction() {
-    if (disabledPlayButtons) {
+    if (disabledPlayButtons || recompPrepare) {
       return <></>
     }
 
@@ -175,9 +191,12 @@ const MainButton = ({ gameInfo, handlePlay, handleInstall }: Props) => {
       {is_installed && !is.queued && !is.uninstalling && (
         <div className="playButtons">
           <button
-            disabled={disabledPlayButtons}
+            disabled={disabledPlayButtons || recomp.preparing}
             autoFocus={true}
-            onClick={async () => handlePlay(gameInfo)}
+            title={recompPrepare ? recomp.label : undefined}
+            onClick={async () =>
+              recompPrepare ? recomp.prepare() : handlePlay(gameInfo)
+            }
             className={classNames(
               'button',
               {

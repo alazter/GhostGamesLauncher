@@ -93,8 +93,8 @@ describe('getInfoFromAppleGamingWiki', () => {
   })
 })
 
-const testAppleGamingWikiInfo = {
+const testAppleGamingWikiInfo: AppleGamingWikiInfo = {
   crossoverRating: 'Playable',
   wineRating: 'Playable',
   crossoverLink: 'the-witcher-3-wild-hunt'
-} as AppleGamingWikiInfo
+}

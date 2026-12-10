@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from 'react'
+import React, { useContext, useState, useEffect, useRef } from 'react'
 import './App.css'
 import {
   createHashRouter,
@@ -24,6 +24,10 @@ import { ChooseDownloadModalWrapper } from './components/ChooseDownloadModal'
 
 import { syncLocalStorageToBackend } from './utils/localStorageBackup'
 import { usePluginThemes } from './hooks/usePluginThemes'
+import { startNeonIcons } from './helpers/neonIcons'
+import useAutoScrollOverflow, {
+  INLINE_CUT_TEXT_SELECTOR
+} from './hooks/useAutoScrollOverflow'
 
 interface HeroicAppContext {
   isRTL: boolean
@@ -36,6 +40,12 @@ interface HeroicAppContext {
 
 function Root() {
   const context = useContext(ContextProvider) as unknown as HeroicAppContext
+
+  // Todo texto de uma linha cortado com "…" no app rola sozinho para dar para ler
+  const appRootRef = useRef<HTMLElement | null>(document.body)
+  useAutoScrollOverflow(appRootRef, INLINE_CUT_TEXT_SELECTOR)
+  // Neon em camadas no formato do ícone em todo ícone clicável (padrão do app)
+  useEffect(() => startNeonIcons(), [])
 
   const {
     isRTL,
@@ -221,8 +231,7 @@ function Root() {
     }
   })
 
-  const helpItems =
-    help?.items || ({} as React.ComponentProps<typeof Help>['items'])
+  const helpItems = help?.items || {}
 
   return (
     <div

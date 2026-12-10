@@ -63,6 +63,7 @@ import {
 } from './pluginInstallations'
 import { PluginHost, type MediaProvider } from './pluginHost'
 import { ExternalGames } from './externalGames'
+import { libraryStore } from 'backend/storeManagers/sideload/electronStores'
 import { romSource, romPageUrl, ROM_DIRECT_ID } from './romSources'
 import {
   pcSource,
@@ -154,6 +155,16 @@ export function resolveBestDownloadSource(
   return source
 }
 
+/** Mensagem de falha da busca em português; tempo esgotado e rede caída viram texto claro. */
+function searchErrorMessage(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error)
+  if (/aborted due to timeout|timed? ?out|TimeoutError|ETIMEDOUT/i.test(text))
+    return 'o site não respondeu a tempo (pode estar lento ou fora do ar). As outras lojas continuam funcionando.'
+  if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|EAI_AGAIN|fetch failed/i.test(text))
+    return 'não foi possível conectar ao site agora. As outras lojas continuam funcionando.'
+  return text
+}
+
 export class PluginManager {
   private static instance: PluginManager
   private pluginsDir: string
@@ -214,11 +225,22 @@ export class PluginManager {
         `[PluginManager] Iniciando verificação de updates (escopo: ${scope})...`,
         LogPrefix.Backend
       )
+      // Só jogos da loja pirata/sideload: jogos das contas oficiais (Xbox, EA, Ubisoft, Battle.net)
+      // atualizam pelo launcher original e os recomps pelo catálogo do RecompLauncher.
+      const ownUpdaterAppNames = new Set(
+        (libraryStore.get('games', []) || [])
+          .filter(
+            (game) =>
+              Boolean(game.accountProvider) || Boolean(game.install?.recompId)
+          )
+          .map((game) => game.app_name)
+      )
       let installations = service
         .snapshot(true)
         .installations.filter((item) => {
           if (!item.appName || EXCLUDED_PIRATAS_APP_NAMES.has(item.appName))
             return false
+          if (ownUpdaterAppNames.has(item.appName)) return false
           // Não verificar updates para jogos deletados do computador ("Arquivos indisponíveis")
           if (!item.executable || !existsSync(item.executable)) return false
           return (
@@ -357,16 +379,22 @@ export class PluginManager {
 
   public async searchExternalGames(
     query: string,
-    onProgress?: (progress: SourceSearchProgress) => void
+    onProgress?: (progress: SourceSearchProgress) => void,
+    /** Pílula marcada na busca: procura só nesta fonte (se ela existir). */
+    onlyProviderId?: string
   ): Promise<SourceSearchResponse> {
     const response: SourceSearchResponse = { games: [], errors: [] }
     if (!query.trim()) return response
-    const providers = this.getPlugins()
+    const enabled = this.getPlugins()
       .filter((plugin) => plugin.isEnabled && plugin.type === 'game-source')
       .flatMap((plugin) => {
         const provider = this.hosts.get(plugin.id)?.getSourceProvider()
         return provider ? [{ plugin, provider }] : []
       })
+    const only = onlyProviderId
+      ? enabled.filter(({ plugin }) => plugin.id === onlyProviderId)
+      : []
+    const providers = only.length ? only : enabled
     const pending = new Map(
       providers.map(({ plugin }) => [
         plugin.id,
@@ -408,7 +436,7 @@ export class PluginManager {
           response.errors.push({
             providerId: plugin.id,
             providerName: plugin.name,
-            message: error instanceof Error ? error.message : String(error)
+            message: searchErrorMessage(error)
           })
         } finally {
           if (timer) clearTimeout(timer)
@@ -686,7 +714,6 @@ export class PluginManager {
 
     const prepareSpotlightGame = (
       game: GhostSearchResult,
-      fallbackSpotlight: SpotlightGameItem,
       defaultTags: string[]
     ): SpotlightGameItem => {
       const tags = [
@@ -700,12 +727,12 @@ export class PluginManager {
         id: game.id,
         title: game.title,
         tags,
-        backdropUrl: game.coverUrl || fallbackSpotlight.backdropUrl,
+        // Never borrow the fallback's art or text: they belong to another game.
+        backdropUrl: game.coverUrl || '',
         game: {
           ...game,
           description:
             game.description ||
-            fallbackSpotlight.game.description ||
             `${game.title} está disponível com instalador completo, suporte a atualizações e backup de saves GhostShield.`
         }
       }
@@ -713,7 +740,7 @@ export class PluginManager {
 
     if (ankerGames && ankerGames[0]) {
       updatedSpotlight.push(
-        prepareSpotlightGame(ankerGames[0], DEFAULT_HOME_SPOTLIGHT_GAMES[0], [
+        prepareSpotlightGame(ankerGames[0], [
           'Repack Testado',
           '35 GB',
           'PC Windows',
@@ -731,7 +758,6 @@ export class PluginManager {
       updatedSpotlight.push(
         prepareSpotlightGame(
           steamripGames[0],
-          DEFAULT_HOME_SPOTLIGHT_GAMES[1],
           ['Pré-instalado', '20 GB', 'PC Windows', 'Singleplayer']
         )
       )
@@ -746,7 +772,6 @@ export class PluginManager {
       updatedSpotlight.push(
         prepareSpotlightGame(
           onlineFixGames[0],
-          DEFAULT_HOME_SPOTLIGHT_GAMES[2],
           ['Multiplayer Online', '10 GB', 'PC Windows', 'Co-op Online']
         )
       )
@@ -759,7 +784,7 @@ export class PluginManager {
 
     if (switchGames && switchGames[0]) {
       updatedSpotlight.push(
-        prepareSpotlightGame(switchGames[0], DEFAULT_HOME_SPOTLIGHT_GAMES[3], [
+        prepareSpotlightGame(switchGames[0], [
           'Nintendo Switch',
           '6 GB',
           'Switch Emulado',

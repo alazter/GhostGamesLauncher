@@ -1,0 +1,350 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faLayerGroup } from '@fortawesome/free-solid-svg-icons'
+import type { GhostSearchResult } from 'common/types/plugins'
+import type { RecompListItem, RecompState } from 'common/types/recomp'
+import fallbackImage from 'frontend/assets/heroic_card.jpg'
+import GameDetailsPanel from '../GameDetailsPanel'
+import {
+  QueueBadge,
+  RecompActions,
+  RomLine,
+  ScanBadge,
+  type RecompAction
+} from './RecompPanel'
+import { useState } from 'react'
+import AutoScroll from './AutoScroll'
+import RecompInfo, { useRecompFeedback } from './RecompInfo'
+import './recomp.css'
+
+const compact = (value?: number) =>
+  value === undefined
+    ? ''
+    : new Intl.NumberFormat('pt-BR', {
+        notation: 'compact',
+        maximumFractionDigits: 1
+      }).format(value)
+
+const HIGHLIGHTS: Record<string, string> = {
+  'easy setup': 'Configuração fácil',
+  'settings in the launcher': 'Ajustes no launcher',
+  'most downloaded': 'Mais baixado'
+}
+const highlight = (text: string) => HIGHLIGHTS[text.toLowerCase()] || text
+
+const shortDate = (value?: string) => {
+  if (!value) return ''
+  const date = new Date(value.length === 10 ? `${value}T12:00:00` : value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('pt-BR')
+}
+
+/** Normaliza o jogo original para juntar as versões (recomps diferentes do mesmo jogo). */
+export const recompGameKey = (item: RecompListItem) =>
+  (item.game || item.name)
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+/** Recomp no formato de resultado de loja, para o painel "Detalhes do jogo". */
+export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
+  const about = item.about
+  return {
+    id: `recomp:${item.id}`,
+    title: item.game || item.name,
+    coverUrl: item.cover || item.hero,
+    providerId: 'recomp',
+    providerName: 'RecompLauncher',
+    size: item.size,
+    version: item.version ? `v${item.version.replace(/^v/i, '')}` : undefined,
+    releaseDate: about?.released,
+    sourceDate: item.releasedAt,
+    publicationDate: item.firstReleasedAt,
+    uploader: item.author,
+    cracker: item.author,
+    developer: about?.developer,
+    publisher: about?.publisher,
+    genre: about?.genres?.join(', '),
+    mode: about?.modes?.join(', '),
+    // "Ler avaliações" leva à nota do jogo (IGDB); sem ela, ao GitHub do projeto.
+    pageUrl: about?.url || item.repoUrl || `https://github.com/${item.repo}`,
+    rating:
+      about?.rating !== undefined ? (about.rating / 20).toFixed(1) : undefined,
+    recommendPercent:
+      item.playersApproval !== undefined
+        ? `${item.playersApproval}% dos jogadores`
+        : undefined,
+    deckCompatibility: item.handheld
+      ? item.handheld.ok
+        ? 'Verified'
+        : 'Unknown'
+      : undefined,
+    platform: 'windows',
+    providerIcon: item.icon,
+    sourceBadge: item.recommended ? 'Recomendada' : undefined,
+    scanStatus: item.scan,
+    // Todas as informações do RecompLauncher sobre esta versão, na faixa de informações do jogo.
+    detailHighlights: [
+      item.scan === 'green'
+        ? '🛡 Seguro (checagem antivírus do RecompLauncher)'
+        : '',
+      item.scan === 'yellow'
+        ? '⚠ Atenção: a checagem antivírus teve alertas'
+        : '',
+      item.recommended ? '★ Recomendada pelo RecompLauncher' : '',
+      item.archived ? '📦 Projeto arquivado (sem novas versões)' : '',
+      item.playersApproval !== undefined
+        ? `👍 ${item.playersApproval}% dos jogadores aprovam`
+        : '',
+      ...(item.highlights || []).map(highlight),
+      // Etiquetas do projeto no RecompLauncher (Save States, Mods, Widescreen…).
+      ...(item.tags || []).map((tag) => `🏷 ${tag}`),
+      item.downloads !== undefined
+        ? `⬇ ${compact(item.downloads)} downloads`
+        : '',
+      item.players !== undefined ? `👥 ${compact(item.players)} jogadores` : '',
+      item.stars !== undefined
+        ? `★ ${compact(item.stars)} estrelas no ${item.hostName || 'GitHub'}`
+        : '',
+      about?.rating !== undefined
+        ? `Nota do jogo (crítica e jogadores): ${Math.round(about.rating)}/100`
+        : '',
+      item.handheld
+        ? `🎮 ${item.handheld.ok ? 'Ótimo no Deck' : 'Deck sem confirmação'}${item.handheld.reports ? ` (${item.handheld.reports} relatos)` : ''}`
+        : '',
+      item.releaseCount !== undefined
+        ? `${item.releaseCount} releases${item.firstReleasedAt ? ` desde ${shortDate(item.firstReleasedAt)}` : ''}`
+        : '',
+      [item.originName, item.license ? `Licença ${item.license}` : '']
+        .filter(Boolean)
+        .join(' · ')
+    ].filter(Boolean)
+  }
+}
+
+/** Card de fonte "Recomp · nome", no mesmo padrão das lojas em "Fontes disponíveis para download". */
+export const recompSourceCard = (item: RecompListItem): GhostSearchResult => ({
+  ...recompAsSearchResult(item),
+  providerName: `Recomp · ${item.name}`,
+  // No card de fonte o autor vai como "Por <autor>", igual às lojas.
+  cracker: undefined
+})
+
+const titleWords = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+
+/** O recomp é do mesmo jogo que este título de loja? */
+export function recompMatchesTitle(item: RecompListItem, title: string) {
+  const game = recompGameKey(item).split(' ').filter(Boolean)
+  const words = titleWords(title)
+  return (
+    game.length > 0 &&
+    words.length > 0 &&
+    (game.every((word) => words.includes(word)) ||
+      words.every((word) => game.includes(word)))
+  )
+}
+
+type Props = {
+  item: RecompListItem
+  versions: RecompListItem[]
+  state: RecompState
+  busy: boolean
+  onSelectVersion: (id: string) => void
+  onAction: (action: RecompAction, id: string) => void
+  onGameplay: () => void
+  /** Fontes das lojas para o mesmo jogo: ficam lado a lado com as versões do recomp. */
+  storeSources?: GhostSearchResult[]
+  onSelectStoreSource?: (source: GhostSearchResult) => void
+}
+
+/** Detalhes de um recomp no mesmo padrão das lojas, com todas as versões do jogo. */
+export default function RecompDetails({
+  item,
+  versions,
+  state,
+  busy,
+  onSelectVersion,
+  onAction,
+  onGameplay,
+  storeSources,
+  onSelectStoreSource
+}: Props) {
+  // Número na fila de instalação no canto de cada card de versão.
+  const withQueue = (version: RecompListItem): GhostSearchResult => ({
+    ...recompSourceCard(version),
+    queuePosition: state.jobs[version.id]?.position
+  })
+  const [reviewsOpen, setReviewsOpen] = useState(false)
+  // Nota dos jogadores do RecompLauncher no cabeçalho (estrelas, nº de avaliações e "% recomendam").
+  const feedback = useRecompFeedback(item.id)
+  const score = feedback?.score ?? feedback?.allScore
+  const game: GhostSearchResult = {
+    ...withQueue(item),
+    ...(score !== undefined
+      ? {
+          rating: (score / 20).toFixed(1),
+          ratingCount: feedback?.current?.total || feedback?.total,
+          recommendPercent: `${score}% dos jogadores`
+        }
+      : {})
+  }
+  const list = versions.length ? versions : [item]
+  const otherSources = [
+    ...list.filter((version) => version.id !== item.id).map(withQueue),
+    ...(storeSources || [])
+  ]
+
+  return (
+    <GameDetailsPanel
+      game={game}
+      // Jogo em destaque e o projeto recomp como subtítulo.
+      title={`${item.game || item.name} - ${item.game ? item.name : ''}`.replace(
+        / - $/,
+        ''
+      )}
+      sources={[]}
+      extraSources={otherSources}
+      description={item.about?.summary || item.blurb || ''}
+      onGameplay={onGameplay}
+      onReadReviews={() => setReviewsOpen(true)}
+      onSelectSource={(source) => {
+        if (source.providerId === 'recomp')
+          onSelectVersion(source.id.replace(/^recomp:/, ''))
+        else onSelectStoreSource?.(source)
+      }}
+    >
+      <div className="recompDetails">
+        <div className="recompVersions">
+          <div className="recompVersionsTitle">
+            <FontAwesomeIcon icon={faLayerGroup} /> Versão selecionada
+            {list.length > 1
+              ? ` · ${list.length} versões de ${item.game || item.name} nas fontes acima`
+              : ''}
+          </div>
+          {/* Só a versão do card escolhido em "Fontes disponíveis"; as outras ficam nos cards. */}
+          {[item].map((version) => {
+            const installed = state.installed[version.id] || version.installed
+            return (
+              <div
+                role="button"
+                tabIndex={0}
+                key={version.id}
+                className={`recompVersionRow${version.id === item.id ? ' selected' : ''}`}
+                onClick={() => onSelectVersion(version.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ')
+                    onSelectVersion(version.id)
+                }}
+                aria-pressed={version.id === item.id}
+              >
+                {state.jobs[version.id]?.position ? (
+                  <QueueBadge
+                    position={state.jobs[version.id].position!}
+                    className="corner"
+                  />
+                ) : null}
+                <img
+                  src={version.icon || version.cover || fallbackImage}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.src = fallbackImage
+                  }}
+                />
+                <span className="recompVersionMain">
+                  <span className="recompVersionName">
+                    {version.name}
+                    {version.playersApproval !== undefined && (
+                      <span className="recompVersionApproval">
+                        {version.playersApproval}%
+                      </span>
+                    )}
+                    <ScanBadge scan={version.scan} />
+                    {version.recommended && (
+                      <span className="recompVersionBadge">Recomendada</span>
+                    )}
+                    {version.archived && (
+                      <span className="recompVersionBadge archived">
+                        Arquivado
+                      </span>
+                    )}
+                    {installed && (
+                      <span className="recompVersionBadge installed">
+                        Instalada
+                      </span>
+                    )}
+                  </span>
+                  <span className="recompVersionAuthor">
+                    {version.author || version.repo} · v{version.version}
+                    {version.size ? ` · ${version.size}` : ''}
+                  </span>
+                  {version.highlights?.length ? (
+                    <AutoScroll className="recompVersionHighlights">
+                      {version.highlights.map(highlight).join(' · ')}
+                    </AutoScroll>
+                  ) : null}
+                  {/* Progresso e mensagens da instalação desta versão. */}
+                  <RecompActions
+                    item={version}
+                    state={state}
+                    busy={busy}
+                    onAction={onAction}
+                    part="status"
+                  />
+                </span>
+                <span className="recompVersionDownloads">
+                  <strong>{compact(version.downloads) || '—'}</strong>
+                  <small>downloads</small>
+                </span>
+                {/* Instalar, escolher ROM, GitHub (e desinstalar) de cada versão, à direita. */}
+                <span
+                  className="recompVersionActions"
+                  onClick={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => event.stopPropagation()}
+                >
+                  <RecompActions
+                    item={version}
+                    state={state}
+                    busy={busy}
+                    onAction={onAction}
+                    part="buttons"
+                  />
+                </span>
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="recompDetailsInstall">
+          <RomLine item={item} onClear={() => onAction('clearRom', item.id)} />
+        </div>
+
+        {/* Avaliações dos jogadores e ficha do projeto, como no RecompLauncher. */}
+        <RecompInfo
+          item={item}
+          feedback={feedback}
+          reviewsOpen={reviewsOpen}
+          onCloseReviews={() => setReviewsOpen(false)}
+        />
+
+        {item.features && item.features.length > 0 && (
+          <details className="recompFeatures">
+            <summary>Recursos do projeto (do desenvolvedor, em inglês)</summary>
+            <ul>
+              {item.features.map((feature) => (
+                <li key={feature}>{feature}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </GameDetailsPanel>
+  )
+}

@@ -10,7 +10,7 @@ export function validateReleaseCollector(value: unknown): void {
     throw new Error('Motor de coleta de lançamentos inválido.')
 }
 
-function sourceAccessBlocked(error: unknown): boolean {
+export function sourceAccessBlocked(error: unknown): boolean {
   return /verificação|verification|403|429|captcha|ERR_BLOCKED/i.test(
     String(error)
   )

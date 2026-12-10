@@ -75,6 +75,7 @@ import { useExternalGames } from './shared'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
 import steamripLogo from 'frontend/assets/steamrip-logo.png'
+import RecompLogo from './Recomp/RecompLogo'
 import onlineFixLogo from 'frontend/assets/onlinefix-logo.png'
 import kryotoLogo from 'frontend/assets/kryoto-logo.png'
 import astralGamesLogo from 'frontend/assets/astralgames-logo.png'
@@ -85,6 +86,16 @@ import SearchStatus from './SearchStatus'
 import GameDetailsPanel from './GameDetailsPanel'
 import InstallDestination from './InstallDestination'
 import { detailsVersion } from './gameDetailsMetadata'
+import RecompPanel, { QueueBadge, SetupView } from './Recomp/RecompPanel'
+import useAutoScrollOverflow from 'frontend/hooks/useAutoScrollOverflow'
+import SpotlightArtwork, { spotlightDescription } from './SpotlightArtwork'
+import type { RecompListItem, RecompState } from 'common/types/recomp'
+import type { RecompAction } from './Recomp/RecompPanel'
+import RecompDetails, {
+  recompGameKey,
+  recompMatchesTitle,
+  recompSourceCard
+} from './Recomp/RecompDetails'
 
 export function normalizeAcronymTitle(title: string): string {
   return title
@@ -472,6 +483,7 @@ export function renderProviderIcon(
       />
     )
   }
+  if (id.includes('recomp')) return <RecompLogo size={size + 2} />
   if (id.includes('nxbrew') || id.includes('nswgf')) {
     return (
       <FontAwesomeIcon
@@ -946,6 +958,160 @@ export default function ExternalGamesScreen() {
     () => params.get('q') || params.get('search') || ''
   )
   const [provider, setProvider] = useState('')
+  const [recompMode, setRecompMode] = useState(
+    () => params.get('segment') === 'recomp'
+  )
+  // Addon Recomp ligado/desligado na página de Plugins.
+  const [recompEnabled, setRecompEnabled] = useState(true)
+  const [recompState, setRecompState] = useState<RecompState>()
+  useEffect(() => {
+    const apply = (next: RecompState) => {
+      setRecompState(next)
+      setRecompEnabled(next.settings.enabled)
+      if (!next.settings.enabled) setRecompMode(false)
+    }
+    void window.api.recompGetState().then(apply)
+    return window.api.onRecompUpdated((_event, next) => apply(next))
+  }, [])
+  // Muda quando uma instalação/preparo termina ou o catálogo é renovado: listas de recomps são relidas.
+  const recompDoneKey = useMemo(
+    () =>
+      recompState
+        ? Object.values(recompState.jobs)
+            .filter((job) => job.status === 'done' || job.status === 'error')
+            .map((job) => `${job.id}:${job.status}`)
+            .sort()
+            .join('|') +
+          `#${Object.keys(recompState.installed).length}#${recompState.catalogCheckedAt || ''}`
+        : '',
+    [recompState]
+  )
+  // Prateleira "RecompLauncher" nos Destaques por Loja (instalados, com ROM e mais baixados primeiro).
+  const [recompShelf, setRecompShelf] = useState<RecompListItem[]>([])
+  // A prateleira sempre aparece: carregando, com erro (e botão de tentar de novo) ou com os recomps.
+  const [recompShelfStatus, setRecompShelfStatus] = useState<
+    'loading' | 'error' | 'ready'
+  >('loading')
+  const [recompShelfRetry, setRecompShelfRetry] = useState(0)
+  useEffect(() => {
+    if (!recompEnabled) {
+      setRecompShelf([])
+      return
+    }
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // O catálogo pode estar sendo baixado de novo (ou a pasta de ROMs sendo lida): tenta mais vezes.
+    const load = (attempt: number) =>
+      window.api
+        .recompList({ page: 1, pageSize: 24 })
+        .then((result) => {
+          if (!alive) return
+          if (result.items.length) {
+            setRecompShelf(result.items)
+            setRecompShelfStatus('ready')
+          } else if (attempt < 4)
+            timer = setTimeout(() => load(attempt + 1), 8000)
+          else setRecompShelfStatus('error')
+        })
+        .catch(() => {
+          if (!alive) return
+          if (attempt < 4) timer = setTimeout(() => load(attempt + 1), 8000)
+          else setRecompShelfStatus('error')
+        })
+    if (!recompShelf.length) setRecompShelfStatus('loading')
+    void load(0)
+    return () => {
+      alive = false
+      if (timer) clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recompEnabled, recompDoneKey, recompShelfRetry])
+  // Recomps que batem com a busca geral (pílula Recomp com contador e prateleira nos resultados).
+  const [recompResults, setRecompResults] = useState<RecompListItem[]>([])
+  const recompSearchId = useRef(0)
+  // Texto cortado nos cards da busca (nome, grupo, versão) rola sozinho para dar para ler.
+  const pageRef = useRef<HTMLElement>(null)
+  useAutoScrollOverflow(pageRef)
+  // Recomp aberto em "Detalhes do jogo" (resultado da busca) e instalação pedida antes do setup de pastas.
+  const [recompDetailId, setRecompDetailId] = useState('')
+  // Recomp aberto pelo card do segmento Recomp (pode não estar nos resultados da busca).
+  const [recompOpened, setRecompOpened] = useState<RecompListItem>()
+  // Avisos de loja com erro fechados no X (voltam na próxima busca).
+  const [dismissedSearchErrors, setDismissedSearchErrors] = useState<string[]>(
+    []
+  )
+  const [recompInstallId, setRecompInstallId] = useState('')
+  const [recompBusy, setRecompBusy] = useState(false)
+  const [gameplayTitle, setGameplayTitle] = useState('')
+  const searchRecomps = (term: string, keep = false) => {
+    const id = ++recompSearchId.current
+    if (!keep) {
+      setRecompResults([])
+      setRecompDetailId('')
+    }
+    if (!recompEnabled || !term.trim()) return
+    window.api
+      .recompList({ query: term.trim(), page: 1, pageSize: 24 })
+      .then((result) => {
+        if (id === recompSearchId.current) setRecompResults(result.items)
+      })
+      .catch(() => undefined)
+  }
+  const onRecompAction = (action: RecompAction, id: string) => {
+    void (async () => {
+      setRecompBusy(true)
+      try {
+        let next: RecompState | undefined
+        switch (action) {
+          case 'install':
+            // Sem pastas configuradas: abre o setup do segmento Recomp e instala ao salvar.
+            if (!recompState?.configured) {
+              setRecompInstallId(id)
+              setProvider('')
+              setRecompMode(true)
+              return
+            }
+            next = await window.api.recompInstall(id)
+            break
+          case 'reapply':
+            next = await window.api.recompReapply(id)
+            break
+          case 'uninstall':
+            next = await window.api.recompUninstall(id)
+            break
+          case 'rom':
+            next = await window.api.recompSetRom(id)
+            break
+          case 'clearRom':
+            next = await window.api.recompClearRom(id)
+            break
+          case 'cancel':
+            next = await window.api.recompCancel(id)
+            break
+          case 'dismiss':
+            next = await window.api.recompDismissJob(id)
+            break
+        }
+        if (next) setRecompState(next)
+        if (action === 'rom' || action === 'clearRom' || action === 'uninstall')
+          searchRecomps(searchTerm, true)
+      } catch (err) {
+        setMessage(
+          (err instanceof Error ? err.message : String(err)).replace(
+            /^Error invoking remote method '[^']+': (Error: )?/,
+            ''
+          )
+        )
+      } finally {
+        setRecompBusy(false)
+      }
+    })()
+  }
+  const openRecompSegment = (name?: string) => {
+    setProvider('')
+    setQuery(name || '')
+    setRecompMode(true)
+  }
   const [search, setSearch] = useState<SourceSearchResponse>({
     games: [],
     errors: []
@@ -995,7 +1161,7 @@ export default function ExternalGamesScreen() {
   })
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false)
   const [settingsActiveTab, setSettingsActiveTab] = useState<
-    'pastas' | 'loja' | 'integracoes' | 'instalados'
+    'pastas' | 'loja' | 'integracoes' | 'recomp' | 'instalados'
   >('pastas')
   const [customStoresList, setCustomStoresList] = useState<
     Array<{ id: string; name: string }>
@@ -1037,6 +1203,10 @@ export default function ExternalGamesScreen() {
   >({})
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [apiSuggestions, setApiSuggestions] = useState<string[]>([])
+  // Recomps que batem com o que foi digitado (pelo jogo ou pelo nome do projeto).
+  const [recompSuggestions, setRecompSuggestions] = useState<RecompListItem[]>(
+    []
+  )
   const [_selectedCategory, _setSelectedCategory] = useState('Todos')
   const [spotlightIndex, setSpotlightIndex] = useState(0)
   const [spotlightGames, setSpotlightGames] = useState<SpotlightGameItem[]>(
@@ -1153,6 +1323,8 @@ export default function ExternalGamesScreen() {
   const requestNumber = useRef(0)
   const searchRequest = useRef('')
   const pendingSearchTerm = useRef('')
+  // Pílula da última busca ('' = todas as fontes).
+  const searchScope = useRef('')
 
   useEffect(() => {
     const remove = window.api.onExternalGamesSearchProgress(
@@ -1299,6 +1471,8 @@ export default function ExternalGamesScreen() {
   }
 
   const handleResetToHome = () => {
+    setRecompMode(false)
+    setRecompDetailId('')
     searchRequest.current = ''
     requestNumber.current++
     setSearchLoading(false)
@@ -1369,6 +1543,126 @@ export default function ExternalGamesScreen() {
     }
   }
 
+  // Prateleira de recomps no padrão dos Destaques por Loja (home e resultados da busca).
+  const renderRecompShelf = (
+    shelfId: string,
+    items: RecompListItem[],
+    title: string,
+    subtitle: string,
+    allQuery?: string
+  ) => (
+    <div className="modernShelfSection" id={`shelf-scroll-wrapper-${shelfId}`}>
+      <div className="modernShelfHeader">
+        <div className="modernShelfTitleGroup">
+          <div className="modernShelfIconWrapper theme-recomp">
+            <RecompLogo size={18} />
+          </div>
+          <div className="modernShelfTitleText">
+            <h3>
+              {title}
+              <span className="modernShelfTagBadge theme-recomp">Recomp</span>
+            </h3>
+            <span>{subtitle}</span>
+          </div>
+        </div>
+
+        <div className="modernShelfControls">
+          <button
+            type="button"
+            className="modernShelfNavBtn recompShelfAllBtn"
+            onClick={() => openRecompSegment(allQuery)}
+            title="Abrir o segmento Recomp com o catálogo completo"
+          >
+            Ver todos
+          </button>
+          <button
+            type="button"
+            className="modernShelfNavBtn"
+            onClick={() => scrollShelf(shelfId, 'left')}
+            title="Rolar para esquerda"
+          >
+            <FontAwesomeIcon icon={faChevronLeft} />
+          </button>
+          <button
+            type="button"
+            className="modernShelfNavBtn"
+            onClick={() => scrollShelf(shelfId, 'right')}
+            title="Rolar para direita"
+          >
+            <FontAwesomeIcon icon={faChevronRight} />
+          </button>
+        </div>
+      </div>
+
+      <div
+        id={`shelf-scroll-${shelfId}`}
+        className="modernShelfScroll"
+        onWheel={(e) => {
+          if (e.deltaY !== 0) {
+            e.currentTarget.scrollLeft += e.deltaY
+          }
+        }}
+      >
+        {items.map((item) => (
+          <div
+            key={`recomp:${item.id}`}
+            className="modernStoreCard theme-recomp"
+            onClick={() => openRecompSegment(item.name)}
+          >
+            <div className="modernStoreCoverWrapper">
+              <img
+                className="modernStoreCoverImg"
+                src={item.cover || item.hero || fallbackImage}
+                alt={item.name}
+                loading="lazy"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.src = fallbackImage
+                }}
+              />
+              <div className="modernStoreBadgeOnCover theme-recomp">
+                <RecompLogo size={12} />
+                <span>{item.originName}</span>
+              </div>
+              <div className="modernCardHoverAction">
+                <FontAwesomeIcon icon={faDownload} />{' '}
+                {item.installed ? 'Na Biblioteca' : 'Instalar'}
+              </div>
+            </div>
+
+            <div className="modernStoreCardInfo">
+              {/* Nome do jogo em destaque; o projeto recomp fica na linha de baixo. */}
+              <div className="modernStoreCardTitle">
+                {item.game || item.name}
+              </div>
+              <div className="modernStoreCardMeta">
+                <span className="modernCardVersion">
+                  {item.version
+                    ? `v${item.version.replace(/^v/i, '')}`
+                    : item.originName}
+                </span>
+                {item.size && (
+                  <span className="modernCardSize">{item.size}</span>
+                )}
+              </div>
+              <div className="modernStoreCardCracker">
+                <span>
+                  {item.installed
+                    ? 'Instalado'
+                    : item.rom
+                      ? 'ROM encontrada'
+                      : item.game
+                        ? item.name
+                        : 'RecompLauncher'}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+
   const scrollShelf = (shelfId: string, direction: 'left' | 'right') => {
     const el = document.getElementById(`shelf-scroll-${shelfId}`)
     if (el) {
@@ -1407,7 +1701,7 @@ export default function ExternalGamesScreen() {
   }
 
   const handleOpenSettingsModal = (
-    tab: 'pastas' | 'loja' | 'integracoes' | 'instalados' = 'pastas'
+    tab: 'pastas' | 'loja' | 'integracoes' | 'recomp' | 'instalados' = 'pastas'
   ) => {
     setSettingsActiveTab(tab)
     loadCustomStores()
@@ -1828,6 +2122,7 @@ export default function ExternalGamesScreen() {
   } = useGameStoreSources(
     activeSource,
     knownDetailsSources,
+    // Nos detalhes do jogo aparecem as fontes de todas as lojas, mesmo com uma pílula marcada.
     plugins.map((plugin) => plugin.id)
   )
   const storeSearchResults = useMemo(
@@ -2001,15 +2296,25 @@ export default function ExternalGamesScreen() {
     }
   }
 
-  const executeSearch = (term: string) => {
+  // A pílula marcada limita a busca: só aquela loja (e sem recomps misturados).
+  const executeSearch = (term: string, onlyProvider = provider) => {
     const trimmed = term.trim()
     if (!trimmed) return
-    if (searchRequest.current && pendingSearchTerm.current === trimmed) return
+    if (
+      searchRequest.current &&
+      pendingSearchTerm.current === trimmed &&
+      searchScope.current === onlyProvider
+    )
+      return
+    searchScope.current = onlyProvider
     const id = crypto.randomUUID()
     searchRequest.current = id
     pendingSearchTerm.current = trimmed
     requestNumber.current++
     setSearchTerm(trimmed)
+    setDismissedSearchErrors([])
+    if (onlyProvider) setRecompResults([])
+    else searchRecomps(trimmed)
     setSearchLoading(true)
     setBusy(false)
     setDetailsLoading(false)
@@ -2022,7 +2327,7 @@ export default function ExternalGamesScreen() {
     setMessage('')
     // These disk scans already run on mount/focus and library events.
     void window.api
-      .externalGamesSearch(trimmed, id)
+      .externalGamesSearch(trimmed, id, onlyProvider || undefined)
       .then((results) => {
         if (id === searchRequest.current) setSearch(results)
       })
@@ -2039,8 +2344,20 @@ export default function ExternalGamesScreen() {
   }
 
   const selectSearchProvider = (nextProvider: string) => {
+    setRecompMode(false)
+    setRecompDetailId('')
     requestNumber.current++
     setProvider(nextProvider)
+    // Já buscou algo? Refaz a busca só na pílula nova (ou em todas, em "Todos").
+    const term = (searchTerm || query).trim()
+    if (
+      term &&
+      (searched || recompMode) &&
+      nextProvider !== searchScope.current
+    ) {
+      executeSearch(term, nextProvider)
+      return
+    }
     const sameGame = nextProvider
       ? storeSearchResults.find(
           (game) =>
@@ -2114,6 +2431,26 @@ export default function ExternalGamesScreen() {
     }, 250)
     return () => clearTimeout(timer)
   }, [query])
+
+  // Sugestões de recomps: no segmento Recomp e em "Todos" (com uma loja marcada, só a loja).
+  useEffect(() => {
+    const trimmed = query.trim()
+    if (!recompEnabled || provider || trimmed.length < 2) {
+      setRecompSuggestions([])
+      return
+    }
+    let alive = true
+    const timer = setTimeout(() => {
+      window.api
+        .recompList({ query: trimmed, page: 1, pageSize: 5 })
+        .then((result) => alive && setRecompSuggestions(result.items))
+        .catch(() => undefined)
+    }, 250)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [query, recompEnabled, provider])
 
   const popularGameSuggestions = [
     'S.T.A.L.K.E.R. 2: Heart of Chornobyl',
@@ -2362,9 +2699,114 @@ export default function ExternalGamesScreen() {
     })
   }
 
+  // Recomps da busca agrupados por jogo: cada grupo é um card em "Outros jogos encontrados" (versões juntas).
+  const recompGroups = recompEnabled
+    ? Object.values(
+        recompResults.reduce<Record<string, RecompListItem[]>>(
+          (groups, item) => {
+            const key = recompGameKey(item)
+            ;(groups[key] ||= []).push(item)
+            return groups
+          },
+          {}
+        )
+      )
+    : []
+  const recompDetail = recompDetailId
+    ? recompResults.find((item) => item.id === recompDetailId) ||
+      recompShelf.find((item) => item.id === recompDetailId) ||
+      (recompOpened?.id === recompDetailId ? recompOpened : undefined)
+    : undefined
+  // Todas as versões (projetos) do jogo, inclusive as com o nome do jogo escrito diferente
+  // (ex.: "Pokémon Pokopia" e "Pokopia").
+  const recompDetailVersions = recompDetail
+    ? [
+        ...new Map(
+          [
+            ...(recompGroups.find((group) =>
+              group.some((item) => item.id === recompDetail.id)
+            ) || [recompDetail]),
+            ...recompResults.filter(
+              (item) =>
+                recompMatchesTitle(
+                  item,
+                  recompDetail.game || recompDetail.name
+                ) || recompMatchesTitle(recompDetail, item.game || item.name)
+            )
+          ].map((item) => [item.id, item])
+        ).values()
+      ]
+    : []
+  // Recomps do mesmo jogo aparecem como fontes ao lado das lojas, nos detalhes do jogo.
+  const recompSourcesForActiveGame = useMemo(
+    () =>
+      activeGroup && recompEnabled
+        ? recompResults
+            .filter((item) =>
+              recompMatchesTitle(item, activeGroup.canonicalTitle)
+            )
+            .map(recompSourceCard)
+        : [],
+    [activeGroup, recompEnabled, recompResults]
+  )
+  // Com um recomp aberto, as lojas do mesmo jogo continuam como fontes ao lado dele.
+  const storeGroupForRecomp = recompDetail
+    ? groupedGames.find((group) =>
+        recompMatchesTitle(recompDetail, group.canonicalTitle)
+      )
+    : undefined
+  const selectStoreSourceFromRecomp = (source: GhostSearchResult) => {
+    setRecompDetailId('')
+    // Escolher uma fonte não troca a pílula: as outras lojas continuam nos cards.
+    setSelectedGroupKey(
+      externalTitleGroupKey(source.title, source.platform || 'windows')
+    )
+    setSelected(source)
+    void details(source)
+  }
+  const openRecompDetail = (id: string) => {
+    setRecompMode(false)
+    setRecompDetailId(id)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  // Card do segmento Recomp: abre os detalhes completos e traz as outras versões do mesmo jogo.
+  const openRecompFromSegment = (item: RecompListItem) => {
+    setRecompOpened(item)
+    searchRecomps(item.game || item.name, true)
+    openRecompDetail(item.id)
+  }
+  const gameplayFor = gameplayTitle || activeGroup?.canonicalTitle || ''
+  useEffect(() => {
+    if (!youtubeModalOpen) setGameplayTitle('')
+  }, [youtubeModalOpen])
+  // Pedido de instalação via setup vale uma vez: ao sair do segmento Recomp, some.
+  useEffect(() => {
+    if (!recompMode) setRecompInstallId('')
+  }, [recompMode])
+  // Busca sem resultado nas lojas, mas com recomp: abre o mais bem avaliado.
+  // Sem `recompDetailId` nas dependências: fechar os detalhes não deve reabri-los.
+  useEffect(() => {
+    if (searched && !searchLoading && !games.length && recompResults.length)
+      setRecompDetailId((current) => current || recompResults[0].id)
+  }, [searched, searchLoading, games.length, recompResults])
+  const openGameplay = async (title: string) => {
+    setGameplayTitle(title)
+    setYoutubeModalOpen(true)
+    setYoutubeLoading(true)
+    setCurrentVideoId(null)
+    try {
+      setCurrentVideoId(await window.api.pluginsGetGameTrailer(title))
+    } catch {
+      setCurrentVideoId(null)
+    } finally {
+      setYoutubeLoading(false)
+    }
+  }
+
   return (
     <main
-      className={`externalGamesPage${activeGroup ? ' hasGameDetails' : ''}`}
+      ref={pageRef}
+      className={`externalGamesPage${activeGroup || recompDetail ? ' hasGameDetails' : ''}`}
     >
       <div className="externalGamesContainer">
         {/* TOP BAR UNIFICADA COM AUTOCOMPLETE FLUTUANTE */}
@@ -2384,7 +2826,7 @@ export default function ExternalGamesScreen() {
                 type="button"
                 className="externalSearchIconBtn"
                 onClick={() => {
-                  if (query.trim()) {
+                  if (query.trim() && !recompMode) {
                     setShowSuggestions(false)
                     executeSearch(query)
                   }
@@ -2410,10 +2852,14 @@ export default function ExternalGamesScreen() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     setShowSuggestions(false)
-                    executeSearch(query)
+                    if (!recompMode) executeSearch(query)
                   }
                 }}
-                placeholder="Buscar Jogos (Ex: Marvel Tokon, inZOI, Dragon Ball, Elden Ring...)"
+                placeholder={
+                  recompMode
+                    ? 'Filtrar recomps (Ex: Zelda, Mario, Banjo, Twilight Princess...)'
+                    : 'Buscar Jogos (Ex: Marvel Tokon, inZOI, Dragon Ball, Elden Ring...)'
+                }
               />
               {query && (
                 <button
@@ -2442,112 +2888,175 @@ export default function ExternalGamesScreen() {
             resultCount={search.games.length}
           />
 
-          {/* LINHA 2: LOJAS SUPORTADAS (PILLS) DIRETAMENTE ABAIXO DA BARRA DE PESQUISA */}
-          <div className="externalStorePillsRow">
-            <div
-              className="externalFilterPills"
-              onWheel={(e) => {
-                if (e.deltaY !== 0) {
-                  e.currentTarget.scrollLeft += e.deltaY
-                }
-              }}
+          {/* AUTOCOMPLETE DROPDOWN */}
+          {showSuggestions &&
+            ((!recompMode && suggestions.length > 0) ||
+              recompSuggestions.length > 0) && (
+              <div className="searchSuggestionsDropdown">
+                {!recompMode && suggestions.length > 0 && (
+                  <div className="suggestionHeader">
+                    <FontAwesomeIcon
+                      icon={faLightbulb}
+                      style={{ color: '#00ffff' }}
+                    />
+                    <span>
+                      Sugestões Rápidas (Pressione Enter ou clique para buscar)
+                    </span>
+                  </div>
+                )}
+                {(recompMode ? [] : suggestions).map((item) => (
+                  <div
+                    key={item}
+                    className="suggestionItem"
+                    onMouseDown={() => {
+                      setQuery(item)
+                      setShowSuggestions(false)
+                      executeSearch(item)
+                    }}
+                  >
+                    <div className="suggestionItemLeft">
+                      <FontAwesomeIcon
+                        icon={faGamepad}
+                        className="suggestionGameIcon"
+                      />
+                      <span className="suggestionTitle">{item}</span>
+                    </div>
+                    <FontAwesomeIcon
+                      icon={faSearch}
+                      className="suggestionSearchIcon"
+                    />
+                  </div>
+                ))}
+                {recompSuggestions.length > 0 && (
+                  <>
+                    <div className="suggestionHeader">
+                      <RecompLogo size={14} />
+                      <span>Recomps (jogo e projeto)</span>
+                    </div>
+                    {recompSuggestions.map((item) => (
+                      <div
+                        key={item.id}
+                        className="suggestionItem"
+                        onMouseDown={() => {
+                          setShowSuggestions(false)
+                          if (recompMode) {
+                            setQuery(item.name)
+                            return
+                          }
+                          // Em "Todos": busca o jogo nas lojas e abre os detalhes deste recomp.
+                          const game = item.game || item.name
+                          setQuery(game)
+                          executeSearch(game)
+                          openRecompFromSegment(item)
+                        }}
+                      >
+                        <div className="suggestionItemLeft">
+                          <RecompLogo
+                            size={14}
+                            className="suggestionGameIcon"
+                          />
+                          <span className="suggestionTitle">
+                            {item.game || item.name}
+                            {item.game ? ` - ${item.name}` : ''}
+                          </span>
+                        </div>
+                        <FontAwesomeIcon
+                          icon={faSearch}
+                          className="suggestionSearchIcon"
+                        />
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+        </div>
+
+        {/* LINHA 2: LOJAS SUPORTADAS (PILLS). Fora do bloco fixo: rolam com a página, só a barra de busca fica visível. */}
+        <div className="externalStorePillsRow">
+          <div
+            className="externalFilterPills"
+            onWheel={(e) => {
+              if (e.deltaY !== 0) {
+                e.currentTarget.scrollLeft += e.deltaY
+              }
+            }}
+          >
+            <button
+              type="button"
+              className={`externalPill ${!provider && !recompMode ? 'active' : ''}`}
+              onClick={() => selectSearchProvider('')}
             >
+              <FontAwesomeIcon
+                icon={faLayerGroup}
+                style={{ fontSize: '13px' }}
+              />
+              <span>Todos</span>
+              {searched && storeSearchResults.length > 0 && (
+                <span className="pillCountBadge">
+                  {storeSearchResults.length}
+                </span>
+              )}
+            </button>
+            {recompEnabled && (
               <button
                 type="button"
-                className={`externalPill ${!provider ? 'active' : ''}`}
-                onClick={() => selectSearchProvider('')}
+                className={`externalPill recompPill ${recompMode ? 'active' : ''}`}
+                onClick={() => {
+                  setShowSuggestions(false)
+                  setRecompMode(!recompMode)
+                }}
+                title="Recomps: ports nativos para PC de jogos de console, usando a sua ROM"
               >
-                <FontAwesomeIcon
-                  icon={faLayerGroup}
-                  style={{ fontSize: '13px' }}
-                />
-                <span>Todos</span>
-                {searched && storeSearchResults.length > 0 && (
-                  <span className="pillCountBadge">
-                    {storeSearchResults.length}
-                  </span>
+                <RecompLogo size={15} />
+                <span>Recomp</span>
+                {searched && recompResults.length > 0 && (
+                  <span className="pillCountBadge">{recompResults.length}</span>
                 )}
               </button>
-              {plugins.map((plugin) => {
-                const storeCount = storeSearchResults.filter((g) =>
-                  isMatchingProvider(g.providerId, plugin.id)
-                ).length
-                const isActive =
-                  provider === plugin.id ||
-                  isMatchingProvider(provider, plugin.id)
-                return (
-                  <button
-                    key={plugin.id}
-                    type="button"
-                    className={`externalPill ${isActive ? 'active' : ''}`}
-                    onClick={() =>
-                      selectSearchProvider(isActive ? '' : plugin.id)
-                    }
-                  >
-                    {renderProviderIcon(
-                      plugin.id,
-                      plugin.name,
-                      plugin.homepage
-                        ? `${plugin.homepage}/favicon.ico`
-                        : undefined,
-                      13
-                    )}
-                    <span>{plugin.name}</span>
-                    {searched && storeCount > 0 && (
-                      <span className="pillCountBadge">{storeCount}</span>
-                    )}
-                  </button>
-                )
-              })}
-              <button
-                type="button"
-                className="externalSettingsPillBtn"
-                onClick={() => handleOpenSettingsModal('pastas')}
-                title="Configurações de Buscar Jogos"
-                aria-label="Configurações de Buscar Jogos"
-              >
-                <FontAwesomeIcon icon={faCog} />
-              </button>
-            </div>
-          </div>
-
-          {/* AUTOCOMPLETE DROPDOWN */}
-          {showSuggestions && suggestions.length > 0 && (
-            <div className="searchSuggestionsDropdown">
-              <div className="suggestionHeader">
-                <FontAwesomeIcon
-                  icon={faLightbulb}
-                  style={{ color: '#00ffff' }}
-                />
-                <span>
-                  Sugestões Rápidas (Pressione Enter ou clique para buscar)
-                </span>
-              </div>
-              {suggestions.map((item) => (
-                <div
-                  key={item}
-                  className="suggestionItem"
-                  onMouseDown={() => {
-                    setQuery(item)
-                    setShowSuggestions(false)
-                    executeSearch(item)
-                  }}
+            )}
+            {plugins.map((plugin) => {
+              const storeCount = storeSearchResults.filter((g) =>
+                isMatchingProvider(g.providerId, plugin.id)
+              ).length
+              const isActive =
+                !recompMode &&
+                (provider === plugin.id ||
+                  isMatchingProvider(provider, plugin.id))
+              return (
+                <button
+                  key={plugin.id}
+                  type="button"
+                  className={`externalPill ${isActive ? 'active' : ''}`}
+                  onClick={() =>
+                    selectSearchProvider(isActive ? '' : plugin.id)
+                  }
                 >
-                  <div className="suggestionItemLeft">
-                    <FontAwesomeIcon
-                      icon={faGamepad}
-                      className="suggestionGameIcon"
-                    />
-                    <span className="suggestionTitle">{item}</span>
-                  </div>
-                  <FontAwesomeIcon
-                    icon={faSearch}
-                    className="suggestionSearchIcon"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+                  {renderProviderIcon(
+                    plugin.id,
+                    plugin.name,
+                    plugin.homepage
+                      ? `${plugin.homepage}/favicon.ico`
+                      : undefined,
+                    13
+                  )}
+                  <span>{plugin.name}</span>
+                  {searched && storeCount > 0 && (
+                    <span className="pillCountBadge">{storeCount}</span>
+                  )}
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              className="externalSettingsPillBtn"
+              onClick={() => handleOpenSettingsModal('pastas')}
+              title="Configurações de Buscar Jogos"
+              aria-label="Configurações de Buscar Jogos"
+            >
+              <FontAwesomeIcon icon={faCog} />
+            </button>
+          </div>
         </div>
 
         {/* NOTICES OU ERROS */}
@@ -2561,7 +3070,13 @@ export default function ExternalGamesScreen() {
           </div>
         )}
 
-        {!plugins.length ? (
+        {recompMode ? (
+          <RecompPanel
+            query={query}
+            installId={recompInstallId}
+            onOpen={openRecompFromSegment}
+          />
+        ) : !plugins.length ? (
           <section className="externalPanel">
             <FontAwesomeIcon icon={faPuzzlePiece} />
             <h2>Ative uma fonte de jogos</h2>
@@ -2573,13 +3088,32 @@ export default function ExternalGamesScreen() {
             {/* SEARCH ERRORS SE HOUVER */}
             {search.errors
               .filter((item) => !provider || item.providerId === provider)
+              .filter(
+                (item) => !dismissedSearchErrors.includes(item.providerId)
+              )
               .map((item) => (
                 <div
                   key={item.providerId}
-                  className="externalNotice"
+                  className="externalNotice externalNoticeDismissible"
                   style={{ marginBottom: '10px', borderRadius: '8px' }}
                 >
-                  {item.providerName}: {item.message}
+                  <span>
+                    {item.providerName}: {item.message}
+                  </span>
+                  <button
+                    type="button"
+                    className="externalNoticeClose"
+                    onClick={() =>
+                      setDismissedSearchErrors((previous) => [
+                        ...previous,
+                        item.providerId
+                      ])
+                    }
+                    title="Fechar aviso"
+                    aria-label={`Fechar aviso de ${item.providerName}`}
+                  >
+                    <FontAwesomeIcon icon={faTimes} />
+                  </button>
                 </div>
               ))}
 
@@ -2594,12 +3128,7 @@ export default function ExternalGamesScreen() {
                     HOME_SPOTLIGHT_GAMES[0]
                   return (
                     <div className="homeModernHeroBanner">
-                      <div
-                        className="modernHeroBackdrop"
-                        style={{
-                          backgroundImage: `linear-gradient(to right, #080c12 0%, rgba(8, 12, 18, 0.45) 55%, rgba(8, 12, 18, 0.9) 100%), url(${spotlight.backdropUrl})`
-                        }}
-                      />
+                      <SpotlightArtwork spotlight={spotlight} />
                       <div className="modernHeroContent">
                         <div className="modernHeroBadgeRow">
                           <span className="modernHeroFireTag">
@@ -2640,7 +3169,7 @@ export default function ExternalGamesScreen() {
 
                         <h1 className="modernHeroTitle">{spotlight.title}</h1>
                         <p className="modernHeroDesc">
-                          {spotlight.game.description}
+                          {spotlightDescription(spotlight)}
                         </p>
 
                         <div className="modernHeroActionRow">
@@ -2723,6 +3252,61 @@ export default function ExternalGamesScreen() {
                       </button>
                     </div>
                   </div>
+
+                  {recompEnabled &&
+                    (recompShelf.length > 0 ? (
+                      renderRecompShelf(
+                        'recomp',
+                        recompShelf,
+                        'RecompLauncher',
+                        'Ports nativos para PC de jogos de console. Use a ROM da sua pasta.'
+                      )
+                    ) : (
+                      <div className="modernShelfSection recompShelfPlaceholder">
+                        <div className="modernShelfHeader">
+                          <div className="modernShelfTitleGroup">
+                            <div className="modernShelfIconWrapper theme-recomp">
+                              <RecompLogo size={18} />
+                            </div>
+                            <div className="modernShelfTitleText">
+                              <h3>
+                                RecompLauncher
+                                <span className="modernShelfTagBadge theme-recomp">
+                                  Recomp
+                                </span>
+                              </h3>
+                              <span>
+                                {recompShelfStatus === 'error'
+                                  ? `Não foi possível ler o catálogo do RecompLauncher${recompState?.catalogError ? `: ${recompState.catalogError}` : '.'}`
+                                  : 'Carregando o catálogo do RecompLauncher e a sua pasta de ROMs…'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="modernShelfControls">
+                            {recompShelfStatus === 'error' ? (
+                              <button
+                                type="button"
+                                className="modernShelfNavBtn recompShelfAllBtn"
+                                onClick={() =>
+                                  setRecompShelfRetry((value) => value + 1)
+                                }
+                              >
+                                Tentar de novo
+                              </button>
+                            ) : (
+                              <FontAwesomeIcon icon={faSpinner} spin />
+                            )}
+                            <button
+                              type="button"
+                              className="modernShelfNavBtn recompShelfAllBtn"
+                              onClick={() => openRecompSegment()}
+                            >
+                              Ver todos
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
 
                   {storeShelves.map((shelf) => (
                     <div
@@ -3060,21 +3644,42 @@ export default function ExternalGamesScreen() {
             )}
 
             {/* JOGO NÃO ENCONTRADO */}
-            {searched && !searchLoading && !games.length && (
-              <div className="externalEmptyState">
-                <p>
-                  Nenhum jogo encontrado para &ldquo;{searchTerm || query}
-                  &rdquo;. Verifique o termo digitado ou ative mais fontes em
-                  Plugins.
-                </p>
-              </div>
+            {searched &&
+              !searchLoading &&
+              !games.length &&
+              !recompResults.length && (
+                <div className="externalEmptyState">
+                  <p>
+                    Nenhum jogo encontrado para &ldquo;{searchTerm || query}
+                    &rdquo;. Verifique o termo digitado ou ative mais fontes em
+                    Plugins.
+                  </p>
+                </div>
+              )}
+
+            {/* RECOMP ABERTO: detalhes no padrão das lojas, com todas as versões do jogo */}
+            {recompDetail && recompState && (
+              <RecompDetails
+                item={recompDetail}
+                versions={recompDetailVersions}
+                state={recompState}
+                busy={recompBusy}
+                onSelectVersion={setRecompDetailId}
+                onAction={onRecompAction}
+                onGameplay={() =>
+                  void openGameplay(recompDetail.game || recompDetail.name)
+                }
+                storeSources={storeGroupForRecomp?.allSources}
+                onSelectStoreSource={selectStoreSourceFromRecomp}
+              />
             )}
 
-            {activeGroup && activeSource && (
+            {!recompDetail && activeGroup && activeSource && (
               <GameDetailsPanel
                 game={activeSource}
                 title={activeGroup.canonicalTitle}
                 sources={detailsCoverSources}
+                extraSources={recompSourcesForActiveGame}
                 sourcesLoading={storesLoading}
                 sourcesFailed={storesFailed}
                 description={
@@ -3085,9 +3690,11 @@ export default function ExternalGamesScreen() {
                 }
                 onGameplay={handleOpenYoutubeModal}
                 onSelectSource={(source) => {
-                  setProvider(
-                    resolveCanonicalPluginId(source.providerId, plugins)
-                  )
+                  if (source.providerId === 'recomp') {
+                    openRecompDetail(source.id.replace(/^recomp:/, ''))
+                    return
+                  }
+                  // Escolher uma fonte não troca a pílula: as outras lojas continuam nos cards.
                   setSelectedGroupKey(
                     externalTitleGroupKey(
                       source.title,
@@ -3159,20 +3766,32 @@ export default function ExternalGamesScreen() {
             )}
 
             {/* MINI-GRID DE OUTROS JOGOS ENCONTRADOS */}
-            {groupedGames.length > 1 && (
+            {(groupedGames.length > (recompDetail ? 0 : 1) ||
+              recompGroups.some(
+                (group) => !group.some((item) => item.id === recompDetail?.id)
+              )) && (
               <section className="otherGamesSection">
                 <span className="externalSectionLabel">
-                  Outros jogos encontrados ({groupedGames.length - 1}):
+                  Outros jogos encontrados (
+                  {groupedGames.filter(
+                    (g) => recompDetail || g.key !== activeGroup?.key
+                  ).length +
+                    recompGroups.filter(
+                      (group) =>
+                        !group.some((item) => item.id === recompDetail?.id)
+                    ).length}
+                  ):
                 </span>
                 <div className="otherGamesGrid">
                   {groupedGames
-                    .filter((g) => g.key !== activeGroup?.key)
+                    .filter((g) => recompDetail || g.key !== activeGroup?.key)
                     .map((g) => (
                       <button
                         type="button"
                         key={g.key}
                         className="otherGameMiniCard"
                         onClick={() => {
+                          setRecompDetailId('')
                           setSelectedGroupKey(g.key)
                           setSelected(g.mainGame)
                           void details(g.mainGame)
@@ -3195,11 +3814,62 @@ export default function ExternalGamesScreen() {
                           <p className="otherGameMiniSub">
                             {g.allSources.length}{' '}
                             {g.allSources.length === 1 ? 'fonte' : 'fontes'} ·{' '}
-                            {g.platform === 'switch' ? 'Switch' : 'PC Windows'}
+                            {g.platform === 'switch'
+                              ? 'ROM Switch'
+                              : 'PC Windows'}
                           </p>
                         </div>
                       </button>
                     ))}
+                  {/* Recomps: um card por jogo, com as versões juntas (a recomendada na capa). */}
+                  {recompGroups
+                    .filter(
+                      (group) =>
+                        !group.some((item) => item.id === recompDetail?.id)
+                    )
+                    .map((group) => {
+                      const main = group[0]
+                      // Menor número da fila entre as versões do jogo (canto superior direito).
+                      const position = group
+                        .map((item) => recompState?.jobs[item.id]?.position)
+                        .filter((value): value is number => Boolean(value))
+                        .sort((a, b) => a - b)[0]
+                      return (
+                        <button
+                          type="button"
+                          key={`recomp:${main.id}`}
+                          className="otherGameMiniCard recompMiniCard"
+                          onClick={() => openRecompDetail(main.id)}
+                        >
+                          {position ? (
+                            <QueueBadge
+                              position={position}
+                              className="corner"
+                            />
+                          ) : null}
+                          <img
+                            className="otherGameMiniCover"
+                            src={main.cover || main.hero || fallbackImage}
+                            alt={main.game || main.name}
+                            loading="lazy"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.src = fallbackImage
+                            }}
+                          />
+                          <div className="otherGameMiniInfo">
+                            <h4 className="otherGameMiniTitle">
+                              {main.game || main.name}
+                            </h4>
+                            <p className="otherGameMiniSub">
+                              {group.length}{' '}
+                              {group.length === 1 ? 'versão' : 'versões'} ·
+                              Recomp PC
+                            </p>
+                          </div>
+                        </button>
+                      )
+                    })}
                 </div>
               </section>
             )}
@@ -3228,7 +3898,7 @@ export default function ExternalGamesScreen() {
         )}
 
         {/* MODAL DO YOUTUBE GAMEPLAY (REGRA 12 FECHAMENTO) */}
-        {youtubeModalOpen && activeGroup && (
+        {youtubeModalOpen && gameplayFor && (
           <div
             className="ghostYoutubeModalOverlay"
             onClick={() => setYoutubeModalOpen(false)}
@@ -3243,7 +3913,7 @@ export default function ExternalGamesScreen() {
                     icon={faYoutube}
                     style={{ color: '#ff0000', fontSize: '20px' }}
                   />
-                  <span>Gameplay & Trailer — {activeGroup.canonicalTitle}</span>
+                  <span>Gameplay & Trailer — {gameplayFor}</span>
                 </div>
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
@@ -3286,7 +3956,7 @@ export default function ExternalGamesScreen() {
                 ) : currentVideoId ? (
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${currentVideoId}?autoplay=1`}
-                    title={`Gameplay ${activeGroup.canonicalTitle}`}
+                    title={`Gameplay ${gameplayFor}`}
                     referrerPolicy="strict-origin-when-cross-origin"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -3304,7 +3974,7 @@ export default function ExternalGamesScreen() {
                       onClick={() =>
                         window.api.openExternalUrl(
                           `https://www.youtube.com/results?search_query=${encodeURIComponent(
-                            `${activeGroup.canonicalTitle} gameplay trailer`
+                            `${gameplayFor} gameplay trailer`
                           )}`
                         )
                       }
@@ -3520,6 +4190,16 @@ export default function ExternalGamesScreen() {
                   <FontAwesomeIcon icon={faBolt} />
                   <span>TorBox & AnkerGames</span>
                 </button>
+                {recompEnabled && (
+                  <button
+                    type="button"
+                    className={`ghostSettingsTabBtn ${settingsActiveTab === 'recomp' ? 'active' : ''}`}
+                    onClick={() => setSettingsActiveTab('recomp')}
+                  >
+                    <RecompLogo size={16} />
+                    <span>Recomp</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className={`ghostSettingsTabBtn ${settingsActiveTab === 'instalados' ? 'active' : ''}`}
@@ -3939,6 +4619,62 @@ export default function ExternalGamesScreen() {
                 )}
 
                 {/* ABA 4: JOGOS INSTALADOS */}
+                {/* ABA RECOMP: as mesmas configurações do segmento Recomp (pastas, ROMs, atualização) */}
+                {settingsActiveTab === 'recomp' && recompState && (
+                  <div className="ghostSettingsTabPane recompSettingsTab">
+                    <SetupView
+                      key={`${recompState.settings.installDirectory}|${recompState.settings.romsDirectory}|${recompState.settings.autoUpdate}`}
+                      state={recompState}
+                      onDone={(next) => setRecompState(next)}
+                    />
+                    <div className="recompSettingsCatalog">
+                      <span>
+                        Catálogo do RecompLauncher:{' '}
+                        {recompState.catalogCheckedAt
+                          ? `conferido em ${new Date(recompState.catalogCheckedAt).toLocaleString('pt-BR')}`
+                          : 'ainda não baixado'}
+                        {recompState.catalogUpdatedAt
+                          ? ` · publicado em ${new Date(recompState.catalogUpdatedAt).toLocaleString('pt-BR')}`
+                          : ''}
+                      </span>
+                      {(recompState.catalogError ||
+                        recompState.catalogWarning) && (
+                        <span className="recompError">
+                          {recompState.catalogError ||
+                            recompState.catalogWarning}
+                        </span>
+                      )}
+                      <div className="recompSettingsCatalogActions">
+                        <button
+                          type="button"
+                          className="recompGhostBtn"
+                          onClick={() =>
+                            void window.api
+                              .recompRefreshCatalog()
+                              .then((next) => next && setRecompState(next))
+                              .catch(() => undefined)
+                          }
+                        >
+                          <FontAwesomeIcon icon={faSyncAlt} /> Atualizar o
+                          catálogo agora
+                        </button>
+                        <button
+                          type="button"
+                          className="recompGhostBtn"
+                          onClick={() =>
+                            void Promise.resolve(window.api.recompRescanRoms())
+                              .then((next) => next && setRecompState(next))
+                              .catch(() => undefined)
+                          }
+                        >
+                          <FontAwesomeIcon icon={faSearch} /> Ler a pasta de
+                          ROMs de novo
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {settingsActiveTab === 'instalados' && (
                   <div className="ghostSettingsTabPane">
                     <div className="ghostSettingsSectionHeader">

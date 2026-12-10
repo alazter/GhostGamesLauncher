@@ -8,7 +8,11 @@ import {
   Page
 } from '@playwright/test'
 
-const main_js = join(__dirname, '../build/main/main.js')
+// Launch the project folder (like `electron .`) so the app reads its version
+// from package.json. Launching build/main/main.js directly makes Electron
+// 43.9 report its own version with a trailing NUL, which electron-updater
+// rejects as invalid semver and the window never opens.
+const appDir = join(__dirname, '..')
 
 /**
  * Helper function to define a test requiring Ghost to be running
@@ -20,13 +24,12 @@ function electronTest(
   func: (app: ElectronApplication, page: Page) => void | Promise<void>
 ) {
   test(name, async () => {
-    // Give every launch its own profile folder (Electron's userData lives
-    // under XDG_CONFIG_HOME on Linux), so settings such as the language picked
-    // in one test don't leak into the next. A fresh profile takes its language
-    // from the system locale, so pin it to English, which the tests expect.
+    // Give every launch its own profile folder (both Chromium --user-data-dir
+    // and Linux XDG_CONFIG_HOME) so tests stay isolated from any open Ghost
+    // instance and from each other, and pin the UI language to English.
     const configHome = mkdtempSync(join(tmpdir(), 'ghost-e2e-'))
     const electronApp = await electron.launch({
-      args: [main_js],
+      args: [appDir, `--user-data-dir=${configHome}`, '--lang=en-US'],
       env: {
         ...process.env,
         XDG_CONFIG_HOME: configHome,
@@ -87,7 +90,11 @@ async function dismissStartupDialogs(page: Page) {
     return
   }
   for (let attempt = 0; attempt < 5 && (await dialog.count()) > 0; attempt++) {
-    await page.keyboard.press('Escape')
+    // Escape does not close every dialog (e.g. the changelog), so prefer the
+    // dialog's own close button when it has one.
+    const closeButton = dialog.first().locator('.Dialog__CloseButton')
+    if (await closeButton.count()) await closeButton.first().click()
+    else await page.keyboard.press('Escape')
     await dialog
       .first()
       .waitFor({ state: 'detached', timeout: 2000 })

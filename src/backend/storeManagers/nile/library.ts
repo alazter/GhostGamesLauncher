@@ -14,7 +14,7 @@ import {
   NileInstallInfo,
   NileInstallMetadataInfo
 } from 'common/types/nile'
-import { existsSync, readFileSync, writeFileSync } from 'graceful-fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'graceful-fs'
 import { installStore, libraryStore } from './electronStores'
 import { getFileSize, getNileBin, removeSpecialcharacters } from 'backend/utils'
 import { callRunner } from 'backend/launcher'
@@ -23,9 +23,41 @@ import { app } from 'electron'
 import { copySync } from 'fs-extra'
 import { NileUser } from './user'
 import { runNileCommandStub } from './e2eMock'
-import { nileConfigPath, nileInstalled, nileLibrary } from './constants'
+import {
+  nileConfigPath,
+  nileInstalled,
+  nileLibrary,
+  nileSyncpoint
+} from './constants'
+import {
+  NileSyncOutcome,
+  classifyNileSyncOutput,
+  isValidSyncpoint
+} from './syncHealth'
 import NileGame from './games'
 import type { LibraryManager } from 'common/types/game_manager'
+
+/**
+ * Removes Nile's `syncpoint.raw` when it is not a number (for example, filled
+ * with NUL bytes after an unclean shutdown). Without it Nile simply does a
+ * full sync instead of crashing. Reads a few bytes and only deletes when the
+ * file is broken.
+ */
+function sanitizeNileSyncpoint(): boolean {
+  if (!existsSync(nileSyncpoint)) return false
+  try {
+    if (isValidSyncpoint(readFileSync(nileSyncpoint))) return false
+    logWarning(
+      'Removing corrupted Nile syncpoint.raw; the next sync will be a full one',
+      LogPrefix.Nile
+    )
+    rmSync(nileSyncpoint, { force: true })
+    return true
+  } catch (error) {
+    logError(['Failed to check Nile syncpoint.raw:', error], LogPrefix.Nile)
+    return false
+  }
+}
 
 function sanitizeNileConfigFiles(): void {
   const filesToCheck = [nileLibrary, nileInstalled]
@@ -231,20 +263,40 @@ export default class NileLibraryManager implements LibraryManager {
   /**
    * Refresh games in the user's library
    */
-  private async refreshNile(): Promise<ExecResult> {
+  private async refreshNile(): Promise<NileSyncOutcome> {
     logInfo('Refreshing Amazon Games...', LogPrefix.Nile)
 
-    const res = await this.runRunnerCommand(['library', 'sync'], {
-      abortId: 'nile-refresh'
-    })
+    sanitizeNileSyncpoint()
 
-    if (res.error) {
-      logError(['Failed to refresh library:', res.error], LogPrefix.Nile)
+    const runSync = async () => {
+      const res = await this.runRunnerCommand(['library', 'sync'], {
+        abortId: 'nile-refresh'
+      })
+      if (res.abort) return 'ok' as NileSyncOutcome
+      return classifyNileSyncOutput(res.stderr, res.error)
     }
-    return {
-      stderr: '',
-      stdout: ''
+
+    let outcome = await runSync()
+
+    // Nile crashed on a broken syncpoint that slipped past the check above:
+    // drop it and try once more with a full sync.
+    if (outcome === 'corrupt-syncpoint') {
+      rmSync(nileSyncpoint, { force: true })
+      logWarning(
+        'Nile could not read its syncpoint; retrying with a full sync',
+        LogPrefix.Nile
+      )
+      outcome = await runSync()
     }
+
+    if (outcome === 'ok') {
+      NileUser.setSessionExpired(false)
+    } else if (outcome === 'auth-expired') {
+      NileUser.setSessionExpired(true)
+    } else {
+      logError(['Failed to refresh library:', outcome], LogPrefix.Nile)
+    }
+    return outcome
   }
 
   getInstallMetadata(appName: string): NileInstallMetadataInfo | undefined {
@@ -304,11 +356,21 @@ export default class NileLibraryManager implements LibraryManager {
     }
     logInfo('Refreshing library...', LogPrefix.Nile)
 
-    await this.refreshNile()
+    const outcome = await this.refreshNile()
     this.refreshInstalled()
     this.loadGamesInAccount()
 
     const arr = Array.from(this.library.values())
+    // A failed sync must never wipe the games the user already had: keep the
+    // cached list until a sync succeeds (or the user logs out).
+    const cached = libraryStore.get('library', [])
+    if (outcome !== 'ok' && !arr.length && cached.length) {
+      logWarning(
+        ['Amazon sync failed; keeping', `${cached.length}`, 'cached games'],
+        LogPrefix.Nile
+      )
+      return this.defaultExecResult
+    }
     libraryStore.set('library', arr)
     logInfo(
       ['Game list updated, got', `${arr.length}`, 'games'],

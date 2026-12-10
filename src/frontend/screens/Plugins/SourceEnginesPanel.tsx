@@ -30,6 +30,7 @@ import type {
   GhostIptvAction,
   GhostIptvUpdateState
 } from 'common/types/ghostIptvUpdate'
+import RecompAddonCard from './RecompAddonCard'
 
 function getEnginePillStyle(busy?: boolean, message?: string) {
   if (busy) {
@@ -461,6 +462,9 @@ export default function SourceEnginesPanel({
 
       {state && (
         <div className="ghost-plugins-grid ghost-engines-grid">
+          {/* Addon oficial Recomp: catálogo do RecompLauncher na busca */}
+          <RecompAddonCard />
+
           {/* Card Oficial do Nuvio Media Player Addon atrelado ao GitHub NuvioMedia/NuvioDesktop */}
           {nuvioState && (
             <section

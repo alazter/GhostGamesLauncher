@@ -21,6 +21,7 @@ O código tem quatro camadas. Nunca importe entre elas fora da ponte de IPC:
 - **Regra Canônica 197**: toda alteração de código é registrada em `alterações.md` com data e hora (`[DD/MM/AAAA às HH:MM]`), motivação, o que foi feito, arquivos e impacto. Consulte o arquivo antes de programar para reaproveitar padrões.
 - O resumo diário das mudanças fica em `review.md`. Regras de release e de agentes ficam em `.agents/AGENTS.md`.
 - Nada de diálogos nativos brancos do Windows (`dialog.showMessageBox`) em fluxos novos: use os modais Cyber Neon do app.
+- Brilho neon em ícones/botões nunca usa `filter: drop-shadow` (vira um quadrado escuro dentro de painéis com `backdrop-filter`): use `<NeonIcon />` (camadas de traço no formato do ícone) ou contorno por `stroke` + `paint-order: stroke`. Ver a Regra do Neon no Formato do Ícone em `.agents/AGENTS.md`.
 - Textos de interface, documentação e commits de docs são em **português (pt-BR)**.
 
 ## Comunicação por IPC (padrão crítico)

@@ -267,3 +267,9 @@
     }
   }
 }
+
+/* A barra lateral usa o neon próprio dela (Personalização). As camadas de traço de
+   helpers/neonIcons somadas a ele deixavam o ícone embaçado. */
+.Sidebar .Sidebar__itemIcon .neonGlowLayer {
+  display: none !important;
+}
