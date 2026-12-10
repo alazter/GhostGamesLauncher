@@ -11,6 +11,7 @@ import {
   faDownload,
   faFileExport,
   faList,
+  faPlay,
   faRedo,
   faSyncAlt,
   faWrench
@@ -235,27 +236,23 @@ export function useRecompDownloads() {
         prepareCards.some((card) => card.installed.id === job.id)
       )
   )
+  // Concluídos saem de "Baixando agora" e vão para a área de Concluídos.
+  const activeJobs = visibleJobs.filter((job) => job.status !== 'done')
+  const doneJobs = visibleJobs.filter((job) => job.status === 'done')
   return {
     setState,
     installed: state?.installed || {},
     prepareCards,
-    visibleJobs,
-    count: visibleJobs.length + prepareCards.length
+    visibleJobs: activeJobs,
+    doneJobs,
+    count: activeJobs.length + prepareCards.length
   }
 }
 
 export type RecompDownloadsModel = ReturnType<typeof useRecompDownloads>
 
-/**
- * Cards dos recomps dentro de "Baixando agora", no mesmo card das instalações do Ghost: download, instalação e
- * recompilação com as etapas e o %, o "Precisa preparar", e as falhas com o código, o log e o relatório.
- */
-export default function RecompDownloadCards({
-  model
-}: {
-  model: RecompDownloadsModel
-}) {
-  const { setState, prepareCards, visibleJobs, installed: installedMap } = model
+/** Nome e capa que o usuário deu ao recomp (os mesmos do card da Biblioteca). */
+function useRecompDisplay(installedMap: RecompDownloadsModel['installed']) {
   const { sideloadedLibrary } = useContext(ContextProvider)
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
   const overrideOf = (id: string) => {
@@ -283,6 +280,142 @@ export default function RecompDownloadCards({
     const { override } = overrideOf(id)
     return override.art_square || override.art_cover || original
   }
+  return { nameOf, coverOf }
+}
+
+/** Card do recomp concluído na área de Concluídos, no mesmo formato dos outros concluídos. */
+export function RecompFinishedCard({
+  job,
+  model
+}: {
+  job: RecompJob
+  model: RecompDownloadsModel
+}) {
+  const { nameOf, coverOf } = useRecompDisplay(model.installed)
+  const [busy, setBusy] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
+  const title = nameOf(job.id, job.title)
+  const cover = coverOf(job.id, job.cover) || fallbackImage
+  const appName = model.installed[job.id]?.appName
+  const kind = job.kind || (job.update ? 'update' : 'install')
+
+  const play = async () => {
+    if (!appName) return setErrorMsg('Instalação não encontrada.')
+    setBusy(true)
+    setErrorMsg('')
+    try {
+      const result = await window.api.launch({ appName, runner: 'sideload' })
+      if (result.status === 'error')
+        setErrorMsg('Não foi possível iniciar o jogo.')
+    } catch {
+      setErrorMsg('Falha ao iniciar o jogo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="dmFinishedCard dmExternalFinishedCard recompFinishedCard">
+      <div className="dmGlassBgContainer">
+        <CachedImage
+          src={cover}
+          fallback={fallbackImage}
+          alt=""
+          className="dmGlassBgImg"
+        />
+        <div className="dmGlassOverlay" />
+      </div>
+      <div className="dmFinishedCoverWrapper">
+        <CachedImage
+          src={cover}
+          fallback={fallbackImage}
+          alt={title}
+          className="dmFinishedCoverImg"
+        />
+      </div>
+      <div className="dmFinishedContent">
+        <div className="dmFinishedTopRow">
+          <span className="dmFinishedTitle" title={title}>
+            <AutoScroll>{title}</AutoScroll>
+          </span>
+          <div
+            role="button"
+            tabIndex={0}
+            className="dmExternalStoreLogoClickable"
+            title={`Abrir ${title} no RecompLauncher`}
+            onClick={() =>
+              window.api.openExternalUrl(recompLauncherUrl(job.id))
+            }
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ')
+                window.api.openExternalUrl(recompLauncherUrl(job.id))
+            }}
+            style={{ cursor: 'pointer', display: 'inline-flex' }}
+          >
+            <RecompLogo size={34} />
+          </div>
+        </div>
+        <div className="dmFinishedBottomRow">
+          <div className="dmFinishedMetaCol">
+            <AutoScroll className="dmFinishedTime">
+              {errorMsg ? (
+                <span style={{ color: '#ff4d6d' }}>{errorMsg}</span>
+              ) : (
+                [
+                  KINDS[kind],
+                  job.version ? `v${job.version.replace(/^v/i, '')}` : '',
+                  time(job.finishedAt)
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              )}
+            </AutoScroll>
+            <span className="dmCompletedBadge">Concluído</span>
+          </div>
+          <div className="dmFinishedActions">
+            <button
+              type="button"
+              className="dmNeonCircleBtn dmNeonCancelBtn dmFinishedRemoveBtn"
+              disabled={busy}
+              title="Remover do Histórico"
+              aria-label={`Remover ${title} do histórico`}
+              onClick={() =>
+                void window.api.recompDismissJob(job.id).then(model.setState)
+              }
+            >
+              <NeonClose />
+            </button>
+            <button
+              type="button"
+              className="dmPlayBtn"
+              disabled={busy || !appName}
+              onClick={() => void play()}
+              title="Jogar Agora"
+            >
+              <FontAwesomeIcon
+                icon={faPlay}
+                style={{ marginRight: '6px', fontSize: '11px' }}
+              />
+              <span>Jogar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Cards dos recomps dentro de "Baixando agora", no mesmo card das instalações do Ghost: download, instalação e
+ * recompilação com as etapas e o %, o "Precisa preparar", e as falhas com o código, o log e o relatório.
+ */
+export default function RecompDownloadCards({
+  model
+}: {
+  model: RecompDownloadsModel
+}) {
+  const { setState, prepareCards, visibleJobs, installed: installedMap } = model
+  const { nameOf, coverOf } = useRecompDisplay(installedMap)
   const [openLog, setOpenLog] = useState<string>()
   const [notice, setNotice] = useState<string>()
   if (!model.count) return null
@@ -446,12 +579,13 @@ export default function RecompDownloadCards({
             : undefined
         const kind = job.kind || (job.update ? 'update' : 'install')
         const operationClass = kind === 'install' ? 'install' : 'update'
-        const expanded = job.status === 'error' || openLog === job.id
+        // Mesmo tamanho dos outros cards de "Baixando agora" (180px); só o log aberto pelo usuário expande.
+        const expanded = openLog === job.id
         const cover = coverOf(job.id, job.cover) || fallbackImage
         return (
           <div
             key={job.id}
-            className={`dmActiveCard dmExternalActiveCard recompDownloadCard ${job.status}${expanded ? ' dmExternalExpanded' : ''}`}
+            className={`dmActiveCard dmExternalActiveCard recompDownloadCard recompStatus-${job.status}${expanded ? ' dmExternalExpanded' : ''}`}
           >
             <div className="dmGlassBgContainer">
               <CachedImage
@@ -531,6 +665,17 @@ export default function RecompDownloadCards({
                         {PHASES[job.status]}
                       </span>
                       {job.position ? ` · #${job.position} na fila` : ''}
+                      {job.status === 'error' && job.errorCode && (
+                        <>
+                          {' · '}
+                          <code
+                            className="recompErrorCodeInline"
+                            title="Código do erro: cite este código ao pedir ajuda"
+                          >
+                            {job.errorCode}
+                          </code>
+                        </>
+                      )}
                     </AutoScroll>
                     {busy && percent !== undefined && (
                       <span className="dmActiveProgressPercent">
@@ -553,38 +698,28 @@ export default function RecompDownloadCards({
                   )}
 
                   <div className="dmActiveEtaRow">
-                    <AutoScroll className="recompScrollLine">
-                      {[
-                        job.status === 'downloading' && job.total > 0
-                          ? `${bytes(job.bytes)} / ${bytes(job.total)}`
-                          : '',
-                        job.status !== 'error' ? job.message : '',
-                        time(job.finishedAt || job.startedAt)
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </AutoScroll>
-                  </div>
-
-                  {job.status === 'error' && (
-                    <>
+                    {job.status === 'error' ? (
+                      // Erro numa linha que rola sozinha; o texto inteiro fica no log e no relatório.
                       <AutoScroll
-                        vertical
-                        className="dmExternalNoticeText recompScrollError"
+                        className="recompScrollLine recompErrorLine"
                         title={job.error}
                       >
-                        {job.error}
+                        {job.error?.replace(/\s*\n\s*/g, ' ')}
                       </AutoScroll>
-                      {job.errorCode && (
-                        <p className="dmExternalNoticeBanner recompErrorCode">
-                          Código do erro:{' '}
-                          <code title="Cite este código ao pedir ajuda">
-                            {job.errorCode}
-                          </code>
-                        </p>
-                      )}
-                    </>
-                  )}
+                    ) : (
+                      <AutoScroll className="recompScrollLine">
+                        {[
+                          job.status === 'downloading' && job.total > 0
+                            ? `${bytes(job.bytes)} / ${bytes(job.total)}`
+                            : '',
+                          job.message,
+                          time(job.finishedAt || job.startedAt)
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </AutoScroll>
+                    )}
+                  </div>
 
                   {openLog === job.id && (
                     <ol className="recompDownloadLog">
@@ -609,41 +744,37 @@ export default function RecompDownloadCards({
                   {(job.log?.length || 0) > 0 && (
                     <button
                       type="button"
-                      className="dmActiveSelectArchiveBtn"
+                      className="dmActiveSelectArchiveBtn recompIconBtn"
+                      title={openLog === job.id ? 'Ocultar log' : 'Ver log'}
+                      aria-label={
+                        openLog === job.id ? 'Ocultar log' : 'Ver log'
+                      }
                       onClick={() =>
                         setOpenLog(openLog === job.id ? undefined : job.id)
                       }
                     >
-                      <FontAwesomeIcon
-                        icon={faList}
-                        style={{ marginRight: '6px' }}
-                      />
-                      {openLog === job.id ? 'Ocultar log' : 'Ver log'}
+                      <FontAwesomeIcon icon={faList} />
                     </button>
                   )}
                   {!busy && (
                     <>
                       <button
                         type="button"
-                        className="dmActiveSelectArchiveBtn"
+                        className="dmActiveSelectArchiveBtn recompIconBtn"
+                        title="Exportar relatório"
+                        aria-label="Exportar relatório"
                         onClick={() => void exportReport(job.id)}
                       >
-                        <FontAwesomeIcon
-                          icon={faFileExport}
-                          style={{ marginRight: '6px' }}
-                        />
-                        Exportar relatório
+                        <FontAwesomeIcon icon={faFileExport} />
                       </button>
                       <button
                         type="button"
-                        className="dmActiveSelectArchiveBtn"
+                        className="dmActiveSelectArchiveBtn recompIconBtn"
+                        title="Copiar relatório"
+                        aria-label="Copiar relatório"
                         onClick={() => void copyReport(job.id)}
                       >
-                        <FontAwesomeIcon
-                          icon={faCopy}
-                          style={{ marginRight: '6px' }}
-                        />
-                        Copiar
+                        <FontAwesomeIcon icon={faCopy} />
                       </button>
                     </>
                   )}
