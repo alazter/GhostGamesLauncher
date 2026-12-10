@@ -1653,9 +1653,16 @@ export class GlobalState extends PureComponent<Props> {
             0
           ) as number
 
-          if (lastModified > lastSuccess) {
+          // Backup que não coube no prazo de saída (ou falhou) fica pendente e
+          // é retomado aqui, sem esperar o intervalo diário.
+          const pendingUpload = (configStore as any).get(
+            'backup.pendingUpload',
+            false
+          ) as boolean
+
+          if (pendingUpload || lastModified > lastSuccess) {
             const oneDay = 24 * 60 * 60 * 1000
-            if (Date.now() - lastSuccess >= oneDay) {
+            if (pendingUpload || Date.now() - lastSuccess >= oneDay) {
               window.api.logInfo(
                 '[Cloud Backup] Running daily automatic background backup upload...'
               )
@@ -1667,7 +1674,9 @@ export class GlobalState extends PureComponent<Props> {
 
               await syncLocalStorageToBackend()
 
-              const res = await window.api.uploadBackupToCloud()
+              const res = await window.api.uploadBackupToCloud({
+                automatic: true
+              })
               if (res.success) {
                 window.api.logInfo(
                   '[Cloud Backup] Daily automatic background backup completed successfully'

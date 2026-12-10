@@ -1993,14 +1993,19 @@ addHandler(
   'uploadBackupToCloud',
   async (
     event,
-    frontendData?: { localStorageData?: Record<string, string> }
+    frontendData?: {
+      localStorageData?: Record<string, string>
+      automatic?: boolean
+    }
   ) => {
     try {
       if (frontendData?.localStorageData) {
         await syncBackupPreferences(frontendData.localStorageData)
       }
       const backupData = await getBackupPayload()
-      return await uploadBackupToCloud(backupData)
+      return await uploadBackupToCloud(backupData, undefined, {
+        skipIfUnchanged: frontendData?.automatic === true
+      })
     } catch (error) {
       logError(['Failed to upload backup to cloud:', error], LogPrefix.Backend)
       return { success: false, error: String(error) }

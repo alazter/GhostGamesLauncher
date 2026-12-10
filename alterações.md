@@ -17,6 +17,43 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [10/12/2026 às 05:25] — Resiliência do Backup em Nuvem no Encerramento (`ExitDeadlineError`, `abortGrace`, `pendingUpload` e `skipIfUnchanged`) e Encerramento Diário (`applicationExit.ts`, `cloudBackup.ts`, `backupHelper.ts`, `utils.ts`, `GlobalState.tsx`, `review.md`)
+
+- **📅 Data e Hora**: 10/12/2026 às 05:25
+- **🎯 Título / Funcionalidade**: Blindagem do Backup em Nuvem ao Fechar o Launcher com Retomada Automática (`pendingUpload`), Deduplicação por Fingerprint e Atualização Consolidada do `review.md`
+- **💡 Motivação**: Garantir que backups em nuvem grandes interrompidos pelo prazo de fechamento do aplicativo (`15s`) persistam com segurança o estado pendente para conclusão imediata na próxima abertura, evitando perda de sincronização ou uploads redundantes quando não houve mudanças, além de consolidar o `review.md` do ciclo `04/12`–`10/12`.
+- **🛠️ O que foi feito**:
+  1. **Abort Grace no Encerramento (`src/backend/applicationExit.ts`, `src/backend/utils.ts`)**: Adicionados `ExitDeadlineError` e `abortGrace` (`1000ms`) em `boundedExitTask`, garantindo janela segura para gravar `pendingUpload: true` antes do `app.exit()` e logando adiamento como `logWarning`.
+  2. **Deduplicação por Fingerprint & Retomada na Inicialização (`src/backend/backup/cloudBackup.ts`, `src/backend/main.ts`, `src/common/types/ipc.ts`, `src/frontend/state/GlobalState.tsx`)**: Implementados `lastUploadFingerprint` e `skipIfUnchanged` em `uploadBackupToCloud` (com suporte à flag `automatic`), além da checagem de `backup.pendingUpload` no boot do `GlobalState` para retomar imediatamente sem aguardar o intervalo de 24h.
+  3. **Aviso de Saves Fora do Limite (`src/backend/backup/backupHelper.ts`)**: Log explícito em `logWarning` quando saves excedem o teto de 64 MB do payload em nuvem.
+  4. **Consolidação Documental (`review.md`, `.agents/AGENTS.md`)**: Adicionadas Seções 70 a 73 no `review.md` (data `10/12/2026`) cobrindo releases `v0.4.7-beta`–`v0.4.9-beta`, ecossistema Recomp, melhorias de UI/UX, Cloudflare Releases, logo duplicado Recomp e resiliência do backup em nuvem; corrigida formatação da Conquista 280 em `.agents/AGENTS.md`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/applicationExit.ts`, `src/backend/__tests__/applicationExit.test.ts`
+  - `src/backend/backup/cloudBackup.ts`, `src/backend/backup/__tests__/cloudBackupCancellation.test.ts`, `src/backend/backup/backupHelper.ts`
+  - `src/backend/main.ts`, `src/backend/utils.ts`, `src/common/types/ipc.ts`, `src/frontend/state/GlobalState.tsx`
+  - `review.md`, `.agents/AGENTS.md`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Backups em nuvem interrompidos ao fechar o launcher nunca mais se perdem e são retomados imediatamente na abertura seguinte; uploads automáticos idênticos são pulados economizando banda e tempo; e toda a evolução até `10/12/2026` fica documentada e validada.
+
+---
+
+### [09/12/2026 às 18:21] — Remoção do Logo Duplicado (`art_logo`) Sobreposto no Centro das Capas de Jogos Recomp (`recomp/manager.ts`, `GameCard/index.tsx`)
+
+- **📅 Data e Hora**: 09/12/2026 às 18:21
+- **🎯 Título / Funcionalidade**: Remoção definitiva do logo flutuante (`art_logo` / `.gameLogo`) sobreposto no meio das capas dos cards atribuídos a jogos Recomp na Biblioteca.
+- **💡 Motivação**: Relato do usuário com print mostrando que os cards de jogos Recomp (como *The Legend of Zelda: Ocarina of Time* e *Mario Kart World*) exibiam um segundo logo transparente no centro da capa vertical, que já contém o título/logo na própria arte.
+- **🛠️ O que foi feito**:
+  1. Removida a atribuição de `art_logo` ao registrar ou atualizar jogos Recomp na Biblioteca em `RecompManager.registerInLibrary`.
+  2. Adicionada proteção no `GameCard` para nunca renderizar `.gameLogo` em cards identificados como Recomp (`gameInstallInfo?.recompId` ou `appName.startsWith('recomp-')`), garantindo limpeza imediata inclusive para entradas legadas em `sideload_apps/library.json`.
+  3. Limpado o campo `art_logo` legado das entradas Recomp já registradas em `%APPDATA%\ghost\sideload_apps\library.json` (`recomp-mkw-recomp` e `recomp-longshot`).
+- **📝 O que foi alterado**:
+  - `src/backend/recomp/manager.ts`: Alterado `art_logo: previous?.art_logo || entry.logo` para `art_logo: undefined` em `registerInLibrary`.
+  - `src/frontend/screens/Library/components/GameCard/index.tsx`: Adicionada guarda `!gameInstallInfo?.recompId && !appName.startsWith('recomp-')` na condição de renderização de `.gameLogo`.
+- **📂 Arquivos Alterados**:
+  - [manager.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/manager.ts#L1948-L1953)
+  - [GameCard/index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/Library/components/GameCard/index.tsx#L798-L802)
+- **🚀 Benefício & Impacto**: As capas verticais de jogos Recomp passam a ser exibidas limpas e sem poluição visual ou logos duplicados no centro, preservando integralmente as dimensões e proporção das capas da Biblioteca (Regra Canônica 62).
+
 ### [07/12/2026 às 04:22] — Segmento "Recomp" na Busca: Catálogo do RecompLauncher, Primeira Configuração, Associação Automática de ROM e Instalação/Atualização Automática (`backend/recomp/*`, `ExternalGames/Recomp/*`)
 
 - **📅 Data e Hora**: 07/12/2026 às 04:22

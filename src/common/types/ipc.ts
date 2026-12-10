@@ -646,7 +646,9 @@ interface AsyncIPCFunctions {
   ) => Promise<void>
   uploadBackupToCloud: (frontendData?: {
     localStorageData?: Record<string, string>
-  }) => Promise<{ success: boolean; error?: string }>
+    /** Rotina automática: pula o envio se nada mudou desde o último. */
+    automatic?: boolean
+  }) => Promise<{ success: boolean; error?: string; skipped?: boolean }>
   downloadBackupFromCloud: () => Promise<{
     success: boolean
     data?: any

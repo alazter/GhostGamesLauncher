@@ -7,24 +7,46 @@ interface ExitOptions {
   report: (task: string, error: unknown) => void
   presenceTimeout?: number
   backupTimeout?: number
+  /** Tempo para a tarefa abortada gravar o próprio estado antes do app.exit(). */
+  abortGrace?: number
+}
+
+/** A tarefa não terminou no prazo de encerramento e foi interrompida. */
+export class ExitDeadlineError extends Error {
+  constructor() {
+    super('Tempo limite de encerramento atingido.')
+    this.name = 'ExitDeadlineError'
+  }
 }
 
 async function boundedExitTask(
   run: (signal: AbortSignal) => Promise<unknown>,
-  timeout: number
+  timeout: number,
+  abortGrace: number
 ) {
   const controller = new AbortController()
+  const task = Promise.resolve().then(() => run(controller.signal))
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    await Promise.race([
-      Promise.resolve().then(() => run(controller.signal)),
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          controller.abort()
-          reject(new Error('Tempo limite de encerramento atingido.'))
-        }, timeout)
+    const finished = await Promise.race([
+      task.then(() => true),
+      new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), timeout)
       })
     ])
+    if (finished) return
+    controller.abort()
+    if (abortGrace <= 0) throw new ExitDeadlineError()
+    // Dá à tarefa um instante para tratar o abort (ex.: marcar o backup como
+    // pendente) antes de o processo terminar; sem isso a gravação se perdia.
+    await Promise.race([
+      task.catch(() => undefined),
+      new Promise<void>((resolve) => {
+        clearTimeout(timer)
+        timer = setTimeout(resolve, abortGrace)
+      })
+    ])
+    throw new ExitDeadlineError()
   } finally {
     clearTimeout(timer)
   }
@@ -33,6 +55,7 @@ async function boundedExitTask(
 /** One confirmation/backup per exit, with independent network deadlines. */
 export function createExitHandler(options: ExitOptions): () => Promise<void> {
   let pending: Promise<void> | undefined
+  const grace = options.abortGrace ?? 1000
   return () => {
     if (!pending) {
       pending = (async () => {
@@ -42,11 +65,13 @@ export function createExitHandler(options: ExitOptions): () => Promise<void> {
           await Promise.all([
             boundedExitTask(
               options.presence,
-              options.presenceTimeout ?? 1500
+              options.presenceTimeout ?? 1500,
+              0
             ).catch((error) => options.report('GOG presence', error)),
             boundedExitTask(
               options.backup,
-              options.backupTimeout ?? 15000
+              options.backupTimeout ?? 15000,
+              grace
             ).catch((error) => options.report('Cloud backup', error))
           ])
         } finally {

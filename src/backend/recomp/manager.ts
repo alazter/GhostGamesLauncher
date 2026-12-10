@@ -1947,7 +1947,8 @@ export class RecompManager {
       title: userTitle(installed.appName) || previous?.title || entry.name,
       art_cover: previous?.art_cover || entry.cover || entry.hero || '',
       art_square: previous?.art_square || entry.cover || '',
-      art_logo: previous?.art_logo || entry.logo,
+      // Capas verticais de Recomp já possuem o título/logo na própria arte; nunca sobrepor art_logo no meio da capa.
+      art_logo: undefined,
       art_background: previous?.art_background || entry.hero,
       art_icon: previous?.art_icon || entry.icon,
       description: previous?.description || entry.blurb,

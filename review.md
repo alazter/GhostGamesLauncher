@@ -1,4 +1,4 @@
-# Review das Alterações - 04/12/2026
+# Review das Alterações - 10/12/2026
 
 Compilado de todas as modificações de estilo, alinhamento, estrutura e novas funcionalidades aplicadas no Ghost Games Launcher hoje e nas últimas sessões.
 
@@ -1088,6 +1088,38 @@ Compilado de todas as modificações de estilo, alinhamento, estrutura e novas f
 - **Solução:**
   - **Escrita Durável (`fsync`) e Auto-Recuperação (`src/backend/releases/archive.ts`, `resilience.test.ts`)**: Adicionado `writeFileDurable()` (`open` → `writeFile` → `sync` → `close`) antes da troca atômica e `isNullFilled()` em `ReleaseArchive.read()` para limpar automaticamente arquivos 100% zerados e recarregar o catálogo sem perda de proteção para JSONs corrompidos parciais.
   - **Harmonização do Rodapé Esquerdo (`src/frontend/screens/Releases/navigation.css`, `native.css`)**: Alterado `.nr-nav-footer` para `background: transparent` herdando a cor da barra lateral e ajustado `--nr-panel` de `#030405` para `#110f24`.
+
+---
+
+### 70. Releases `v0.4.7-beta`, `v0.4.8-beta` e `v0.4.9-beta`, Padronização ESLint/Prettier/i18n, Suíte E2E no Windows e Hardening de CI/Flatpak
+* **Problema:** Acúmulo de avisos de lint/formatação e chaves i18n conflitantes, falhas na execução da suíte E2E Playwright no Windows/CI e ajustes pendentes de documentação oficial e empacotamento Flatpak para a marca Ghost Games Launcher.
+* **Solução:**
+  - **Qualidade & Formatação Global**: Zerados erros de ESLint, código morto, formatação Prettier (com suporte CRLF no Windows inclusive em preload) e chaves conflitantes de i18n.
+  - **Documentação & CI/E2E**: Reescritos `README`, `CHANGELOG`, padrões e instruções para o Ghost Games Launcher; suíte de testes E2E atualizada e reabilitada no Windows; Flatpak-CI ajustado para localizar o AppImage/binário `ghost` e `github.workspace` no `chrome-sandbox`.
+  - **Sync Debounced de Backup**: Liberadas chamadas debounced do `localStorage` no backup e destravado o CI de motores de fontes.
+
+### 71. Ecossistema Completo de Recomps (`RecompLauncher` na Busca, Biblioteca, Plugins e Downloads) + Remoção do Logo Duplicado (`art_logo`) nas Capas Recomp (Conquista 280)
+* **Problema:** Usuários precisavam de suporte nativo para descobrir, associar ROMs, instalar, preparar e atualizar Recomps (ports nativos Windows de jogos de console via catálogo GPL-3.0 do RecompLauncher) diretamente no Ghost, com integração plena na Biblioteca e em Downloads; posteriormente, identificou-se que cards Recomp exibiam um logo flutuante duplicado (`art_logo`) sobreposto no centro da capa vertical.
+* **Solução:**
+  - **Catálogo, Associação Automática de ROMs e Monitoramento (`src/backend/recomp/*`)**: Sincronização ETag do catálogo oficial do RecompLauncher (incluindo `apps_min`, mapa `replaced`, proteção contra mudanças de schema e downloads via GitHub, GitLab e Forgejo), varredura inteligente de ROMs por CRC32/tamanho/cabeçalho/nome + monitoramento contínuo `fs.watch` com preparo automático, fila de instalação numerada e proteção/reparo automático de manifestos (impedindo colisões de cards como *Mario Kart World* × *Zelda OoT*).
+  - **Interface Integrada (`ExternalGames/Recomp/*`, `Plugins/RecompAddonCard.tsx`, `DownloadManager`, `Library`)**: Segmento e prateleira **Recomp** na busca, selo antivírus **"Seguro"** em destaque, selos **"ROM · Switch"** vs **"RECOMP · PC nativo"**, diálogo de avaliações completas dos jogadores, botão Play que vira Preparar quando pendente, cards no padrão do Ghost em *Baixando agora* com update opcional, preservação garantida do nome renomeado pelo usuário e ícone oficial dedicado.
+  - **Remoção do Logo Duplicado (`recomp/manager.ts`, `GameCard/index.tsx`, Conquista 280)**: Removida a gravação de `art_logo` em `RecompManager.registerInLibrary` (`art_logo: undefined`) e adicionada guarda `!gameInstallInfo?.recompId && !appName.startsWith('recomp-')` no `GameCard`, deixando as capas Recomp limpas e preservando rigorosamente a Regra Canônica 62 (`173/275`).
+
+### 72. Melhorias de UI/UX (Neon no Formato do Ícone, Sidebar Nítida, Configurações Compactas), Auto-Cura da Amazon/Nile e Fim do Loop Cloudflare em Lançamentos (`Releases`, Conquista 279)
+* **Problema:** Efeitos de `drop-shadow` em ícones geravam peso visual e perda de nitidez no hover/seleção da sidebar; o painel de configurações do jogo ocupava altura excessiva; o syncpoint corrompido do Nile travava a sincronização da Amazon Games sem indicar sessão expirada; e a verificação Cloudflare na tela de Lançamentos (`Releases.com`) podia entrar em loop.
+* **Solução:**
+  - **Neon Limpo & Sidebar Nítida**: Aplicado neon no formato exato do ícone em todo o app sem `drop-shadow` e corrigida a nitidez dos ícones na sidebar em hover e seleção.
+  - **Configurações do Jogo Compactas**: Card **Versão + Loja** unificado em uma linha e layout mais enxuto nas Configurações do Jogo.
+  - **Auto-Cura Amazon/Nile**: Auto-recuperação de `syncpoint` corrompido do Nile e sinalização clara de sessão expirada para o usuário.
+  - **Verificação de Acesso Releases.com Sem Loop (Conquista 279)**: Janela visível isolada (`persist:ghost-release-catalog-${region}`) com botão **"Confirmar verificação"**, salvamento automático de cookies e correção definitiva do loop de desafio Cloudflare.
+
+### 73. Resiliência do Backup em Nuvem no Encerramento (`ExitDeadlineError`, `abortGrace`, `pendingUpload` e Fingerprint `skipIfUnchanged`)
+* **Problema:** Quando um backup em nuvem grande não cabia no prazo máximo de encerramento do aplicativo (`15s`), a tarefa era abortada sem tempo hábil para persistir o estado pendente antes do `app.exit()`, deixando o envio incompleto até o ciclo seguinte de 24h; além disso, rotinas automáticas podiam reenviar backups idênticos e saves acima do limite de 64 MB eram omitidos sem aviso no log.
+* **Solução:**
+  - **Janela de Graça no Abort (`src/backend/applicationExit.ts`, `src/backend/utils.ts`)**: Introduzido `ExitDeadlineError` e parâmetro `abortGrace` (`1000ms`) em `boundedExitTask`, permitindo que `uploadBackupToCloud` grave `pendingUpload: true` de forma segura antes do encerramento do processo (registrando aviso limpo em vez de erro fatal).
+  - **Retomada Imediata & Deduplicação por Fingerprint (`src/backend/backup/cloudBackup.ts`, `src/backend/main.ts`, `src/common/types/ipc.ts`, `src/frontend/state/GlobalState.tsx`)**: Adicionados `lastUploadFingerprint` e `skipIfUnchanged` para pular uploads automáticos quando nada mudou, e verificação de `backup.pendingUpload` na inicialização em `GlobalState.tsx` para concluir imediatamente qualquer backup adiado no fechamento anterior.
+  - **Visibilidade de Saves Ignorados (`src/backend/backup/backupHelper.ts`)**: Registro explícito em `logWarning` listando saves que excederam o teto de 64 MB.
+  - **Qualidade & Testes**: `pnpm run codecheck` (0 erros TypeScript) e 51/51 testes Jest aprovados (`applicationExit.test.ts`, `cloudBackupCancellation.test.ts`, `cloudBackupStatus.test.ts`, `recomp.test.ts`).
 
 ---
 

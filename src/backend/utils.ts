@@ -50,7 +50,7 @@ import { sendFrontendMessage } from './ipc'
 import { GlobalConfig } from './config'
 import { getBackupPayload } from './backup/backupHelper'
 import { uploadBackupToCloud } from './backup/cloudBackup'
-import { createExitHandler } from './applicationExit'
+import { createExitHandler, ExitDeadlineError } from './applicationExit'
 import { GameConfig } from './game_config'
 import { validWine, runWineCommand } from './launcher'
 import { libraryManagerMap } from 'backend/storeManagers'
@@ -278,14 +278,27 @@ const handleExit = createExitHandler({
         LogPrefix.Backend
       )
       const backupData = await getBackupPayload()
-      signal.throwIfAborted()
-      const result = await uploadBackupToCloud(backupData, signal)
+      // Mesmo se o prazo já estourou, uploadBackupToCloud vê o abort antes de
+      // qualquer rede e marca o backup como pendente para a próxima abertura.
+      const result = await uploadBackupToCloud(backupData, signal, {
+        skipIfUnchanged: true
+      })
       if (!result.success)
         throw new Error(result.error || 'O backup não foi concluído.')
     }
   },
-  report: (task, error) =>
-    logError(`${task} on exit failed: ${String(error)}`, LogPrefix.Backend),
+  report: (task, error) => {
+    if (error instanceof ExitDeadlineError) {
+      // O backup grande não cabe no prazo de saída: fica pendente e é
+      // enviado na próxima abertura (ver uploadBackupToCloud).
+      logWarning(
+        `${task} on exit did not finish in time; postponed to next start.`,
+        LogPrefix.Backend
+      )
+      return
+    }
+    logError(`${task} on exit failed: ${String(error)}`, LogPrefix.Backend)
+  },
   exit: () => {
     const target = launchAfterExitPath
     if (target) {

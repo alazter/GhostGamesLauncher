@@ -796,6 +796,8 @@ const GameCard = ({
               />
             )}
             {(justPlayed || (runner !== 'nile' && runner !== 'steam')) &&
+              !gameInstallInfo?.recompId &&
+              !appName.startsWith('recomp-') &&
               logo && (
                 <CachedImage
                   priority={priority}
