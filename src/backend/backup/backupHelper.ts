@@ -42,10 +42,7 @@ export async function getBackupPayload(): Promise<any> {
     externalGamesBackup = {
       state: externalState,
       savesFormat: 'zip',
-      saves: collectLatestSnapshots(
-        savesDirectory(userDataPath),
-        externalState as { backups?: unknown }
-      )
+      saves: collectLatestSnapshots(savesDirectory(userDataPath), externalState)
     }
   } catch {
     // Ignora se módulo de plugins não estiver disponível

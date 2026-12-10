@@ -183,7 +183,7 @@ beforeEach(() => {
     .mockImplementation((_key: string, value: unknown) => {
       state = value as Record<string, unknown>
     })
-  jest.spyOn(global, 'fetch').mockImplementation(fakeCloud as typeof fetch)
+  jest.spyOn(global, 'fetch').mockImplementation(fakeCloud)
 })
 afterEach(() => {
   jest.restoreAllMocks()
