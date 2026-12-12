@@ -47,6 +47,10 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Electron >= 40 no longer downloads its binary in postinstall; the runtime smoke needs electron.exe.
+          node node_modules/electron/install.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'node_modules/electron/dist/electron.exe')) { throw 'Electron binary missing after install' }
           pnpm run codecheck
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm exec jest --runInBand src/backend/plugins/__tests__/sourceEngines.test.ts src/backend/plugins/__tests__/enginePolicy.test.ts src/backend/releases/__tests__
@@ -69,7 +73,8 @@ jobs:
           if-no-files-found: error
   publish:
     needs: validate
-    if: needs.validate.outputs.changed == 'true' && github.repository == 'alazter/GhostGamesLauncher'
+    # Only main publishes; a manual run on a WIP branch validates without releasing.
+    if: needs.validate.outputs.changed == 'true' && github.repository == 'alazter/GhostGamesLauncher' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,3 +97,22 @@ jobs:
           gh release view engines-stable >/dev/null 2>&1 || gh release create engines-stable --prerelease --latest=false --title "Ghost source engines catalog" --notes "Catálogo de motores compatíveis. Não é uma atualização do launcher."
           # Publish the catalog only after the corresponding package is available.
           gh release upload engines-stable bundles/catalog.json --clobber
+  report-failure:
+    # Keep a single open issue while automatic engine homologation is broken, so it never fails silently for weeks.
+    needs: [validate, publish]
+    if: failure() && github.event_name == 'schedule' && github.repository == 'alazter/GhostGamesLauncher'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title='Homologação automática dos motores falhou'
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          body="A execução agendada de *Validate and publish source engines* falhou: $RUN_URL"
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
