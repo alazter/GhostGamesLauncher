@@ -5,12 +5,12 @@ import type {
 } from 'common/types/plugins'
 
 jest.mock('frontend/helpers/electronStores', () => {
-  const store = {
+  const makeStore = () => ({
     get: (_key: string, fallback: unknown) => fallback,
     get_nodefault: () => undefined,
     has: () => false,
     set: jest.fn()
-  }
+  })
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: {
@@ -52,7 +52,7 @@ jest.mock('frontend/helpers/electronStores', () => {
       'steamInstalledGamesStore',
       'steamLibraryStore',
       'gameOverridesStore'
-    ].map((name) => [name, store])
+    ].map((name) => [name, makeStore()])
   )
 })
 jest.mock('frontend/helpers', () => ({
@@ -68,12 +68,17 @@ jest.mock('frontend/utils/localStorageBackup', () => ({
 jest.mock('frontend/helpers/autoStoreAssignments', () => ({
   syncAutoStoreAssignments: jest.fn()
 }))
-jest.mock('frontend/helpers/gameOverrides', () => ({
-  attachGameOverrides: (games: unknown[]) => games
-}))
+jest.mock('frontend/helpers/gameOverrides', () =>
+  jest.requireActual('frontend/helpers/gameOverrides')
+)
 jest.mock('frontend/state/GlobalStateV2', () => ({
   __esModule: true,
-  default: { getState: () => ({ gameOverrides: {} }) }
+  default: {
+    getState: () => ({
+      gameOverrides: {},
+      setGameOverrides: jest.fn()
+    })
+  }
 }))
 
 function deferred<T>() {
@@ -265,4 +270,93 @@ it('keeps updates when the backend check fails and records the error', async () 
   expect(window.api.logError).toHaveBeenCalledWith(
     'Game update check failed: Error: offline'
   )
+})
+
+it('updateGameOverrides updates only the affected store in memory without hitting disk stores', () => {
+  const stores = jest.requireMock('frontend/helpers/electronStores')
+  const epicGame = {
+    app_name: 'epic-1',
+    title: 'Epic Game',
+    runner: 'legendary' as const,
+    art_cover: '',
+    art_square: '',
+    is_installed: true,
+    canRunOffline: true,
+    install: {}
+  }
+  const sideloadGame = {
+    app_name: 'recomp-mk8-online',
+    title: 'Mario Kart 8 Online',
+    runner: 'sideload' as const,
+    art_cover: '',
+    art_square: '',
+    is_installed: true,
+    canRunOffline: true,
+    install: {}
+  }
+  state.state.epic = { library: [epicGame], username: 'u' }
+  state.state.sideloadedLibrary = [sideloadGame]
+  const prevEpic = state.state.epic
+
+  const epicSpy = jest.spyOn(stores.libraryStore, 'get')
+  const gogSpy = jest.spyOn(stores.gogLibraryStore, 'get')
+  const steamSpy = jest.spyOn(stores.steamLibraryStore, 'get')
+  const nileSpy = jest.spyOn(stores.nileLibraryStore, 'get')
+  const sideloadSpy = jest.spyOn(stores.sideloadLibrary, 'get')
+
+  try {
+    state.updateGameOverrides({
+      'recomp-mk8-online': { title: 'Mario Kart 8', is_manual: true }
+    })
+
+    expect(epicSpy).not.toHaveBeenCalled()
+    expect(gogSpy).not.toHaveBeenCalled()
+    expect(steamSpy).not.toHaveBeenCalled()
+    expect(nileSpy).not.toHaveBeenCalled()
+    expect(sideloadSpy).not.toHaveBeenCalled()
+    expect(state.state.epic).toBe(prevEpic)
+    expect(state.state.sideloadedLibrary[0].title).toBe('Mario Kart 8')
+    expect(state.state.sideloadedLibrary[0].overrides?.title).toBe(
+      'Mario Kart 8'
+    )
+  } finally {
+    epicSpy.mockRestore()
+    gogSpy.mockRestore()
+    steamSpy.mockRestore()
+    nileSpy.mockRestore()
+    sideloadSpy.mockRestore()
+  }
+})
+
+it('refreshLibrary for sideload skips backend refresh, other disk stores, and update checks when checkForUpdates is false', async () => {
+  const stores = jest.requireMock('frontend/helpers/electronStores')
+  const epicSpy = jest.spyOn(stores.libraryStore, 'get')
+  const gogSpy = jest.spyOn(stores.gogLibraryStore, 'get')
+  const steamSpy = jest.spyOn(stores.steamLibraryStore, 'get')
+  const nileSpy = jest.spyOn(stores.nileLibraryStore, 'get')
+  const sideloadSpy = jest.spyOn(stores.sideloadLibrary, 'get')
+  jest.mocked(window.api.refreshLibrary).mockClear()
+  jest.mocked(window.api.checkGameUpdates).mockClear()
+
+  try {
+    await state.refreshLibrary({
+      library: 'sideload',
+      runInBackground: true,
+      checkForUpdates: false
+    })
+
+    expect(window.api.refreshLibrary).not.toHaveBeenCalled()
+    expect(window.api.checkGameUpdates).not.toHaveBeenCalled()
+    expect(epicSpy).not.toHaveBeenCalled()
+    expect(gogSpy).not.toHaveBeenCalled()
+    expect(steamSpy).not.toHaveBeenCalled()
+    expect(nileSpy).not.toHaveBeenCalled()
+    expect(sideloadSpy).toHaveBeenCalledTimes(1)
+  } finally {
+    epicSpy.mockRestore()
+    gogSpy.mockRestore()
+    steamSpy.mockRestore()
+    nileSpy.mockRestore()
+    sideloadSpy.mockRestore()
+  }
 })

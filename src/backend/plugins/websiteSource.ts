@@ -1231,11 +1231,13 @@ export function websiteSource(
 
       // 0. Fontes Windows com API própria (catálogo renderizado no cliente ou fórum).
       if (pcSource(manifest.id)) {
+        let apiResponded = false
         for (const v of variants) {
           if (signal.aborted) break
           try {
             const found = await pcApiSearch(manifest, base, v, signal)
             if (found === undefined) break
+            apiResponded = true
             readAnyPage = true
             for (const game of found)
               if (matchesAny(game.title) && !gamesMap.has(game.id))
@@ -1246,8 +1248,10 @@ export function websiteSource(
           }
         }
         // 0b. API indisponível: renderiza a busca do site com o Obscura (se ativo).
+        // Quando a API já respondeu com sucesso (mesmo com 0 jogos), não aciona
+        // o Obscura nem faz scraping HTML desnecessário de páginas SPA.
         const rendered =
-          gamesMap.size === 0 && !signal.aborted
+          !apiResponded && gamesMap.size === 0 && !signal.aborted
             ? pcRenderedSearchUrl(base, query)
             : undefined
         if (rendered) {
@@ -1273,6 +1277,7 @@ export function websiteSource(
             Array.from(gamesMap.values()).slice(0, 100),
             signal
           )
+        if (apiResponded) return []
       }
 
       for (const v of variants) {
@@ -1374,14 +1379,15 @@ export function websiteSource(
       }
 
       if (gamesMap.size === 0) {
-        signal.throwIfAborted()
-        if (!readAnyPage)
+        if (!readAnyPage) {
+          signal.throwIfAborted()
           throw (
             (lastError as Error | undefined) ||
             new Error(
               'Não foi possível ler o catálogo desta fonte. Abra o site e vincule a página do jogo.'
             )
           )
+        }
       }
 
       const allFound = Array.from(gamesMap.values())

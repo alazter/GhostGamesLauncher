@@ -165,7 +165,10 @@ import {
   initStoreManagers,
   libraryManagerMap
 } from './storeManagers'
-import { updateSideloadedApps } from './storeManagers/sideload/library'
+import {
+  updateSideloadedApps,
+  updateSideloadGameTitle
+} from './storeManagers/sideload/library'
 import {
   scanInstalledGames,
   discoverInstalledGames,
@@ -2990,16 +2993,39 @@ addHandler('exportScanLog', async (e, text: string) => {
   return false
 })
 
+let metadataBackupTouchTimer: NodeJS.Timeout | null = null
+const scheduleBackupLastModifiedTouch = () => {
+  if (metadataBackupTouchTimer) {
+    clearTimeout(metadataBackupTouchTimer)
+  }
+  metadataBackupTouchTimer = setTimeout(() => {
+    metadataBackupTouchTimer = null
+    try {
+      ;(configStore as any).set('backup.lastModified', Date.now())
+    } catch {
+      /* ignora erro de disco durante encerramento */
+    }
+  }, 1500)
+  metadataBackupTouchTimer.unref?.()
+}
+
 addListener('setGameMetadataOverride', (e, args) => {
   const { appName, title, art_cover, art_square, art_background, is_manual } =
     args
+  const existing = getGameOverrides(appName)
   setGameOverrides(appName, {
-    title,
-    art_cover,
-    art_square,
-    art_background,
+    ...(existing || {}),
+    title: title !== undefined ? title : existing?.title,
+    art_cover: art_cover !== undefined ? art_cover : existing?.art_cover,
+    art_square: art_square !== undefined ? art_square : existing?.art_square,
+    art_background:
+      art_background !== undefined ? art_background : existing?.art_background,
     is_manual: is_manual ?? true
   })
+  if (typeof title === 'string' && title.trim()) {
+    updateSideloadGameTitle(appName, title)
+  }
+  scheduleBackupLastModifiedTouch()
   sendFrontendMessage('metadataChanged', getAllGameOverrides())
 })
 

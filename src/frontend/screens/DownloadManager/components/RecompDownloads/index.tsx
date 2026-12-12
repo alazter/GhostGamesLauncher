@@ -51,6 +51,34 @@ const bytes = (value: number) =>
     ? `${(value / 1024 ** 3).toFixed(2)} GB`
     : `${Math.round(value / 1024 ** 2)} MB`
 
+/**
+ * Linha principal do erro no card (curta e legível desde o primeiro caractere).
+ * Evita achatar 10 linhas de stdout/stack numa só frase que corta no meio do texto;
+ * o log completo continua disponível no tooltip, em "Ver log" e no relatório exportado.
+ */
+function primaryErrorLine(error?: string): string {
+  if (!error) return ''
+  const lines = error
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (!lines.length) return ''
+  const first = lines[0]
+  if (/^A preparação parou com o código \d+\.?$/i.test(first) && lines.length > 1) {
+    const meaningful = lines
+      .slice(1)
+      .reverse()
+      .find(
+        (line) =>
+          !/^@@error\b/i.test(line) &&
+          !/^\(\d+\s+romfs files/i.test(line) &&
+          !/^title \d+:/i.test(line)
+      )
+    if (meaningful) return meaningful
+  }
+  return first
+}
+
 type StageState = 'done' | 'current' | 'pending' | 'failed' | 'skipped'
 
 const STAGE_LABELS: Record<string, string> = {
@@ -699,12 +727,12 @@ export default function RecompDownloadCards({
 
                   <div className="dmActiveEtaRow">
                     {job.status === 'error' ? (
-                      // Erro numa linha que rola sozinha; o texto inteiro fica no log e no relatório.
+                      // Primeira linha clara do erro no card; o texto inteiro fica no tooltip, no log e no relatório.
                       <AutoScroll
                         className="recompScrollLine recompErrorLine"
                         title={job.error}
                       >
-                        {job.error?.replace(/\s*\n\s*/g, ' ')}
+                        {primaryErrorLine(job.error)}
                       </AutoScroll>
                     ) : (
                       <AutoScroll className="recompScrollLine">

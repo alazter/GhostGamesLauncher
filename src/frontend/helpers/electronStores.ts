@@ -80,6 +80,13 @@ class CacheStore<ValueType, KeyType extends string = string> {
   public get(key: KeyType): ValueType | undefined
   public get(key: KeyType, fallback: ValueType): ValueType
   public get(key: KeyType, fallback?: ValueType) {
+    if (!this.lifespan) {
+      const value = window.api.storeGet(this.storeName, key) as
+        | ValueType
+        | undefined
+      return value === undefined ? fallback : value
+    }
+
     if (!window.api.storeHas(this.storeName, key)) {
       return fallback
     }

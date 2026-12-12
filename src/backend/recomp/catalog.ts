@@ -19,6 +19,7 @@ import {
 import { join } from 'path'
 import type { RecompEntry, RecompRomHow } from 'common/types/recomp'
 import { logWarning, LogPrefix } from 'backend/logger'
+import { applySm3dlRecipe, SM3DL_RECOMP_ID } from './sm3dl'
 
 export const RECOMP_CATALOG_URL = 'https://recomplauncher.com/pc-catalog.json'
 export const RECOMP_CATALOG_TTL_MS = 6 * 60 * 60 * 1000
@@ -36,7 +37,7 @@ export const ORIGIN_EXTENSIONS: Record<string, string[]> = {
   gbc: ['gbc', 'gb'],
   gba: ['gba'],
   ds: ['nds'],
-  '3ds': ['3ds', 'cci', 'cia'],
+  '3ds': ['3ds', 'cci', 'cxi', 'cia', 'zcci', 'zcxi'],
   vb: ['vb', 'vboy'],
   gc: ['iso', 'rvz', 'gcm', 'ciso', 'gcz'],
   wii: ['iso', 'rvz', 'wbfs', 'wia'],
@@ -190,7 +191,7 @@ export function projectHost(
 }
 
 /** Sobe quando o formato normalizado muda: o cache antigo é baixado de novo, sem ETag. */
-const CACHE_SCHEMA = 8
+const CACHE_SCHEMA = 12
 
 interface CatalogCache {
   schema?: number
@@ -237,6 +238,36 @@ const inputPlaceholders = (values: string[]) =>
     )
   )
 
+/**
+ * Nome do jogo citado no texto de uma entrada extra: "Your Sneak King disc image." → "Sneak King";
+ * "Your dump of Parasite Eve II (USA), disc 2 (…)" → "Parasite Eve II"; "Title Update 2 for Angry Birds
+ * Trilogy." → "Angry Birds Trilogy". Texto genérico ("Disc 2") dá vazio: vale o nome do jogo principal.
+ */
+export function nameFromLabel(label?: string): string | undefined {
+  if (!label) return undefined
+  let text = label
+    .replace(
+      /^.*?\b(?:for|package of|update of|copy of|rom of|dump of)\s+(?=[a-z0-9])/i,
+      ''
+    )
+    .replace(/^\s*(?:your|the)\s+(?:own\s+)?/i, '')
+    .split(
+      /\s*(?:\(|,|;|(?<!\b(?:Bros|Mr|Mrs|Dr|St|Vol|No|Jr|Sr|vs|Ltd|Inc))\.(?:\s|$)|\s[–—-]\s|�|\b(?:disc|disk)\s+image\b|\brom\b|\bimage\b)/i
+    )[0]
+  text = text
+    .replace(
+      /\b(disc|disk|image|rom|iso|zip|folder|package|dump|file|update|title|system|copy)\b/gi,
+      ' '
+    )
+    .replace(/\bv?\d+(?:\.\d+)+\b/g, ' ')
+    // Nome de arquivo citado ("UP0082-…-PE.pkg") vai em `fileName`, não no nome do jogo.
+    .replace(/\S+\.[a-z0-9]{2,4}\b/gi, ' ')
+    .replace(/^[^a-z0-9]+|[^a-z0-9)!?']+$/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text.length >= 5 ? text : undefined
+}
+
 /** Lê o `recomplauncher.json` (campo `launcher` do catálogo) no formato atual ou no legado (`game`). */
 export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
   const manifest = app.launcher as Record<string, any>
@@ -277,9 +308,12 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
       }
     ]
   }
+  // BIOS não é o jogo (Baroque marca a BIOS do Saturn como role "game" e o disco como "disc").
+  const notBios = (input: Record<string, any>) =>
+    !/\bbios\b/i.test(String(input.label || ''))
   const game =
     inputs.find((input) => input.id === 'game') ||
-    inputs.find((input) => input.role === 'game') ||
+    inputs.find((input) => input.role === 'game' && notBios(input)) ||
     inputs.find((input) => input.id === 'rom') ||
     inputs.find((input) => input.role === 'disc')
   const commandLine = [
@@ -303,9 +337,43 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
         )
       )
     ]
+    // .3ds e .cci são exatamente o mesmo formato binário NCSD: quem aceita um aceita o outro.
+    if (
+      entry.romExtensions.includes('3ds') &&
+      !entry.romExtensions.includes('cci')
+    )
+      entry.romExtensions.push('cci')
+    if (
+      entry.romExtensions.includes('cci') &&
+      !entry.romExtensions.includes('3ds')
+    )
+      entry.romExtensions.push('3ds')
     entry.romAcceptsFolder = usable.some((format) => format.type === 'folder')
     entry.romLabel =
       typeof game.label === 'string' ? game.label : entry.romLabel
+    // O texto só vale como outro nome quando não cita o jogo do recomp: aí ele pede outro jogo (Wondershot pede o
+    // Mario Wonder do Switch 2). Citando o jogo, o resto do texto ("…for Switch") só atrapalharia.
+    const words = (text: string) =>
+      text
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .split(' ')
+        .filter((word) => word.length > 2)
+    const labelWords = new Set(words(entry.romLabel || ''))
+    const citesGame = words(entry.game).every((word) => labelWords.has(word))
+    // E só quando o "jogo" do catálogo é o próprio nome do recomp ("Wondershot"): com um jogo de verdade no
+    // catálogo, um texto que cita outro jogo é engano de cadastro (Bros35 pede "Metroid Prime Remastered").
+    const nameWords = new Set(words(entry.name))
+    const gameIsRecompName = words(entry.game).every((word) =>
+      nameWords.has(word)
+    )
+    const titles = [
+      /\(([^)]{5,})\)\s*$/.exec(entry.name)?.[1],
+      citesGame || !gameIsRecompName ? undefined : nameFromLabel(entry.romLabel)
+    ].filter((title): title is string => !!title && title !== entry.game)
+    if (titles.length) entry.romTitles = [...new Set(titles)]
     const check = game.check || {}
     const ids = [
       ...asArray(check.ids),
@@ -313,16 +381,18 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
       ...asArray(check.n64_id)
     ]
     if (ids.length) entry.romIds = ids
+    const nupBuildIds = asArray(check.nup_build_id).map((id) => id.toLowerCase())
+    if (nupBuildIds.length) entry.romNupBuildIds = nupBuildIds
     // Só pasta, e a pasta é a do jogo de Switch extraído (exefs/romfs): o Ghost extrai o .nsp/.xci numa cópia.
     const onlyFolder =
       formats.length > 0 && formats.every((format) => format.type === 'folder')
     const switchFs =
       /^(exefs|romfs)\//i.test(String(check.file || '')) ||
-      typeof check.nup_build_id === 'string' ||
+      nupBuildIds.length > 0 ||
       /\bexefs\b/i.test(String(game.label || ''))
     if (onlyFolder && switchFs)
       entry.romSwitchFs = {
-        buildIds: asArray(check.nup_build_id).map((id) => id.toLowerCase())
+        buildIds: nupBuildIds
       }
     if (Array.isArray(game.dumps))
       entry.romDumps = game.dumps
@@ -350,12 +420,23 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
     (Array.isArray(game.formats) ? game.formats : []).some((format: any) =>
       asArray(format.extensions).some((ext) => /^(nsp|xci|nsz|xcz)$/i.test(ext))
     )
+  const cited = inputPlaceholders(commandLine)
+  const neededByFormat = new Set(
+    inputs.flatMap((input) =>
+      (Array.isArray(input.formats) ? input.formats : []).flatMap(
+        (format: any) => asArray(format.requires)
+      )
+    )
+  )
   const autoInputs = inputs.flatMap(
     (input): NonNullable<RecompEntry['autoInputs']> => {
       if (input === game || typeof input.id !== 'string') return []
       const label = typeof input.label === 'string' ? input.label : undefined
+      const keysFile = (Array.isArray(input.formats) ? input.formats : []).some(
+        (format: any) => asArray(format.extensions).includes('keys')
+      )
       if (
-        input.role === 'key' &&
+        (input.role === 'key' || keysFile) &&
         (input.shared === 'switch.prod-keys' || /prod\.keys/i.test(label || ''))
       )
         return [{ id: input.id, kind: 'switch-keys' as const, label }]
@@ -369,7 +450,74 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
             ...(input.optional ? { optional: true } : {})
           }
         ]
-      return []
+      // Só o que trava a instalação: citado nos argumentos (ou disco), não opcional e não exigido só por um formato.
+      if (
+        input.optional ||
+        input.role === 'dlc' ||
+        input.into ||
+        neededByFormat.has(input.id) ||
+        !(cited.has(input.id) || input.role === 'disc')
+      )
+        return []
+      const formats: Array<Record<string, any>> = Array.isArray(input.formats)
+        ? input.formats
+        : [{ type: 'file' }]
+      const files = formats.filter((format) => format.type !== 'folder')
+      const acceptsFolder = formats.some((format) => format.type === 'folder')
+      const extensions = [
+        ...new Set(
+          files.flatMap((format) =>
+            asArray(format.extensions).map((ext) => ext.toLowerCase())
+          )
+        )
+      ]
+      if (
+        /\bfirmware\b/i.test(label || '') &&
+        (switchGame || app.origin === 'switch')
+      )
+        return [
+          { id: input.id, kind: 'switch-firmware' as const, label, extensions }
+        ]
+      if (!files.length) return [] // só pasta (ex.: pasta de update do PS3): sem como achar sozinho
+      if (/\bbios\b/i.test(label || ''))
+        return [{ id: input.id, kind: 'bios' as const, label, extensions }]
+      const check = input.check || {}
+      const disc =
+        Number(
+          /\bdis[ck]\s*(\d)\b/i.exec(label || '')?.[1] ||
+            /^disc(\d)$/i.exec(input.id)?.[1]
+        ) || undefined
+      const fileName =
+        /\b([\w.-]+\.(?:pkg|iso|nsp|xci|bin|cue|chd|img|zip|elf|pup))\b/i.exec(
+          label || ''
+        )?.[1] ||
+        /\b(TU_[0-9A-F]+_[0-9A-F]+\.[0-9A-Z]+)\b/i.exec(label || '')?.[1]
+      return [
+        {
+          id: input.id,
+          kind: 'rom' as const,
+          label,
+          extensions,
+          acceptsFolder,
+          ids: [...asArray(check.ids), ...asArray(check.iso9660)],
+          dumps: Array.isArray(input.dumps)
+            ? input.dumps.filter(
+                (dump: any) =>
+                  dump &&
+                  (typeof dump.size === 'number' ||
+                    typeof dump.crc32 === 'string')
+              )
+            : undefined,
+          disc,
+          // "Disc 2" sem outro nome: é o disco 2 do próprio jogo.
+          name:
+            disc && /\bdis[ck]\s*\d/i.test(label || '')
+              ? undefined
+              : nameFromLabel(label),
+          fileName,
+          update: input.role === 'update' || undefined
+        }
+      ]
     }
   )
   if (autoInputs.length) entry.autoInputs = autoInputs
@@ -515,6 +663,40 @@ function projectDetails(
   }
 }
 
+// Windows-1252 nos bytes 0x80–0x9F (o resto coincide com o Latin-1).
+const CP1252 = new Map(
+  [...'€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ'].map(
+    (char, index) => [char, 0x80 + index]
+  )
+)
+
+/**
+ * Desfaz texto UTF-8 lido como Windows-1252 ("Wonder â€“ Nintendo" → "Wonder – Nintendo"), como vem em parte
+ * do catálogo. Só troca quando o resultado é UTF-8 válido.
+ */
+export function fixMojibake(text: string): string {
+  if (!/[ÂÃâ][\u0080-\u00bf€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/.test(text)) return text
+  const bytes: number[] = []
+  for (const char of text) {
+    const code = char.codePointAt(0)!
+    const byte = code < 0x100 ? code : CP1252.get(char)
+    if (byte === undefined) return text
+    bytes.push(byte)
+  }
+  const fixed = Buffer.from(bytes).toString('utf8')
+  return fixed.includes('\ufffd') ? text : fixed
+}
+
+function fixTextEncoding<T>(value: T): T {
+  if (typeof value === 'string') return fixMojibake(value) as T
+  if (Array.isArray(value)) return value.map(fixTextEncoding) as T
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, fixTextEncoding(item)])
+    ) as T
+  return value
+}
+
 export function normalizeCatalog(raw: RawCatalog): {
   entries: RecompEntry[]
   origins: Array<{ id: string; name: string }>
@@ -530,7 +712,8 @@ export function normalizeCatalog(raw: RawCatalog): {
     if (typeof title?.pick === 'string' && typeof title.why === 'string')
       verdicts.set(title.pick.replace(/^pc:/, ''), title.why)
   const seen = new Set<string>()
-  for (const app of catalogApps(raw)) {
+  for (const original of catalogApps(raw)) {
+    const app = fixTextEncoding(original)
     if (!app || seen.has(app.id)) continue
     seen.add(app.id)
     if (!app || typeof app.id !== 'string' || typeof app.repo !== 'string')
@@ -627,9 +810,81 @@ export function normalizeCatalog(raw: RawCatalog): {
       entry.unsupportedReason =
         'Formato de download ainda não suportado pelo Ghost.'
     }
+    if (entry.id === SM3DL_RECOMP_ID && !entry.prepare) {
+      Object.assign(entry, applySm3dlRecipe(entry))
+    }
     entries.push(entry)
   }
+  reconcileMisnamedGameEntries(entries)
   return { entries, origins }
+}
+
+/** Chave normalizada de título de jogo (ignora acentos, pontuação e sufixos de edição como "Nintendo Switch 2 Edition"). */
+function normalizedGameTitleKey(title: string): string {
+  return title
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(
+      /\b(?:nintendo\s+)?switch\s*2\s*edition\b|\b(?:hd|remastered|definitive\s+edition)\b/g,
+      ' '
+    )
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/**
+ * Corrige entradas em que o catálogo usou o nome do projeto recomp como nome do jogo (sem ficha IGDB)
+ * e puxou a arte de um jogo homônimo errado (ex.: "Wondershot" → jogo indie de arco e flecha em vez de
+ * "Super Mario Bros. Wonder"). Quando o nome real aparece em `romTitles` e coincide com outro recomp
+ * do mesmo jogo no catálogo (ex.: `superwonders`), herda o nome do jogo e a arte oficial dele.
+ */
+function reconcileMisnamedGameEntries(entries: RecompEntry[]) {
+  const isProjectNamed = (entry: RecompEntry) => {
+    const gameKey = normalizedGameTitleKey(entry.game)
+    if (!gameKey) return false
+    const idKey = normalizedGameTitleKey(entry.id)
+    const baseName = entry.name.replace(/\s*\([^)]*\)\s*$/, '')
+    const baseKey = normalizedGameTitleKey(baseName)
+    return gameKey === idKey || gameKey === baseKey
+  }
+
+  // Mapa de entradas confiáveis (com capa e cujo `game` não colide sem ficha IGDB com o nome do projeto).
+  const donors = new Map<string, RecompEntry>()
+  for (const entry of entries) {
+    if (!entry.cover) continue
+    if (!entry.about && isProjectNamed(entry) && entry.romTitles?.length)
+      continue
+    const key = normalizedGameTitleKey(entry.game)
+    if (!key) continue
+    const prev = donors.get(key)
+    if (
+      !prev ||
+      (entry.about && !prev.about) ||
+      (entry.recommended && !prev.recommended)
+    ) {
+      donors.set(key, entry)
+    }
+  }
+
+  for (const entry of entries) {
+    if (entry.about || !entry.romTitles?.length || !isProjectNamed(entry))
+      continue
+    const gameKey = normalizedGameTitleKey(entry.game)
+    for (const candidateTitle of entry.romTitles) {
+      const candidateKey = normalizedGameTitleKey(candidateTitle)
+      if (!candidateKey || candidateKey === gameKey) continue
+      const donor = donors.get(candidateKey)
+      if (!donor || donor.id === entry.id) continue
+      entry.game = donor.game
+      if (donor.cover) entry.cover = donor.cover
+      if (donor.hero) entry.hero = donor.hero
+      if (donor.icon) entry.icon = donor.icon
+      if (donor.logo) entry.logo = donor.logo
+      if (donor.about && !entry.about) entry.about = donor.about
+      break
+    }
+  }
 }
 
 export class RecompCatalog {

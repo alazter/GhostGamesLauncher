@@ -32,7 +32,10 @@ interface GameVersionBadgeProps {
 
 /** Recomps usam a versão do catálogo do RecompLauncher; os demais, o rastreio de versão do Ghost. */
 export default function GameVersionBadge(props: GameVersionBadgeProps) {
-  return props.game.install?.recompId ? (
+  const isRecomp = Boolean(
+    props.game.install?.recompId || props.game.app_name.startsWith('recomp-')
+  )
+  return isRecomp ? (
     <RecompVersionBadge {...props} />
   ) : (
     <GhostVersionBadge {...props} />

@@ -26,6 +26,7 @@ import {
 } from 'frontend/components/UI/Dialog'
 import AutoScroll from './AutoScroll'
 import RecompLogo from './RecompLogo'
+import { buildCompatibleRomInfo } from './romCompatibility'
 import './recomp.css'
 
 const PAGE_SIZE = 60
@@ -227,54 +228,89 @@ export function RomLine({
   item: RecompListItem
   onClear?: () => void
 }) {
-  if (item.rom)
-    return (
-      <div
-        className={`recompRom ${item.rom.unverified ? 'unverified' : 'ok'}`}
-        title={
-          item.rom.unverified
-            ? `${item.rom.path}
-
-O RecompLauncher informa a ROM exata deste recomp e este arquivo não conferiu (pode ser outra revisão ou região). Se o jogo não abrir, use a ROM indicada em "Aceita".`
-            : item.rom.path
-        }
-      >
-        <FontAwesomeIcon
-          icon={item.rom.unverified ? faExclamationTriangle : faCheckCircle}
-        />
-        {/* Nome da ROM em até duas linhas e, embaixo, como o Ghost achou a ROM. */}
-        <span className="recompRomText">
-          <AutoScroll className="recompRomName">
-            {fileName(item.rom.path)}
-          </AutoScroll>
-          <em>
-            {item.rom.unverified
-              ? 'Achada pelo nome, mas não confere com a ROM do RecompLauncher'
-              : ROM_METHOD[item.rom.method]}
-          </em>
-        </span>
-        {/* ROM errada: desfaz a escolha (manual) ou faz o Ghost ignorar esta ROM (automática). */}
-        {onClear && (
-          <button
-            type="button"
-            className="recompRomClear"
-            title="Não é esta ROM: desfazer"
-            aria-label="Desfazer a ROM escolhida"
-            onClick={(event) => {
-              event.stopPropagation()
-              onClear()
-            }}
-          >
-            <FontAwesomeIcon icon={faTimes} />
-          </button>
-        )}
-      </div>
+  const compatible = buildCompatibleRomInfo(item)
+  if (item.rom) {
+    const isIncompatible = Boolean(item.rom.unverified || item.rom.warning)
+    const hasCompatInfo = Boolean(
+      compatible.description || compatible.details.length > 0
     )
+    const tooltip = item.rom.warning
+      ? `${item.rom.path}\n\n${item.rom.warning}${
+          compatible.plainText ? `\n\nCompatível: ${compatible.plainText}` : ''
+        }`
+      : item.rom.unverified
+        ? `${item.rom.path}\n\nO RecompLauncher informa a ROM exata deste recomp e este arquivo não conferiu (pode ser outra revisão, região ou formato).${
+            compatible.plainText
+              ? `\n\nCompatível: ${compatible.plainText}`
+              : ''
+          }`
+        : item.rom.path
+
+    return (
+      <>
+        <div
+          className={`recompRom ${isIncompatible ? 'unverified' : 'ok'}`}
+          title={tooltip}
+        >
+          <FontAwesomeIcon
+            icon={isIncompatible ? faExclamationTriangle : faCheckCircle}
+          />
+          {/* Nome da ROM em até duas linhas e, embaixo, como o Ghost achou a ROM. */}
+          <span className="recompRomText">
+            <AutoScroll className="recompRomName">
+              {fileName(item.rom.path)}
+            </AutoScroll>
+            <em>
+              {item.rom.warning ||
+                (item.rom.unverified
+                  ? 'Achada pelo nome, mas não confere com a ROM do RecompLauncher'
+                  : item.romHow === 'self' && !item.prepare
+                    ? `${ROM_METHOD[item.rom.method]} · configura a ROM no próprio launcher ao abrir`
+                    : ROM_METHOD[item.rom.method])}
+            </em>
+          </span>
+          {/* ROM errada: desfaz a escolha (manual) ou faz o Ghost ignorar esta ROM (automática). */}
+          {onClear && (
+            <button
+              type="button"
+              className="recompRomClear"
+              title="Não é esta ROM: desfazer"
+              aria-label="Desfazer a ROM escolhida"
+              onClick={(event) => {
+                event.stopPropagation()
+                onClear()
+              }}
+            >
+              <FontAwesomeIcon icon={faTimes} />
+            </button>
+          )}
+        </div>
+        {isIncompatible && hasCompatInfo && (
+          <AutoScroll
+            vertical
+            className="recompRomHint incompatible"
+            title={compatible.plainText}
+          >
+            <b>ROM compatível:</b>{' '}
+            {compatible.description || compatible.details.join(' · ')}
+            {compatible.description && compatible.details.length > 0 && (
+              <span className="recompRomHintMeta">
+                {compatible.details.join(' · ')}
+              </span>
+            )}
+          </AutoScroll>
+        )}
+      </>
+    )
+  }
   if (item.romHow === 'none')
     return <div className="recompRom muted">Não precisa de ROM</div>
   return (
     <>
-      <div className="recompRom missing" title={item.romLabel || item.needs}>
+      <div
+        className="recompRom missing"
+        title={compatible.plainText || item.romLabel || item.needs}
+      >
         <FontAwesomeIcon icon={faExclamationTriangle} />
         <AutoScroll>
           ROM não encontrada
@@ -284,14 +320,19 @@ O RecompLauncher informa a ROM exata deste recomp e este arquivo não conferiu (
         </AutoScroll>
       </div>
       {/* O que este recomp aceita, direto do recomplauncher.json do desenvolvedor. */}
-      {(item.romLabel || item.needs) && (
+      {(compatible.description || compatible.details.length > 0) && (
         <AutoScroll
           vertical
           className="recompRomHint"
-          title={item.romLabel || item.needs}
+          title={compatible.plainText}
         >
-          <b>Aceita:</b> {item.romLabel || item.needs}
-          {item.romAcceptsFolder && ' · também uma pasta'}
+          <b>Aceita:</b>{' '}
+          {compatible.description || compatible.details.join(' · ')}
+          {compatible.description && compatible.details.length > 0 && (
+            <span className="recompRomHintMeta">
+              {compatible.details.join(' · ')}
+            </span>
+          )}
           <span>
             {' '}
             Coloque na sua pasta de ROMs: o Ghost reconhece e prepara sozinho.
@@ -429,44 +470,72 @@ export function RecompActions({
               : 'Baixe a ROM antes de instalar'}
           </DialogHeader>
           <DialogContent>
-            {confirm === 'rom' && item.rom ? (
-              <>
-                <p>
-                  O Ghost já detectou a ROM de <b>{item.game || item.name}</b>{' '}
-                  no seu sistema:
-                </p>
-                <p className="recompConfirmFile">
-                  {fileName(item.rom.path)}
-                  <em>
-                    {item.rom.unverified
-                      ? 'achada pelo nome, mas não confere com a ROM do RecompLauncher'
-                      : ROM_METHOD[item.rom.method]}
-                  </em>
-                </p>
-                <p>
-                  Não é recomendado trocar a ROM, a não ser que você seja um
-                  usuário experiente: uma ROM de outra versão ou região pode
-                  fazer o recomp não abrir.
-                </p>
-              </>
-            ) : (
-              <>
-                <p>
-                  A ROM de <b>{item.game || item.name}</b> ainda não foi
-                  encontrada na sua pasta de ROMs. Sem ela o recomp não abre.
-                </p>
-                <p>
-                  Recomendamos baixar a ROM do seu jogo original e colocá-la na
-                  pasta de ROMs antes de instalar: o Ghost reconhece e prepara
-                  sozinho.
-                </p>
-                {(item.romLabel || item.needs) && (
-                  <p className="recompConfirmFile">
-                    <b>Aceita:</b> {item.romLabel || item.needs}
-                  </p>
-                )}
-              </>
-            )}
+            {confirm === 'rom' && item.rom
+              ? (() => {
+                  const compat = buildCompatibleRomInfo(item)
+                  const isIncompatible = Boolean(
+                    item.rom.unverified || item.rom.warning
+                  )
+                  return (
+                    <>
+                      <p>
+                        O Ghost já detectou a ROM de{' '}
+                        <b>{item.game || item.name}</b> no seu sistema:
+                      </p>
+                      <p className="recompConfirmFile">
+                        {fileName(item.rom.path)}
+                        <em>
+                          {item.rom.warning ||
+                            (item.rom.unverified
+                              ? 'achada pelo nome, mas não confere com a ROM do RecompLauncher'
+                              : ROM_METHOD[item.rom.method])}
+                        </em>
+                      </p>
+                      {isIncompatible &&
+                        (compat.description || compat.details.length > 0) && (
+                          <p className="recompConfirmFile">
+                            <b>ROM compatível:</b>{' '}
+                            {compat.description || compat.details.join(' · ')}
+                            {compat.description &&
+                              compat.details.length > 0 && (
+                                <em>{compat.details.join(' · ')}</em>
+                              )}
+                          </p>
+                        )}
+                      <p>
+                        {isIncompatible
+                          ? 'Esta ROM não conferiu com a esperada pelo projeto. Se quiser, escolha abaixo a ROM compatível indicada acima.'
+                          : 'Não é recomendado trocar a ROM, a não ser que você seja um usuário experiente: uma ROM de outra versão ou região pode fazer o recomp não abrir.'}
+                      </p>
+                    </>
+                  )
+                })()
+              : (() => {
+                  const compat = buildCompatibleRomInfo(item)
+                  return (
+                    <>
+                      <p>
+                        A ROM de <b>{item.game || item.name}</b> ainda não foi
+                        encontrada na sua pasta de ROMs. Sem ela o recomp não
+                        abre.
+                      </p>
+                      <p>
+                        Recomendamos baixar a ROM do seu jogo original e
+                        colocá-la na pasta de ROMs antes de instalar: o Ghost
+                        reconhece e prepara sozinho.
+                      </p>
+                      {(compat.description || compat.details.length > 0) && (
+                        <p className="recompConfirmFile">
+                          <b>ROM compatível:</b>{' '}
+                          {compat.description || compat.details.join(' · ')}
+                          {compat.description && compat.details.length > 0 && (
+                            <em>{compat.details.join(' · ')}</em>
+                          )}
+                        </p>
+                      )}
+                    </>
+                  )
+                })()}
           </DialogContent>
           <DialogFooter>
             {confirm === 'rom' ? (

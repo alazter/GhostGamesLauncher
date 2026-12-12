@@ -286,7 +286,8 @@ const sameSource = (a: Record<string, unknown>, b: Record<string, unknown>) =>
     'romModified',
     'update',
     'updateSize',
-    'updateModified'
+    'updateModified',
+    'version'
   ].every((key) => a[key] === b[key])
 
 async function sourceStamp(rom: string, update?: string) {
@@ -787,4 +788,48 @@ export async function readySwitchFolder(
   const update = typeof marker.update === 'string' ? marker.update : undefined
   const current = await sourceStamp(rom, update).catch(() => undefined)
   return current && sameSource(marker, current) ? target : undefined
+}
+
+/**
+ * Firmware do Switch (pasta com os .nca do sistema) que um emulador já instalou: yuzu e derivados guardam em
+ * `nand/system/Contents/registered`. Também vale uma pasta "firmware" na bios do RetroBat, ou um .zip de
+ * firmware na pasta de ROMs (quando o recomp aceita .zip).
+ */
+export async function findSwitchFirmware(
+  romsDirectory?: string,
+  acceptsZip = false
+): Promise<string | undefined> {
+  const roaming = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming')
+  const emulators = ['citron', 'eden', 'sudachi', 'yuzu', 'suyu', 'torzu']
+  const registered = join('nand', 'system', 'Contents', 'registered')
+  const folders = [
+    ...emulators.map((name) => join(roaming, name, registered)),
+    join(homedir(), '.local', 'share', 'yuzu', registered)
+  ]
+  if (romsDirectory) {
+    const retro = dirname(romsDirectory)
+    folders.push(
+      join(retro, 'bios', 'switch', 'firmware'),
+      join(retro, 'bios', 'firmware'),
+      ...emulators.flatMap((name) => [
+        join(retro, 'emulators', name, 'user', registered),
+        join(retro, 'emulators', name, registered)
+      ])
+    )
+  }
+  for (const folder of folders) {
+    const names = await readdir(folder).catch((): string[] => [])
+    // Um firmware completo tem centenas de .nca; poucos arquivos é sobra de instalação incompleta.
+    if (names.filter((name) => /\.nca$/i.test(name)).length >= 50) return folder
+  }
+  if (acceptsZip && romsDirectory) {
+    const names: string[] = await readdir(romsDirectory, {
+      recursive: true
+    }).catch((): string[] => [])
+    const zip = names
+      .filter((name) => /firmware[^\\/]*\.zip$/i.test(name))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0]
+    if (zip) return join(romsDirectory, zip)
+  }
+  return undefined
 }

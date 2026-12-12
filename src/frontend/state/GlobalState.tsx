@@ -163,8 +163,9 @@ const currentOverrides = () => useGlobalState.getState().gameOverrides
 
 const applyGameOverrides = (
   lib: GameInfo[],
-  overrides: Record<string, GameOverride> = currentOverrides()
-) => attachGameOverrides(lib, overrides)
+  overrides: Record<string, GameOverride> = currentOverrides(),
+  syncSideloadTitle = false
+) => attachGameOverrides(lib, overrides, { syncSideloadTitle })
 
 const lastRunnerFetch: Record<string, number> = {
   legendary: 0,
@@ -1022,31 +1023,47 @@ export class GlobalState extends PureComponent<Props> {
 
   updateGameOverrides = (overrides: Record<string, GameOverride>) => {
     useGlobalState.getState().setGameOverrides(overrides)
-    this.setState({
-      epic: {
-        ...this.state.epic,
-        library: this.loadLegendaryLibrary(overrides)
-      },
-      gog: {
-        ...this.state.gog,
-        library: this.loadGOGLibrary(overrides)
-      },
-      zoom: {
-        ...this.state.zoom,
-        library: this.loadZoomLibrary(overrides)
-      },
-      steam: {
-        ...this.state.steam,
-        library: this.loadSteamLibrary(overrides)
-      },
-      amazon: {
-        ...this.state.amazon,
-        library: this.loadAmazonLibrary(overrides)
-      },
-      sideloadedLibrary: applyGameOverrides(
-        deduplicateSideloadGames(sideloadLibrary.get('games', [])),
-        overrides
+    this.setState((prev: StateProps) => {
+      const nextEpic = applyGameOverrides(prev.epic.library, overrides)
+      const nextGog = applyGameOverrides(prev.gog.library, overrides)
+      const nextZoom = applyGameOverrides(prev.zoom.library, overrides)
+      const nextSteam = applyGameOverrides(prev.steam.library, overrides)
+      const nextAmazon = applyGameOverrides(prev.amazon.library, overrides)
+      const nextSideload = applyGameOverrides(
+        prev.sideloadedLibrary,
+        overrides,
+        true
       )
+
+      const patch: Partial<StateProps> = {}
+      let hasChange = false
+
+      if (nextEpic !== prev.epic.library) {
+        patch.epic = { ...prev.epic, library: nextEpic }
+        hasChange = true
+      }
+      if (nextGog !== prev.gog.library) {
+        patch.gog = { ...prev.gog, library: nextGog }
+        hasChange = true
+      }
+      if (nextZoom !== prev.zoom.library) {
+        patch.zoom = { ...prev.zoom, library: nextZoom }
+        hasChange = true
+      }
+      if (nextSteam !== prev.steam.library) {
+        patch.steam = { ...prev.steam, library: nextSteam }
+        hasChange = true
+      }
+      if (nextAmazon !== prev.amazon.library) {
+        patch.amazon = { ...prev.amazon, library: nextAmazon }
+        hasChange = true
+      }
+      if (nextSideload !== prev.sideloadedLibrary) {
+        patch.sideloadedLibrary = nextSideload
+        hasChange = true
+      }
+
+      return hasChange ? patch : null
     })
   }
 
@@ -1057,7 +1074,7 @@ export class GlobalState extends PureComponent<Props> {
   ): Promise<void> => {
     console.log('refreshing')
 
-    const { epic, gog, amazon, zoom, steam } = this.state
+    const { epic, gog, amazon, zoom, steam, sideloadedLibrary } = this.state
 
     const overrides = overridesArg || currentOverrides()
 
@@ -1068,11 +1085,19 @@ export class GlobalState extends PureComponent<Props> {
     const currentLibraryLength = epic.library?.length
 
     const shouldCheckAll = !library || library === 'all'
+    const shouldReloadLegendary = shouldCheckAll || library === 'legendary'
+    const shouldReloadGog = shouldCheckAll || library === 'gog'
+    const shouldReloadZoom = shouldCheckAll || library === 'zoom'
+    const shouldReloadSteam = shouldCheckAll || library === 'steam'
+    const shouldReloadAmazon = shouldCheckAll || library === 'nile'
+    const shouldReloadSideload = shouldCheckAll || library === 'sideload'
     const now = Date.now()
 
-    let epicLibrary = libraryStore.get('library', [])
+    let epicLibrary = shouldReloadLegendary
+      ? libraryStore.get('library', [])
+      : epic.library
     if (
-      (shouldCheckAll || library === 'legendary') &&
+      shouldReloadLegendary &&
       epic.username &&
       (!epicLibrary.length || !epic.library.length) &&
       now - (lastRunnerFetch['legendary'] || 0) > 60000
@@ -1083,9 +1108,11 @@ export class GlobalState extends PureComponent<Props> {
       epicLibrary = legendaryLibrary
     }
 
-    let gogLibrary = this.loadGOGLibrary(overrides)
+    let gogLibrary = shouldReloadGog
+      ? this.loadGOGLibrary(overrides)
+      : applyGameOverrides(gog.library, overrides)
     if (
-      (shouldCheckAll || library === 'gog') &&
+      shouldReloadGog &&
       gog.username &&
       (!gogLibrary.length || !gog.library.length) &&
       now - (lastRunnerFetch['gog'] || 0) > 60000
@@ -1098,9 +1125,11 @@ export class GlobalState extends PureComponent<Props> {
 
     let zoomLibrary: GameInfo[] = []
     if (zoom.enabled) {
-      zoomLibrary = this.loadZoomLibrary(overrides)
+      zoomLibrary = shouldReloadZoom
+        ? this.loadZoomLibrary(overrides)
+        : applyGameOverrides(zoom.library, overrides)
       if (
-        (shouldCheckAll || library === 'zoom') &&
+        shouldReloadZoom &&
         zoom.username &&
         (!zoomLibrary.length || !zoom.library.length) &&
         now - (lastRunnerFetch['zoom'] || 0) > 60000
@@ -1115,9 +1144,11 @@ export class GlobalState extends PureComponent<Props> {
     let steamLibrary: GameInfo[] = []
     const isSteamLoggedIn = steamConfigStore.get('isLoggedIn', false)
     if (steam.enabled && isSteamLoggedIn) {
-      steamLibrary = this.loadSteamLibrary(overrides)
+      steamLibrary = shouldReloadSteam
+        ? this.loadSteamLibrary(overrides)
+        : applyGameOverrides(steam.library, overrides)
       if (
-        (shouldCheckAll || library === 'steam') &&
+        shouldReloadSteam &&
         !steamLibrary.length &&
         now - (lastRunnerFetch['steam'] || 0) > 60000
       ) {
@@ -1128,9 +1159,11 @@ export class GlobalState extends PureComponent<Props> {
       }
     }
 
-    let amazonLibrary = nileLibraryStore.get('library', [])
+    let amazonLibrary = shouldReloadAmazon
+      ? nileLibraryStore.get('library', [])
+      : amazon.library
     if (
-      (shouldCheckAll || library === 'nile') &&
+      shouldReloadAmazon &&
       amazon.user_id &&
       (!amazonLibrary.length || !amazon.library.length) &&
       now - (lastRunnerFetch['nile'] || 0) > 60000
@@ -1145,54 +1178,79 @@ export class GlobalState extends PureComponent<Props> {
       }
     }
 
-    const updatedSideload = deduplicateSideloadGames(
-      sideloadLibrary.get('games', [])
-    )
+    const updatedSideload = shouldReloadSideload
+      ? deduplicateSideloadGames(sideloadLibrary.get('games', []))
+      : sideloadedLibrary
+
+    const nextEpicLibrary = shouldReloadLegendary
+      ? applyGameOverrides(epicLibrary, overrides)
+      : applyGameOverrides(epic.library, overrides)
+    const nextAmazonLibrary = shouldReloadAmazon
+      ? applyGameOverrides(amazonLibrary, overrides)
+      : applyGameOverrides(amazon.library, overrides)
+    const nextSideloadLibrary = shouldReloadSideload
+      ? applyGameOverrides(updatedSideload, overrides, true)
+      : applyGameOverrides(sideloadedLibrary, overrides, true)
 
     this.setState({
-      epic: {
-        library: applyGameOverrides(epicLibrary, overrides),
-        username: epic.username
-      },
-      gog: {
-        library: gogLibrary,
-        username: gog.username
-      },
-      zoom: {
-        library: zoomLibrary,
-        username: zoom.username,
-        enabled: zoom.enabled
-      },
-      steam: {
-        library: steamLibrary,
-        username: steam.username,
-        steamId: steam.steamId,
-        steamId32: steam.steamId32,
-        enabled: steam.enabled
-      },
-      amazon: {
-        library: amazonLibrary,
-        user_id: amazon.user_id,
-        username: amazon.username
-      },
+      epic:
+        nextEpicLibrary !== epic.library
+          ? {
+              library: nextEpicLibrary,
+              username: epic.username
+            }
+          : epic,
+      gog:
+        gogLibrary !== gog.library
+          ? {
+              library: gogLibrary,
+              username: gog.username
+            }
+          : gog,
+      zoom:
+        zoomLibrary !== zoom.library
+          ? {
+              library: zoomLibrary,
+              username: zoom.username,
+              enabled: zoom.enabled
+            }
+          : zoom,
+      steam:
+        steamLibrary !== steam.library
+          ? {
+              library: steamLibrary,
+              username: steam.username,
+              steamId: steam.steamId,
+              steamId32: steam.steamId32,
+              enabled: steam.enabled
+            }
+          : steam,
+      amazon:
+        nextAmazonLibrary !== amazon.library
+          ? {
+              library: nextAmazonLibrary,
+              user_id: amazon.user_id,
+              username: amazon.username
+            }
+          : amazon,
       refreshing: false,
       refreshingInTheBackground: true,
-      sideloadedLibrary: applyGameOverrides(updatedSideload, overrides)
+      sideloadedLibrary: nextSideloadLibrary
     })
 
-    if (currentLibraryLength !== epicLibrary.length) {
+    if (shouldReloadLegendary && currentLibraryLength !== epicLibrary.length) {
       window.api.logInfo('Force Update')
       this.forceUpdate()
     }
 
     try {
       syncAutoStoreAssignments(
-        epicLibrary,
+        nextEpicLibrary,
         gogLibrary,
-        amazonLibrary,
+        nextAmazonLibrary,
         zoomLibrary,
         steamLibrary,
-        updatedSideload
+        nextSideloadLibrary
       )
     } catch (e) {
       console.error('Error syncing auto store assignments:', e)
@@ -1221,7 +1279,9 @@ export class GlobalState extends PureComponent<Props> {
     })
     window.api.logInfo(`Refreshing ${library} Library`)
     try {
-      await window.api.refreshLibrary(library)
+      if (library !== 'sideload') {
+        await window.api.refreshLibrary(library)
+      }
       await this.refresh(library, checkForUpdates)
     } catch (error) {
       window.api.logError(`Library refresh failed: ${String(error)}`)

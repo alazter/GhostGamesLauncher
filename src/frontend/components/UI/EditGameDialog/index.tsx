@@ -13,7 +13,6 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
-import { gameOverridesStore } from 'frontend/helpers/electronStores'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import classNames from 'classnames'
 import ContentPaste from '@mui/icons-material/ContentPaste'
@@ -67,16 +66,18 @@ export default function EditGameDialog({
     })
 
     try {
-      const overrides = gameOverridesStore.get('overrides', {})
-      overrides[gameInfo.app_name] = {
-        ...overrides[gameInfo.app_name],
-        title: finalTitle,
-        art_cover: finalCover,
-        art_square: finalSquare,
-        is_manual: true
+      const prevOverrides = useGlobalState.getState().gameOverrides
+      const nextOverrides = {
+        ...prevOverrides,
+        [gameInfo.app_name]: {
+          ...prevOverrides[gameInfo.app_name],
+          title: finalTitle,
+          art_cover: finalCover,
+          art_square: finalSquare,
+          is_manual: true
+        }
       }
-      gameOverridesStore.set('overrides', overrides)
-      useGlobalState.getState().setGameOverrides(overrides)
+      useGlobalState.getState().setGameOverrides(nextOverrides)
     } catch (err) {
       console.error('Error syncing frontend overrides in EditGameDialog:', err)
     }

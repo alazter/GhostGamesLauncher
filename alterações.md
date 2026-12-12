@@ -17,6 +17,27 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [12/12/2026 às 07:34] — Consolidação da Release `v0.5.1-beta`: Conquistas 281–287 (Recomps Switch/3DS/NUP/ROM Compatível, Card Plataforma e Recomp, Layout por Coluna, Edição de Nomes Sem Travamento até 2 Linhas) & Descoberta Paralela AstralGames (`recomp/*`, `InlineGameSettings/*`, `GlobalState.tsx`, `pcSourceApis.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 12/12/2026 às 07:34
+- **🎯 Título / Funcionalidade**: Consolidação, Validação (93/93 testes Jest, 0 erros TypeScript) e Publicação da Versão **`v0.5.1-beta`** na `main`
+- **💡 Motivação**: Consolidar todas as Conquistas 281–287 e os commits da branch `claude/project-thread-2wp5ih` (extrator nativo de Switch, `prod.keys`/updates automáticos, card Recomp padronizado em Downloads, fix de ícones neon no spinner e upload `Uint8Array`) na `main` e publicar a release oficial `v0.5.1-beta`.
+- **🛠️ O que foi feito**:
+  1. **Recomps (Conquistas 281, 282, 285 e 287 + Switch Extractor)**: Pré-validação nativa de `.nup` (`nup.ts`), compilação headless do *Super Mario 3D Land Recompiled* (`sm3dl.ts`), equivalência `.cci`↔`.3ds` (NCSD/NCCH), leitura nativa de Title ID em `.nsp`/`.nsz`/`.xci`/`.xcz` (`PFS0`/`HFS0`) sem `prod.keys`, indicação clara e copiável da ROM compatível (`romCompatibility.ts`), `forgetInstallation()` na exclusão, reconciliação de capas homônimas e card **"Plataforma e Recomp"** (`RecompPlatformLogo.tsx` com 35 logos vetoriais).
+  2. **Biblioteca & Configurações do Jogo (Conquistas 283, 284 e 286)**: Eliminação definitiva do travamento/explosão de logs ao renomear jogos, limite ampliado para 64 caracteres em até 2 linhas (`gameTitleDisplay.ts`, `HeroPanel`, `InlineGameSettings`, `SideloadDialog`, `GameCard`) e distribuição column-major (`1 5 / 2 6 / 3 7 / 4 8`) + numeração em *Organizar Seções*.
+  3. **Fontes PC & Versão `0.5.1-beta`**: Descoberta paralela de chunks no AstralGames (`pcSourceApis.ts`, `networkGuard.ts`), bump de versão para `0.5.1-beta` em `package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md` e `TODO.md`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/recomp/{nup.ts,sm3dl.ts,roms.ts,catalog.ts,manager.ts,switchGame.ts}` e testes
+  - `src/frontend/screens/ExternalGames/Recomp/{RecompPlatformLogo.tsx,romCompatibility.ts,RecompPanel.tsx,recomp.css}`
+  - `src/frontend/screens/Library/components/InlineGameSettings/{index.tsx,settingsLayout.ts,SectionsOrganizer.tsx,GameVersionBadge.tsx,RecompVersionBadge.tsx}`
+  - `src/frontend/state/GlobalState.tsx`, `src/frontend/helpers/{gameOverrides.ts,electronStores.ts}`, `src/common/gameTitleDisplay.ts`
+  - `src/backend/plugins/{pcSourceApis.ts,networkGuard.ts,websiteSource.ts,externalGames.ts}`
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`, `.agents/AGENTS.md`
+- **🚀 Benefício & Impacto**:
+  - Experiência drasticamente mais rápida, limpa e confiável tanto no ecossistema Recomp (Switch/Switch 2/3DS) quanto na edição e organização da Biblioteca, preservando integralmente a Regra Canônica 62 (`173/275`).
+
+---
+
 ### [10/12/2026 às 10:55] — Consolidação da Release `v0.5.0-beta`: Backup em `.zip` Sem Limite e Incremental na Nuvem + Ecossistema Recomp + Redesign Neon/Sidebar + Fim do Loop Cloudflare (`backup/*`, `recomp/*`, `package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)
 
 - **📅 Data e Hora**: 10/12/2026 às 10:55

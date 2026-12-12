@@ -46,11 +46,7 @@ import BeforeLaunchScriptPath from 'frontend/screens/Settings/components/BeforeL
 import AfterLaunchScriptPath from 'frontend/screens/Settings/components/AfterLaunchScriptPath'
 import EnvVariablesTable from 'frontend/screens/Settings/components/EnvVariablesTable'
 import AlternativeExe from 'frontend/screens/Settings/components/AlternativeExe'
-import {
-  sideloadLibrary,
-  gameOverridesStore,
-  configStore
-} from 'frontend/helpers/electronStores'
+import { sideloadLibrary, configStore } from 'frontend/helpers/electronStores'
 import {
   clearAvailabilityCache,
   markGameAsUnavailable
@@ -81,11 +77,21 @@ import GameVersionBadge, {
 } from './GameVersionBadge'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
 import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
+import { recompLauncherUrl } from 'frontend/screens/ExternalGames/Recomp/RecompOriginBadge'
+import RecompPlatformLogo, {
+  resolveRecompOriginName
+} from 'frontend/screens/ExternalGames/Recomp/RecompPlatformLogo'
 import GameRomField from './GameRomField'
 import useGameDiskSize from 'frontend/hooks/useGameDiskSize'
 import NeonIcon from 'frontend/components/UI/NeonIcon'
 import SectionsOrganizer from './SectionsOrganizer'
-import { SettingsLayout, loadLayout, saveLayout } from './settingsLayout'
+import {
+  LayoutSection,
+  SettingsLayout,
+  distributeSectionsColumnMajor,
+  loadLayout,
+  saveLayout
+} from './settingsLayout'
 import GhostShieldSaveManager from 'frontend/components/UI/GhostShieldSaveManager'
 import MoveGameModal from './MoveGameModal'
 import { isPirateOrNonOfficialGame } from 'frontend/helpers/customStoreFiltering'
@@ -94,6 +100,11 @@ import {
   resolveGameRootInstallDirectory,
   sanitizeInstallPathString
 } from 'common/gameInstallDirectory'
+import {
+  MAX_GAME_TITLE_LENGTH,
+  MAX_GAME_TITLE_LINES,
+  sanitizeEditableGameTitle
+} from 'common/gameTitleDisplay'
 
 interface Props {
   game: GameInfo
@@ -111,12 +122,17 @@ const syncFrontendStoreForSideload = (updatedGame: GameInfo) => {
       games.push(updatedGame)
     }
     sideloadLibrary.set('games', games)
-    ;(configStore as any).set('backup.lastModified', Date.now())
-    window.dispatchEvent(new Event('backupStateChanged'))
+    setTimeout(() => {
+      try {
+        ;(configStore as any).set('backup.lastModified', Date.now())
+      } catch {
+        /* ignora erro ao marcar backup */
+      }
+    }, 0)
 
     if (updatedGame.title) {
-      const overrides = gameOverridesStore.get('overrides', {})
-      const currentOverride = overrides[updatedGame.app_name] || {}
+      const prevOverrides = useGlobalState.getState().gameOverrides
+      const currentOverride = prevOverrides[updatedGame.app_name] || {}
       const newCover =
         updatedGame.art_cover !== undefined
           ? updatedGame.art_cover
@@ -126,8 +142,9 @@ const syncFrontendStoreForSideload = (updatedGame: GameInfo) => {
           ? updatedGame.art_square
           : currentOverride.art_square || ''
       const newTitle = updatedGame.title || currentOverride.title || ''
+      const overrides = { ...prevOverrides }
 
-      if (!newTitle && !newCover && !newSquare) {
+      if (!newTitle && !newCover && !newSquare && !currentOverride.version) {
         delete overrides[updatedGame.app_name]
       } else {
         overrides[updatedGame.app_name] = {
@@ -137,7 +154,6 @@ const syncFrontendStoreForSideload = (updatedGame: GameInfo) => {
           art_square: newSquare
         }
       }
-      gameOverridesStore.set('overrides', overrides)
       useGlobalState.getState().setGameOverrides(overrides)
     }
   } catch (err) {
@@ -152,8 +168,8 @@ const syncFrontendStoreForOverride = (
   artSquare?: string
 ) => {
   try {
-    const overrides = gameOverridesStore.get('overrides', {})
-    const currentOverride = overrides[appName] || {}
+    const prevOverrides = useGlobalState.getState().gameOverrides
+    const currentOverride = prevOverrides[appName] || {}
     const targetCover =
       artCover !== undefined ? artCover : currentOverride.art_cover || ''
     const targetSquare =
@@ -165,7 +181,14 @@ const syncFrontendStoreForOverride = (
         ? true
         : Boolean(currentOverride.is_manual)
 
-    if (!targetTitle && !targetCover && !targetSquare) {
+    const overrides = { ...prevOverrides }
+    if (
+      !targetTitle &&
+      !targetCover &&
+      !targetSquare &&
+      !currentOverride.art_background &&
+      !currentOverride.version
+    ) {
       delete overrides[appName]
     } else {
       overrides[appName] = {
@@ -176,10 +199,7 @@ const syncFrontendStoreForOverride = (
         is_manual: isManual
       }
     }
-    gameOverridesStore.set('overrides', overrides)
     useGlobalState.getState().setGameOverrides(overrides)
-    ;(configStore as any).set('backup.lastModified', Date.now())
-    window.dispatchEvent(new Event('backupStateChanged'))
   } catch (err) {
     console.error('Error syncing frontend overrides:', err)
   }
@@ -554,20 +574,110 @@ export default function InlineGameSettings({ game, onClose }: Props) {
   }
 
   // O nome dado pelo usuário (override) vem sempre primeiro, inclusive em sideload/recomps
-  const getInitialTitle = () =>
+  const persistedTitle =
     gameOverride?.title || game.overrides?.title || game.title
 
-  const [currentTitle, setCurrentTitle] = useState(getInitialTitle())
-  const diskSize = useGameDiskSize(game, currentTitle)
+  const [currentTitle, setCurrentTitle] = useState(persistedTitle)
+  const diskSize = useGameDiskSize(game, persistedTitle)
   const navigate = useNavigate()
   const extInstallation = useMatchedExternalInstallation(game)
   const isFocusedTitle = useRef(false)
 
+  const recompId =
+    game.install?.recompId ||
+    (game.app_name.startsWith('recomp-')
+      ? game.app_name.slice('recomp-'.length)
+      : undefined)
+
+  const [recompMeta, setRecompMeta] = useState<{
+    name?: string
+    origin?: string
+    originName?: string
+    repoUrl?: string
+  }>(() => ({
+    name: game.install?.recompName,
+    origin: game.install?.recompOrigin,
+    originName: game.install?.recompOriginName,
+    repoUrl: game.install?.recompRepoUrl
+  }))
+  const [recompLinkHovered, setRecompLinkHovered] = useState(false)
+
+  useEffect(() => {
+    if (!recompId) {
+      setRecompMeta({})
+      return
+    }
+    setRecompMeta({
+      name: game.install?.recompName,
+      origin: game.install?.recompOrigin,
+      originName: game.install?.recompOriginName,
+      repoUrl: game.install?.recompRepoUrl
+    })
+    let alive = true
+    const loadRecompMeta = async () => {
+      try {
+        const info = await window.api.recompVersionInfo?.(recompId)
+        if (!alive) return
+        if (
+          info?.recompName ||
+          info?.origin ||
+          info?.originName ||
+          info?.repoUrl
+        ) {
+          setRecompMeta({
+            name: info.recompName || game.install?.recompName,
+            origin: info.origin || game.install?.recompOrigin,
+            originName: info.originName || game.install?.recompOriginName,
+            repoUrl: info.repoUrl || game.install?.recompRepoUrl
+          })
+          return
+        }
+        const list = await window.api.recompList?.({
+          query: recompId,
+          pageSize: 10
+        })
+        if (!alive) return
+        const exact = list?.items?.find((item) => item.id === recompId)
+        if (exact) {
+          setRecompMeta({
+            name: exact.name,
+            origin: exact.origin,
+            originName: exact.originName,
+            repoUrl:
+              exact.repoUrl ||
+              (exact.repo ? `https://github.com/${exact.repo}` : undefined) ||
+              game.install?.recompRepoUrl
+          })
+        }
+      } catch {
+        /* mantém os metadados locais se o catálogo não estiver pronto */
+      }
+    }
+    void loadRecompMeta()
+    const stop = window.api.onRecompUpdated?.(() => void loadRecompMeta())
+    return () => {
+      alive = false
+      stop?.()
+    }
+  }, [
+    recompId,
+    game.install?.recompName,
+    game.install?.recompOrigin,
+    game.install?.recompOriginName,
+    game.install?.recompRepoUrl
+  ])
+
+  const recompProjectUrl = recompId
+    ? recompMeta.repoUrl ||
+      game.install?.recompRepoUrl ||
+      recompLauncherUrl(recompId)
+    : undefined
+
   useEffect(() => {
     if (!isFocusedTitle.current) {
-      setCurrentTitle(getInitialTitle())
+      setCurrentTitle(persistedTitle)
     }
-  }, [game])
+  }, [game.app_name, game.runner, persistedTitle])
 
   // Dispatch custom event to notify GameCard of real-time title changes
   useEffect(() => {
@@ -774,21 +884,21 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         await window.api.addNewApp(updatedGame)
         window.api.setGameMetadataOverride({
           appName: game.app_name,
-          title: game.title,
+          title: persistedTitle,
           art_cover: '',
           art_square: ''
         })
       } else {
         syncFrontendStoreForOverride(
           game.app_name,
-          game.overrides?.title || '',
+          gameOverride?.title || game.overrides?.title || '',
           '',
           ''
         )
 
         window.api.setGameMetadataOverride({
           appName: game.app_name,
-          title: game.overrides?.title || '',
+          title: gameOverride?.title || game.overrides?.title || '',
           art_cover: '',
           art_square: ''
         })
@@ -808,11 +918,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         })
       )
 
-      if (refreshLibrary) {
+      if (refreshLibrary && game.runner === 'sideload') {
         await refreshLibrary({
           library: game.runner,
           runInBackground: true,
-          checkForUpdates: true
+          checkForUpdates: false
         })
       }
     } catch (err) {
@@ -855,7 +965,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       case 'rename':
         return isEditingTitle ? (
           <GameTitleInput
-            key="rename"
+            key={`rename-${game.app_name}`}
             game={game}
             title={currentTitle}
             setTitle={setCurrentTitle}
@@ -868,6 +978,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             icon={<TitleIcon />}
             label={`Nome de jogo: ${currentTitle || 'inserir nome'}`}
             onClick={() => setIsEditingTitle(true)}
+            maxLines={MAX_GAME_TITLE_LINES}
+            tooltip={currentTitle || undefined}
           />
         )
       case 'edit-cover':
@@ -1063,9 +1175,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         )
       case 'version': {
         const usesSourceTracking =
-          isPirateGame ||
-          game.runner === 'sideload' ||
-          Boolean(game.install?.recompId)
+          isPirateGame || game.runner === 'sideload' || Boolean(recompId)
         const storeHasUpdate = Boolean(gameUpdates?.includes(game.app_name))
         const runnerNames: Record<string, string> = {
           steam: 'Steam',
@@ -1077,7 +1187,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         }
         let storeIcon: React.ReactNode
         let storeName: string
-        if (game.install?.recompId) {
+        if (recompId) {
           storeIcon = <RecompLogo size={18} />
           storeName = 'Recomp'
         } else if (extInstallation) {
@@ -1104,13 +1214,17 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             ? 'Sideload / Piratas'
             : runnerNames[game.runner] || game.runner
         }
-        return (
+
+        const versionAndStoreRow = (
           <div
             style={{
-              ...infoCardStyle,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
               flexWrap: 'nowrap',
               whiteSpace: 'nowrap',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              width: '100%'
             }}
           >
             <div style={infoIconStyle}>
@@ -1183,13 +1297,25 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             </span>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                if (recompProjectUrl) {
+                  window.api.openExternalUrl(recompProjectUrl)
+                  return
+                }
                 navigate(
                   `/external-games?q=${encodeURIComponent(currentTitle || game.title)}`
                 )
+              }}
+              title={
+                recompProjectUrl
+                  ? `Abrir página oficial do projeto (${recompProjectUrl})`
+                  : 'Procurar este jogo na busca de jogos do Ghost'
               }
-              title="Procurar este jogo na busca de jogos do Ghost"
-              aria-label="Procurar este jogo na busca de jogos do Ghost"
+              aria-label={
+                recompProjectUrl
+                  ? `Abrir página oficial do projeto ${recompMeta.name || game.install?.recompName || recompId}`
+                  : 'Procurar este jogo na busca de jogos do Ghost'
+              }
               style={roundButtonStyle(false)}
             >
               <FontAwesomeIcon
@@ -1197,6 +1323,164 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 style={{ fontSize: '12px' }}
               />
             </button>
+          </div>
+        )
+
+        return (
+          <div
+            style={{
+              ...infoCardStyle,
+              flexWrap: 'nowrap',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden'
+            }}
+          >
+            {versionAndStoreRow}
+          </div>
+        )
+      }
+      case 'recomp-info': {
+        if (!recompId) return null
+        const resolvedOrigin = recompMeta.origin || game.install?.recompOrigin
+        const resolvedOriginName = resolveRecompOriginName(
+          resolvedOrigin,
+          recompMeta.originName || game.install?.recompOriginName
+        )
+        const resolvedOfficialName =
+          recompMeta.name || game.install?.recompName || recompId
+
+        return (
+          <div
+            style={{
+              ...infoCardStyle,
+              flexWrap: 'nowrap',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden'
+            }}
+          >
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '12px',
+                flexShrink: 0
+              }}
+              title={`Plataforma original: ${resolvedOriginName}`}
+            >
+              <span
+                style={{
+                  width: '24px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <RecompPlatformLogo
+                  origin={resolvedOrigin}
+                  originName={resolvedOriginName}
+                  size={18}
+                />
+              </span>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
+                <span style={{ color: 'rgba(255, 255, 255, 0.65)' }}>
+                  Plataforma:
+                </span>
+                <span style={{ color: '#fff', fontWeight: 600 }}>
+                  {resolvedOriginName}
+                </span>
+              </span>
+            </div>
+            <span
+              style={{
+                width: '1px',
+                alignSelf: 'stretch',
+                background: 'rgba(255, 255, 255, 0.15)',
+                margin: '0 4px',
+                flexShrink: 0
+              }}
+            />
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                minWidth: 0,
+                flex: 1,
+                overflow: 'hidden'
+              }}
+            >
+              <span
+                style={{
+                  color: 'rgba(255, 255, 255, 0.65)',
+                  flexShrink: 0
+                }}
+              >
+                Recomp:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (recompProjectUrl) {
+                    window.api.openExternalUrl(recompProjectUrl)
+                  }
+                }}
+                onMouseEnter={() => setRecompLinkHovered(true)}
+                onMouseLeave={() => setRecompLinkHovered(false)}
+                title={
+                  recompProjectUrl
+                    ? `Abrir página oficial do projeto: ${recompProjectUrl}`
+                    : `Nome oficial do Recomp: ${resolvedOfficialName}`
+                }
+                aria-label={`Abrir página oficial do projeto ${resolvedOfficialName}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  overflow: 'hidden',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  margin: 0,
+                  font: 'inherit',
+                  color: '#00ffff',
+                  fontWeight: 600,
+                  cursor: recompProjectUrl ? 'pointer' : 'default',
+                  outline: 'none'
+                }}
+              >
+                <span
+                  style={{
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    textDecoration:
+                      recompLinkHovered && recompProjectUrl
+                        ? 'underline'
+                        : 'none'
+                  }}
+                >
+                  {resolvedOfficialName}
+                </span>
+                {recompProjectUrl && (
+                  <span style={roundButtonStyle(false)}>
+                    <FontAwesomeIcon
+                      icon={faExternalLinkAlt}
+                      style={{ fontSize: '12px' }}
+                    />
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         )
       }
@@ -1611,7 +1895,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
 
                   window.api.setGameMetadataOverride({
                     appName: game.app_name,
-                    title: game.overrides?.title || game.title,
+                    title: persistedTitle,
                     art_cover: editCover,
                     art_square: editSquare
                   })
@@ -1629,24 +1913,24 @@ export default function InlineGameSettings({ game, onClose }: Props) {
 
                   syncFrontendStoreForOverride(
                     game.app_name,
-                    game.overrides?.title || game.title || '',
+                    gameOverride?.title || game.overrides?.title || '',
                     finalCover,
                     finalSquare
                   )
 
                   window.api.setGameMetadataOverride({
                     appName: game.app_name,
-                    title: game.overrides?.title || game.title || '',
+                    title: gameOverride?.title || game.overrides?.title || '',
                     art_cover: finalCover,
                     art_square: finalSquare
                   })
                 }
 
-                if (refreshLibrary) {
+                if (refreshLibrary && game.runner === 'sideload') {
                   await refreshLibrary({
                     library: game.runner,
                     runInBackground: true,
-                    checkForUpdates: true
+                    checkForUpdates: false
                   })
                 }
               } catch (err) {
@@ -2146,6 +2430,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             }}
           >
             <h2
+              title={currentTitle}
               style={{
                 fontSize: '22px',
                 fontWeight: '700',
@@ -2370,23 +2655,34 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 paddingBottom: '10px'
               }}
             >
-              {(activeTab?.sections || [])
-                .filter((sec) => sec.visible)
-                .map((sec) => {
-                  const node = renderSection(sec.id)
-                  if (!node) return null
-                  return (
-                    <div
-                      key={sec.id}
-                      style={{
-                        gridColumn: sec.width === 'full' ? '1 / -1' : 'auto',
-                        minWidth: 0
-                      }}
-                    >
-                      {node}
-                    </div>
+              {(() => {
+                const renderedSections = (activeTab?.sections || [])
+                  .filter((sec) => sec.visible)
+                  .map((sec) => ({ sec, node: renderSection(sec.id) }))
+                  .filter(
+                    (
+                      entry
+                    ): entry is { sec: LayoutSection; node: React.ReactNode } =>
+                      Boolean(entry.node)
                   )
-                })}
+                const orderedSections = distributeSectionsColumnMajor(
+                  renderedSections.map((entry) => ({
+                    ...entry,
+                    width: entry.sec.width
+                  }))
+                )
+                return orderedSections.map((entry) => (
+                  <div
+                    key={entry.sec.id}
+                    style={{
+                      gridColumn: entry.gridColumn,
+                      minWidth: 0
+                    }}
+                  >
+                    {entry.node}
+                  </div>
+                ))
+              })()}
               {!(activeTab?.sections || []).some((sec) => sec.visible) && (
                 <p
                   style={{
@@ -2422,196 +2718,156 @@ function GameTitleInput({
   isFocusedRef: React.MutableRefObject<boolean>
   onBlur: () => void
 }) {
-  const { t: _t } = useTranslation('gamepage')
-  const { refreshLibrary } = useContext(ContextProvider)
-
-  // Mantém a referência do título mais recente para salvamento imediato no unmount
   const titleRef = useRef(title)
-  useEffect(() => {
-    titleRef.current = title
-  }, [title])
+  titleRef.current = title
+
+  const gameRef = useRef(game)
+  gameRef.current = game
+
+  const getPersistedTitle = (target: GameInfo) => {
+    const liveOverride =
+      useGlobalState.getState().gameOverrides[target.app_name]
+    return (
+      liveOverride?.title ||
+      target.overrides?.title ||
+      target.title ||
+      ''
+    ).trim()
+  }
+
+  // Controla o último título já enviado ao backend para garantir salvamento único
+  // (sem disparos duplicados entre blur e unmount, sem addNewApp nem refreshLibrary).
+  const lastCommittedTitleRef = useRef<string>(getPersistedTitle(game))
+
+  const commitTitle = useCallback(() => {
+    const target = gameRef.current
+    const finalTitle = titleRef.current.trim()
+    if (!finalTitle) {
+      const fallback = getPersistedTitle(target)
+      if (fallback) setTitle(fallback)
+      return
+    }
+
+    const currentPersisted = getPersistedTitle(target)
+    if (
+      finalTitle === lastCommittedTitleRef.current &&
+      finalTitle === currentPersisted
+    ) {
+      return
+    }
+
+    lastCommittedTitleRef.current = finalTitle
+    const overrideTitle =
+      target.runner === 'sideload'
+        ? finalTitle
+        : finalTitle === target.title
+          ? ''
+          : finalTitle
+
+    try {
+      const prevOverrides = useGlobalState.getState().gameOverrides
+      const existing = prevOverrides[target.app_name] || {}
+      const nextOverride = {
+        ...existing,
+        title: overrideTitle,
+        is_manual: true
+      }
+      const hasAnyField = Boolean(
+        nextOverride.title ||
+        nextOverride.art_cover ||
+        nextOverride.art_square ||
+        nextOverride.art_background ||
+        nextOverride.version
+      )
+      const nextOverrides = { ...prevOverrides }
+      if (hasAnyField) {
+        nextOverrides[target.app_name] = nextOverride
+      } else {
+        delete nextOverrides[target.app_name]
+      }
+      useGlobalState.getState().setGameOverrides(nextOverrides)
+
+      window.api.setGameMetadataOverride({
+        appName: target.app_name,
+        title: overrideTitle
+      })
+    } catch (err) {
+      console.error('Error saving game title:', err)
+    }
+  }, [setTitle])
 
   useEffect(() => {
     return () => {
-      const finalTitle = titleRef.current.trim()
-      const currentTitle =
-        game.runner === 'sideload'
-          ? game.title
-          : game.overrides?.title || game.title
-      if (finalTitle && finalTitle !== currentTitle) {
-        try {
-          if (game.runner === 'sideload') {
-            const hasExecutable = Boolean(
-              game.install?.executable &&
-              game.install.executable.trim().length > 0
-            )
-            const updatedGame: GameInfo = {
-              ...game,
-              runner: 'sideload',
-              app_name: game.app_name,
-              title: finalTitle,
-              install: {
-                ...game.install,
-                executable: game.install?.executable || '',
-                platform: game.install?.platform || 'windows',
-                is_dlc: false
-              },
-              art_cover: game.art_cover || '',
-              is_installed: game.accountProvider
-                ? Boolean(game.is_installed && hasExecutable)
-                : Boolean(game.is_installed),
-              art_square: game.art_square || '',
-              canRunOffline: true,
-              browserUrl: game.browserUrl || '',
-              customUserAgent: game.customUserAgent || '',
-              launchFullScreen: game.launchFullScreen || false
-            }
-
-            syncFrontendStoreForSideload(updatedGame)
-
-            const curOverrides = gameOverridesStore.get('overrides', {})
-            const existing = curOverrides[game.app_name] || {}
-            const curCover =
-              existing.art_cover || game.overrides?.art_cover || ''
-            const curSquare =
-              existing.art_square || game.overrides?.art_square || ''
-
-            window.api.addNewApp(updatedGame)
-            window.api.setGameMetadataOverride({
-              appName: game.app_name,
-              title: finalTitle,
-              art_cover: curCover,
-              art_square: curSquare
-            })
-          } else {
-            const curOverrides = gameOverridesStore.get('overrides', {})
-            const existing = curOverrides[game.app_name] || {}
-            const curCover =
-              existing.art_cover || game.overrides?.art_cover || ''
-            const curSquare =
-              existing.art_square || game.overrides?.art_square || ''
-
-            syncFrontendStoreForOverride(
-              game.app_name,
-              finalTitle === game.title ? '' : finalTitle,
-              curCover,
-              curSquare
-            )
-
-            window.api.setGameMetadataOverride({
-              appName: game.app_name,
-              title: finalTitle === game.title ? '' : finalTitle,
-              art_cover: curCover,
-              art_square: curSquare
-            })
-          }
-          if (refreshLibrary) {
-            refreshLibrary({
-              library: game.runner,
-              runInBackground: true,
-              checkForUpdates: true
-            })
-          }
-        } catch (err) {
-          console.error('Error saving game title on unmount:', err)
-        }
-      }
+      commitTitle()
     }
-  }, [game, refreshLibrary])
+  }, [commitTitle])
 
-  // Efeito para salvamento automático com debounce de 350ms
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const LINE_HEIGHT_PX = 19
+  const MAX_TEXTAREA_HEIGHT_PX = LINE_HEIGHT_PX * MAX_GAME_TITLE_LINES
+
   useEffect(() => {
-    const currentTitle =
-      game.runner === 'sideload'
-        ? game.title
-        : game.overrides?.title || game.title
-    if (title === currentTitle) return
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`
+  }, [title, MAX_TEXTAREA_HEIGHT_PX])
 
-    const trimmedTitle = title.trim()
-    if (!trimmedTitle) return
-
-    const delayDebounceFn = setTimeout(async () => {
-      try {
-        const curOverrides = gameOverridesStore.get('overrides', {})
-        const existing = curOverrides[game.app_name] || {}
-        const curCover = existing.art_cover || game.overrides?.art_cover || ''
-        const curSquare =
-          existing.art_square || game.overrides?.art_square || ''
-
-        if (game.runner === 'sideload') {
-          // Para sideload, atualizamos o título no banco de dados do sideload
-          const hasExecutable = Boolean(
-            game.install?.executable &&
-            game.install.executable.trim().length > 0
-          )
-          const updatedGame: GameInfo = {
-            ...game,
-            runner: 'sideload',
-            app_name: game.app_name,
-            title: trimmedTitle,
-            install: {
-              ...game.install,
-              executable: game.install?.executable || '',
-              platform: game.install?.platform || 'windows',
-              is_dlc: false
-            },
-            art_cover: curCover || game.art_cover || '',
-            is_installed: game.accountProvider
-              ? Boolean(game.is_installed && hasExecutable)
-              : Boolean(game.is_installed),
-            art_square: curSquare || game.art_square || '',
-            canRunOffline: true,
-            browserUrl: game.browserUrl || '',
-            customUserAgent: game.customUserAgent || '',
-            launchFullScreen: game.launchFullScreen || false
-          }
-
-          syncFrontendStoreForSideload(updatedGame)
-
-          await window.api.addNewApp(updatedGame)
-          // Também atualizamos no sistema de overrides do Heroic para garantir sincronia em todo o app
-          window.api.setGameMetadataOverride({
-            appName: game.app_name,
-            title: trimmedTitle,
-            art_cover: curCover,
-            art_square: curSquare
-          })
-        } else {
-          // Para outros runners, usamos o sistema de overrides padrão do Heroic
-          syncFrontendStoreForOverride(
-            game.app_name,
-            trimmedTitle === game.title ? '' : trimmedTitle,
-            curCover,
-            curSquare
-          )
-
-          window.api.setGameMetadataOverride({
-            appName: game.app_name,
-            title: trimmedTitle === game.title ? '' : trimmedTitle,
-            art_cover: curCover,
-            art_square: curSquare
-          })
-        }
-
-        if (refreshLibrary) {
-          await refreshLibrary({
-            library: game.runner,
-            runInBackground: true,
-            checkForUpdates: true
-          })
-        }
-      } catch (err) {
-        console.error('Error saving game title:', err)
-      }
-    }, 350) // Debounce de 350ms
-
-    return () => clearTimeout(delayDebounceFn)
-  }, [title, game, refreshLibrary])
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter') {
+      e.preventDefault()
       e.currentTarget.blur()
     }
+  }
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const next = sanitizeEditableGameTitle(e.target.value)
+    const prev = titleRef.current
+    const el = e.currentTarget
+
+    if (next.length > prev.length) {
+      const measureFits = (candidate: string) => {
+        el.value = candidate
+        el.style.height = 'auto'
+        return el.scrollHeight <= MAX_TEXTAREA_HEIGHT_PX + 2
+      }
+
+      if (!measureFits(next)) {
+        // Digitação normal de 1 caractere além de 2 linhas: bloqueia sem apagar o fim
+        if (next.length === prev.length + 1) {
+          el.value = prev
+          el.style.height = 'auto'
+          el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`
+          return
+        }
+
+        // Colagem longa: encaixa o maior prefixo que cabe exatamente em até 2 linhas
+        let low = 0
+        let high = next.length - 1
+        let best = ''
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2)
+          const candidate = next.slice(0, mid)
+          if (measureFits(candidate)) {
+            best = candidate
+            low = mid + 1
+          } else {
+            high = mid - 1
+          }
+        }
+        el.value = best
+        el.style.height = 'auto'
+        el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`
+        if (best !== prev) {
+          setTitle(best)
+        }
+        return
+      }
+
+      el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`
+    }
+
+    setTitle(next)
   }
 
   return (
@@ -2619,7 +2875,8 @@ function GameTitleInput({
       style={{
         display: 'flex',
         alignItems: 'center',
-        padding: '12px 16px',
+        gap: '12px',
+        padding: '9px 16px',
         background: 'rgba(0, 255, 255, 0.05)',
         border: '1px solid rgba(0, 255, 255, 0.3)',
         borderRadius: '10px',
@@ -2628,16 +2885,16 @@ function GameTitleInput({
       }}
     >
       {/* 
-        - **Remoção de Bordas e Contornos (Visual Premium)**: O navegador/sistema ou a biblioteca global (Bulma) aplicavam por padrão um contorno verde arredondado de alta especificidade na caixa de edição ativa do texto. Para anular isso de forma definitiva e impecável, criamos uma regra CSS local com **especificidade ultra-alta** (`#root .inline-game-settings-container input.inline-title-input`) que redefine de forma forçada (`!important`) as propriedades `outline: none`, `border: none` e `box-shadow: none` em todos os estados de foco e interação (`:focus`, `:focus-visible` e `:active`) ao focar, deixando a edição com um visual premium, limpo, totalmente desobstruído e perfeitamente integrado à estética original do Heroic.
-        - **Sincronização de Altura e Padding (Sem Desvio de Layout)**: Anteriormente, a caixa de input possuía uma altura fixa e padding de tamanho diferente em comparação com os botões normais (`ActionButton`), o que causava uma mudança de tamanho (encolhimento) visual desagradável ao alternar para o modo de edição. Corrigimos isso igualando o padding do container de input exatamente com o do botão (`padding: 12px 16px`) e eliminando a altura fixa (`height: 46px`). Agora ambos possuem as mesmas dimensões dinâmicas exatas, mantendo a estabilidade de layout perfeita ao clicar.
+        - **Remoção de Bordas e Contornos (Visual Premium)**: O navegador/sistema ou a biblioteca global (Bulma) aplicavam por padrão um contorno verde arredondado de alta especificidade na caixa de edição ativa do texto. Para anular isso de forma definitiva e impecável, criamos uma regra CSS local com **especificidade ultra-alta** (`#root .inline-game-settings-container textarea.inline-title-input`) que redefine de forma forçada (`!important`) as propriedades `outline: none`, `border: none` e `box-shadow: none` em todos os estados de foco e interação (`:focus`, `:focus-visible` e `:active`) ao focar.
+        - **Edição em Até 2 Linhas**: Suporta títulos completos (até 64 caracteres e no máximo 2 linhas visuais) sem quebrar o layout nem permitir 3ª linha.
       */}
       <style
         dangerouslySetInnerHTML={{
           __html: `
-        #root .inline-game-settings-container input.inline-title-input,
-        #root .inline-game-settings-container input.inline-title-input:focus,
-        #root .inline-game-settings-container input.inline-title-input:focus-visible,
-        #root .inline-game-settings-container input.inline-title-input:active {
+        #root .inline-game-settings-container .inline-title-input,
+        #root .inline-game-settings-container .inline-title-input:focus,
+        #root .inline-game-settings-container .inline-title-input:focus-visible,
+        #root .inline-game-settings-container .inline-title-input:active {
           outline: none !important;
           border: none !important;
           box-shadow: none !important;
@@ -2646,52 +2903,69 @@ function GameTitleInput({
         }}
       />
       <TitleIcon
-        style={{ color: '#00ffff', fontSize: '24px', marginRight: '12px' }}
+        style={{ color: '#00ffff', fontSize: '24px', flexShrink: 0 }}
       />
-      <span
+      <div
         style={{
-          color: 'rgba(255, 255, 255, 0.5)',
-          fontSize: '14px',
-          fontWeight: '500',
-          fontFamily: 'inherit',
-          lineHeight: 'inherit',
-          marginRight: 0,
-          whiteSpace: 'pre',
-          userSelect: 'none'
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minWidth: 0
         }}
       >
-        Nome de jogo:{' '}
-      </span>
-      <input
-        autoFocus
-        className="inline-title-input"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onFocus={() => {
-          isFocusedRef.current = true
-        }}
-        onBlur={() => {
-          isFocusedRef.current = false
-          onBlur()
-        }}
-        onKeyDown={handleKeyDown}
-        maxLength={40}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          outline: 'none',
-          boxShadow: 'none',
-          color: '#fff',
-          fontSize: '14px',
-          fontWeight: '500',
-          fontFamily: 'inherit',
-          lineHeight: 'inherit',
-          width: '100%',
-          padding: 0,
-          margin: 0
-        }}
-        placeholder="Digite o nome..."
-      />
+        <span
+          style={{
+            color: 'rgba(255, 255, 255, 0.5)',
+            fontSize: '11px',
+            fontWeight: '500',
+            fontFamily: 'inherit',
+            lineHeight: '1.2',
+            marginBottom: '2px',
+            userSelect: 'none'
+          }}
+        >
+          Nome de jogo
+        </span>
+        <textarea
+          ref={textareaRef}
+          autoFocus
+          rows={1}
+          className="inline-title-input"
+          value={title}
+          onChange={handleChange}
+          onFocus={(e) => {
+            isFocusedRef.current = true
+            const len = e.currentTarget.value.length
+            e.currentTarget.setSelectionRange(len, len)
+          }}
+          onBlur={() => {
+            isFocusedRef.current = false
+            commitTitle()
+            onBlur()
+          }}
+          onKeyDown={handleKeyDown}
+          maxLength={MAX_GAME_TITLE_LENGTH}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            outline: 'none',
+            boxShadow: 'none',
+            color: '#fff',
+            fontSize: '14px',
+            fontWeight: '500',
+            fontFamily: 'inherit',
+            lineHeight: `${LINE_HEIGHT_PX}px`,
+            width: '100%',
+            padding: 0,
+            margin: 0,
+            resize: 'none',
+            overflow: 'hidden',
+            maxHeight: `${MAX_TEXTAREA_HEIGHT_PX}px`,
+            wordBreak: 'break-word'
+          }}
+          placeholder="Digite o nome..."
+        />
+      </div>
     </div>
   )
 }
@@ -2701,13 +2975,17 @@ function ActionButton({
   label,
   onClick,
   danger,
-  steamBrandColor
+  steamBrandColor,
+  maxLines,
+  tooltip
 }: {
   icon: React.ReactNode
   label: string
   onClick: () => void
   danger?: boolean
   steamBrandColor?: boolean
+  maxLines?: number
+  tooltip?: string
 }) {
   const [hovered, setHovered] = useState(false)
 
@@ -2732,11 +3010,12 @@ function ActionButton({
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      title={tooltip}
       style={{
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        padding: '9px 48px 9px 16px',
+        padding: maxLines ? '9px 16px' : '9px 48px 9px 16px',
         background: hovered ? getHoverBg() : 'rgba(255, 255, 255, 0.05)',
         border: hovered
           ? getHoverBorder()
@@ -2772,7 +3051,24 @@ function ActionButton({
       >
         {icon}
       </div>
-      <span style={{ transition: 'color 0.2s ease' }}>{label}</span>
+      <span
+        style={{
+          transition: 'color 0.2s ease',
+          ...(maxLines
+            ? {
+                display: '-webkit-box',
+                WebkitLineClamp: maxLines,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                lineHeight: 1.35,
+                wordBreak: 'break-word'
+              }
+            : {})
+        }}
+      >
+        {label}
+      </span>
     </button>
   )
 }

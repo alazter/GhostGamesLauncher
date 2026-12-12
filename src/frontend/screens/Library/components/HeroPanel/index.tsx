@@ -690,14 +690,27 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         </div>
       )}
 
-      {/* Titulo */}
+      {/* Titulo (até 2 linhas) */}
       <h2
+        title={panelTitle}
         style={{
-          fontSize: '18px',
+          fontSize:
+            panelTitle.length > 54
+              ? '15px'
+              : panelTitle.length > 42
+                ? '16px'
+                : '18px',
           fontWeight: '700',
           color: '#fff',
           margin: '4px 0 0 0',
-          textAlign: 'center'
+          textAlign: 'center',
+          lineHeight: 1.25,
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          wordBreak: 'break-word'
         }}
       >
         {panelTitle}

@@ -249,6 +249,9 @@ export interface GameInfo {
     title?: string
     art_cover?: string
     art_square?: string
+    art_background?: string
+    version?: string
+    is_manual?: boolean
   }
 }
 
@@ -374,6 +377,14 @@ export interface InstalledInfo {
   romPlatform?: 'switch'
   /** Recomp instalado pelo segmento Recomp (catálogo do RecompLauncher). */
   recompId?: string
+  /** Nome oficial do projeto Recomp no catálogo (ex.: "Savage Wind Recomp"). */
+  recompName?: string
+  /** ID da plataforma original do Recomp (ex.: "switch", "switch2", "3ds", "n64"). */
+  recompOrigin?: string
+  /** Nome oficial da plataforma original do Recomp (ex.: "Nintendo Switch"). */
+  recompOriginName?: string
+  /** URL oficial do repositório/projeto do Recomp (ex.: GitHub/GitLab/Forgejo). */
+  recompRepoUrl?: string
   dosboxConf?: string[]
   version: string
   platform: InstallPlatform

@@ -1,0 +1,138 @@
+import type { RecompEntry } from 'common/types/recomp'
+
+export interface CompatibleRomInfo {
+  /** Descrição principal da ROM compatível (do recomplauncher.json do projeto). */
+  description?: string
+  /** Metadados objetivos extras para busca (dumps, IDs/seriais, Build IDs, formatos). */
+  details: string[]
+  /** Texto corrido pronto para tooltip / fallback. */
+  plainText: string
+}
+
+type CompatibleRomSource = Pick<
+  RecompEntry,
+  | 'romLabel'
+  | 'needs'
+  | 'romDumps'
+  | 'romIds'
+  | 'romNupBuildIds'
+  | 'romExtensions'
+  | 'romAcceptsFolder'
+  | 'originName'
+>
+
+function normalizeToken(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * Monta um resumo claro e objetivo da ROM compatível para o usuário saber exatamente
+ * qual versão, região, dump, ID/serial ou formato procurar quando a ROM atual não
+ * confere ou não foi encontrada.
+ */
+export function buildCompatibleRomInfo(
+  item: CompatibleRomSource
+): CompatibleRomInfo {
+  const romLabel = item.romLabel?.trim() || ''
+  const needs = item.needs?.trim() || ''
+
+  let description: string | undefined
+  if (romLabel && needs) {
+    // Quando romLabel é só um rótulo curto (ex.: "Disc 1"), combina com `needs`.
+    if (
+      romLabel.length < 18 &&
+      needs.length > romLabel.length &&
+      !needs.toLowerCase().includes(romLabel.toLowerCase())
+    ) {
+      description = `${needs} (${romLabel})`
+    } else {
+      description = romLabel
+    }
+  } else {
+    description = romLabel || needs || undefined
+  }
+
+  const descLower = (description || '').toLowerCase()
+  const descNorm = normalizeToken(description || '')
+  const details: string[] = []
+
+  // 1. Dumps / versões específicas aceitas (ex.: "USA (Rev 1)", "Japan Rev A (.z64)").
+  const dumpNames = [
+    ...new Set(
+      (item.romDumps || [])
+        .map((d) => d.name?.trim())
+        .filter((name): name is string => Boolean(name))
+    )
+  ].filter((name) => !descNorm.includes(normalizeToken(name)))
+  if (dumpNames.length > 0) {
+    const shown = dumpNames.slice(0, 4)
+    const suffix =
+      dumpNames.length > shown.length
+        ? ` (+${dumpNames.length - shown.length})`
+        : ''
+    details.push(`Versões aceitas: ${shown.join(', ')}${suffix}`)
+  }
+
+  // 2. Title IDs / Game IDs / Seriais (ex.: 01006FE013472000, SCUS-94900, BLUS31197).
+  const missingIds = [
+    ...new Set(
+      (item.romIds || [])
+        .map((id) => id.trim())
+        .filter((id) => Boolean(id) && !descNorm.includes(normalizeToken(id)))
+    )
+  ]
+  if (missingIds.length > 0) {
+    const shown = missingIds.slice(0, 4)
+    const suffix =
+      missingIds.length > shown.length
+        ? ` (+${missingIds.length - shown.length})`
+        : ''
+    details.push(`ID esperado: ${shown.join(', ')}${suffix}`)
+  }
+
+  // 3. Build IDs de exefs/main (ex.: check.nup_build_id em Switch / Switch 2).
+  const missingBuildIds = [
+    ...new Set(
+      (item.romNupBuildIds || [])
+        .map((id) => id.trim())
+        .filter((id) => Boolean(id) && !descNorm.includes(normalizeToken(id)))
+    )
+  ]
+  if (missingBuildIds.length > 0) {
+    details.push(`Build ID: ${missingBuildIds.slice(0, 3).join(', ')}`)
+  }
+
+  // 4. Formatos / extensões aceitas (só quando alguma extensão ou pasta ainda não aparece no texto).
+  const exts = [
+    ...new Set(
+      (item.romExtensions || [])
+        .map((ext) => ext.trim().replace(/^\./, '').toLowerCase())
+        .filter(Boolean)
+    )
+  ]
+  const extsMissingFromDesc = exts.some((ext) => !descLower.includes(`.${ext}`))
+  const folderMissingFromDesc =
+    Boolean(item.romAcceptsFolder) &&
+    !/\b(folder|pasta|extracted|extra[ií]da)\b/i.test(descLower)
+  if (
+    (exts.length > 0 && extsMissingFromDesc) ||
+    (item.romAcceptsFolder && folderMissingFromDesc) ||
+    !description
+  ) {
+    const extList = exts.map((ext) => `.${ext}`).join(', ')
+    if (extList && item.romAcceptsFolder) {
+      details.push(`Formatos: ${extList} ou pasta extraída`)
+    } else if (extList) {
+      details.push(`Formatos: ${extList}`)
+    } else if (item.romAcceptsFolder) {
+      details.push('Formatos: pasta extraída')
+    }
+  }
+
+  const parts = [description, ...details].filter(Boolean)
+  return {
+    description,
+    details,
+    plainText: parts.join(' · ')
+  }
+}

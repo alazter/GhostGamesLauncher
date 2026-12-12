@@ -305,7 +305,6 @@ export default class SideloadLibraryManager implements LibraryManager {
   }
 
   async refresh() {
-    logWarning(`refresh not implemented on Sideload Library Manager`)
     return null
   }
 
@@ -353,6 +352,24 @@ export default class SideloadLibraryManager implements LibraryManager {
       'changeVersionPinnedStatus not implemented on Sideload Library Manager'
     )
   }
+}
+
+export function updateSideloadGameTitle(
+  appName: string,
+  title: string
+): boolean {
+  const trimmed = title.trim()
+  if (!appName || !trimmed) return false
+  const current = libraryStore.get('games', [])
+  const idx = current.findIndex((g) => g.app_name === appName)
+  if (idx === -1) return false
+  if (current[idx].title === trimmed) return false
+  current[idx] = {
+    ...current[idx],
+    title: trimmed
+  }
+  libraryStore.set('games', current)
+  return true
 }
 
 export function updateSideloadedApps(appsToUpdate: GameInfo[]): void {

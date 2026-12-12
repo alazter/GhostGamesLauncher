@@ -153,10 +153,11 @@ export default function SectionsOrganizer({ layout, onChange }: Props) {
             minWidth: '260px'
           }}
         >
-          Arraste as seções entre as abas ou use as setas para mudar a ordem.
-          Use o olho para ocultar ou exibir, e o botão de largura para ocupar
-          meia linha ou a linha inteira. Renomeie, reordene, crie ou apague
-          abas. A organização vale para as configurações de todos os jogos.
+          Arraste as seções entre as abas ou use as setas para mudar a ordem. Os
+          itens de meia linha (1/2) preenchem primeiro a coluna esquerda de cima
+          para baixo e depois a coluna direita. Use o olho para ocultar ou
+          exibir e o botão de largura para meia linha ou linha inteira. A
+          organização vale para todos os jogos.
         </p>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
@@ -365,6 +366,18 @@ export default function SectionsOrganizer({ layout, onChange }: Props) {
                       icon={faGripVertical}
                       style={{ opacity: 0.4, fontSize: '12px' }}
                     />
+                    <span
+                      style={{
+                        minWidth: '18px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'rgba(255, 255, 255, 0.45)',
+                        textAlign: 'center',
+                        flexShrink: 0
+                      }}
+                    >
+                      {index + 1}
+                    </span>
                     <span
                       style={{
                         flex: 1,

@@ -8,9 +8,10 @@
  */
 import { createReadStream } from 'fs'
 import { open, readdir, stat } from 'fs/promises'
-import { basename, extname, join } from 'path'
+import { basename, dirname, extname, join } from 'path'
 import { crc32 } from 'zlib'
 import type { RecompEntry, RecompRomMatch } from 'common/types/recomp'
+import { readNupTitleIds, validateNupForRecomp } from './nup'
 
 export interface RomFile {
   path: string
@@ -302,8 +303,13 @@ export function titleKey(value: string): string {
 /** Similaridade entre nomes: fração dos termos do jogo presentes no arquivo (e vice-versa). */
 export function nameScore(fileTokens: string[], gameTokens: string[]): number {
   if (!fileTokens.length || !gameTokens.length) return 0
-  const file = new Set(fileTokens)
-  const game = new Set(gameTokens)
+  // Plural não muda o jogo ("Wonders" × "Wonder").
+  const stem = (token: string) =>
+    token.length > 4 && token.endsWith('s') && !token.endsWith('ss')
+      ? token.slice(0, -1)
+      : token
+  const file = new Set(fileTokens.map(stem))
+  const game = new Set(gameTokens.map(stem))
   let common = 0
   for (const token of game) if (file.has(token)) common++
   const recall = common / game.size
@@ -333,9 +339,11 @@ export async function scanRomFolder(root: string): Promise<RomFile[]> {
         await walk(path, depth + 1)
       } else if (entry.isFile()) {
         const ext = extname(entry.name).slice(1).toLowerCase()
-        if (!ext) continue
+        // Sem extensão só vale pacote de Xbox 360 (jogo de Arcade, Title Update, DLC), que é grande.
+        if (!ext && !/^[0-9a-f]{8,}$|^tu_/i.test(entry.name)) continue
         try {
           const info = await stat(path)
+          if (!ext && info.size < 64 * 1024) continue
           const name = basename(entry.name, extname(entry.name))
           files.push({
             path,
@@ -432,6 +440,31 @@ export async function readRomIds(file: RomFile): Promise<string[]> {
       const code = await readBytes(file.path, 0x0c, 4)
       if (code.length === 4 && printable(code))
         ids.push(code.toString('latin1'))
+    } else if (['3ds', 'cci', 'cxi'].includes(file.ext)) {
+      const info = await read3dsHeader(file.path)
+      if (info?.titleId) ids.push(info.titleId)
+      if (info?.productCode) ids.push(info.productCode)
+    } else if (file.ext === 'nup') {
+      const nupIds = await readNupTitleIds(file.path, file.mtimeMs)
+      ids.push(...nupIds)
+    } else if (['nsp', 'nsz', 'xci', 'xcz'].includes(file.ext)) {
+      const switchIds = await readSwitchTitleIds(file.path, file.ext)
+      ids.push(...switchIds)
+    }
+    if (maybeStfs(file)) {
+      const stfs = await stfsInfo(file.path)
+      if (stfs) ids.push(stfs.titleId)
+    } else if (file.ext === 'pkg') {
+      // Pacote de PS3: "\x7FPKG" e o content id ("UP0082-BLUS31197_00-…") em 0x30.
+      const head = await readBytes(file.path, 0, 0x60)
+      if (head.length >= 0x54 && head.readUInt32BE(0) === 0x7f504b47) {
+        const contentId = head
+          .subarray(0x30, 0x54)
+          .toString('latin1')
+          .replace(/\0.*$/, '')
+        if (/^[A-Z]{2}\d{4}-[A-Z]{4}\d{5}/.test(contentId))
+          ids.push(contentId.slice(7, 16), contentId)
+      }
     }
     if (
       ['iso', 'bin', 'img'].includes(file.ext) &&
@@ -450,6 +483,247 @@ export async function readRomIds(file: RomFile): Promise<string[]> {
   const unique = [...new Set(ids)]
   headerCache.set(cacheKey, unique)
   return unique
+}
+
+const SWITCH_TICKET_TITLE_ID = /^([0-9a-f]{16})[0-9a-f]{16}\.(?:tik|cert)$/i
+const SWITCH_CNMT_XML_ID = /<Id>\s*(?:0x)?([0-9a-f]{16})\s*<\/Id>/gi
+
+function extractSwitchIdsFromNames(names: string[]): string[] {
+  const out: string[] = []
+  for (const name of names) {
+    const match = SWITCH_TICKET_TITLE_ID.exec(name.trim())
+    if (match) out.push(match[1].toUpperCase())
+  }
+  return out
+}
+
+async function parseSwitchPartitionIds(
+  filePath: string,
+  baseOffset: number,
+  magic: 'PFS0' | 'HFS0'
+): Promise<{
+  ids: string[]
+  entries: Array<{ name: string; offset: number; size: number }>
+  dataStart: number
+}> {
+  const head = await readBytes(filePath, baseOffset, 0x10)
+  if (head.length < 0x10 || head.toString('latin1', 0, 4) !== magic) {
+    return { ids: [], entries: [], dataStart: baseOffset }
+  }
+  const fileCount = head.readUInt32LE(4)
+  const stringTableSize = head.readUInt32LE(8)
+  if (
+    fileCount === 0 ||
+    fileCount > 512 ||
+    stringTableSize === 0 ||
+    stringTableSize > 65536
+  ) {
+    return { ids: [], entries: [], dataStart: baseOffset }
+  }
+  const entryStride = magic === 'PFS0' ? 24 : 64
+  const tableBytes = fileCount * entryStride
+  const meta = await readBytes(
+    filePath,
+    baseOffset + 0x10,
+    tableBytes + stringTableSize
+  )
+  if (meta.length < tableBytes + stringTableSize) {
+    return { ids: [], entries: [], dataStart: baseOffset }
+  }
+  const strTable = meta.subarray(tableBytes, tableBytes + stringTableSize)
+  const dataStart = baseOffset + 0x10 + tableBytes + stringTableSize
+  const entries: Array<{ name: string; offset: number; size: number }> = []
+  for (let i = 0; i < fileCount; i++) {
+    const pos = i * entryStride
+    const offset = Number(meta.readBigUInt64LE(pos))
+    const size = Number(meta.readBigUInt64LE(pos + 8))
+    const strOffset = meta.readUInt32LE(pos + 16)
+    if (strOffset >= stringTableSize) continue
+    let end = strTable.indexOf(0, strOffset)
+    if (end === -1) end = stringTableSize
+    const name = strTable.subarray(strOffset, end).toString('latin1')
+    entries.push({ name, offset, size })
+  }
+  const ids = extractSwitchIdsFromNames(entries.map((entry) => entry.name))
+  if (ids.length === 0) {
+    for (const entry of entries) {
+      if (
+        !entry.name.toLowerCase().endsWith('.cnmt.xml') ||
+        entry.size <= 0 ||
+        entry.size > 65536
+      )
+        continue
+      const xml = (
+        await readBytes(filePath, dataStart + entry.offset, entry.size)
+      ).toString('utf8')
+      for (const match of xml.matchAll(SWITCH_CNMT_XML_ID)) {
+        ids.push(match[1].toUpperCase())
+      }
+    }
+  }
+  return { ids: [...new Set(ids)], entries, dataStart }
+}
+
+/**
+ * Lê o Title ID real (16 hex, ex.: 01006FE013472000) diretamente do cabeçalho
+ * PFS0 (.nsp/.nsz) ou HFS0 (.xci/.xcz) de Nintendo Switch, sem precisar de prod.keys.
+ */
+export async function readSwitchTitleIds(
+  filePath: string,
+  ext = extname(filePath).slice(1).toLowerCase()
+): Promise<string[]> {
+  try {
+    if (ext === 'nsp' || ext === 'nsz') {
+      const parsed = await parseSwitchPartitionIds(filePath, 0, 'PFS0')
+      return parsed.ids
+    }
+    if (ext === 'xci' || ext === 'xcz') {
+      for (const baseOffset of [0, 0x1000]) {
+        const cardHead = await readBytes(filePath, baseOffset + 0x100, 0x40)
+        if (
+          cardHead.length < 0x40 ||
+          cardHead.toString('latin1', 0, 4) !== 'HEAD'
+        )
+          continue
+        const rootHfs0Offset =
+          baseOffset + Number(cardHead.readBigUInt64LE(0x30))
+        if (!Number.isSafeInteger(rootHfs0Offset) || rootHfs0Offset <= 0)
+          continue
+        const root = await parseSwitchPartitionIds(
+          filePath,
+          rootHfs0Offset,
+          'HFS0'
+        )
+        const ids = [...root.ids]
+        const secure = root.entries.find(
+          (entry) => entry.name.toLowerCase() === 'secure'
+        )
+        if (secure) {
+          const secParsed = await parseSwitchPartitionIds(
+            filePath,
+            root.dataStart + secure.offset,
+            'HFS0'
+          )
+          ids.push(...secParsed.ids)
+        }
+        return [...new Set(ids)]
+      }
+    }
+  } catch {
+    /* arquivo ilegível ou truncado */
+  }
+  return []
+}
+
+/** Pacote do Xbox 360 não tem extensão, ou tem uma "extensão" que é parte do nome ("TU_…00000000000G1"). */
+const maybeStfs = (file: RomFile) =>
+  !file.ext || file.ext.length > 4 || /^\d+$/.test(file.ext)
+
+/** Tipos de conteúdo dos pacotes STFS do Xbox 360 que interessam aqui. */
+export const STFS_TITLE_UPDATE = 0x000b0000
+
+/** Cabeçalho de pacote STFS do Xbox 360 (CON/LIVE/PIRS): title id e tipo de conteúdo. */
+export async function stfsInfo(
+  path: string
+): Promise<{ titleId: string; contentType: number } | undefined> {
+  const head = await readBytes(path, 0, 0x364).catch(() => Buffer.alloc(0))
+  if (head.length < 0x364) return undefined
+  if (!['CON ', 'LIVE', 'PIRS'].includes(head.toString('latin1', 0, 4)))
+    return undefined
+  return {
+    contentType: head.readUInt32BE(0x344),
+    titleId: head
+      .readUInt32BE(0x360)
+      .toString(16)
+      .toUpperCase()
+      .padStart(8, '0')
+  }
+}
+
+export interface ExtraFileWanted {
+  extensions?: string[]
+  ids?: string[]
+  dumps?: Array<{ name?: string; size?: number; crc32?: string }>
+  disc?: number
+  name?: string
+  fileName?: string
+  /** Atualização: o arquivo precisa ter cara de atualização (nome ou tipo do pacote). */
+  update?: boolean
+}
+
+const discOf = (name: string) =>
+  Number(/\b(?:dis[ck]|cd|dvd)\s*[-_]?\s*(\d)\b/i.exec(name)?.[1]) || undefined
+
+/**
+ * Outro arquivo que o recomp pede além do jogo (disco 2, o outro jogo da coletânea, a atualização de PS3/360...),
+ * achado na pasta de ROMs com os mesmos critérios do jogo principal. `used` são os arquivos já escolhidos, que
+ * não podem ser repetidos.
+ */
+export async function findExtraFile(
+  entry: RecompEntry,
+  wanted: ExtraFileWanted,
+  files: RomFile[],
+  used: Set<string>
+): Promise<string | undefined> {
+  let pool = files.filter((file) => !used.has(file.path))
+  if (wanted.fileName) {
+    const exact = wanted.fileName.toLowerCase()
+    const hit = pool.find((file) => basename(file.path).toLowerCase() === exact)
+    if (hit) return hit.path
+  }
+  if (wanted.update) {
+    const updates: RomFile[] = []
+    for (const file of pool)
+      if (
+        /\b(update|patch|tu\d*|title update)\b|^tu_|\[upd|\bv\d+(\.\d+)+\b/i.test(
+          file.name
+        ) ||
+        (maybeStfs(file) &&
+          (await stfsInfo(file.path))?.contentType === STFS_TITLE_UPDATE)
+      )
+        updates.push(file)
+    pool = updates
+  }
+  if (wanted.disc) {
+    const disc = wanted.disc
+    // O "Disc 2" do nome não conta na comparação com o nome do jogo (o "2" pareceria uma continuação).
+    pool = pool
+      .filter((file) => discOf(file.name) === disc)
+      .map((file) => ({
+        ...file,
+        tokens: file.tokens.filter(
+          (token, index, all) =>
+            !/^(dis[ck]|cd|dvd)\d?$/.test(token) &&
+            !(
+              /^\d$/.test(token) &&
+              /^(dis[ck]|cd|dvd)$/.test(all[index - 1] || '')
+            )
+        )
+      }))
+  } else if (!wanted.name)
+    if (!wanted.ids?.length && !wanted.dumps?.length)
+      // Sem nome próprio, o arquivo extra só pode ser achado pelo ID, pelo dump ou pelo nome exato.
+      return undefined
+  if (!pool.length) return undefined
+  // Sem formato na entrada vale qualquer arquivo (pacote do 360 sem extensão, por exemplo).
+  const extensions = wanted.extensions || []
+  const probe: RecompEntry = {
+    ...entry,
+    game: wanted.name || entry.game,
+    name: wanted.name || entry.name,
+    romExtensions: extensions,
+    romLabel: undefined,
+    needs: undefined,
+    romIds: wanted.ids?.length ? wanted.ids : undefined,
+    romDumps: wanted.dumps?.length ? wanted.dumps : undefined
+  }
+  // Disco N do mesmo jogo: o nome dele sem o "Disc N" é igual ao do jogo; vale também sem ID.
+  if (!wanted.name && !wanted.disc) {
+    const match = await matchRom({ ...probe, game: '', name: '' }, pool, true)
+    return match && match.method !== 'name' ? match.path : undefined
+  }
+  const match = await matchRom(probe, pool, true)
+  return match?.path
 }
 
 export async function fileCrc32(path: string, mtimeMs = 0): Promise<string> {
@@ -522,6 +796,119 @@ export async function zipEntries(
 
 const normalizeId = (id: string) => id.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
+type RomRegion = 'usa' | 'eur' | 'jpn'
+
+const REGION_LABEL: Record<RomRegion, string> = {
+  usa: 'Americana (USA)',
+  eur: 'Europeia (EUR)',
+  jpn: 'Japonesa (JPN)'
+}
+
+/** Região exigida pelo texto do recomp (somente quando exige uma região específica). */
+export function requiredRomRegion(
+  entry: Pick<RecompEntry, 'romLabel' | 'needs'>
+): RomRegion | undefined {
+  const text = `${entry.romLabel || ''} ${entry.needs || ''}`
+  if (!text.trim()) return undefined
+  const wantsUsa =
+    /\b(?:usa|north american|ntsc-u|\bus\s+(?:release|version|rom|cartridge|copy|dump|iso))\b/i.test(
+      text
+    )
+  const wantsEur = /\b(?:european|europe|pal|\beur\b)\b/i.test(text)
+  const wantsJpn = /\b(?:japanese|japan|ntsc-j|\bjpn\b)\b/i.test(text)
+  if (Number(wantsUsa) + Number(wantsEur) + Number(wantsJpn) !== 1)
+    return undefined
+  return wantsUsa ? 'usa' : wantsEur ? 'eur' : 'jpn'
+}
+
+/** Região explícita no nome do arquivo da ROM (ex.: "(USA)", "(Europe)", "(Japan)"). */
+export function fileRomRegion(fileName: string): RomRegion | undefined {
+  if (/\b(?:usa|ntsc-u)\b|\(us\)/i.test(fileName)) return 'usa'
+  if (/\b(?:europe|eur|pal)\b|\(eu\)/i.test(fileName)) return 'eur'
+  if (/\b(?:japan|jpn|ntsc-j)\b|\(jp\)/i.test(fileName)) return 'jpn'
+  return undefined
+}
+
+const ncsdCache = new Map<
+  string,
+  { titleId?: string; productCode?: string; region?: RomRegion } | null
+>()
+
+/** Lê Title ID, Product Code (`CTR-P-AREP`) e região de imagens 3DS (`.3ds`, `.cci` NCSD ou `.cxi` NCCH). */
+export async function read3dsHeader(
+  filePath: string
+): Promise<
+  { titleId?: string; productCode?: string; region?: RomRegion } | undefined
+> {
+  if (ncsdCache.has(filePath)) return ncsdCache.get(filePath) || undefined
+  try {
+    const head = await readBytes(filePath, 0, 0x4200)
+    let titleId: string | undefined
+    let productCode: string | undefined
+    if (
+      head.length >= 0x110 &&
+      head.toString('latin1', 0x100, 0x104) === 'NCSD'
+    ) {
+      titleId = head
+        .readBigUInt64LE(0x108)
+        .toString(16)
+        .toUpperCase()
+        .padStart(16, '0')
+      if (
+        head.length >= 0x4160 &&
+        head.toString('latin1', 0x4100, 0x4104) === 'NCCH'
+      ) {
+        productCode = head
+          .toString('latin1', 0x4150, 0x4160)
+          .replace(/\0.*$/, '')
+          .trim()
+      }
+    } else if (
+      head.length >= 0x160 &&
+      head.toString('latin1', 0x100, 0x104) === 'NCCH'
+    ) {
+      titleId = head
+        .readBigUInt64LE(0x108)
+        .toString(16)
+        .toUpperCase()
+        .padStart(16, '0')
+      productCode = head
+        .toString('latin1', 0x150, 0x160)
+        .replace(/\0.*$/, '')
+        .trim()
+    }
+    if (!titleId && !productCode) {
+      ncsdCache.set(filePath, null)
+      return undefined
+    }
+    let region: RomRegion | undefined
+    const codeMatch = /^CTR-[A-Z]-([A-Z0-9]{4})$/i.exec(productCode || '')
+    if (codeMatch) {
+      const suffix = codeMatch[1][3].toUpperCase()
+      if (suffix === 'E') region = 'usa'
+      else if ('PVXYZ'.includes(suffix)) region = 'eur'
+      else if (suffix === 'J') region = 'jpn'
+    }
+    const result = { titleId, productCode: productCode || undefined, region }
+    ncsdCache.set(filePath, result)
+    return result
+  } catch {
+    return undefined
+  }
+}
+
+export function romRegionWarning(
+  entry: Pick<RecompEntry, 'romLabel' | 'needs'>,
+  filePath: string,
+  headerRegion?: RomRegion
+): string | undefined {
+  const wanted = requiredRomRegion(entry)
+  if (!wanted) return undefined
+  const actual = headerRegion || fileRomRegion(basename(filePath))
+  if (!actual || actual === wanted) return undefined
+  return `Este recomp pede a ROM ${REGION_LABEL[wanted]}, mas o arquivo encontrado é ${REGION_LABEL[actual]}.`
+}
+
 /** O arquivo está na pasta de outro console? (Sem pasta conhecida, vale para qualquer recomp.) */
 function otherSystem(entry: RecompEntry, file: RomFile) {
   const system = file.system ?? systemOfPath(file.path)
@@ -535,6 +922,12 @@ function otherSystem(entry: RecompEntry, file: RomFile) {
 
 // Só formatos sem ambiguidade no texto ("iso" e "gb" aparecem em frases como "an ISO won't work" e "4 GB").
 const KNOWN_ROM_EXTENSIONS = [
+  '3ds',
+  'cci',
+  'cxi',
+  'cia',
+  'zcci',
+  'zcxi',
   'nsp',
   'xci',
   'nsz',
@@ -549,12 +942,21 @@ const KNOWN_ROM_EXTENSIONS = [
 
 /** Formatos que o recomp aceita: os do manifesto e os citados no texto dele ("…, or base XCI/NSP"). */
 export function acceptedExtensions(entry: RecompEntry): Set<string> {
-  const extensions = new Set(entry.romExtensions)
+  const extensions = new Set(
+    entry.romExtensions.map((ext) => ext.toLowerCase())
+  )
   const text = `${entry.romLabel || ''} ${entry.needs || ''}`.toLowerCase()
   if (extensions.size)
     for (const ext of KNOWN_ROM_EXTENSIONS)
       if (new RegExp(`(^|[^a-z0-9])${ext}([^a-z0-9]|$)`).test(text))
         extensions.add(ext)
+  // .3ds e .cci são o mesmo formato binário NCSD: sempre aceitar os dois juntos.
+  if (extensions.has('3ds')) extensions.add('cci')
+  if (extensions.has('cci')) extensions.add('3ds')
+  if (entry.origin === '3ds' && extensions.size) {
+    extensions.add('3ds')
+    extensions.add('cci')
+  }
   return extensions
 }
 
@@ -587,6 +989,23 @@ export async function matchRom(
   const candidates = candidatesFor(entry, files)
   if (!candidates.length) return undefined
 
+  const finalize = async (
+    match: RecompRomMatch,
+    file?: RomFile
+  ): Promise<RecompRomMatch> => {
+    if ((file?.ext || extname(match.path).slice(1).toLowerCase()) !== 'nup')
+      return match
+    const check = await validateNupForRecomp(entry, match.path, file?.mtimeMs)
+    if (!check.ok) {
+      return {
+        ...match,
+        unverified: true,
+        warning: check.shortMessage
+      }
+    }
+    return match
+  }
+
   // 1. Dump conhecido (tamanho exato + CRC32 quando dá para conferir rápido).
   if (entry.romDumps?.length) {
     // .zip: confere o tamanho e o CRC32 da ROM de dentro, sem descompactar.
@@ -603,25 +1022,39 @@ export async function matchRom(
           )
         )
       )
-        return { path: file.path, method: 'dump', confidence: 1 }
+        return finalize(
+          { path: file.path, method: 'dump', confidence: 1 },
+          file
+        )
     }
     for (const file of candidates) {
       const dumps = entry.romDumps.filter((dump) => dump.size === file.size)
       if (!dumps.length) continue
       const withCrc = dumps.filter((dump) => dump.crc32)
       if (!withCrc.length)
-        return { path: file.path, method: 'dump', confidence: 0.9 }
+        return finalize(
+          { path: file.path, method: 'dump', confidence: 0.9 },
+          file
+        )
       if (file.size <= CRC_LIMIT || thorough) {
         const crc = await fileCrc32(file.path, file.mtimeMs).catch(() => '')
         if (withCrc.some((dump) => dump.crc32 === crc))
-          return { path: file.path, method: 'dump', confidence: 1 }
-      } else return { path: file.path, method: 'dump', confidence: 0.85 }
+          return finalize(
+            { path: file.path, method: 'dump', confidence: 1 },
+            file
+          )
+      } else
+        return finalize(
+          { path: file.path, method: 'dump', confidence: 0.85 },
+          file
+        )
     }
   }
 
   // 2. ID no cabeçalho/disco.
   if (entry.romIds?.length) {
     const wanted = entry.romIds.map(normalizeId)
+    let fallbackInvalid: RecompRomMatch | undefined
     for (const file of candidates) {
       const ids = await readRomIds(file)
       if (
@@ -632,12 +1065,19 @@ export async function matchRom(
               want.startsWith(normalizeId(id))
           )
         )
-      )
-        return { path: file.path, method: 'header', confidence: 0.95 }
+      ) {
+        const result = await finalize(
+          { path: file.path, method: 'header', confidence: 0.95 },
+          file
+        )
+        if (!result.warning) return result
+        if (!fallbackInvalid) fallbackInvalid = result
+      }
     }
+    if (fallbackInvalid) return fallbackInvalid
   }
 
-  // 3. Nome do arquivo.
+  // 3. Nome do arquivo (e validação de `.nup` para desempatar duplicatas Switch 1 × Switch 2).
   // No N64 o "64" do título quase nunca está no nome do arquivo ("Castlevania 64" = "Castlevania (USA).z64").
   const n64 = entry.origin === 'n64'
   const clean = (tokens: string[]) =>
@@ -647,14 +1087,19 @@ export async function matchRom(
   const targets = [
     titleTokens(entry.game),
     titleTokens(entry.name),
+    ...(entry.romTitles || []).map(titleTokens),
     entry.game.includes(':') && titleNumbers(main).size && main.length >= 3
       ? main
       : []
   ]
     .map(clean)
     .filter((tokens) => tokens.length)
-  let best: RomFile | undefined
-  let bestScore = 0
+  const wantedRegion = requiredRomRegion(entry)
+  const ranked: Array<{
+    file: RomFile
+    score: number
+    headerRegion?: RomRegion
+  }> = []
   for (const file of candidates) {
     const score = Math.max(
       ...targets.map((tokens) => {
@@ -664,29 +1109,139 @@ export async function matchRom(
         return nameScore(fileTokens, tokens)
       })
     )
-    // Entre empates, preferir a versão americana (como o RecompLauncher), depois a mundial/europeia.
-    const region = /\b(usa|us|ntsc-u)\b/i.test(file.name)
-      ? 0.02
-      : /\b(world|europe|en)\b/i.test(file.name)
-        ? 0.01
-        : 0
+    // Para imagens 3DS (.3ds/.cci/.cxi) candidatas ao jogo, consulta o cabeçalho NCSD/NCCH se a região não estiver no nome.
+    let headerRegion: RomRegion | undefined
+    if (score >= 0.7 && ['3ds', 'cci', 'cxi'].includes(file.ext)) {
+      headerRegion = (await read3dsHeader(file.path))?.region
+    }
+    // Quando o recomp pede uma região específica, prioriza essa região; senão, USA > World/Europe.
+    const detectedRegion = headerRegion || fileRomRegion(file.name)
+    const region = wantedRegion
+      ? detectedRegion === wantedRegion
+        ? 0.03
+        : detectedRegion
+          ? -0.03
+          : 0
+      : /\b(usa|us|ntsc-u)\b/i.test(file.name)
+        ? 0.02
+        : /\b(world|europe|en)\b/i.test(file.name)
+          ? 0.01
+          : 0
     // ROM sem compactar vence a .zip do mesmo jogo (não precisa extrair).
     const bonus =
       region - variantPenalty(file.name) + (isArchiveRom(file) ? 0 : 0.005)
-    if (score + bonus > bestScore) {
-      bestScore = score + bonus
-      best = file
+    const total = score + bonus
+    // 0.75 deixava passar o jogo irmão ("Oracle of Seasons" × "Oracle of Ages").
+    if (total >= 0.78) ranked.push({ file, score: total, headerRegion })
+  }
+  ranked.sort((a, b) => b.score - a.score)
+
+  let fallbackInvalid: RecompRomMatch | undefined
+  const checkedNups = new Set<string>()
+  for (const { file, score, headerRegion } of ranked) {
+    const regionWarn = romRegionWarning(entry, file.path, headerRegion)
+    if (file.ext === 'nup') {
+      checkedNups.add(file.path)
+      const check = await validateNupForRecomp(entry, file.path, file.mtimeMs)
+      if (check.ok) {
+        // Quando `check.nup_build_id` foi conferido com sucesso, temos confirmação exata do binário.
+        if (entry.romNupBuildIds?.length)
+          return { path: file.path, method: 'header', confidence: 0.98 }
+        return {
+          path: file.path,
+          method: 'name',
+          confidence: Math.min(0.8, score),
+          unverified:
+            Boolean(
+              regionWarn || entry.romDumps?.length || entry.romIds?.length
+            ) || undefined,
+          warning: regionWarn
+        }
+      }
+      if (!fallbackInvalid) {
+        fallbackInvalid = {
+          path: file.path,
+          method: 'name',
+          confidence: Math.min(0.8, score),
+          unverified: true,
+          warning: check.shortMessage
+        }
+      }
+      continue
+    }
+    return {
+      path: file.path,
+      method: 'name',
+      confidence: Math.min(0.8, score),
+      // O RecompLauncher diz qual é a ROM certa (dump/ID/região) e esta não conferiu: avisar em vez de fingir que está certa.
+      unverified:
+        Boolean(regionWarn || entry.romDumps?.length || entry.romIds?.length) ||
+        undefined,
+      warning: regionWarn
     }
   }
-  // 0.75 deixava passar o jogo irmão ("Oracle of Seasons" × "Oracle of Ages").
-  if (best && bestScore >= 0.78)
-    return {
-      path: best.path,
-      method: 'name',
-      confidence: Math.min(0.8, bestScore),
-      // O RecompLauncher diz qual é a ROM certa (dump/ID) e esta não conferiu: avisar em vez de fingir que está certa.
-      unverified:
-        Boolean(entry.romDumps?.length || entry.romIds?.length) || undefined
+
+  // Fallback por Build ID exato (`check.nup_build_id`) nos demais `.nup` da pasta,
+  // caso o arquivo válido tenha nome diferente do título no catálogo.
+  if (entry.romNupBuildIds?.length) {
+    for (const file of candidates) {
+      if (file.ext !== 'nup' || checkedNups.has(file.path)) continue
+      const check = await validateNupForRecomp(entry, file.path, file.mtimeMs)
+      if (check.ok)
+        return { path: file.path, method: 'header', confidence: 0.98 }
     }
+  }
+
+  return fallbackInvalid
+}
+
+/** Nomes de BIOS conhecidos por console, na ordem de preferência (a japonesa primeiro quando o texto pede). */
+const KNOWN_BIOS: Record<string, { japan: string[]; other: string[] }> = {
+  saturn: {
+    japan: ['sega_101.bin', 'sega_100.bin'],
+    other: ['mpr-17933.bin', 'saturn_bios.bin', 'sega_101.bin']
+  },
+  ps1: {
+    japan: ['scph5500.bin'],
+    other: ['scph5501.bin', 'scph1001.bin', 'scph7001.bin']
+  }
+}
+
+/** BIOS do console na pasta bios do RetroBat (ou ao lado da pasta de ROMs). */
+export async function findBios(
+  romsDirectory: string | undefined,
+  origin: string,
+  label = '',
+  extensions: string[] = []
+): Promise<string | undefined> {
+  if (!romsDirectory) return undefined
+  const retro = dirname(romsDirectory)
+  const folders = [
+    join(retro, 'bios'),
+    join(retro, 'bios', origin),
+    join(romsDirectory, origin)
+  ]
+  const known = KNOWN_BIOS[origin]
+  const names = known
+    ? /\bjapan|japanese\b/i.test(label)
+      ? [...known.japan, ...known.other]
+      : [...known.other, ...known.japan]
+    : []
+  for (const name of names)
+    for (const folder of folders) {
+      const path = join(folder, name)
+      if ((await stat(path).catch(() => undefined))?.isFile()) return path
+    }
+  // Sem nome conhecido: arquivo da extensão pedida com o nome do console ("saturn_bios.bin").
+  for (const folder of folders) {
+    const files = await readdir(folder).catch((): string[] => [])
+    const hit = files.find(
+      (file) =>
+        file.toLowerCase().includes(origin.toLowerCase()) &&
+        (!extensions.length ||
+          extensions.includes(extname(file).slice(1).toLowerCase()))
+    )
+    if (hit) return join(folder, hit)
+  }
   return undefined
 }

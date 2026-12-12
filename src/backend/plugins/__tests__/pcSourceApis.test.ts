@@ -329,7 +329,10 @@ describe('AstralGames (server action do Next.js)', () => {
         calls++
         expect(options?.method).toBe('POST')
         expect(options?.headers?.['Next-Action']).toBe(id)
-        expect(JSON.parse(options!.body!)).toEqual(['Minecraft Dungeons'])
+        expect(JSON.parse(options!.body!)).toEqual([
+          'Minecraft Dungeons',
+          { page: 1, limit: 60, sortBy: 'relevance' }
+        ])
         const data =
           calls === 1
             ? 'Server action not found'
@@ -349,6 +352,44 @@ describe('AstralGames (server action do Next.js)', () => {
     expect(games.map((g) => [g.pageUrl, g.version])).toEqual([
       ['https://astralgames.net/game/minecraft-dungeons', 'Build 10005697']
     ])
+  })
+
+  it('retorna vazio imediatamente sem cair no fallback HTML/Obscura quando a API responde 0 resultados', async () => {
+    const id = '602df744916efa21adc18a657f93057bc489bb7f6e'
+    const requestedUrls: string[] = []
+    jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(async (url) => {
+        const href = String(url)
+        requestedUrls.push(href)
+        if (href.includes('/search?q=game'))
+          return new Response(
+            '<script src="/_next/static/chunks/c1.js"></script><script src="/_next/static/chunks/c2.js"></script>',
+            { status: 200 }
+          )
+        if (href.endsWith('/_next/static/chunks/c1.js'))
+          return new Response(
+            `(0,r.createServerReference)("${id}",r.callServer,void 0,r.findSourceMapURL,"searchGames")`,
+            { status: 200 }
+          )
+        return new Response('/* other chunk */', { status: 200 })
+      })
+    jest.spyOn(NetworkGuard, 'safeFetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      data: '0:{"a":"$@1"}\n1:{"games":[],"hasMore":false,"total":0}\n',
+      json: () => ({})
+    })
+    const games = await provider('com.ghost.astralgames-source').search(
+      'Super Mario Bros Wonder'
+    )
+    expect(games).toEqual([])
+    expect(requestedUrls.some((u) => u.includes('/all-games'))).toBe(false)
+    expect(requestedUrls.some((u) => u.includes('/?search='))).toBe(false)
+    expect(
+      requestedUrls.some((u) => u.includes('/search?q=Super'))
+    ).toBe(false)
   })
 })
 

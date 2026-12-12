@@ -42,6 +42,7 @@ export const SECTION_DEFS: SectionDef[] = [
   { id: 'rename', name: 'Nome do jogo', defaultWidth: 'half' },
   { id: 'size', name: 'Tamanho em disco', defaultWidth: 'half' },
   { id: 'version', name: 'Versão', defaultWidth: 'half' },
+  { id: 'recomp-info', name: 'Plataforma e Recomp', defaultWidth: 'half' },
   { id: 'move-install', name: 'Mover Jogo de HD', defaultWidth: 'half' },
   { id: 'delete-game', name: 'Deletar do Computador', defaultWidth: 'half' },
   { id: 'uninstall', name: 'Remover da Biblioteca', defaultWidth: 'half' },
@@ -67,17 +68,19 @@ export const SECTION_BY_ID: Record<string, SectionDef> = Object.fromEntries(
   SECTION_DEFS.map((s) => [s.id, s])
 )
 
-// Ordem em grade de 2 colunas (esquerda, direita, esquerda, direita...)
+// Ordem em grade de 2 colunas preenchida por coluna (1..N/2 na esquerda, restante na direita):
+// Ex.: 8 itens -> esquerda 1,2,3,4 | direita 5,6,7,8
 const GENERAL_IDS = [
   'rename',
-  'size',
   'edit-cover',
-  'version',
   'move-install',
-  'browse',
   'uninstall',
-  'categories',
   'delete-game',
+  'size',
+  'version',
+  'recomp-info',
+  'browse',
+  'categories',
   'saves',
   'alt-exe',
   'sideload-exe'
@@ -155,7 +158,20 @@ export function normalizeLayout(raw: unknown): SettingsLayout {
   }
   if (tabs.length === 0) return createDefaultLayout()
   for (const def of SECTION_DEFS) {
-    if (!seen.has(def.id)) tabs[0].sections.push(makeSection(def.id))
+    if (seen.has(def.id)) continue
+    if (def.id === 'recomp-info') {
+      const targetTab =
+        tabs.find((tab) => tab.sections.some((s) => s.id === 'version')) ||
+        tabs[0]
+      const versionIdx = targetTab.sections.findIndex((s) => s.id === 'version')
+      if (versionIdx !== -1) {
+        targetTab.sections.splice(versionIdx + 1, 0, makeSection(def.id))
+      } else {
+        targetTab.sections.push(makeSection(def.id))
+      }
+      continue
+    }
+    tabs[0].sections.push(makeSection(def.id))
   }
   return { version: 2, tabs }
 }
@@ -208,4 +224,46 @@ export function saveLayout(layout: SettingsLayout) {
 
 export function newTabId() {
   return `aba-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+}
+
+/**
+ * Distribui blocos consecutivos de seções de meia largura ('half') por coluna
+ * (cima para baixo na esquerda, depois cima para baixo na direita):
+ * Ex.: [1, 2, 3, 4, 5, 6, 7, 8] ->
+ *   1  5
+ *   2  6
+ *   3  7
+ *   4  8
+ * Seções de largura total ('full') ocupam a linha inteira ('1 / -1') e fecham o bloco anterior.
+ */
+export function distributeSectionsColumnMajor<
+  T extends { width: SectionWidth }
+>(items: T[]): Array<T & { gridColumn: '1' | '2' | '1 / -1' }> {
+  const result: Array<T & { gridColumn: '1' | '2' | '1 / -1' }> = []
+  let run: T[] = []
+
+  const flushRun = () => {
+    if (run.length === 0) return
+    const leftCount = Math.ceil(run.length / 2)
+    const left = run.slice(0, leftCount)
+    const right = run.slice(leftCount)
+    for (let i = 0; i < leftCount; i++) {
+      result.push({ ...left[i], gridColumn: '1' })
+      if (i < right.length) {
+        result.push({ ...right[i], gridColumn: '2' })
+      }
+    }
+    run = []
+  }
+
+  for (const item of items) {
+    if (item.width === 'full') {
+      flushRun()
+      result.push({ ...item, gridColumn: '1 / -1' })
+    } else {
+      run.push(item)
+    }
+  }
+  flushRun()
+  return result
 }

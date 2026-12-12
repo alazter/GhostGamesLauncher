@@ -2123,7 +2123,12 @@ export default function ExternalGamesScreen() {
     activeSource,
     knownDetailsSources,
     // Nos detalhes do jogo aparecem as fontes de todas as lojas, mesmo com uma pílula marcada.
-    plugins.map((plugin) => plugin.id)
+    plugins.map((plugin) => plugin.id),
+    // Sem busca extra enquanto a busca principal roda (o 1º resultado muda a cada
+    // loja que responde, e cada troca disparava outra busca em todas as lojas)
+    // nem quando a busca principal já foi em "Todos": os resultados dela já trazem
+    // as fontes de todas as lojas.
+    !searchLoading && !(searched && !searchScope.current)
   )
   const storeSearchResults = useMemo(
     () => [

@@ -44,7 +44,8 @@ export default function RecompVersionBadge({
   /** Uma linha só (card Versão da aba Geral): sem a loja, versão e data lado a lado. */
   inline?: boolean
 }) {
-  const recompId = game.install.recompId!
+  const recompId =
+    game.install?.recompId || game.app_name.replace(/^recomp-/, '')
   const [info, setInfo] = useState<RecompVersionInfo | null>()
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')

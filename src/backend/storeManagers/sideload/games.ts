@@ -208,13 +208,26 @@ export default class SideloadGame implements Game {
     } catch {}
     sendFrontendMessage('refreshLibrary', 'sideload')
 
+    const recompId =
+      gameInfo?.install?.recompId ||
+      (this.id.startsWith('recomp-')
+        ? this.id.slice('recomp-'.length)
+        : undefined)
+
     if (deleteFiles) {
       try {
-        const candidateDirs = collectCandidateInstallDirectories(
-          [gameInfo?.install?.install_path, gameInfo?.folder_name],
-          [executable],
-          title
-        )
+        let recompDir: string | undefined
+        if (recompId) {
+          const { RecompManager } = await import('backend/recomp/manager')
+          recompDir = RecompManager.get().installedDirectory(recompId)
+        }
+        const candidateDirs = recompDir
+          ? [recompDir]
+          : collectCandidateInstallDirectories(
+              [gameInfo?.install?.install_path, gameInfo?.folder_name],
+              [executable],
+              title
+            )
         const home = homedir().toLowerCase()
         for (const candidate of candidateDirs) {
           if (!existsSync(candidate)) continue
@@ -242,6 +255,13 @@ export default class SideloadGame implements Game {
             )
           }
         }
+      } catch {}
+    }
+
+    if (recompId) {
+      try {
+        const { RecompManager } = await import('backend/recomp/manager')
+        RecompManager.get().forgetInstallation(recompId)
       } catch {}
     }
 
@@ -350,6 +370,11 @@ export default class SideloadGame implements Game {
         LogPrefix.Backend
       )
 
+      // Recomp instalado pelo Ghost: o RecompManager também guarda a pasta (state.json) e precisa acompanhar.
+      const recomp = gameInfo.install?.recompId
+        ? (await import('backend/recomp/manager')).RecompManager.get()
+        : undefined
+      recomp?.beginMove(this.id)
       const moveImpl = isWindows ? moveOnWindows : moveOnUnix
       const moveResult = await moveImpl(newInstallPath, {
         ...gameInfo,
@@ -359,6 +384,11 @@ export default class SideloadGame implements Game {
         }
       })
 
+      recomp?.endMove(
+        this.id,
+        sourceDir,
+        moveResult.status === 'error' ? undefined : moveResult.installPath
+      )
       if (moveResult.status === 'error') {
         logError(
           [

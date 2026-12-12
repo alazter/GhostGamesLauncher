@@ -211,7 +211,11 @@ async function kryoSearch(
 
 // --------------------------------------------------------------- AstralGames
 let astralAction: { base: string; id: string; at: number } | undefined
+let astralActionInFlight:
+  | { base: string; promise: Promise<string> }
+  | undefined
 const ACTION_TTL = 6 * 60 * 60 * 1000
+const CHUNK_DISCOVERY_CONCURRENCY = 6
 
 export function findServerActionId(
   js: string,
@@ -251,17 +255,11 @@ async function readText(
   return text
 }
 
-async function discoverAstralAction(
+async function discoverAstralActionUncached(
   manifest: PluginManifest,
   base: string,
   signal: AbortSignal
 ): Promise<string> {
-  if (
-    astralAction &&
-    astralAction.base === base &&
-    Date.now() - astralAction.at < ACTION_TTL
-  )
-    return astralAction.id
   const html = await readText(
     new URL('/search?q=game', base).href,
     manifest,
@@ -276,25 +274,64 @@ async function discoverAstralAction(
       ].map((match) => new URL(match[1].replace(/&amp;/g, '&'), base).href)
     )
   ].filter((chunk) => new URL(chunk).origin === new URL(base).origin)
-  // Os chunks da página aparecem por último; procura deles para os compartilhados.
-  for (const chunk of chunks.reverse().slice(0, 40)) {
-    signal.throwIfAborted()
-    try {
-      const id = findServerActionId(
-        await readText(chunk, manifest, signal),
-        'searchGames'
-      )
-      if (id) {
-        astralAction = { base, id, at: Date.now() }
-        return id
+  // Os chunks da página aparecem por último; procura deles para os compartilhados
+  // em paralelo controlado, cancelando os restantes assim que o ID for achado.
+  const queue = chunks.reverse().slice(0, 40)
+  const foundController = new AbortController()
+  const workerSignal = AbortSignal.any([signal, foundController.signal])
+  let discovered: string | undefined
+  const workerCount = Math.min(CHUNK_DISCOVERY_CONCURRENCY, queue.length)
+  const worker = async () => {
+    while (queue.length && !discovered && !workerSignal.aborted) {
+      const chunk = queue.shift()!
+      try {
+        const id = findServerActionId(
+          await readText(chunk, manifest, workerSignal),
+          'searchGames'
+        )
+        if (id && !discovered) {
+          discovered = id
+          foundController.abort()
+          return
+        }
+      } catch {
+        /* Próximo chunk. */
       }
-    } catch {
-      /* Próximo chunk. */
     }
   }
+  await Promise.all(Array.from({ length: workerCount }, worker))
+  if (discovered) {
+    astralAction = { base, id: discovered, at: Date.now() }
+    return discovered
+  }
+  signal.throwIfAborted()
   throw new Error(
     'Não foi possível localizar a busca do AstralGames (o site pode ter mudado).'
   )
+}
+
+async function discoverAstralAction(
+  manifest: PluginManifest,
+  base: string,
+  signal: AbortSignal
+): Promise<string> {
+  if (
+    astralAction &&
+    astralAction.base === base &&
+    Date.now() - astralAction.at < ACTION_TTL
+  )
+    return astralAction.id
+  if (astralActionInFlight && astralActionInFlight.base === base) {
+    return astralActionInFlight.promise
+  }
+  const promise = discoverAstralActionUncached(manifest, base, signal).finally(
+    () => {
+      if (astralActionInFlight?.promise === promise)
+        astralActionInFlight = undefined
+    }
+  )
+  astralActionInFlight = { base, promise }
+  return promise
 }
 
 /** Lê a linha `1:{...}` do fluxo RSC devolvido pela server action. */
@@ -314,6 +351,7 @@ export function parseServerActionPayload(text: string): any {
 
 export function resetAstralActionCache() {
   astralAction = undefined
+  astralActionInFlight = undefined
 }
 
 async function astralSearch(
@@ -322,7 +360,9 @@ async function astralSearch(
   query: string,
   signal: AbortSignal
 ): Promise<GhostSearchResult[]> {
+  let lastStatus: number | undefined
   for (let attempt = 0; attempt < 2; attempt++) {
+    signal.throwIfAborted()
     const action = await discoverAstralAction(manifest, base, signal)
     const response = await NetworkGuard.safeFetch(
       new URL('/', base).href,
@@ -336,11 +376,16 @@ async function astralSearch(
           Origin: new URL(base).origin,
           Referer: new URL(`/search?q=${encodeURIComponent(query)}`, base).href
         },
-        body: JSON.stringify([query]),
-        timeoutMs: 10000
+        body: JSON.stringify([
+          query,
+          { page: 1, limit: MAX_RESULTS, sortBy: 'relevance' }
+        ]),
+        timeoutMs: 10000,
+        signal
       },
       manifest
     )
+    lastStatus = response.status
     const payload = response.ok
       ? parseServerActionPayload(response.data)
       : undefined
@@ -367,7 +412,11 @@ async function astralSearch(
       ]
     })
   }
-  throw new Error('A busca do AstralGames não respondeu como esperado.')
+  throw new Error(
+    lastStatus && lastStatus >= 400
+      ? `A busca do AstralGames respondeu HTTP ${lastStatus}.`
+      : 'A busca do AstralGames não respondeu como esperado.'
+  )
 }
 
 // ------------------------------------------------------------------ ZeiGames

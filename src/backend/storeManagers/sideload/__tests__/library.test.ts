@@ -1,4 +1,4 @@
-import SideloadLibraryManager from '../library'
+import SideloadLibraryManager, { updateSideloadGameTitle } from '../library'
 import { libraryStore } from '../electronStores'
 import { sanitizeExistingSideloadLibrary } from '../scanner'
 import { GameInfo } from 'common/types'
@@ -297,5 +297,53 @@ describe('SideloadLibraryManager - Connected Accounts & is_installed integrity',
 
     expect(returnedId).toBe('existing-longshot-id')
     expect(libraryStore.get('games', [])).toHaveLength(1)
+  })
+
+  test('updateSideloadGameTitle updates title in-place without triggering refreshLibrary or dropping recomp metadata', () => {
+    const { sendFrontendMessage } = jest.requireMock('backend/ipc')
+    sendFrontendMessage.mockClear()
+
+    libraryStore.set('games', [
+      {
+        runner: 'sideload',
+        app_name: 'recomp-mk8-online',
+        title: 'Mario Kart 8 Online',
+        art_cover: 'https://cdn.example.com/mk8.jpg',
+        art_square: 'https://cdn.example.com/mk8.jpg',
+        canRunOffline: true,
+        is_installed: true,
+        folder_name: 'D:\\Recomps\\mk8',
+        install: {
+          executable: 'D:\\Recomps\\mk8\\mk8.exe',
+          install_path: 'D:\\Recomps\\mk8',
+          recompId: 'mk8-online',
+          romPlatform: 'wiiu',
+          platform: 'Windows'
+        }
+      } as any
+    ])
+
+    expect(updateSideloadGameTitle('recomp-mk8-online', 'Mario Kart 8')).toBe(
+      true
+    )
+    const updated = libraryStore.get('games', [])[0]
+    expect(updated.title).toBe('Mario Kart 8')
+    expect(updated.install.recompId).toBe('mk8-online')
+    expect(updated.install.romPlatform).toBe('wiiu')
+    expect(updated.folder_name).toBe('D:\\Recomps\\mk8')
+    expect(sendFrontendMessage).not.toHaveBeenCalled()
+
+    // Chamada idempotente com o mesmo título não regrava nem emite evento
+    expect(updateSideloadGameTitle('recomp-mk8-online', 'Mario Kart 8')).toBe(
+      false
+    )
+  })
+
+  test('SideloadLibraryManager.refresh returns null without warning spam', async () => {
+    const { logWarning } = jest.requireMock('backend/logger')
+    logWarning.mockClear()
+
+    await expect(manager.refresh()).resolves.toBeNull()
+    expect(logWarning).not.toHaveBeenCalled()
   })
 })

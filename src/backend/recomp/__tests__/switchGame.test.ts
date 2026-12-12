@@ -79,6 +79,11 @@ describe('recomps que pedem o jogo de Switch extraído', () => {
       )
     ).toEqual(['1.0.0', '4.0.0'])
     expect(versionsInLabel('the folder with exefs and romfs')).toEqual([])
+    expect(
+      versionsInLabel(
+        "error: ExeFS has unsupported main Build ID 891687F016A18F17 (supported Super Mario 3D World + Bowser's Fury versions: 1.0.0 and 1.2.2)"
+      )
+    ).toEqual(['1.0.0', '1.2.2'])
     expect(versionsInLabel(undefined)).toEqual([])
   })
 

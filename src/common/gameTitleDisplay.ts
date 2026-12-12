@@ -1,3 +1,12 @@
+/** Limite máximo de caracteres para edição manual do nome do jogo (até 2 linhas). */
+export const MAX_GAME_TITLE_LENGTH = 64
+export const MAX_GAME_TITLE_LINES = 2
+
+/** Normaliza texto digitado/colado na edição de nome (sem quebras de linha e respeitando o limite). */
+export function sanitizeEditableGameTitle(raw: string): string {
+  return raw.replace(/[\r\n]+/g, ' ').slice(0, MAX_GAME_TITLE_LENGTH)
+}
+
 /** Mesma limpeza de getCanonicalGameTitle (externalGameGroups), sem dependência circular. */
 function canonical(title: string): string {
   return title

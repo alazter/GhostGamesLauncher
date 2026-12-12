@@ -3,7 +3,14 @@ import { tmpdir } from 'os'
 import { join, sep } from 'path'
 import { crc32 } from 'zlib'
 import { normalizeCatalog } from '../catalog'
-import { matchRom, nameScore, scanRomFolder, titleTokens } from '../roms'
+import {
+  matchRom,
+  nameScore,
+  readSwitchTitleIds,
+  scanRomFolder,
+  titleTokens
+} from '../roms'
+import { buildCompatibleRomInfo } from 'frontend/screens/ExternalGames/Recomp/romCompatibility'
 
 const baseApp = {
   repo: 'dev/game',
@@ -109,8 +116,40 @@ describe('normalizeCatalog', () => {
         }
       ]
     })
-    expect(entries[0].supported).toBe(false)
-    expect(entries[0].unsupportedReason).toContain('Disc 2')
+    // O disco 2 o Ghost procura sozinho na pasta de ROMs.
+    expect(entries[0].supported).toBe(true)
+    expect(entries[0].autoInputs).toEqual([
+      expect.objectContaining({ id: 'disc2', kind: 'rom', disc: 2 })
+    ])
+    // Já uma pasta de atualização (PS3) não tem como ser achada sozinha.
+    const folder = normalizeCatalog({
+      apps: [
+        {
+          ...baseApp,
+          id: 'kz2',
+          name: 'KZ2',
+          game: 'KZ2',
+          origin: 'ps3',
+          launcher: {
+            inputs: [
+              { id: 'game', role: 'game', formats: [{ type: 'folder' }] },
+              {
+                id: 'update',
+                role: 'update',
+                label: 'The 1.29 update folder',
+                formats: [{ type: 'folder' }]
+              }
+            ],
+            start: {
+              program: ['m.exe'],
+              args: ['{input:game}', '{input:update}']
+            }
+          }
+        }
+      ]
+    }).entries[0]
+    expect(folder.supported).toBe(false)
+    expect(folder.unsupportedReason).toContain('1.29 update folder')
   })
 
   it('blocks files flagged red by the RecompLauncher scan', () => {
@@ -555,5 +594,190 @@ describe('catalog coverage guard', () => {
       missing: ['new-one'],
       unknownKeys: ['apps_v2']
     })
+  })
+})
+
+function makePfs0(files: Array<{ name: string; data?: Buffer }>): Buffer {
+  const names = files.map((f) => Buffer.from(`${f.name}\0`, 'latin1'))
+  const strTable = Buffer.concat(names)
+  const head = Buffer.alloc(16 + files.length * 24)
+  head.write('PFS0', 0, 'latin1')
+  head.writeUInt32LE(files.length, 4)
+  head.writeUInt32LE(strTable.length, 8)
+  const payloads: Buffer[] = []
+  let dataOffset = 0
+  let strOffset = 0
+  for (let i = 0; i < files.length; i++) {
+    const payload = files[i].data ?? Buffer.alloc(0)
+    const pos = 16 + i * 24
+    head.writeBigUInt64LE(BigInt(dataOffset), pos)
+    head.writeBigUInt64LE(BigInt(payload.length), pos + 8)
+    head.writeUInt32LE(strOffset, pos + 16)
+    dataOffset += payload.length
+    strOffset += names[i].length
+    payloads.push(payload)
+  }
+  return Buffer.concat([head, strTable, ...payloads])
+}
+
+function makeHfs0(files: Array<{ name: string; data?: Buffer }>): Buffer {
+  const names = files.map((f) => Buffer.from(`${f.name}\0`, 'latin1'))
+  const strTable = Buffer.concat(names)
+  const head = Buffer.alloc(16 + files.length * 64)
+  head.write('HFS0', 0, 'latin1')
+  head.writeUInt32LE(files.length, 4)
+  head.writeUInt32LE(strTable.length, 8)
+  const payloads: Buffer[] = []
+  let dataOffset = 0
+  let strOffset = 0
+  for (let i = 0; i < files.length; i++) {
+    const payload = files[i].data ?? Buffer.alloc(0)
+    const pos = 16 + i * 64
+    head.writeBigUInt64LE(BigInt(dataOffset), pos)
+    head.writeBigUInt64LE(BigInt(payload.length), pos + 8)
+    head.writeUInt32LE(strOffset, pos + 16)
+    dataOffset += payload.length
+    strOffset += names[i].length
+    payloads.push(payload)
+  }
+  return Buffer.concat([head, strTable, ...payloads])
+}
+
+describe('Switch NSP/XCI Title ID header verification & compatible ROM hints', () => {
+  let folder = ''
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'ghost-switch-ids-'))
+    mkdirSync(join(folder, 'switch'), { recursive: true })
+  })
+
+  afterEach(() => rmSync(folder, { recursive: true, force: true }))
+
+  it('verifies Switch .nsp by PFS0 ticket Title ID and clears false unverified warning', async () => {
+    const nspPath = join(
+      folder,
+      'switch',
+      'Mario Party Superstars[01006FE013472000][US][v0].nsp'
+    )
+    writeFileSync(
+      nspPath,
+      makePfs0([
+        { name: '01006fe013472000000000000000000b.cert' },
+        { name: '01006fe013472000000000000000000b.tik' },
+        { name: 'c18c446f19205743363c6d08807134cd.cnmt.nca' }
+      ])
+    )
+    expect(await readSwitchTitleIds(nspPath)).toEqual(['01006FE013472000'])
+
+    const entry = {
+      ...normalizeCatalog({
+        apps: [
+          {
+            ...baseApp,
+            id: 'superstarsrecomp',
+            name: 'SuperstarsRecomp',
+            game: 'Mario Party Superstars',
+            origin: 'switch',
+            launcher: {
+              game: {
+                kind: 'iso',
+                extensions: ['nup', 'nsp', 'xci']
+              },
+              start: { program: 'mps.exe' }
+            }
+          }
+        ]
+      }).entries[0],
+      romIds: ['01006FE013472000']
+    }
+
+    const match = await matchRom(entry, await scanRomFolder(folder))
+    expect(match).toMatchObject({
+      path: nspPath,
+      method: 'header',
+      confidence: 0.95
+    })
+    expect(match?.unverified).toBeUndefined()
+
+    // E um .nsp com outro Title ID NÃO passa na verificação por cabeçalho:
+    rmSync(nspPath)
+    const wrongNsp = join(
+      folder,
+      'switch',
+      'Mario Party Superstars [0100999999999000][v0].nsp'
+    )
+    writeFileSync(
+      wrongNsp,
+      makePfs0([{ name: '01009999999990000000000000000001.tik' }])
+    )
+    const wrongMatch = await matchRom(entry, await scanRomFolder(folder))
+    expect(wrongMatch).toMatchObject({
+      path: wrongNsp,
+      method: 'name',
+      unverified: true
+    })
+  })
+
+  it('reads Switch .xci Title ID from secure HFS0 cnmt.xml partition', async () => {
+    const secure = makeHfs0([
+      {
+        name: 'meta.cnmt.xml',
+        data: Buffer.from(
+          '<ContentMeta><Id>0x0100f2c0115b6000</Id></ContentMeta>',
+          'utf8'
+        )
+      }
+    ])
+    const rootHfs0 = makeHfs0([{ name: 'secure', data: secure }])
+    const xciHeader = Buffer.alloc(0x200)
+    xciHeader.write('HEAD', 0x100, 'latin1')
+    xciHeader.writeBigUInt64LE(BigInt(0x200), 0x130)
+    xciHeader.writeBigUInt64LE(BigInt(rootHfs0.length), 0x138)
+    const xciPath = join(folder, 'switch', 'totk.xci')
+    writeFileSync(xciPath, Buffer.concat([xciHeader, rootHfs0]))
+
+    expect(await readSwitchTitleIds(xciPath)).toEqual(['0100F2C0115B6000'])
+  })
+
+  it('builds clear compatible ROM details (description, IDs, dumps, build IDs and formats)', () => {
+    const switchInfo = buildCompatibleRomInfo({
+      romLabel:
+        'Your Mario Party Superstars copy (v1.0.0, v1.1.0, or v1.1.1 — .nsp, .xci, or extracted folder with exefs and romfs)',
+      needs: 'Your own copy of Mario Party Superstars',
+      romIds: ['01006FE013472000'],
+      romExtensions: ['nup', 'nsp', 'xci'],
+      romAcceptsFolder: true,
+      originName: 'Nintendo Switch'
+    })
+    expect(switchInfo.description).toContain('v1.0.0, v1.1.0, or v1.1.1')
+    expect(switchInfo.details).toContain('ID esperado: 01006FE013472000')
+    expect(switchInfo.details).toContain(
+      'Formatos: .nup, .nsp, .xci ou pasta extraída'
+    )
+
+    const snesInfo = buildCompatibleRomInfo({
+      romLabel: 'Your Final Fantasy Mystic Quest (USA) (Rev 1) SNES ROM',
+      romDumps: [{ name: 'USA (Rev 1)' }, { name: 'USA (Rev 1) (.smc)' }],
+      romExtensions: ['sfc', 'smc'],
+      romAcceptsFolder: false,
+      originName: 'Super Nintendo'
+    })
+    expect(snesInfo.details).toContain('Versões aceitas: USA (Rev 1) (.smc)')
+    expect(snesInfo.details).toContain('Formatos: .sfc, .smc')
+
+    const shortLabelInfo = buildCompatibleRomInfo({
+      romLabel: 'Disc 1',
+      needs: 'Your own copy of Blue Dragon',
+      romIds: ['4D5307DF'],
+      romNupBuildIds: ['ec47e6f8'],
+      romExtensions: ['iso', 'xex'],
+      romAcceptsFolder: false,
+      originName: 'Xbox 360'
+    })
+    expect(shortLabelInfo.description).toBe(
+      'Your own copy of Blue Dragon (Disc 1)'
+    )
+    expect(shortLabelInfo.details).toContain('ID esperado: 4D5307DF')
+    expect(shortLabelInfo.details).toContain('Build ID: ec47e6f8')
   })
 })

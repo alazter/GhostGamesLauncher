@@ -10,7 +10,12 @@ import type {
 export function useGameStoreSources(
   game: GhostSearchResult | undefined,
   known: GhostSearchResult[],
-  enabledProviders: string[]
+  enabledProviders: string[],
+  /**
+   * false = não dispara uma nova busca em todas as lojas (ex.: a busca principal
+   * ainda está rodando, ou já procurou em todas as lojas). Usa só `known`.
+   */
+  discover = true
 ) {
   const group = game
     ? externalTitleGroupKey(game.title, game.platform || 'windows')
@@ -26,7 +31,7 @@ export function useGameStoreSources(
   }>()
 
   useEffect(() => {
-    if (!group || !title || providers === '[]') return
+    if (!discover || !group || !title || providers === '[]') return
     let current = true
     let pending = cache.current.get(key)
     if (!pending) {
@@ -48,9 +53,9 @@ export function useGameStoreSources(
     return () => {
       current = false
     }
-  }, [group, title, providers, key])
+  }, [discover, group, title, providers, key])
 
-  const current = result?.key === key ? result : undefined
+  const current = discover && result?.key === key ? result : undefined
   const sources = useMemo(() => {
     const enabled = new Set(JSON.parse(providers) as string[])
     const discovered = (current?.sources || []).filter(
@@ -70,7 +75,7 @@ export function useGameStoreSources(
   }, [current, known, game, providers, group])
   return {
     sources,
-    loading: Boolean(group && providers !== '[]' && !current),
+    loading: Boolean(discover && group && providers !== '[]' && !current),
     failed: Boolean(current?.failed)
   }
 }

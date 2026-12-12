@@ -299,6 +299,7 @@ export class NetworkGuard {
       headers?: Record<string, string>
       body?: string
       timeoutMs?: number
+      signal?: AbortSignal
     } = {},
     manifest: PluginManifest
   ): Promise<{
@@ -318,6 +319,9 @@ export class NetworkGuard {
       () => controller.abort(),
       options.timeoutMs || 15000
     )
+    const requestSignal = options.signal
+      ? AbortSignal.any([options.signal, controller.signal])
+      : controller.signal
 
     try {
       let currentUrl = check.parsedUrl.toString()
@@ -334,7 +338,7 @@ export class NetworkGuard {
             ...options.headers
           },
           body: hop === 0 ? options.body : undefined,
-          signal: controller.signal
+          signal: requestSignal
         } as RequestInit)
 
         if ([301, 302, 303, 307, 308].includes(response.status)) {

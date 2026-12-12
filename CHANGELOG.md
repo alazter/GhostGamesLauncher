@@ -4,6 +4,13 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.1-beta — 12/12/2026
+
+- 🎮 Grande evolução nos **Recomps**: extrator nativo de jogos de Switch (`prod.keys` e updates preenchidos automaticamente), pré-validação nativa de `.nup` (TOC/Title ID/Build ID) e verificação direta de Title ID em `.nsp`/`.nsz`/`.xci`/`.xcz` sem `prod.keys`, compilação automática headless do *Super Mario 3D Land Recompiled*, equivalência `.cci`↔`.3ds` (NCSD/NCCH), indicação copiável da **ROM compatível** e reconciliação de capas em recomps homônimos.
+- 🕹️ Novo card **"Plataforma e Recomp"** na aba Geral das Configurações do Jogo com 35 logos vetoriais oficiais de consoles, nome oficial e link direto para o projeto, além da distribuição por coluna (`1 5 / 2 6 / 3 7 / 4 8`) e numeração em *Organizar Seções*.
+- ✏️ Edição instantânea de nomes de jogos sem travamentos nem explosão de logs, agora com suporte a nomes longos de até 64 caracteres em no máximo 2 linhas no `HeroPanel`, configurações e fallback de capa.
+- ⚡ Descoberta paralela de chunks na busca do **AstralGames** com cancelamento imediato (`AbortSignal.any`) e padronização de cards Recomp em *Downloads* / *Concluídos* + correção de ícones neon no spinner.
+
 ## 0.5.0-beta — 10/12/2026
 
 - 🎮 Ecossistema completo de **Recomps** (`RecompLauncher`) na Busca, Biblioteca, Plugins e Downloads: associação automática de ROMs, fila numerada, selo antivírus "Seguro", avaliações de jogadores, preparo direto pela Biblioteca e remoção do logo duplicado nas capas Recomp.

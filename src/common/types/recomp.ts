@@ -114,9 +114,16 @@ export interface RecompEntry {
   romFolder?: string
   romName?: string
   romLabel?: string
+  /**
+   * Outros nomes do jogo, para achar a ROM quando o nome do recomp é outro ("Wondershot" é o recomp de "Super
+   * Mario Bros. Wonder – Nintendo Switch 2 Edition"): o que vem entre parênteses no nome e o citado no texto.
+   */
+  romTitles?: string[]
   romExtensions: string[]
   romAcceptsFolder: boolean
   romIds?: string[]
+  /** Build IDs de `exefs/main` exigidos pelo `check.nup_build_id` do recomplauncher.json (ex.: `ec47e6f8`). */
+  romNupBuildIds?: string[]
   romDumps?: Array<{ name?: string; size?: number; crc32?: string }>
   /**
    * O recomp só aceita a pasta do jogo de Switch já extraída (exefs/ e romfs/). O Ghost monta essa pasta a
@@ -141,9 +148,26 @@ export interface RecompEntry {
    */
   autoInputs?: Array<{
     id: string
-    kind: 'switch-keys' | 'switch-update'
+    /**
+     * switch-keys: prod.keys dos emuladores. switch-update: atualização na pasta de ROMs. switch-firmware: pasta
+     * de firmware do emulador. bios: BIOS na pasta bios do RetroBat. rom: outro disco/jogo/arquivo, achado na
+     * pasta de ROMs como o jogo principal (ID, dump, nome), sem repetir arquivo.
+     */
+    kind: 'switch-keys' | 'switch-update' | 'switch-firmware' | 'bios' | 'rom'
     label?: string
     versions?: string[]
+    extensions?: string[]
+    acceptsFolder?: boolean
+    ids?: string[]
+    dumps?: Array<{ name?: string; size?: number; crc32?: string }>
+    /** Disco N de um jogo em vários discos. */
+    disc?: number
+    /** Nome do jogo tirado do texto da entrada ("Your Sneak King disc image." → "Sneak King"). */
+    name?: string
+    /** Nome exato de arquivo citado no texto (ex.: o .pkg da atualização). */
+    fileName?: string
+    /** Atualização: só vale arquivo com cara de atualização (nome ou tipo do pacote). */
+    update?: boolean
     /** Entrada opcional: sem arquivo, o argumento que a cita é omitido. */
     optional?: boolean
   }>
@@ -163,6 +187,8 @@ export interface RecompRomMatch {
    * pode ser outra revisão/região, que o recomp não aceita.
    */
   unverified?: boolean
+  /** Aviso específico em PT-BR quando a pré-validação da ROM detecta incompatibilidade (ex.: .nup de Switch 1 ou build errado). */
+  warning?: string
 }
 
 export interface RecompInstalled {
@@ -176,6 +202,8 @@ export interface RecompInstalled {
   installedAt: string
   updatedAt?: string
   prepared?: boolean
+  /** Arquivos extras que o Ghost achou para o recomp (id da entrada → caminho), reusados ao abrir o jogo. */
+  inputs?: Record<string, string>
   /** Data de publicação da release instalada (catálogo do RecompLauncher). */
   releasedAt?: string
 }
@@ -183,6 +211,14 @@ export interface RecompInstalled {
 /** Versão instalada × mais recente do catálogo do RecompLauncher, para o selo de versão da Biblioteca. */
 export interface RecompVersionInfo {
   id: string
+  /** Nome oficial do projeto no catálogo do RecompLauncher (ex.: "Savage Wind Recomp", "Longshot"). */
+  recompName?: string
+  /** ID da plataforma original do jogo (ex.: "switch", "switch2", "3ds", "n64", "x360", "ps2"). */
+  origin?: string
+  /** Nome oficial da plataforma original (ex.: "Nintendo Switch", "Nintendo Switch 2", "Nintendo 3DS"). */
+  originName?: string
+  /** URL do projeto no GitHub/GitLab/RecompLauncher. */
+  repoUrl?: string
   installedTag: string
   installedVersion: string
   installedReleasedAt?: string

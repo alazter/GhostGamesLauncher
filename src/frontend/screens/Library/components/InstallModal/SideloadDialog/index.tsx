@@ -18,6 +18,10 @@ import {
   GameCandidate
 } from 'common/types'
 import {
+  MAX_GAME_TITLE_LENGTH,
+  sanitizeEditableGameTitle
+} from 'common/gameTitleDisplay'
+import {
   CachedImage,
   TextInputField,
   PathSelectionBox,
@@ -185,7 +189,7 @@ export default function SideloadDialog({
   )
 
   function handleTitle(value: string) {
-    value = removeSpecialcharacters(value)
+    value = sanitizeEditableGameTitle(removeSpecialcharacters(value))
     setTitle(value)
   }
 
@@ -499,7 +503,7 @@ export default function SideloadDialog({
     await refreshLibrary({
       library: 'sideload',
       runInBackground: true,
-      checkForUpdates: true
+      checkForUpdates: false
     })
     setAddingApp(false)
     return backdropClick()
@@ -932,7 +936,7 @@ export default function SideloadDialog({
       await refreshLibrary({
         library: 'sideload',
         runInBackground: true,
-        checkForUpdates: true
+        checkForUpdates: false
       })
       backdropClick()
     } catch (err) {
@@ -965,7 +969,7 @@ export default function SideloadDialog({
               await refreshLibrary({
                 library: 'sideload',
                 runInBackground: true,
-                checkForUpdates: true
+                checkForUpdates: false
               })
               window.dispatchEvent(
                 new CustomEvent('heroicSelectGameInline', {
@@ -1328,7 +1332,7 @@ export default function SideloadDialog({
                         onBlur={async () => searchImage()}
                         htmlId="sideload-title"
                         value={title}
-                        maxLength={40}
+                        maxLength={MAX_GAME_TITLE_LENGTH}
                       />
 
                       {!hasSgdbKey && (

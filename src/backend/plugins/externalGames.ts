@@ -4916,6 +4916,20 @@ export class ExternalGames {
         }
       }
 
+      // Se o jogo for um Recomp, limpa imediatamente o registro dele no RecompManager
+      // para que uma futura instalação seja tratada do zero (como primeira vez).
+      const recompId =
+        libraryGame?.install?.recompId ||
+        (appName.startsWith('recomp-')
+          ? appName.slice('recomp-'.length)
+          : undefined)
+      if (recompId) {
+        try {
+          const { RecompManager } = await import('backend/recomp/manager')
+          RecompManager.get().forgetInstallation(recompId)
+        } catch {}
+      }
+
       if (!deleteFiles) {
         // Remover da biblioteca: limpa o registro de instalação e remove de libraryStore
         this.state.installations = this.state.installations.filter(

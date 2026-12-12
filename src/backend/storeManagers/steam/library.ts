@@ -620,7 +620,10 @@ export default class SteamLibraryManager implements LibraryManager {
     if (!account) return []
 
     const { steamPath } = account
+    const normalizePathKey = (p: string) =>
+      p.replace(/[/\\]+$/, '').toLowerCase()
     const libraryPaths: string[] = [steamPath]
+    const seenLibPaths = new Set<string>([normalizePathKey(steamPath)])
 
     const vdfPath = join(steamPath, 'steamapps', 'libraryfolders.vdf')
     if (existsSync(vdfPath)) {
@@ -629,7 +632,9 @@ export default class SteamLibraryManager implements LibraryManager {
         const pathMatches = [...vdfContent.matchAll(/"path"\s+"([^"]+)"/g)]
         for (const m of pathMatches) {
           const libPath = m[1].replace(/\\\\/g, '\\').replace(/\//g, '\\')
-          if (existsSync(libPath) && !libraryPaths.includes(libPath)) {
+          const key = normalizePathKey(libPath)
+          if (existsSync(libPath) && !seenLibPaths.has(key)) {
+            seenLibPaths.add(key)
             libraryPaths.push(libPath)
           }
         }
@@ -642,6 +647,7 @@ export default class SteamLibraryManager implements LibraryManager {
     }
 
     const updateableGames: string[] = []
+    const seenAppIds = new Set<string>()
 
     for (const libPath of libraryPaths) {
       const steamappsDir = join(libPath, 'steamapps')
@@ -654,7 +660,8 @@ export default class SteamLibraryManager implements LibraryManager {
           if (!match) continue
 
           const appid = match[1]
-          if (IGNORED_STEAM_APP_IDS.has(appid)) continue
+          if (IGNORED_STEAM_APP_IDS.has(appid) || seenAppIds.has(appid))
+            continue
 
           try {
             const acfContent = readFileSync(join(steamappsDir, file), 'utf8')
@@ -713,6 +720,7 @@ export default class SteamLibraryManager implements LibraryManager {
                 hasTargetBuildDiff ||
                 hasPendingDownload)
             ) {
+              seenAppIds.add(appid)
               logInfo(
                 `Steam game update available for AppID ${appid} (${nameMatch ? nameMatch[1] : appid})`,
                 LogPrefix.Steam
