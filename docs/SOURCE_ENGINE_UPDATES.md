@@ -41,3 +41,11 @@ Uso: reiniciar o Ghost com a correção, abrir Plugins → Motores de navegaçã
 
 Fonte: [Obscura 0.2.5 oficial](https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.5).
 Build final de produção concluído com sucesso em 18/10/2026; permanecem os avisos existentes de chunks grandes e importações. O botão da atualização foi confirmado no componente real mesmo com HTTP404 do catálogo Ghost. Nenhuma publicação remota foi feita.
+
+## 12/12/2026 — Homologação automática destravada
+
+O workflow `Validate and publish source engines` nunca tinha concluído a validação. As últimas falhas aconteciam depois do self-test do Scrapling, no runtime smoke: o Electron 43 não baixa mais o binário no `postinstall`, então `node_modules/electron/dist/electron.exe` não existia no CI. Agora o workflow roda `node node_modules/electron/install.js` e confere o executável. A publicação só acontece a partir da `main`, e execuções manuais em branches WIP apenas validam. Quando uma execução agendada falha, o workflow abre ou comenta a issue "Homologação automática dos motores falhou".
+
+Fluxo sem intervenção: o upstream publica uma versão estável; a execução diária (08:30 UTC) empacota, testa e publica `engines-scrapling-<versão>` e o `engines-stable/catalog.json`; os Ghosts com atualização automática ativada (padrão) instalam a versão na próxima verificação horária. "Restaurar versão anterior" continua disponível.
+
+Validação: [execução manual](https://github.com/alazter/GhostGamesLauncher/actions/runs/49031997915) com Scrapling 0.5.3, 211 testes, self-test e runtime smoke aprovados.
