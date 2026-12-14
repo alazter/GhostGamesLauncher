@@ -19,6 +19,7 @@ O código tem quatro camadas. Nunca importe entre elas fora da ponte de IPC:
 
 - **Regra Canônica 62**: nunca altere tamanho, largura, altura ou proporção (`aspect-ratio: 173/275`) das capas da Biblioteca sem pedido explícito e confirmação do usuário.
 - **Regra Canônica 197**: toda alteração de código é registrada em `alterações.md` com data e hora (`[DD/MM/AAAA às HH:MM]`), motivação, o que foi feito, arquivos e impacto. Consulte o arquivo antes de programar para reaproveitar padrões.
+- **Regra Canônica 199 ("boa noite" = Aprovação, Commit, Merge e Push)**: quando o usuário enviar **"boa noite"**, tudo deve ser automaticamente validado/aprovado (`pnpm run codecheck` com 0 erros + testes Jest afetados), documentado (`review.md` e `alterações.md`, sem bytes NUL) e enviado ao GitHub sem pedir confirmação extra: sincronizar `origin/main`, criar/atualizar `heroic_launcher_WIP/AAAA-MM-DD`, `commit`, `push`, fazer `merge` na `main`, `push` na `main` e confirmar árvore limpa.
 - O resumo diário das mudanças fica em `review.md`. Regras de release e de agentes ficam em `.agents/AGENTS.md`.
 - Nada de diálogos nativos brancos do Windows (`dialog.showMessageBox`) em fluxos novos: use os modais Cyber Neon do app.
 - Brilho neon em ícones/botões nunca usa `filter: drop-shadow` (vira um quadrado escuro dentro de painéis com `backdrop-filter`): use `<NeonIcon />` (camadas de traço no formato do ícone) ou contorno por `stroke` + `paint-order: stroke`. Ver a Regra do Neon no Formato do Ícone em `.agents/AGENTS.md`.
@@ -81,7 +82,7 @@ pnpm start                 # modo dev com HMR
 - **Testes unitários**: `pnpm test` (Jest). Testes ficam em `__tests__/` ao lado do código.
 - **E2E**: `pnpm test:e2e` (Playwright, pasta `e2e/`)
 - **Build portátil Windows**: `pnpm dist:win`; release publicada: `pnpm release:win`
-- **Branches**: o trabalho do dia vai em `heroic_launcher_WIP/AAAA-MM-DD` e depois entra na `main`. Releases seguem `.agents/AGENTS.md` (título `👻 Ghost vX.Y.Z`).
+- **Branches**: o trabalho do dia vai em `heroic_launcher_WIP/AAAA-MM-DD` e depois entra na `main` (gatilho automático ao receber **"boa noite"** — Regra Canônica 199: validar, commitar, mesclar na `main` e dar `push`). Releases seguem `.agents/AGENTS.md` (título `👻 Ghost vX.Y.Z`).
 
 ## Testes
 
