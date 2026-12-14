@@ -7,9 +7,13 @@ import useGlobalState from 'frontend/state/GlobalStateV2'
 import { gameOverridesStore } from 'frontend/helpers/electronStores'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
+  faCheckCircle,
+  faClock,
   faCopy,
   faDownload,
+  faExclamationTriangle,
   faFileExport,
+  faFolderOpen,
   faList,
   faPlay,
   faRedo,
@@ -19,13 +23,22 @@ import {
 import type {
   RecompJob,
   RecompListItem,
+  RecompManualItem,
   RecompState
 } from 'common/types/recomp'
 import CachedImage from 'frontend/components/UI/CachedImage'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import AutoScroll from 'frontend/screens/ExternalGames/Recomp/AutoScroll'
 import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
+import RecompPlatformLogo, {
+  resolveRecompOriginName
+} from 'frontend/screens/ExternalGames/Recomp/RecompPlatformLogo'
 import { recompLauncherUrl } from 'frontend/screens/ExternalGames/Recomp/RecompOriginBadge'
+import { buildCompatibleRomInfo } from 'frontend/screens/ExternalGames/Recomp/romCompatibility'
+import {
+  contentSummary,
+  needsContentAttention
+} from 'frontend/screens/ExternalGames/Recomp/contentStatus'
 
 const PHASES: Record<RecompJob['status'], string> = {
   queued: 'Na fila',
@@ -64,7 +77,10 @@ function primaryErrorLine(error?: string): string {
     .filter(Boolean)
   if (!lines.length) return ''
   const first = lines[0]
-  if (/^A preparação parou com o código \d+\.?$/i.test(first) && lines.length > 1) {
+  if (
+    /^A preparação parou com o código \d+\.?$/i.test(first) &&
+    lines.length > 1
+  ) {
     const meaningful = lines
       .slice(1)
       .reverse()
@@ -204,6 +220,11 @@ export function useRecompDownloads() {
   const [state, setState] = useState<RecompState>()
   // Capa e nome dos recomps instalados (para os que ainda precisam de preparo).
   const [installedItems, setInstalledItems] = useState<RecompListItem[]>([])
+  // Dados ao vivo (incluindo detecção da ROM atual) para os itens da fila manual.
+  const [manualCatalogItems, setManualCatalogItems] = useState<
+    Record<string, RecompListItem>
+  >({})
+  const [manualRefreshTick, setManualRefreshTick] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -219,7 +240,9 @@ export function useRecompDownloads() {
   }, [])
 
   const unpreparedIds = Object.values(state?.installed || {})
-    .filter((installed) => !installed.prepared)
+    .filter(
+      (installed) => !installed.prepared || needsContentAttention(installed)
+    )
     .map((installed) => installed.id)
     .join(',')
   useEffect(() => {
@@ -230,10 +253,52 @@ export function useRecompDownloads() {
       .catch(() => undefined)
   }, [unpreparedIds])
 
+  const manualEntries = Object.values(state?.manualQueue || {}).sort((a, b) =>
+    (b.addedAt || '').localeCompare(a.addedAt || '')
+  )
+  const manualIdsKey = manualEntries
+    .map((item) => `${item.id}:${state?.settings?.manualRoms?.[item.id] || ''}`)
+    .join('|')
+  useEffect(() => {
+    if (!manualIdsKey) {
+      setManualCatalogItems({})
+      return
+    }
+    let alive = true
+    const ids = Object.keys(state?.manualQueue || {})
+    void Promise.all(
+      ids.map(async (id) => {
+        const manual = state?.manualQueue?.[id]
+        const query = manual?.id || manual?.title || id
+        try {
+          const result = await window.api.recompList({
+            query,
+            page: 1,
+            pageSize: 20
+          })
+          return result.items.find((entry) => entry.id === id)
+        } catch {
+          return undefined
+        }
+      })
+    ).then((items) => {
+      if (!alive) return
+      const map: Record<string, RecompListItem> = {}
+      for (const item of items) {
+        if (item) map[item.id] = item
+      }
+      setManualCatalogItems(map)
+    })
+    return () => {
+      alive = false
+    }
+  }, [manualIdsKey, manualRefreshTick, state?.manualQueue])
+
   // Recomp instalado que ainda não foi preparado (recompilado) e não tem nada rodando: card "Precisa preparar".
+  // Também o recomp pronto com DLC/atualização faltando ou ainda não aplicada: mesmo card, mesma tag.
   const unprepared = Object.values(state?.installed || {}).filter(
     (installed) =>
-      !installed.prepared &&
+      (!installed.prepared || needsContentAttention(installed)) &&
       (!state?.jobs[installed.id] ||
         ['done', 'error'].includes(state.jobs[installed.id].status))
   )
@@ -267,13 +332,24 @@ export function useRecompDownloads() {
   // Concluídos saem de "Baixando agora" e vão para a área de Concluídos.
   const activeJobs = visibleJobs.filter((job) => job.status !== 'done')
   const doneJobs = visibleJobs.filter((job) => job.status === 'done')
+  const manualItems: Array<{
+    item: RecompManualItem
+    live?: RecompListItem
+  }> = manualEntries
+    .filter((entry) => !activeJobs.some((job) => job.id === entry.id))
+    .map((item) => ({
+      item,
+      live: manualCatalogItems[item.id]
+    }))
   return {
     setState,
     installed: state?.installed || {},
     prepareCards,
+    manualItems,
+    refreshManualRoms: () => setManualRefreshTick((n) => n + 1),
     visibleJobs: activeJobs,
     doneJobs,
-    count: activeJobs.length + prepareCards.length
+    count: activeJobs.length + prepareCards.length + manualItems.length
   }
 }
 
@@ -388,6 +464,8 @@ export function RecompFinishedCard({
             <AutoScroll className="dmFinishedTime">
               {errorMsg ? (
                 <span style={{ color: '#ff4d6d' }}>{errorMsg}</span>
+              ) : job.needsSetup ? (
+                <span style={{ color: '#fbbf24' }}>{job.needsSetup}</span>
               ) : (
                 [
                   KINDS[kind],
@@ -398,7 +476,13 @@ export function RecompFinishedCard({
                   .join(' · ')
               )}
             </AutoScroll>
-            <span className="dmCompletedBadge">Concluído</span>
+            {job.needsSetup ? (
+              <span className="dmCompletedBadge dmNeedsSetupBadge">
+                Falta montar o jogo
+              </span>
+            ) : (
+              <span className="dmCompletedBadge">Concluído</span>
+            )}
           </div>
           <div className="dmFinishedActions">
             <button
@@ -442,17 +526,85 @@ export default function RecompDownloadCards({
 }: {
   model: RecompDownloadsModel
 }) {
-  const { setState, prepareCards, visibleJobs, installed: installedMap } = model
+  const {
+    setState,
+    prepareCards,
+    manualItems,
+    refreshManualRoms,
+    visibleJobs,
+    installed: installedMap
+  } = model
   const { nameOf, coverOf } = useRecompDisplay(installedMap)
   const [openLog, setOpenLog] = useState<string>()
   const [notice, setNotice] = useState<string>()
+  const [manualBusyId, setManualBusyId] = useState<string>()
   if (!model.count) return null
+
+  const cleanErr = (error: unknown) =>
+    (error instanceof Error ? error.message : String(error)).replace(
+      /^Error invoking remote method '[^']+': (Error: )?/,
+      ''
+    )
+
+  const startManual = async (id: string) => {
+    setManualBusyId(id)
+    setNotice('')
+    try {
+      const next = await window.api.recompStartManual(id)
+      setState(next)
+    } catch (error) {
+      setNotice(cleanErr(error))
+    } finally {
+      setManualBusyId(undefined)
+    }
+  }
+
+  const chooseManualRom = async (id: string) => {
+    setManualBusyId(id)
+    setNotice('')
+    try {
+      const next = await window.api.recompSetRom(id)
+      setState(next)
+      refreshManualRoms()
+    } catch (error) {
+      setNotice(cleanErr(error))
+    } finally {
+      setManualBusyId(undefined)
+    }
+  }
+
+  const rescanManualRoms = async (id: string) => {
+    setManualBusyId(id)
+    setNotice('')
+    try {
+      const next = await window.api.recompRescanRoms()
+      setState(next)
+      refreshManualRoms()
+    } catch (error) {
+      setNotice(cleanErr(error))
+    } finally {
+      setManualBusyId(undefined)
+    }
+  }
+
+  const removeManual = async (id: string) => {
+    setManualBusyId(id)
+    setNotice('')
+    try {
+      const next = await window.api.recompRemoveManual(id)
+      setState(next)
+    } catch (error) {
+      setNotice(cleanErr(error))
+    } finally {
+      setManualBusyId(undefined)
+    }
+  }
 
   const prepare = (id: string) =>
     window.api
       .recompReapply(id)
       .then(setState)
-      .catch((error) => setNotice(String(error)))
+      .catch((error) => setNotice(cleanErr(error)))
 
   const exportReport = async (id: string) => {
     try {
@@ -482,6 +634,211 @@ export default function RecompDownloadCards({
           {notice}
         </p>
       )}
+      {manualItems.map(({ item, live }) => {
+        const displayTitle = nameOf(item.id, item.title)
+        const cover = coverOf(item.id, item.cover) || fallbackImage
+        const romSource = live || item
+        const compat = buildCompatibleRomInfo({
+          romLabel: romSource.romLabel,
+          needs: romSource.needs,
+          romDumps: romSource.romDumps,
+          romIds: romSource.romIds,
+          romNupBuildIds: romSource.romNupBuildIds,
+          romExtensions: romSource.romExtensions || [],
+          romAcceptsFolder: Boolean(romSource.romAcceptsFolder),
+          originName: resolveRecompOriginName(
+            romSource.origin,
+            romSource.originName
+          )
+        })
+        const romMatch = live?.rom
+        const romFileName = romMatch?.path
+          ? romMatch.path.split(/[\\/]/).pop()
+          : ''
+        const originLabel = resolveRecompOriginName(
+          item.origin,
+          item.originName
+        )
+        const isBusy = manualBusyId === item.id
+        return (
+          <div
+            key={`manual-${item.id}`}
+            className="dmActiveCard dmExternalActiveCard dmExternalExpanded recompDownloadCard recompManualCard"
+          >
+            <div className="dmGlassBgContainer">
+              <CachedImage
+                src={cover}
+                fallback={fallbackImage}
+                alt=""
+                className="dmGlassBgImg"
+              />
+              <div className="dmGlassOverlay" />
+            </div>
+            <div className="dmActiveCoverWrapper">
+              <CachedImage
+                src={cover}
+                fallback={fallbackImage}
+                alt={displayTitle}
+                className="dmActiveCoverImg"
+              />
+            </div>
+            <div className="dmActiveContent">
+              <div className="dmActiveTopRow">
+                <span
+                  className="dmActiveTitle recompScrollTitle"
+                  title={displayTitle}
+                >
+                  <AutoScroll>{displayTitle}</AutoScroll>
+                </span>
+                <div className="dmExternalBadgesRow">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="dmExternalStoreLogoClickable"
+                    title={`Abrir ${displayTitle} no RecompLauncher`}
+                    onClick={() =>
+                      window.api.openExternalUrl(recompLauncherUrl(item.id))
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ')
+                        window.api.openExternalUrl(recompLauncherUrl(item.id))
+                    }}
+                    style={{
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    <RecompLogo size={34} />
+                  </div>
+                  <span className="dmActiveOperationBadge recompManualBadge">
+                    <FontAwesomeIcon
+                      icon={faClock}
+                      style={{ marginRight: '6px', fontSize: '10px' }}
+                    />
+                    Fila manual
+                  </span>
+                </div>
+              </div>
+
+              <div className="dmActiveBottomRow">
+                <div className="dmActiveProgressCol">
+                  <div className="dmActiveStatusRow">
+                    <AutoScroll className="dmActiveStatusText recompScrollLine">
+                      <span className="recompManualOriginInline">
+                        <RecompPlatformLogo
+                          origin={item.origin}
+                          originName={originLabel}
+                          size={14}
+                        />
+                        <strong>{originLabel}</strong>
+                      </span>
+                      {' · '}
+                      {item.recompName}
+                      {item.version
+                        ? ` · v${item.version.replace(/^v/i, '')}`
+                        : ''}
+                      {' · '}
+                      <span className="dmActiveStatusHighlight recompManualStatusHighlight">
+                        Aguardando confirmação para iniciar
+                      </span>
+                    </AutoScroll>
+                  </div>
+
+                  <div className="recompManualRomNotice">
+                    <div className="recompManualRomStatus">
+                      {romMatch ? (
+                        <span className="recompManualRomFound">
+                          <FontAwesomeIcon icon={faCheckCircle} /> ROM
+                          detectada: <strong>{romFileName}</strong>
+                          {romMatch.unverified
+                            ? ' (não conferida — confira a versão compatível abaixo)'
+                            : ' (compatível)'}
+                        </span>
+                      ) : (
+                        <span className="recompManualRomMissing">
+                          <FontAwesomeIcon icon={faExclamationTriangle} />{' '}
+                          Aguardando o arquivo da ROM compatível antes de
+                          iniciar a instalação.
+                        </span>
+                      )}
+                    </div>
+                    {(compat.description || compat.details.length > 0) && (
+                      <div className="recompManualRomCompat">
+                        <strong>ROM compatível:</strong>{' '}
+                        {compat.description && (
+                          <span>{compat.description}</span>
+                        )}
+                        {compat.details.length > 0 && (
+                          <div className="recompManualRomDetails">
+                            {compat.details.join(' · ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="dmActiveActionsRow">
+                <div className="dmActiveActionsLeft recompActionsLeft">
+                  <button
+                    type="button"
+                    className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
+                    disabled={isBusy}
+                    onClick={() => void startManual(item.id)}
+                    title="Confirmar que os arquivos necessários estão prontos e iniciar a instalação do recomp"
+                  >
+                    <FontAwesomeIcon
+                      icon={faPlay}
+                      style={{ marginRight: '6px' }}
+                    />
+                    Confirmar arquivos e instalar
+                  </button>
+                  <button
+                    type="button"
+                    className="dmActiveSelectArchiveBtn"
+                    disabled={isBusy}
+                    onClick={() => void chooseManualRom(item.id)}
+                    title="Selecionar manualmente o arquivo ou pasta da ROM compatível"
+                  >
+                    <FontAwesomeIcon
+                      icon={faFolderOpen}
+                      style={{ marginRight: '6px' }}
+                    />
+                    Escolher ROM
+                  </button>
+                  <button
+                    type="button"
+                    className="dmActiveSelectArchiveBtn"
+                    disabled={isBusy}
+                    onClick={() => void rescanManualRoms(item.id)}
+                    title="Reescanear a pasta de ROMs para detectar o arquivo recém-adicionado"
+                  >
+                    <FontAwesomeIcon
+                      icon={faSyncAlt}
+                      style={{ marginRight: '6px' }}
+                    />
+                    Verificar ROM
+                  </button>
+                </div>
+                <div className="dmActiveControls">
+                  <button
+                    type="button"
+                    className="dmNeonCircleBtn dmNeonCancelBtn"
+                    disabled={isBusy}
+                    title="Remover da fila manual"
+                    aria-label={`Remover ${displayTitle} da fila manual`}
+                    onClick={() => void removeManual(item.id)}
+                  >
+                    <NeonClose />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })}
       {prepareCards
         .map((card) => ({
           ...card,
@@ -572,9 +929,11 @@ export default function RecompDownloadCards({
                   />
                   <div className="dmActiveEtaRow">
                     <AutoScroll className="recompScrollLine">
-                      {installed.rom
-                        ? 'Falta recompilar o jogo com a sua ROM para poder jogar.'
-                        : 'Falta a ROM: escolha a ROM nas Configurações do jogo para concluir.'}
+                      {installed.prepared
+                        ? contentSummary(installed)
+                        : installed.rom
+                          ? 'Falta recompilar o jogo com a sua ROM para poder jogar.'
+                          : 'Falta a ROM: escolha a ROM nas Configurações do jogo para concluir.'}
                     </AutoScroll>
                   </div>
                 </div>

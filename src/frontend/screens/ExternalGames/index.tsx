@@ -1073,6 +1073,15 @@ export default function ExternalGamesScreen() {
             }
             next = await window.api.recompInstall(id)
             break
+          case 'queueManual':
+            next = await window.api.recompQueueManual(id)
+            setMessage(
+              'Adicionado à fila manual em Downloads (Baixando agora). Quando a ROM compatível estiver pronta, confirme em Downloads para iniciar.'
+            )
+            break
+          case 'removeManual':
+            next = await window.api.recompRemoveManual(id)
+            break
           case 'reapply':
             next = await window.api.recompReapply(id)
             break
@@ -1327,16 +1336,37 @@ export default function ExternalGamesScreen() {
   const searchScope = useRef('')
 
   useEffect(() => {
+    let pending: { id: string; progress: SourceSearchProgress } | undefined
+    let flushTimer: ReturnType<typeof setTimeout> | undefined
+    const flush = () => {
+      if (flushTimer) {
+        clearTimeout(flushTimer)
+        flushTimer = undefined
+      }
+      const next = pending
+      pending = undefined
+      if (!next || next.id !== searchRequest.current) return
+      setSearch(next.progress)
+      setSearchProgress(next.progress)
+      if (next.progress.completed === next.progress.total)
+        setSearchLoading(false)
+    }
     const remove = window.api.onExternalGamesSearchProgress(
       (_event, id, progress) => {
         if (id !== searchRequest.current) return
-        setSearch(progress)
-        setSearchProgress(progress)
-        if (progress.completed === progress.total) setSearchLoading(false)
+        pending = { id, progress }
+        if (progress.completed === progress.total) {
+          flush()
+          return
+        }
+        if (!flushTimer) {
+          flushTimer = setTimeout(flush, 100)
+        }
       }
     )
     return () => {
       searchRequest.current = ''
+      if (flushTimer) clearTimeout(flushTimer)
       remove()
     }
   }, [])
@@ -2124,11 +2154,9 @@ export default function ExternalGamesScreen() {
     knownDetailsSources,
     // Nos detalhes do jogo aparecem as fontes de todas as lojas, mesmo com uma pílula marcada.
     plugins.map((plugin) => plugin.id),
-    // Sem busca extra enquanto a busca principal roda (o 1º resultado muda a cada
-    // loja que responde, e cada troca disparava outra busca em todas as lojas)
-    // nem quando a busca principal já foi em "Todos": os resultados dela já trazem
-    // as fontes de todas as lojas.
-    !searchLoading && !(searched && !searchScope.current)
+    // Só depois que a busca principal termina: o 1º resultado muda a cada loja
+    // que responde, e cada troca disparava outra busca em todas as lojas.
+    !searchLoading
   )
   const storeSearchResults = useMemo(
     () => [
@@ -2447,7 +2475,12 @@ export default function ExternalGamesScreen() {
     let alive = true
     const timer = setTimeout(() => {
       window.api
-        .recompList({ query: trimmed, page: 1, pageSize: 5 })
+        .recompList({
+          query: trimmed,
+          page: 1,
+          pageSize: 5,
+          skipRomMatch: true
+        })
         .then((result) => alive && setRecompSuggestions(result.items))
         .catch(() => undefined)
     }, 250)
@@ -2610,6 +2643,53 @@ export default function ExternalGamesScreen() {
           ? detailsCoverSources
           : [activeSource]
       })
+    })
+  }
+
+  const activeManualQueueJob = useMemo(() => {
+    if (!activeSource) return undefined
+    return state.jobs.find(
+      (job) =>
+        job.status === 'manual-wait' &&
+        ((job.game.id === activeSource.id &&
+          job.game.providerId === activeSource.providerId) ||
+          job.game.title.trim().toLowerCase() ===
+            activeSource.title.trim().toLowerCase())
+    )
+  }, [activeSource, state.jobs])
+
+  const handleQueueLater = async () => {
+    if (!activeSource) return
+    if (activeManualQueueJob) {
+      navigate('/download-manager')
+      if (window.location.hash !== '#/download-manager') {
+        window.location.hash = '#/download-manager'
+      }
+      return
+    }
+    await run(async () => {
+      const replaceId =
+        currentInstStatus.installedGame?.id ||
+        currentInstStatus.installedGame?.appName
+      const res = await window.api.externalGamesQueueManual({
+        game: activeSource,
+        sourceId: '',
+        replaceInstallationId: replaceId,
+        targetDirectory:
+          selectedInstallPath ||
+          currentInstStatus.installedGame?.directory ||
+          undefined
+      })
+      if (!res.success) {
+        setMessage(
+          res.error || 'Não foi possível adicionar o jogo à fila manual.'
+        )
+        return
+      }
+      await refresh()
+      setMessage(
+        `"${activeSource.title}" adicionado à fila manual em Downloads (Baixar mais tarde).`
+      )
     })
   }
 
@@ -3726,6 +3806,8 @@ export default function ExternalGamesScreen() {
                   onAdd={handleAddInstallPath}
                   onManage={() => handleOpenSettingsModal('pastas')}
                   onAction={() => void handlePrimaryAction()}
+                  onQueueLater={() => void handleQueueLater()}
+                  isQueuedLater={Boolean(activeManualQueueJob)}
                 />
                 {installedDirectory &&
                   selectedInstallPath.trim().toLowerCase() !==

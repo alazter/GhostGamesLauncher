@@ -21,6 +21,7 @@ export const externalGamesGetCatalog = makeHandlerInvoker('externalGamesGetCatal
 export const externalGamesGetHomeContent = makeHandlerInvoker('externalGamesGetHomeContent')
 export const externalGamesAddPage = makeHandlerInvoker('externalGamesAddPage')
 export const externalGamesInstall = makeHandlerInvoker('externalGamesInstall')
+export const externalGamesQueueManual = makeHandlerInvoker('externalGamesQueueManual')
 export const externalGamesInstallLocal = makeHandlerInvoker('externalGamesInstallLocal')
 export const externalGamesAction = makeHandlerInvoker('externalGamesAction')
 export const externalGamesSetReleaseDate = makeHandlerInvoker('externalGamesSetReleaseDate')

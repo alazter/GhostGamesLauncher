@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faFolderOpen,
   faCheckCircle,
+  faClock,
   faDownload,
   faBolt,
   faExchangeAlt,
@@ -35,6 +36,7 @@ interface ExternalActiveCardProps {
 }
 
 const statusLabels: Record<ExternalDownloadJob['status'], string> = {
+  'manual-wait': 'Fila manual · Baixar mais tarde',
   queued: 'Na fila',
   downloading: 'Baixando',
   paused: 'Pausado',
@@ -279,28 +281,56 @@ export default function ExternalActiveCard({
     }
   }
 
+  const handleStartManual = async () => {
+    setBusy(true)
+    setErrorMessage('')
+    try {
+      const result = await window.api.externalGamesAction({
+        type: 'start-manual',
+        jobId: job.id
+      })
+      if (result.error) {
+        setErrorMessage(externalErrorMessage(result.error))
+      }
+      if (onRefresh) await onRefresh()
+    } catch {
+      setErrorMessage('Não foi possível iniciar o download agora.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const operationIcon =
-    job.operation === 'switch-source'
-      ? faExchangeAlt
-      : job.operation === 'update'
-        ? faBolt
-        : faDownload
+    job.status === 'manual-wait'
+      ? faClock
+      : job.operation === 'switch-source'
+        ? faExchangeAlt
+        : job.operation === 'update'
+          ? faBolt
+          : faDownload
 
   const operationLabel =
-    job.operation === 'switch-source'
-      ? 'Troca de Loja'
-      : job.operation === 'update'
-        ? 'Atualização'
-        : 'Instalação Inicial'
+    job.status === 'manual-wait'
+      ? 'Baixar mais tarde'
+      : job.operation === 'switch-source'
+        ? 'Troca de Loja'
+        : job.operation === 'update'
+          ? 'Atualização'
+          : 'Instalação Inicial'
 
   const operationClass =
-    job.operation === 'switch-source'
-      ? 'switch'
-      : job.operation === 'update'
-        ? 'update'
-        : 'install'
+    job.status === 'manual-wait'
+      ? 'manual'
+      : job.operation === 'switch-source'
+        ? 'switch'
+        : job.operation === 'update'
+          ? 'update'
+          : 'install'
+
+  const isManualWait = job.status === 'manual-wait'
 
   const isAttentionState =
+    !isManualWait &&
     !job.spacePlan &&
     (job.status === 'awaiting-file' ||
       job.status === 'error' ||
@@ -311,7 +341,7 @@ export default function ExternalActiveCard({
 
   return (
     <div
-      className={`dmActiveCard dmExternalActiveCard${job.error || job.spacePlan || job.oldRemoved ? ' dmExternalExpanded' : ''}`}
+      className={`dmActiveCard dmExternalActiveCard${isManualWait ? ' dmManualWaitCard' : ''}${job.error || job.spacePlan || job.oldRemoved || isManualWait ? ' dmExternalExpanded' : ''}`}
     >
       {/* Background blur artwork */}
       <div className="dmGlassBgContainer">
@@ -388,7 +418,105 @@ export default function ExternalActiveCard({
           </div>
         </div>
 
-        {isAttentionState ? (
+        {isManualWait ? (
+          <div className="dmActiveAttentionBody">
+            <div className="dmActiveAttentionTextCol">
+              <div className="dmActiveStatusRow">
+                <span className="dmActiveStatusText">
+                  Fonte: {job.game.providerName}
+                  {job.game.version ? ` · ${job.game.version}` : ''}
+                  {job.game.size ? ` · ${job.game.size}` : ''} ·{' '}
+                  <span className="dmActiveStatusHighlight">
+                    {statusLabels['manual-wait']}
+                  </span>
+                </span>
+              </div>
+              <span className="dmExternalNoticeText">
+                {job.error
+                  ? externalErrorMessage(job.error)
+                  : 'Aguardando início manual. Clique em Iniciar download quando quiser baixar normalmente.'}
+              </span>
+              {job.targetDirectory && (
+                <span
+                  className="dmManualWaitFolder"
+                  title={job.targetDirectory}
+                >
+                  Pasta de destino: <strong>{job.targetDirectory}</strong>
+                </span>
+              )}
+              {errorMessage && (
+                <div className="dmActiveErrorRow">
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+            </div>
+            <div className="dmActiveActionsRow">
+              <div className="dmActiveActionsLeft">
+                <button
+                  type="button"
+                  className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
+                  disabled={busy}
+                  onClick={() => void handleStartManual()}
+                  title="Iniciar o download agora normalmente"
+                >
+                  <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r="16.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    />
+                    <polygon points="15,12 27,19 15,26" fill="currentColor" />
+                  </svg>
+                  <span>{busy ? 'Iniciando…' : 'Iniciar download'}</span>
+                </button>
+              </div>
+              <div className="dmActiveControls">
+                <button
+                  type="button"
+                  className="dmNeonCircleBtn dmNeonCancelBtn"
+                  title="Remover da fila manual"
+                  aria-label={`Remover ${job.game.title} da fila manual`}
+                  disabled={busy}
+                  onClick={() =>
+                    void handleAction({ type: 'dismiss', jobId: job.id })
+                  }
+                >
+                  <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r="16.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    />
+                    <line
+                      x1="13.5"
+                      y1="13.5"
+                      x2="24.5"
+                      y2="24.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="24.5"
+                      y1="13.5"
+                      x2="13.5"
+                      y2="24.5"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : isAttentionState ? (
           <div className="dmActiveAttentionBody">
             <div className="dmActiveAttentionTextCol">
               {/* Status Line */}

@@ -929,6 +929,71 @@ export class PluginManager {
     }
   }
 
+  public async queueManualExternalGame(
+    request: ExternalInstallRequest
+  ): Promise<ExternalActionResult> {
+    try {
+      const plugin = this.getPlugins().find(
+        (item) =>
+          (item.id === request.game.providerId ||
+            item.id.includes(request.game.providerId) ||
+            request.game.providerId.includes(item.id)) &&
+          item.isEnabled
+      )
+      if (!plugin)
+        throw new Error('Busque o jogo novamente com a fonte habilitada.')
+      const remembered =
+        this.sourceResults.get(
+          JSON.stringify([request.game.providerId, request.game.id])
+        ) || this.remember(request.game, plugin)
+      const finalGame: GhostSearchResult = {
+        ...remembered,
+        ...request.game,
+        coverUrl: request.game.coverUrl || remembered.coverUrl
+      }
+      return ExternalGames.getInstance().queueManual(
+        finalGame,
+        plugin,
+        request.targetDirectory,
+        request.replaceInstallationId
+      )
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error)
+      }
+    }
+  }
+
+  public async startManualExternalGame(
+    jobId: string
+  ): Promise<ExternalActionResult> {
+    const ext = ExternalGames.getInstance()
+    const manualJob = ext.getManualJob(jobId)
+    if (!manualJob) {
+      return {
+        success: false,
+        error: 'Este jogo não está mais na fila manual.'
+      }
+    }
+    ext.setManualJobError(jobId, undefined)
+    const result = await this.installExternalGame({
+      game: manualJob.game,
+      sourceId: '',
+      targetDirectory:
+        manualJob.targetDirectory || manualJob.directory || undefined,
+      replaceInstallationId: manualJob.replaceInstallationId,
+      confirmed: true
+    })
+    if (!result.success) {
+      ext.setManualJobError(
+        jobId,
+        result.error || 'Não foi possível iniciar o download agora.'
+      )
+    }
+    return result
+  }
+
   public async linkExternalGame(
     appName: string,
     selected: GhostSearchResult

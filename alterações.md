@@ -17,14 +17,183 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [14/12/2026 às 07:45] — Protocolo Permanente "boa noite" (Regra Canônica 199), Isolamento `recompdata` (`recompUserDirs`/`expandWildcard`), Filtro de Lixo em Saves (`isNotSaveFile`) e Encerramento Diário (`externalFiles.ts`, `recomp/manager.ts`, `review.md`, `.agents/AGENTS.md`)
+
+- **📅 Data e Hora**: 14/12/2026 às 07:45
+- **🎯 Título / Funcionalidade**: Oficialização da **Regra Canônica 199** (todo `"boa noite"` executa commit, merge e push completos) + Consolidação de `recompUserDirs`/`expandWildcard`, `isNotSaveFile`, Fila Manual, DLCs/Updates Automáticos e atualização do `review.md`
+- **💡 Motivação**: Solicitação explícita do usuário (*"todo boa noite agora é feito um merge push e commit para o projeto"*) para consolidar como diretriz permanente o fluxo completo de encerramento diário, aproveitando para validar, documentar e versionar todas as entregas pendentes do ciclo `10/12`–`14/12`.
+- **🛠️ O que foi feito**:
+  1. **Formalização da Regra Canônica 199 (`regras.md` central e `.agents/AGENTS.md`)**: Registrado permanentemente que todo `"boa noite"` dispara atualização de `review.md`/`alterações.md`, validação TypeScript/Jest, commit + push da branch diária `heroic_launcher_WIP/AAAA-MM-DD`, merge e push na `main`.
+  2. **Isolamento `recompdata` & Curingas de Save (`src/backend/recomp/manager.ts`, `userDirs.test.ts`)**: `recompUserDirs()` isola `Local`/`Roaming`/`Temp` dentro de `<install>/recompdata` e `expandWildcard()` resolve pastas reais com curingas como `user*/save`.
+  3. **Filtro de Lixo em Backups de Saves (`src/backend/plugins/externalFiles.ts`, `saveJunk.test.ts`)**: `isNotSaveFile()` exclui logs, shader/driver caches, dumps de crash, executáveis e locks para backups de saves limpos e enxutos.
+  4. **Atualização Consolidada do `review.md` (Seções 74–77)**: Data atualizada para `14/12/2026` documentando releases `v0.5.0-beta`–`v0.5.1-beta`, Conquistas 281–291, DLCs/updates automáticos e Regra Canônica 199; higienização de formatação nas Conquistas 289–290 em `.agents/AGENTS.md`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/externalFiles.ts`, `src/backend/plugins/__tests__/saveJunk.test.ts`
+  - `src/backend/recomp/manager.ts`, `src/backend/recomp/__tests__/userDirs.test.ts`, `src/backend/recomp/contentCheck.ts`
+  - `review.md`, `alterações.md`, `.agents/AGENTS.md`, `C:\Users\alazt\Documents\GitHub\Skills\Ghost Games Launcher\regras.md`
+- **🚀 Benefício & Impacto**:
+  - Fluxo `"boa noite"` garantido de forma permanente entre sessões futuras, backups de saves livres de lixo de cache/logs, isolamento limpo de dados dos Recomps e repositório sincronizado na `main` com 0 erros TypeScript e 151/151 testes Jest aprovados.
+
+---
+
+### [13/12/2026 às 08:33] — Fila Manual ("Baixar Mais Tarde" / "Aguardar ROM Compatível") ao Lado de Instalar em Buscar Jogos → Downloads (`recomp/manager.ts`, `recomp/ipc.ts`, `plugins/externalGames.ts`, `plugins/pluginManager.ts`, `plugins/ipcHandler.ts`, `RecompPanel.tsx`, `InstallDestination.tsx`, `ExternalGames/index.tsx`, `DownloadManager/index.tsx`, `RecompDownloads/index.tsx`, `ExternalActiveCard/index.tsx`)
+
+- **📅 Data e Hora**: 13/12/2026 às 08:33
+- **🎯 Título / Funcionalidade**: Ícone ao lado do botão **Instalar** em **Buscar Jogos** (tanto em Recomps quanto em jogos externos das lojas) que adiciona o jogo diretamente para **Downloads → Baixando agora** em uma **fila manual persistida**, sem iniciar o download automaticamente.
+- **💡 Motivação**: Pedido do usuário para poder enviar jogos direto para **Downloads → Baixando agora** em espera manual: nos **Recomps**, o card aguarda o usuário conseguir a ROM compatível exibindo claramente a versão/ID/formatos da ROM aceita até ele confirmar que os arquivos estão prontos para iniciar a instalação; nos **jogos externos**, funciona como um **Baixar mais tarde** cujo download inicia normalmente com links frescos quando o usuário clicar em **Iniciar download**.
+- **🛠️ O que foi feito**:
+  1. **Backend Recomp (`recomp/manager.ts`, `recomp/ipc.ts`, `common/types/recomp.ts`, `common/types/ipc.ts`, `preload/api/recomp.ts`)**: Adicionado `RecompManualItem` e persistência de `manualQueue` no `state.json` do `RecompManager`, com `queueManual(id)`, `removeManual(id)` e `startManual(id)` + IPCs `recompQueueManual`, `recompRemoveManual` e `recompStartManual`.
+  2. **Backend Jogos Externos (`plugins/externalGames.ts`, `plugins/pluginManager.ts`, `plugins/ipcHandler.ts`, `common/types/plugins.ts`, `preload/api/plugins.ts`)**: Adicionado o status `'manual-wait'` em `ExternalJobStatus`, `targetDirectory`/`replaceInstallationId` em `ExternalDownloadJob` e ação `'start-manual'`, com `queueManualExternalGame` (IPC `externalGamesQueueManual`) e `startManualExternalGame` disparando `installExternalGame` com espelhos frescos.
+  3. **Ícone ao Lado de Instalar (`RecompPanel.tsx`, `recomp.css`, `InstallDestination.tsx`, `gameDetails.css`, `ExternalGames/index.tsx`)**: Adicionado o botão ícone (`faClock` / `faCheckCircle`) ao lado direito de **Instalar** nos Recomps e ao lado direito de **Baixar e instalar** em jogos externos.
+  4. **Cards de Fila Manual em Downloads → Baixando agora (`DownloadManager/index.tsx`, `RecompDownloads/index.tsx`, `ExternalActiveCard/index.tsx`)**: Card Recomp com aviso selecionável da ROM compatível (`buildCompatibleRomInfo`), status da ROM detectada e botões **Confirmar arquivos e instalar** / **Escolher ROM** / **Verificar ROM**; card externo com **Baixar mais tarde**, pasta de destino e botão **Iniciar download**.
+- **📂 Arquivos Alterados**:
+  - [recomp.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/common/types/recomp.ts), [plugins.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/common/types/plugins.ts), [ipc.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/common/types/ipc.ts)
+  - [preload/api/recomp.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/preload/api/recomp.ts), [preload/api/plugins.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/preload/api/plugins.ts)
+  - [recomp/manager.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/manager.ts), [recomp/ipc.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/ipc.ts)
+  - [plugins/externalGames.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/plugins/externalGames.ts), [plugins/pluginManager.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/plugins/pluginManager.ts), [plugins/ipcHandler.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/plugins/ipcHandler.ts)
+  - [RecompPanel.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/Recomp/RecompPanel.tsx), [recomp.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/Recomp/recomp.css), [InstallDestination.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/InstallDestination.tsx), [gameDetails.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/gameDetails.css), [ExternalGames/index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/index.tsx), [ExternalGames/Downloads.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/Downloads.tsx)
+  - [DownloadManager/index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/DownloadManager/index.tsx), [RecompDownloads/index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/DownloadManager/components/RecompDownloads/index.tsx), [RecompDownloads/index.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/DownloadManager/components/RecompDownloads/index.css), [ExternalActiveCard/index.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/DownloadManager/components/ExternalActiveCard/index.tsx), [ExternalActiveCard/index.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/DownloadManager/components/ExternalActiveCard/index.css)
+- **🚀 Benefício & Impacto**: Controle total para organizar jogos a baixar mais tarde ou aguardar a ROM compatível de Recomps diretamente em **Downloads → Baixando agora** com persistência entre reinicializações, aviso completo da ROM compatível e início normal em 1 clique (68/68 testes Jest, `codecheck` 0 erros, ESLint 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [13/12/2026 às 15:05] — Correção: Recomp com Entrada do Jogo de Id Próprio Recebia `--game` sem Caminho (Age of Decomp) (`recomp/catalog.ts`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 13/12/2026 às 15:05
+- **🎯 Título / Funcionalidade**: A ROM associada passa a entrar no argumento quando o `recomplauncher.json` dá outro id à entrada do jogo (ex.: `"id": "nup"` no Age of Decomp).
+- **💡 Motivação**: O Age of Decomp falhava sempre com "cannot read this file as a .nup (os error 2)". O `verify` do próprio recomp passava com o mesmo arquivo; reproduzindo, `cli prepare --game --out …` (sem caminho) dá exatamente esse erro. A troca de `{input:<id>}` por `{input:game}` só era feita em sub-jogos de pacotes, e `fillArgs()` descartava `{input:nup}` por não ter valor.
+- **🛠️ O que foi feito**: `fromManifest()` troca `{input:<id do jogo>}` por `{input:game}` em todo recomp cujo jogo tem id próprio (args, env, prepare); `CACHE_SCHEMA` 15 → 16 para refazer o catálogo em cache; teste confere que o caminho da ROM entra no argumento.
+- **📂 Arquivos Alterados**: `src/backend/recomp/catalog.ts`, `src/backend/recomp/__tests__/recomp.test.ts`.
+- **🚀 Benefício & Impacto**: Age of Decomp (e qualquer recomp com entrada de jogo de outro id) prepara com a ROM associada. 74/74 testes; typecheck limpo.
+
+### [13/12/2026 às 14:55] — Atualização Nova na Pasta de ROMs Faz o Recomp Tentar de Novo Sozinho e Aviso "Deixe Tudo Dentro da Pasta de ROMs" (`recomp/contentCheck.ts`, `recomp/manager.ts`, `recomp/switchGame.ts`, `types/recomp.ts`, `RecompPanel.tsx`, `RecompDetails.tsx`, `recomp.css`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 13/12/2026 às 14:55
+- **🎯 Título / Funcionalidade**: Recomenda guardar jogo, atualizações e DLCs dentro da pasta de ROMs configurada e faz o recomp que parou por falta da atualização aceita tentar de novo sozinho quando ela aparece em qualquer subpasta.
+- **💡 Motivação**: O usuário guarda updates e DLCs em `roms\switch updates e dlcs` e esperava que o Ghost os achasse. A varredura por CNMT dos 522 pacotes da pasta confirmou que o Ghost já acha tudo; o Jamboree parou porque só há a 1.1.0 (v65536) e a 2.4.0 (v524288), e o recomp aceita só a 2.3.0 (v458752). Faltava avisar os usuários e retomar sozinho quando o arquivo chegar.
+- **🛠️ O que foi feito**:
+  1. `contentCheck.ts`: `updateRetry()` — recomp não preparado que falhou pela atualização tenta de novo uma vez quando muda a lista de atualizações do jogo na pasta de ROMs; na primeira vez só memoriza o que já existe (sem loop).
+  2. `manager.ts`: `checkContent()` usa `findUpdates()` e `updateRetry()`, grava `installed.autoUpdate` e enfileira a preparação; a fila marca `done`/`failed`.
+  3. `RecompPanel.tsx`: `RomFolderTip` neon (curto, sem rolagem) na tela "Pastas do Recomp" e, com "Entendi" lembrado, nos detalhes de um recomp antes da primeira instalação.
+  4. Mensagens de update faltando (`switchGame.ts`) e o aviso da tela do recomp dizem que basta pôr o arquivo em qualquer lugar dentro da pasta de ROMs.
+  5. Teste novo de `updateRetry()` (memoriza, tenta com arquivo novo, respeita jogo aberto/fila/pronto).
+- **📂 Arquivos Alterados**: `src/backend/recomp/contentCheck.ts`, `src/backend/recomp/manager.ts`, `src/backend/recomp/switchGame.ts`, `src/common/types/recomp.ts`, `src/frontend/screens/ExternalGames/Recomp/RecompPanel.tsx`, `src/frontend/screens/ExternalGames/Recomp/RecompDetails.tsx`, `src/frontend/screens/ExternalGames/Recomp/recomp.css`, `src/backend/recomp/__tests__/recomp.test.ts`.
+- **🚀 Benefício & Impacto**: Usuário sabe onde guardar updates e DLCs, e o recomp se completa sozinho quando o arquivo certo chega. 74/74 testes de recomp; typecheck limpo.
+
+### [13/12/2026 às 14:15] — Todas as DLCs de uma vez, Conferência Automática de Conteúdo dos Recomps Instalados e Cartão "Precisa preparar" nos Downloads (`recomp/contentCheck.ts`, `recomp/manager.ts`, `recomp/catalog.ts`, `recomp/switchGame.ts`, `types/recomp.ts`, `contentStatus.ts`, `RecompDetails.tsx`, `RecompDownloads/index.tsx`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 13/12/2026 às 14:15
+- **🎯 Título / Funcionalidade**: O Ghost passa a entregar todas as DLCs ao recomp quando a ferramenta aceita `--dlc` repetido, confere sozinho os recomps já instalados (ao abrir e quando a pasta de ROMs muda) e prepara de novo quem tem DLC na pasta e não usada — com backup dos saves antes e sem repetir em loop.
+- **💡 Motivação**: Depois da correção da DLC, ainda sobravam três buracos: só uma DLC por recomp (ACNH tem 3), recomps já instalados não eram reavaliados e nenhum aviso aparecia na página de Downloads. Nenhuma entrada do `recomplauncher.json` pode ser descartada em silêncio.
+- **🛠️ O que foi feito**:
+  1. `manager.ts`: `fillArgs()` expande arquivos extras (`id#2`, `id#3`…) em argumentos repetidos; `acceptsManyDlcs()` descobre pelo `--help` da ferramenta (com lista de reserva `MULTI_DLC_RECOMPS`) se aceita várias DLCs; cadeia de reserva todas → só a principal → nenhuma, anotando "o recomp não aceitou <arquivo>"; `checkContent()` varre a pasta de ROMs, grava `installed.contentCheck` e enfileira a nova preparação; `backupSaves()` copia os saves para `.ghost-save-backups/<data>` (mantém os 3 últimos) antes de preparar de novo; nada é preparado com o jogo aberto.
+  2. `contentCheck.ts` (novo): `evaluateContent()` (DLC não usada / não declarada, ignorando as já recusadas), `contentSignature()` e `shouldAutoPrepare()` (uma tentativa por assinatura: falhou, fica só o aviso).
+  3. Catálogo: `contentNeeds` para todo recomp, com nome, ID do título, versões, extensões aceitas; entradas desconhecidas viram `other` ("não conferido").
+  4. Tela do recomp e Downloads: o aviso mostra nome, ID, versão, formatos e pasta de ROMs de cada item (presentes com o arquivo usado); recomps com DLC não aplicada ou item obrigatório faltando aparecem nos Downloads com o mesmo cartão "Precisa preparar" do Jamboree.
+  5. Testes: suíte "nenhum conteúdo extra ignorado" (entrada desconhecida, `fillArgs`, detecção pelo `--help`, conferência ao abrir, sem loop, ordem das DLCs).
+- **📂 Arquivos Alterados**: `src/backend/recomp/contentCheck.ts` (novo), `src/backend/recomp/manager.ts`, `src/backend/recomp/catalog.ts`, `src/backend/recomp/switchGame.ts`, `src/common/types/recomp.ts`, `src/frontend/screens/ExternalGames/Recomp/contentStatus.ts`, `src/frontend/screens/ExternalGames/Recomp/RecompDetails.tsx`, `src/frontend/screens/ExternalGames/Recomp/recomp.css`, `src/frontend/screens/DownloadManager/components/RecompDownloads/index.tsx`, `src/backend/recomp/__tests__/recomp.test.ts`.
+- **🚀 Benefício & Impacto**: Na primeira abertura com o código novo, o Ghost preparou de novo sozinho Savage Wind (aoc1 + aoc2), MK8-online (Booster Course) e Project Horizons (Happy Home Paradise), com backup dos saves. 73/73 testes de recomp passando; typecheck limpo.
+
+### [13/12/2026 às 08:30] — DLCs, Atualizações e Aviso de Instalação Incompleta na Instalação Automática de Recomps (`recomp/catalog.ts`, `recomp/switchGame.ts`, `recomp/manager.ts`, `types/recomp.ts`, `RecompDetails.tsx`, `contentStatus.ts`, `recomp.css`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 13/12/2026 às 08:30
+- **🎯 Título / Funcionalidade**: A instalação automática de recomps passa a instalar as DLCs de Switch/Switch 2 e avisa, na tela do recomp, o que falta (versão do update, DLC, versão do jogo) para uma instalação completa.
+- **💡 Motivação**: O recomp do Animal Crossing (Project Horizons) foi instalado sem a DLC Happy Home Paradise (`aoc: 0 add-on content(s)` no log). A auditoria dos 20 recomps instalados mostrou que o fluxo nunca passava DLC: entradas `role: "dlc"` eram descartadas no catálogo e `--dlc={input:dlc}` saía da linha de comando. Afetados: ACNH, MK8-online (Booster Course), Savage Wind/BotW (pastas aoc1/aoc2) e Age of Decomp.
+- **🛠️ O que foi feito**:
+  1. Catálogo: entrada de DLC citada nos argumentos vira `autoInputs` do tipo `switch-dlc` (sempre opcional, com o nome da DLC tirado do texto por `dlcNameFromLabel()`); `romSwitchFs.dlcFolders` quando o recomp lê as DLCs em pastas aocN; novo `contentNeeds` (versão do jogo, update e DLCs aceitos); `CACHE_SCHEMA` 14 → 15.
+  2. `switchGame.ts`: `isDlcOf()`, `findDlcs()` (pelo ID no nome ou pelo ticket; uma por ID, preferindo fora de pastas "old") e `chooseSwitchDlc()` (pelo nome citado; senão a maior). `buildSwitchGameFolder()` monta as DLCs em `aoc<N>` ao lado de exefs/romfs, com o romfs conferido, e só remonta as DLCs quando a lista muda.
+  3. `manager.ts`: `autoInputValues()` preenche a DLC, registra no log o que achou ou não, e anota em `installed.missing` o update/DLC que faltou; se o builder recusar a DLC, prepara de novo sem ela; `installed.dlcs` guarda as pastas aocN montadas.
+  4. Tela do recomp: aviso neon compacto (sem rolagem) "Instalação incompleta" / "ainda não conferidas" / "completa", com cada item (✓ usado, ✕ falta, ? não procurado), obrigatório/opcional, versão pedida e botão "Preparar de novo".
+- **📂 Arquivos Alterados**: `src/backend/recomp/catalog.ts`, `src/backend/recomp/switchGame.ts`, `src/backend/recomp/manager.ts`, `src/common/types/recomp.ts`, `src/frontend/screens/ExternalGames/Recomp/RecompDetails.tsx`, `src/frontend/screens/ExternalGames/Recomp/contentStatus.ts` (novo), `src/frontend/screens/ExternalGames/Recomp/recomp.css`, `src/backend/recomp/__tests__/recomp.test.ts`.
+- **🚀 Benefício & Impacto**: DLCs instaladas junto com o jogo sem nunca travar a instalação; o usuário vê exatamente qual arquivo falta (ex.: update 2.3.0 do Jamboree, DLC Happy Home Paradise). 68/68 testes de recomp passando.
+
+### [12/12/2026 às 11:04] — Expansão Completa de Pacotes Multi-Jogos do RecompLauncher (`app.games` / `launcher.games`) em Jogos Individuais na Busca, Detalhes e Instalação (`recomp/catalog.ts`, `recomp/manager.ts`, `types/recomp.ts`, `RecompDetails.tsx`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 12/12/2026 às 11:04
+- **🎯 Título / Funcionalidade**: Expansão automática de projetos/pacotes multi-jogos do RecompLauncher (como _Country-Box_ com _Donkey Kong Country Returns HD_ + _Donkey Kong Country: Tropical Freeze_, _G1R Deluxe_, _Eidos_, _Pokemon Alola PC_, _COGBox_, _Qwark's Awakening_, _OpenPete_, _SafeHouse_, _RyGT_, _D3 Eternal Recomp_, _Whopping Collection_, etc.) em entradas individuais pesquisáveis, instaláveis e executáveis no Ghost.
+- **💡 Motivação**: Relato do usuário mostrando que _Donkey Kong Country: Tropical Freeze_ (_Country-Box_, de `zWalt01`) não aparecia como jogo próprio nas buscas do Ghost porque o projeto empacota 2 jogos juntos (`Donkey Kong Country Returns HD` e `Donkey Kong Country: Tropical Freeze`) em uma única entrada `app.games`, problema que afetava 35 projetos multi-jogos (147 jogos individuais) do catálogo Windows.
+- **🛠️ O que foi feito**:
+  1. **Expansão no catálogo (`src/backend/recomp/catalog.ts`, `src/common/types/recomp.ts`)**:
+     - Adicionados os metadados opcionais `packageId`, `packageName`, `packageGameId` e `packageGameCount` em `RecompEntry`.
+     - Em `normalizeCatalog()`, todo projeto com múltiplos jogos em `app.games` ou `app.launcher.games` é expandido em entradas individuais (`<app.id>--<sub.id>`), cada uma preservando seu próprio nome de jogo (`sub.name`), capa/hero/ícone/logo, ficha IGDB (`sub.about`), console de origem (`sub.origin`, ex.: Switch vs PS4 em _D3 Eternal Recomp_) e argumentos/ROM próprios.
+     - Em `fromManifest()`, adicionados `filterSiblingInputArgs()` e normalização de placeholder `{input:<primaryId>} → {input:game}` + `sub.title_id` para que cada sub-jogo isole apenas suas próprias ROMs, `prepare.args`, `start.args` e `extraInputs`, sem ser bloqueado pelas ROMs dos outros jogos do pacote.
+     - Incrementado `CACHE_SCHEMA` de `13` para `14` para rebaixamento automático do catálogo e adicionado fallback por `packageId` em `RecompCatalog.entry()` para compatibilidade com instalações antigas.
+  2. **Busca, avaliações, pasta isolada e Biblioteca (`src/backend/recomp/manager.ts`)**:
+     - `feedback(id)` consulta e cacheia pelo `packageId || id`, garantindo notas e relatos do RecompLauncher em cada sub-jogo.
+     - `list()` indexa também `packageName` e `packageId`, permitindo encontrar os jogos tanto pelo nome do jogo quanto pelo nome do pacote/autor.
+     - `install()` cria pasta própria por sub-jogo (`<jogo> (<pacote>)`), `runtime()` repassa `entry.packageGameId` para `fromManifest()` ao ler o `recomplauncher.json` do disco, e `registerInLibrary()` usa `entry.game` como título na Biblioteca.
+  3. **Destaque nos detalhes (`RecompDetails.tsx`)**:
+     - Adicionado o destaque `📦 Faz parte de <Pacote> (<N> jogos)` em `detailHighlights`, espelhando o comportamento oficial do RecompLauncher.
+  4. **Testes unitários (`src/backend/recomp/__tests__/recomp.test.ts`)**:
+     - Adicionado teste cobrindo `Country-Box` (`app.games` com capas/IGDB/args próprios), `Eidos` (isolamento de `prepare.args` e normalização `{input:rom-white} → {input:game}`) e `Whopping Collection` (`launcher.games` com `title_id`).
+- **📂 Arquivos Alterados**:
+  - [recomp.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/common/types/recomp.ts)
+  - [catalog.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/catalog.ts)
+  - [manager.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/manager.ts)
+  - [RecompDetails.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/Recomp/RecompDetails.tsx)
+  - [recomp.test.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/__tests__/recomp.test.ts)
+- **🚀 Benefício & Impacto**: Todos os 147 jogos pertencentes a 35 projetos multi-jogos do RecompLauncher (incluindo _Donkey Kong Country: Tropical Freeze_, _Donkey Kong Country Returns HD_, _Pokémon Blue/Yellow/Gold/Silver/Moon/Ultra Moon_, _Gran Turismo 7_, _God of War II_, _Gears of War 2/3/Judgment_, _Spyro 1/2/3_, _Sly 1/2/3_, _Ratchet & Clank_, etc.) passam a aparecer individualmente nas buscas do Ghost com sua própria capa, sinopse, nota, ROM, pasta de instalação e comando de execução (Regra Canônica 62 preservada).
+
+---
+
+### [12/12/2026 às 09:21] — Tag de Destaque do Console Original dos Recomps ao Lado Direito das Avaliações e nos Cards de Fonte (`GameDetailsPanel.tsx`, `StoreSourceCards.tsx`, `RecompDetails.tsx`, `RecompPlatformLogo.tsx`, `gameDetails.css`, `plugins.ts`)
+
+- **📅 Data e Hora**: 12/12/2026 às 09:21
+- **🎯 Título / Funcionalidade**: Selo de destaque identificando o console original no qual cada projeto Recomp se baseia (com logo vetorial oficial e cor de destaque da plataforma), posicionado imediatamente ao lado direito das avaliações em **Detalhes do jogo** e replicado nos cards de fonte de Recomp.
+- **💡 Motivação**: Solicitação do usuário para destacar claramente a plataforma de origem de todos os projetos de Recomp (ex.: _Nintendo Switch_, _Nintendo 64_, _PlayStation 2_, _Xbox 360_) ao lado direito das avaliações no card de detalhes do jogo.
+- **🛠️ O que foi feito**:
+  1. **Metadados de console no resultado de busca (`src/common/types/plugins.ts`, `RecompDetails.tsx`)**: Adicionados `recompOrigin` e `recompOriginName` em `GhostSearchResult` e preenchidos em `recompAsSearchResult()` para todos os projetos Recomp.
+  2. **Cor de destaque oficial por plataforma (`RecompPlatformLogo.tsx`)**: Exportado `resolveRecompOriginAccent(origin)` cobrindo todas as plataformas do catálogo RecompLauncher (Nintendo Switch/Switch 2/3DS/NES em vermelho, Wii U/Wii/DS em azul, GameCube em índigo, N64 em verde, PlayStation em azul, Xbox em verde, Dreamcast em laranja, SEGA em ciano/azul, Arcade em âmbar, etc.).
+  3. **Tag destacada ao lado direito das avaliações (`GameDetailsPanel.tsx`, `gameDetails.css`)**: Renderizada `.gdpRecompOriginBadge` dentro de `.gdpRatings` logo à direita de **Ler avaliações**, exibindo `<RecompPlatformLogo />`, rótulo `Baseado em` e o nome do console em negrito com borda, fundo degradê sutil e brilho suave na cor oficial do console (sem `drop-shadow`).
+  4. **Identificação nos cards de fonte (`StoreSourceCards.tsx`, `gameDetails.css`)**: Adicionada a tag compacta `.gdpSourceOriginBadge` junto de `RECOMP · PC nativo` nos cards de fontes disponíveis para download, diferenciando imediatamente recomps de consoles distintos (ex.: Switch vs N64) dentro da mesma busca.
+- **📝 O que foi alterado**:
+  - `src/common/types/plugins.ts`: Campos opcionais `recompOrigin` e `recompOriginName` em `GhostSearchResult`.
+  - `src/frontend/screens/ExternalGames/Recomp/RecompPlatformLogo.tsx`: Função `resolveRecompOriginAccent()`.
+  - `src/frontend/screens/ExternalGames/Recomp/RecompDetails.tsx`: Propagação de `recompOrigin` e `recompOriginName` em `recompAsSearchResult()`.
+  - `src/frontend/screens/ExternalGames/GameDetailsPanel.tsx`: Renderização de `.gdpRecompOriginBadge` ao lado direito das avaliações em `.gdpRatings`.
+  - `src/frontend/screens/ExternalGames/StoreSourceCards.tsx`: Renderização de `.gdpSourceOriginBadge` junto de `RECOMP · PC nativo`.
+  - `src/frontend/screens/ExternalGames/gameDetails.css`: Estilos de `.gdpRecompOriginBadge`, `.gdpRecompCardBadges` e `.gdpSourceOriginBadge`.
+- **📂 Arquivos Alterados**:
+  - [plugins.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/common/types/plugins.ts)
+  - [RecompPlatformLogo.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/Recomp/RecompPlatformLogo.tsx)
+  - [RecompDetails.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/Recomp/RecompDetails.tsx)
+  - [GameDetailsPanel.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/GameDetailsPanel.tsx)
+  - [StoreSourceCards.tsx](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/StoreSourceCards.tsx)
+  - [gameDetails.css](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/frontend/screens/ExternalGames/gameDetails.css)
+- **🚀 Benefício & Impacto**: Identificação visual instantânea e elegante do console de origem de todos os projetos Recomp diretamente ao lado das avaliações e nos cards de fonte, preservando 100% da Regra Canônica 62.
+
+---
+
+### [12/12/2026 às 09:10] — Resolução do Nome Oficial dos Desenvolvedores nos Recomps via `raw.developers` (`recomp/catalog.ts`, `recomp/manager.ts`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 12/12/2026 às 09:10
+- **🎯 Título / Funcionalidade**: Exibição do nome oficial do desenvolvedor (ex.: `Gabriel Fuli Valcarce`, `Adrià`, `Valiantsin Dzerakh`, `Revi`) em todos os Recomps na busca, detalhes, fontes e Biblioteca, no lugar do handle bruto do repositório (`Fulixts`, `adriadam10`, `valentderah`, `Revivedx`).
+- **💡 Motivação**: Relato do usuário com prints mostrando que ao buscar Recomps no Ghost (ex.: _Super Mario Party Jamboree_), o launcher exibia o username do GitHub (`Fulixts`) em vez do nome oficial do desenvolvedor listado no RecompLauncher (`Gabriel Fuli Valcarce`), afetando centenas de recomps do catálogo.
+- **🛠️ O que foi feito**:
+  1. **Mapeamento oficial de desenvolvedores (`src/backend/recomp/catalog.ts`)**: Adicionado `buildDeveloperNameMap(raw)` indexando `raw.developers` por `slug` (case-insensitive) com correção automática de mojibake (`fixMojibake`). Em `normalizeCatalog`, cada entrada resolve `author` a partir de `app.dev` → `raw.developers[].name`, com fallback seguro para `app.author` quando `app.dev` não existe ou não consta na tabela (evitando falsos positivos por colisão de handle sem `app.dev`).
+  2. **Invalidação automática do cache (`CACHE_SCHEMA = 13`)**: Incrementada a versão de schema do catálogo Recomp (`12` → `13`) para forçar o download atualizado de `pc-catalog.json` (sem `ETag` antigo) e atualizar imediatamente os nomes dos desenvolvedores de todos os recomps (412+ recomps Windows corrigidos).
+  3. **Sincronização na Biblioteca (`src/backend/recomp/manager.ts`)**: Atualizados `registerInLibrary` e `syncCatalogArtwork` para atualizar automaticamente o campo `developer` dos cards Recomp já instalados na Biblioteca quando o catálogo trouxer o nome oficial do desenvolvedor.
+  4. **Testes unitários (`src/backend/recomp/__tests__/recomp.test.ts`)**: Adicionado teste validando resolução por `app.dev` (case-insensitive + mojibake UTF-8), preservação de `app.author` sem `app.dev` (anti-colisão) e fallback quando o `slug` não está em `raw.developers`.
+- **📝 O que foi alterado**:
+  - `src/backend/recomp/catalog.ts`: `RawDeveloper`, `RawCatalog.developers`, `CACHE_SCHEMA = 13`, `buildDeveloperNameMap()` e resolução de `author` em `normalizeCatalog()`.
+  - `src/backend/recomp/manager.ts`: `needsDeveloperFix` em `syncCatalogArtwork()` e `developer: entry.author || previous?.developer` em `registerInLibrary()`.
+  - `src/backend/recomp/__tests__/recomp.test.ts`: Novo teste em `describe('normalizeCatalog')`.
+- **📂 Arquivos Alterados**:
+  - [catalog.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/catalog.ts)
+  - [manager.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/manager.ts)
+  - [recomp.test.ts](file:///c:/Users/alazt/Documents/GitHub/Projetos/HeroicGamesLauncher/src/backend/recomp/__tests__/recomp.test.ts)
+- **🚀 Benefício & Impacto**: Todos os recomps exibem o nome oficial do desenvolvedor idêntico ao RecompLauncher (nos cards de fonte `Por <desenvolvedor>`, cabeçalho `Conteúdo atualizado por ...`, linha da versão selecionada, ficha `Desenvolvedor` e Biblioteca), mantendo busca tanto pelo nome real quanto pelo handle do repositório (`entry.repo`), com Regra Canônica 62 preservada.
+
+---
+
 ### [12/12/2026 às 07:34] — Consolidação da Release `v0.5.1-beta`: Conquistas 281–287 (Recomps Switch/3DS/NUP/ROM Compatível, Card Plataforma e Recomp, Layout por Coluna, Edição de Nomes Sem Travamento até 2 Linhas) & Descoberta Paralela AstralGames (`recomp/*`, `InlineGameSettings/*`, `GlobalState.tsx`, `pcSourceApis.ts`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 12/12/2026 às 07:34
 - **🎯 Título / Funcionalidade**: Consolidação, Validação (93/93 testes Jest, 0 erros TypeScript) e Publicação da Versão **`v0.5.1-beta`** na `main`
 - **💡 Motivação**: Consolidar todas as Conquistas 281–287 e os commits da branch `claude/project-thread-2wp5ih` (extrator nativo de Switch, `prod.keys`/updates automáticos, card Recomp padronizado em Downloads, fix de ícones neon no spinner e upload `Uint8Array`) na `main` e publicar a release oficial `v0.5.1-beta`.
 - **🛠️ O que foi feito**:
-  1. **Recomps (Conquistas 281, 282, 285 e 287 + Switch Extractor)**: Pré-validação nativa de `.nup` (`nup.ts`), compilação headless do *Super Mario 3D Land Recompiled* (`sm3dl.ts`), equivalência `.cci`↔`.3ds` (NCSD/NCCH), leitura nativa de Title ID em `.nsp`/`.nsz`/`.xci`/`.xcz` (`PFS0`/`HFS0`) sem `prod.keys`, indicação clara e copiável da ROM compatível (`romCompatibility.ts`), `forgetInstallation()` na exclusão, reconciliação de capas homônimas e card **"Plataforma e Recomp"** (`RecompPlatformLogo.tsx` com 35 logos vetoriais).
-  2. **Biblioteca & Configurações do Jogo (Conquistas 283, 284 e 286)**: Eliminação definitiva do travamento/explosão de logs ao renomear jogos, limite ampliado para 64 caracteres em até 2 linhas (`gameTitleDisplay.ts`, `HeroPanel`, `InlineGameSettings`, `SideloadDialog`, `GameCard`) e distribuição column-major (`1 5 / 2 6 / 3 7 / 4 8`) + numeração em *Organizar Seções*.
+  1. **Recomps (Conquistas 281, 282, 285 e 287 + Switch Extractor)**: Pré-validação nativa de `.nup` (`nup.ts`), compilação headless do _Super Mario 3D Land Recompiled_ (`sm3dl.ts`), equivalência `.cci`↔`.3ds` (NCSD/NCCH), leitura nativa de Title ID em `.nsp`/`.nsz`/`.xci`/`.xcz` (`PFS0`/`HFS0`) sem `prod.keys`, indicação clara e copiável da ROM compatível (`romCompatibility.ts`), `forgetInstallation()` na exclusão, reconciliação de capas homônimas e card **"Plataforma e Recomp"** (`RecompPlatformLogo.tsx` com 35 logos vetoriais).
+  2. **Biblioteca & Configurações do Jogo (Conquistas 283, 284 e 286)**: Eliminação definitiva do travamento/explosão de logs ao renomear jogos, limite ampliado para 64 caracteres em até 2 linhas (`gameTitleDisplay.ts`, `HeroPanel`, `InlineGameSettings`, `SideloadDialog`, `GameCard`) e distribuição column-major (`1 5 / 2 6 / 3 7 / 4 8`) + numeração em _Organizar Seções_.
   3. **Fontes PC & Versão `0.5.1-beta`**: Descoberta paralela de chunks no AstralGames (`pcSourceApis.ts`, `networkGuard.ts`), bump de versão para `0.5.1-beta` em `package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md` e `TODO.md`.
 - **📂 Arquivos Alterados**:
   - `src/backend/recomp/{nup.ts,sm3dl.ts,roms.ts,catalog.ts,manager.ts,switchGame.ts}` e testes

@@ -241,6 +241,37 @@ export async function extractGame(
   )
 }
 
+/**
+ * Pastas que nunca são save: cache (de shaders, de driver, de pipeline), logs, relatórios de crash e temporários.
+ * Vale para qualquer nível dentro da pasta de saves ("dkctf/shader-cache/…", "Saves/Logs/…").
+ */
+const NOT_SAVE_FOLDER =
+  /^(?:cache|caches|[^/]*[-_ .]cache|cache[-_ ][^/]*|shadercache[^/]*|gpucache|glcache|dxcache|logs?|crash(?:es|dumps|reports|reportclient)?|crashpad|temp|tmp|webcache|blob_storage|com\.unity\.addressables)$/i
+
+/**
+ * Arquivos que nunca são save: logs e dumps, travas, programas e bibliotecas (.exe/.dll e objetos de compilação
+ * de um recomp), shaders compilados e caches soltos ("pipeline-cache.bin", "shader-programs.bin").
+ */
+const NOT_SAVE_FILE =
+  /(?:\.(?:log|dmp|mdmp|tmp|lock|pid|exe|dll|so|o|obj|pdb|lib|exp|ilk|spv)|\.exe\.map|^\.ninja_\w+|^build\.ninja)$|cache[^/]*\.bin$|^shader[-_][^/]*\.bin$/i
+
+/** O caminho (relativo à pasta de saves, com "/") é lixo que não entra no backup? */
+export function isNotSaveFile(relativePath: string) {
+  const parts = relativePath.split(/[\\/]/).filter(Boolean)
+  const name = parts.pop() || ''
+  return (
+    parts.some((part) => NOT_SAVE_FOLDER.test(part)) || NOT_SAVE_FILE.test(name)
+  )
+}
+
+/** Arquivos de save da pasta, sem o lixo (ver `isNotSaveFile`). */
+export async function saveFiles(root: string): Promise<string[]> {
+  const base = resolve(root)
+  return (await regularFiles(root)).filter(
+    (file) => !isNotSaveFile(file.slice(base.length + 1))
+  )
+}
+
 export interface SaveManifest {
   files: Array<{ path: string; sha256: string; bytes: number }>
 }
@@ -256,7 +287,8 @@ export async function copySaveSnapshot(
   ) {
     throw new Error('O backup deve ficar fora da pasta de saves.')
   }
-  const files = await regularFiles(source)
+  // Só arquivos de save: cache, logs, executáveis e afins ficam de fora (o Paralives tinha 439 MB de .log).
+  const files = await saveFiles(source)
   if (!files.length) {
     const manifest: SaveManifest = { files: [] }
     await writeFile(

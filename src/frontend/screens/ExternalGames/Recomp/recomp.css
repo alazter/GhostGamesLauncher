@@ -512,6 +512,18 @@
   color: #fca5a5;
 }
 
+.recompIconBtn.activeManual {
+  background: rgba(0, 229, 255, 0.16);
+  border-color: rgba(0, 255, 255, 0.6);
+  color: #00ffff;
+}
+
+.recompIconBtn.activeManual:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.25);
+  border-color: #00ffff;
+  color: #ffffff;
+}
+
 .recompLoading,
 .recompEmpty {
   padding: 40px 0;
@@ -1194,4 +1206,153 @@
 .recompShelfPlaceholder .modernShelfControls {
   align-items: center;
   gap: 10px;
+}
+
+/* Atualização, DLCs e versão do jogo que o recomp aceita: neon, compacto, sem rolagem. */
+.recompContentNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: rgba(8, 12, 18, 0.78);
+  border: 1px solid rgba(0, 255, 255, 0.55);
+  box-shadow: 0 0 12px rgba(0, 255, 255, 0.3);
+  overflow: hidden;
+}
+.recompContentNotice.incomplete {
+  border-color: rgba(255, 0, 170, 0.75);
+  box-shadow: 0 0 14px rgba(255, 0, 170, 0.4);
+}
+.recompContentNotice.complete {
+  border-color: rgba(34, 197, 94, 0.7);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+}
+.recompContentNotice strong {
+  font-size: 13px;
+  color: #00ffff;
+  text-shadow: 0 0 8px rgba(0, 255, 255, 0.6);
+}
+.recompContentNotice.incomplete strong {
+  color: #ff4fd8;
+  text-shadow: 0 0 8px rgba(255, 0, 170, 0.6);
+}
+.recompContentNotice.complete strong {
+  color: #4ade80;
+  text-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
+}
+.recompContentNotice ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.recompContentNotice li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+.recompContentText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recompContentText em {
+  font-style: normal;
+  color: #94a3b8;
+}
+.recompContentMark {
+  flex: 0 0 auto;
+  width: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+.recompContentNotice li.found .recompContentMark {
+  color: #4ade80;
+}
+.recompContentNotice li.missing .recompContentMark {
+  color: #ff4fd8;
+}
+.recompContentNotice li.unchecked .recompContentMark {
+  color: #00e5ff;
+}
+.recompContentFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.recompContentHint {
+  flex: 1 1 240px;
+  color: #cbd5e1;
+}
+.recompContentBtn {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #04141a;
+  background: #00e5ff;
+  border: 1px solid #00ffff;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+  cursor: pointer;
+}
+.recompContentBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.recompContentNotice li.unused .recompContentMark {
+  color: #facc15;
+}
+.recompContentNotice li.undeclared .recompContentMark {
+  color: #fb923c;
+}
+.recompContentNotice li.info .recompContentMark {
+  color: #94a3b8;
+}
+
+/* Recomendação: jogo, atualizações e DLCs dentro da pasta de ROMs (neon, curta, sem rolagem). */
+.recompRomTip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  border-radius: 10px;
+  background: rgba(0, 229, 255, 0.07);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+  color: var(--text-default, #e8f6ff);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.recompRomTip > svg {
+  flex: none;
+  color: #00e5ff;
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.8));
+}
+
+.recompRomTip strong {
+  color: #00e5ff;
+}
+
+.recompRomTip button {
+  flex: none;
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid #00e5ff;
+  border-radius: 8px;
+  background: transparent;
+  color: #00e5ff;
+  cursor: pointer;
+}
+
+.recompRomTip button:hover {
+  background: rgba(0, 229, 255, 0.15);
 }

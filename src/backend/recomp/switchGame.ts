@@ -272,6 +272,162 @@ export async function findUpdate(romsDirectory: string, baseId: string) {
   return (await findUpdates(romsDirectory, baseId))[0]
 }
 
+/** `id` é DLC do jogo `baseId`: as DLCs ficam em base + 0x1000, com o final 001…FFF. */
+export function isDlcOf(baseId: string, id: string) {
+  if (!/^[0-9a-f]{16}$/i.test(baseId) || !/^[0-9a-f]{16}$/i.test(id))
+    return false
+  const base = BigInt(`0x${baseId}`) & ~BigInt(0xfff)
+  const value = BigInt(`0x${id}`)
+  return (
+    (value & ~BigInt(0xfff)) === base + BigInt(0x1000) &&
+    (value & BigInt(0xfff)) !== BigInt(0)
+  )
+}
+
+export interface SwitchDlc {
+  path: string
+  titleId: string
+  version: number
+  size: number
+}
+
+/**
+ * DLCs deste jogo na pasta de ROMs (uma por ID de título: a de versão mais alta, fora de pastas "old", a maior),
+ * pelo ID no nome do arquivo ([01006F80023273E8]) ou, sem ID no nome, pelo ticket do .nsp.
+ */
+export async function findDlcs(
+  romsDirectory: string,
+  baseId: string,
+  extensions: string[] = ['nsp'],
+  /** Lista já lida da pasta de ROMs (relativa a ela): para conferir vários jogos com uma leitura só. */
+  listing?: string[]
+): Promise<SwitchDlc[]> {
+  const wanted = new Set(extensions.map((ext) => ext.toLowerCase()))
+  const names: string[] =
+    listing ||
+    (await readdir(romsDirectory, {
+      recursive: true
+    }).catch((): string[] => []))
+  const best = new Map<string, SwitchDlc & { old: boolean }>()
+  for (const name of names) {
+    const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase()
+    if (!ext || !wanted.has(ext)) continue
+    const path = join(romsDirectory, name)
+    const ids = [...basename(name).matchAll(/\[([0-9a-f]{16})\]/gi)].map(
+      (match) => match[1].toLowerCase()
+    )
+    let titleId = ids.find((id) => isDlcOf(baseId, id))
+    if (!titleId && !ids.length && ext === 'nsp') {
+      const files = await packageFiles(path).catch(() => [] as PackageFile[])
+      titleId = files
+        .filter((file) => /\.tik$/i.test(file.name))
+        .map((file) => file.name.slice(0, 16).toLowerCase())
+        .find((id) => isDlcOf(baseId, id))
+    }
+    if (!titleId) continue
+    const size = (await stat(path).catch(() => undefined))?.size || 0
+    const item = {
+      path,
+      titleId,
+      version: versionOf(path),
+      size,
+      old: /(^|[\\/])old[\\/]/i.test(name)
+    }
+    const current = best.get(titleId)
+    if (
+      !current ||
+      item.version > current.version ||
+      (item.version === current.version &&
+        (Number(current.old) - Number(item.old) || item.size - current.size) >
+          0)
+    )
+      best.set(titleId, item)
+  }
+  return [...best.values()]
+    .sort((a, b) => a.titleId.localeCompare(b.titleId))
+    .map(({ old: _old, ...dlc }) => dlc)
+}
+
+const dlcWords = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter((word) => word.length >= 3)
+
+/**
+ * DLC para a entrada de DLC de um recomp de Switch: a que tem no nome do arquivo o nome citado pelo recomp
+ * ("Happy Home Paradise", "Booster Course"); sem nome citado ou sem nenhuma que bata, a maior. Nada achado não é
+ * erro: DLC é sempre opcional.
+ */
+export interface SwitchDlcQuery {
+  rom: string
+  romsDirectory: string
+  /** ID do jogo quando o nome do arquivo não tem (ex.: .nup do Switch 2). */
+  titleIds?: string[]
+  name?: string
+  extensions?: string[]
+  used?: Set<string>
+}
+
+export async function chooseSwitchDlc(
+  options: SwitchDlcQuery
+): Promise<SwitchDlc | undefined> {
+  return (await rankSwitchDlcs(options))[0]
+}
+
+/**
+ * Todas as DLCs do jogo na pasta de ROMs, a citada pelo recomp primeiro (pelo nome) e depois da maior para a
+ * menor. Para recomps que aceitam várias DLCs (`--dlc` repetido).
+ */
+export async function rankSwitchDlcs(
+  options: SwitchDlcQuery
+): Promise<SwitchDlc[]> {
+  const { rom, romsDirectory } = options
+  const fromName = [...basename(rom).matchAll(/\[([0-9a-f]{16})\]/gi)].map(
+    (match) => match[1].toLowerCase()
+  )
+  let baseId = [...fromName, ...(options.titleIds || [])]
+    .map((id) => id.toLowerCase())
+    .find((id) => /^[0-9a-f]{16}$/.test(id))
+  if (!baseId && SWITCH_PACKAGE.test(rom)) {
+    const files = await packageFiles(rom).catch(() => [] as PackageFile[])
+    const keys = await packageTitleKeys(rom, files).catch(
+      () => [] as TitleKey[]
+    )
+    baseId = titleIdOf(rom, keys)
+  }
+  if (!baseId) return []
+  const extensions = options.extensions?.length ? options.extensions : ['nsp']
+  const candidates = (
+    await findDlcs(romsDirectory, baseTitleId(baseId), extensions)
+  ).filter((dlc) => !options.used?.has(dlc.path))
+  const words = dlcWords(options.name || '')
+  return candidates
+    .map((dlc) => {
+      const inName = new Set(dlcWords(basename(dlc.path)))
+      return { dlc, score: words.filter((word) => inName.has(word)).length }
+    })
+    .sort((a, b) => b.score - a.score || b.dlc.size - a.dlc.size)
+    .map((item) => item.dlc)
+}
+
+/** Nome curto da DLC pelo arquivo: "Jogo - Jogo - Happy Home Paradise [0100…][v0].nsp" → "Happy Home Paradise". */
+export function dlcNameFromFile(path: string): string {
+  const name = basename(path)
+    .replace(/\.[a-z0-9]+$/i, '')
+    .replace(/\[[^\]]*\]|\([^)]*nsw2u[^)]*\)/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return (
+    name
+      .split(/\s[-–—]\s/)
+      .pop()
+      ?.trim() || name
+  )
+}
+
 const MARKER = '.ghost-switch-source.json'
 
 /** As versões x.y.z citadas no texto do recomp ("version 1.9.0", "1.0.0 or 4.0.0"). */
@@ -309,6 +465,7 @@ async function sourceStamp(rom: string, update?: string) {
 
 const APPLICATION = 0x80
 const PATCH = 0x81
+const ADD_ON = 0x82
 
 /** Título listado num pacote: o jogo, a atualização ou uma DLC, com o programa já aberto. */
 interface Title {
@@ -319,6 +476,8 @@ interface Title {
   display?: string
   source: string
   program?: Nca
+  /** Conteúdo de dados (romfs) de uma DLC. */
+  data?: Nca
 }
 
 export interface SwitchBuildOptions {
@@ -331,12 +490,18 @@ export interface SwitchBuildOptions {
   wantedVersions: string[]
   /** Build ID exigido do exefs/main (prefixo em hex). */
   buildIds: string[]
+  /** Monta também as DLCs da pasta de ROMs em pastas aoc1, aoc2… ao lado de exefs/romfs. */
+  dlcFolders?: boolean
   progress: (message: string, bytes?: number, total?: number) => void
 }
 
 export interface SwitchBuildResult {
   version?: string
   update?: string
+  /** Pastas de DLC montadas (aoc1, aoc2…). */
+  dlcs?: string[]
+  /** DLCs achadas que não deu para abrir (ticket pessoal, chave faltando...). */
+  dlcErrors?: string[]
 }
 
 async function freeBytes(folder: string) {
@@ -423,6 +588,8 @@ class OpenPackage {
         const programId = info.contents.find((item) => item.type === 1)?.id
         const controlId = info.contents.find((item) => item.type === 3)?.id
         if (programId) title.program = await ncaOf(programId)
+        const dataId = info.contents.find((item) => item.type === 2)?.id
+        if (info.kind === ADD_ON && dataId) title.data = await ncaOf(dataId)
         const control = controlId ? await ncaOf(controlId) : undefined
         if (control?.sections[0]) {
           const romfs = await openSection(control, control.sections[0]).catch(
@@ -553,6 +720,80 @@ function readable(error: unknown, label: string) {
   return error instanceof Error ? error : new Error(String(error))
 }
 
+const dlcStamp = async (dlcs: SwitchDlc[]) =>
+  Promise.all(
+    dlcs.map(async (dlc) => {
+      const info = await stat(dlc.path).catch(() => undefined)
+      return {
+        path: dlc.path,
+        size: info?.size,
+        modified: info ? Math.round(info.mtimeMs) : undefined
+      }
+    })
+  )
+
+/**
+ * DLCs do jogo em pastas aoc1, aoc2… (o número é o final do ID da DLC) dentro de `folder`: o romfs de cada DLC
+ * vai direto na pasta, como o Savage Wind lê (aoc1/System/AocVersion.txt). DLC que não abre não trava nada: vira
+ * aviso em `errors`.
+ */
+async function writeDlcFolders(options: {
+  folder: string
+  dlcs: SwitchDlc[]
+  baseId: string
+  openPackage: (path: string) => Promise<OpenPackage>
+  progress: SwitchBuildOptions['progress']
+}): Promise<{ written: string[]; errors: string[] }> {
+  const written: string[] = []
+  const errors: string[] = []
+  for (const name of await readdir(options.folder).catch((): string[] => []))
+    if (/^aoc\d+(\.partial)?$/i.test(name))
+      await rm(join(options.folder, name), { recursive: true, force: true })
+  for (const dlc of options.dlcs) {
+    const index = Number(BigInt(`0x${dlc.titleId}`) & BigInt(0xfff))
+    const destination = join(options.folder, `aoc${index}`)
+    const staging = `${destination}.partial`
+    try {
+      const pack = await options.openPackage(dlc.path)
+      const title = pack.titles.find(
+        (item) =>
+          item.kind === ADD_ON &&
+          isDlcOf(options.baseId, item.titleId) &&
+          item.data
+      )
+      const section = title?.data?.sections.find((item) => item.fsType === 0)
+      if (!title?.data || !section)
+        throw new Error('o pacote não tem o conteúdo da DLC (romfs).')
+      const storage = await openSection(title.data, section, undefined, {
+        verify: true
+      })
+      const files = await romfsFiles(storage)
+      const total = files.reduce((sum, file) => sum + file.size, 0)
+      const message = `Montando a DLC ${basename(dlc.path)} (aoc${index})…`
+      let done = 0
+      let last = 0
+      options.progress(message, 0, total)
+      await rm(staging, { recursive: true, force: true })
+      await writeTree(storage, files, staging, (bytes) => {
+        done += bytes
+        const now = Date.now()
+        if (now - last > 500) {
+          last = now
+          options.progress(message, done, total)
+        }
+      })
+      await rename(staging, destination)
+      written.push(`aoc${index}`)
+    } catch (error) {
+      await rm(staging, { recursive: true, force: true }).catch(() => undefined)
+      errors.push(
+        `${basename(dlc.path)}: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
+  return { written, errors }
+}
+
 /**
  * Monta (ou reaproveita) a pasta do jogo de Switch extraído em `target`, a partir do .nsp/.xci do usuário e da
  * atualização que estiver na pasta de ROMs. Os pacotes só são lidos; a pasta é montada em `target.partial` e só
@@ -562,6 +803,7 @@ export async function buildSwitchGameFolder(
   options: SwitchBuildOptions
 ): Promise<SwitchBuildResult> {
   const { rom, target, progress } = options
+  const romsDirectory = options.romsDirectory || dirname(dirname(rom))
   if (SWITCH_COMPRESSED.test(rom))
     throw new Error(
       `${basename(rom)} está comprimido (.nsz/.xcz), formato que o Ghost ainda não lê. Descomprima para .nsp/.xci (por exemplo com o NSZ) e associe esse arquivo.`
@@ -640,8 +882,45 @@ export async function buildSwitchGameFolder(
         previous &&
         sameSource(previous, stamp) &&
         existsSync(join(target, 'exefs', 'main'))
-      )
-        return { version: stamp.version, update: patch?.source }
+      ) {
+        if (!options.dlcFolders)
+          return { version: stamp.version, update: patch?.source }
+        // Jogo já montado: só (re)monta as pastas de DLC quando a lista de DLCs mudou.
+        const dlcsNow = await findDlcs(romsDirectory, base.titleId, [
+          'nsp',
+          'xci'
+        ])
+        const signature = await dlcStamp(dlcsNow)
+        if (JSON.stringify(previous.dlcs || []) === JSON.stringify(signature))
+          return {
+            version: stamp.version,
+            update: patch?.source,
+            dlcs: Array.isArray(previous.dlcFolders)
+              ? (previous.dlcFolders as string[])
+              : []
+          }
+        const { written, errors } = await writeDlcFolders({
+          folder: target,
+          dlcs: dlcsNow,
+          baseId: base.titleId,
+          openPackage,
+          progress
+        })
+        await writeFile(
+          join(target, MARKER),
+          JSON.stringify(
+            { ...previous, dlcs: signature, dlcFolders: written },
+            null,
+            2
+          )
+        )
+        return {
+          version: stamp.version,
+          update: patch?.source,
+          dlcs: written,
+          dlcErrors: errors
+        }
+      }
     }
 
     for (const patch of ordered) {
@@ -703,17 +982,40 @@ export async function buildSwitchGameFolder(
       }
       progress(message, total, total)
 
+      let dlcResult: { written: string[]; errors: string[] } | undefined
+      let dlcSignature: Awaited<ReturnType<typeof dlcStamp>> | undefined
+      if (options.dlcFolders) {
+        const dlcs = await findDlcs(romsDirectory, base.titleId, ['nsp', 'xci'])
+        dlcSignature = await dlcStamp(dlcs)
+        dlcResult = await writeDlcFolders({
+          folder: staging,
+          dlcs,
+          baseId: base.titleId,
+          openPackage,
+          progress
+        })
+      }
+
       const stamp = {
         ...(await sourceStamp(rom, patch?.source)),
         version,
         titleId: base.titleId,
         files: fs.exefs.files.length + fs.romfs.files.length,
-        bytes: total
+        bytes: total,
+        ...(dlcResult
+          ? { dlcs: dlcSignature, dlcFolders: dlcResult.written }
+          : {})
       }
       await writeFile(join(staging, MARKER), JSON.stringify(stamp, null, 2))
       await rm(target, { recursive: true, force: true })
       await rename(staging, target)
-      return { version, update: patch?.source }
+      return {
+        version,
+        update: patch?.source,
+        ...(dlcResult
+          ? { dlcs: dlcResult.written, dlcErrors: dlcResult.errors }
+          : {})
+      }
     }
     throw new Error(
       `Nenhuma versão do jogo que você tem (${have.join(', ')}) tem o executável que este recomp exige. Confira a versão pedida na página do recomp.`
@@ -746,7 +1048,7 @@ export async function chooseSwitchUpdate(options: {
   const candidates = await findUpdates(romsDirectory, baseTitleId(id), true)
   if (!candidates.length)
     throw new Error(
-      `Este recomp pede a atualização do jogo${versions.length ? ` (versão ${versions.join(', ')})` : ''} em .nsp ou .nsz, e não achei nenhuma do ${basename(rom)} na pasta de ROMs (${romsDirectory}). Coloque o arquivo da atualização lá e tente de novo.`
+      `Este recomp pede a atualização do jogo${versions.length ? ` (versão ${versions.join(', ')})` : ''} em .nsp ou .nsz, e não achei nenhuma do ${basename(rom)} na pasta de ROMs (${romsDirectory}). Coloque o arquivo da atualização em qualquer lugar dentro dessa pasta (pode ser numa subpasta, como "switch updates e dlcs"): o Ghost acha sozinho e prepara de novo.`
     )
   let switchKeys: SwitchKeys | undefined
   if (options.keysFile)
@@ -769,7 +1071,7 @@ export async function chooseSwitchUpdate(options: {
     .map((item) => item.version || basename(item.path))
     .join(', ')
   throw new Error(
-    `Este recomp aceita a atualização ${versions.join(', ')} do jogo, e a que está na pasta de ROMs é a ${have}. Coloque uma das versões aceitas (.nsp ou .nsz) na pasta de ROMs e tente de novo.`
+    `Este recomp aceita a atualização ${versions.join(', ')} do jogo, e a que está na pasta de ROMs é a ${have}. Coloque uma das versões aceitas (.nsp ou .nsz) em qualquer lugar dentro da pasta de ROMs (pode ser numa subpasta, como "switch updates e dlcs"): o Ghost acha sozinho e prepara de novo.`
   )
 }
 

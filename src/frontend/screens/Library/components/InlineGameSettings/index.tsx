@@ -20,7 +20,8 @@ import {
   faSyncAlt,
   faSpinner,
   faExternalLinkAlt,
-  faStore
+  faStore,
+  faRocket
 } from '@fortawesome/free-solid-svg-icons'
 import {
   faSteam,
@@ -601,6 +602,37 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     repoUrl: game.install?.recompRepoUrl
   }))
   const [recompLinkHovered, setRecompLinkHovered] = useState(false)
+  // Launcher próprio do projeto (YATMBLauncher.exe, "Project Horizons Launcher.exe"...), quando o recomp traz um.
+  const [recompLauncher, setRecompLauncher] = useState<string | null>(null)
+  const [recompLauncherBusy, setRecompLauncherBusy] = useState(false)
+  const [recompLauncherError, setRecompLauncherError] = useState('')
+  useEffect(() => {
+    setRecompLauncher(null)
+    setRecompLauncherError('')
+    if (!recompId) return
+    let alive = true
+    void window.api
+      .recompLauncherPath?.(recompId)
+      .then((path) => {
+        if (alive) setRecompLauncher(path || null)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [recompId])
+  const openRecompLauncher = async () => {
+    if (!recompId || recompLauncherBusy) return
+    setRecompLauncherBusy(true)
+    setRecompLauncherError('')
+    try {
+      const result = await window.api.recompOpenLauncher(recompId)
+      if (!result.ok)
+        setRecompLauncherError(result.error || 'O launcher não abriu.')
+    } finally {
+      setTimeout(() => setRecompLauncherBusy(false), 1500)
+    }
+  }
 
   useEffect(() => {
     if (!recompId) {
@@ -1481,6 +1513,41 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 )}
               </button>
             </div>
+            {recompLauncher && (
+              <button
+                type="button"
+                onClick={() => void openRecompLauncher()}
+                disabled={recompLauncherBusy}
+                title={
+                  recompLauncherError ||
+                  `Abrir o launcher do projeto: ${recompLauncher}`
+                }
+                aria-label={`Abrir o launcher do projeto ${resolvedOfficialName}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  flexShrink: 0,
+                  marginLeft: '8px',
+                  padding: '4px 12px',
+                  borderRadius: '999px',
+                  background: 'rgba(0, 255, 255, 0.08)',
+                  border: `1px solid ${recompLauncherError ? '#ff4d6d' : 'rgba(0, 255, 255, 0.45)'}`,
+                  color: recompLauncherError ? '#ff4d6d' : '#00ffff',
+                  fontWeight: 600,
+                  fontSize: '12px',
+                  cursor: recompLauncherBusy ? 'wait' : 'pointer',
+                  outline: 'none'
+                }}
+              >
+                <FontAwesomeIcon
+                  icon={recompLauncherBusy ? faSpinner : faRocket}
+                  spin={recompLauncherBusy}
+                  style={{ fontSize: '12px' }}
+                />
+                Abrir launcher
+              </button>
+            )}
           </div>
         )
       }

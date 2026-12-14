@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
+  faCheckCircle,
   faChevronDown,
+  faClock,
   faFolder,
   faFolderOpen,
   faPlus,
@@ -25,6 +27,9 @@ type Props = {
   onAdd: () => void
   onManage: () => void
   onAction: () => void
+  /** Adiciona o jogo à fila manual em Downloads ("Baixar mais tarde") sem iniciar o download. */
+  onQueueLater?: () => void
+  isQueuedLater?: boolean
 }
 
 export default function InstallDestination(props: Props) {
@@ -134,16 +139,40 @@ export default function InstallDestination(props: Props) {
             aria-hidden="true"
           />
         </div>
-        <button
-          type="button"
-          className={`gdpButton gdpPrimary${props.isPlaying ? ' play' : ''}`}
-          onClick={props.onAction}
-          disabled={props.busy || insufficient}
-          aria-describedby={insufficient ? `${id}-warning` : undefined}
-        >
-          <FontAwesomeIcon icon={props.actionIcon} />{' '}
-          {props.busy ? 'Preparando…' : props.actionLabel}
-        </button>
+        <div className="gdpInstallActionGroup">
+          <button
+            type="button"
+            className={`gdpButton gdpPrimary${props.isPlaying ? ' play' : ''}`}
+            onClick={props.onAction}
+            disabled={props.busy || insufficient}
+            aria-describedby={insufficient ? `${id}-warning` : undefined}
+          >
+            <FontAwesomeIcon icon={props.actionIcon} />{' '}
+            {props.busy ? 'Preparando…' : props.actionLabel}
+          </button>
+          {!props.isPlaying && props.onQueueLater && (
+            <button
+              type="button"
+              className={`gdpButton gdpQueueLaterBtn${props.isQueuedLater ? ' active' : ''}`}
+              onClick={props.onQueueLater}
+              disabled={props.busy}
+              title={
+                props.isQueuedLater
+                  ? 'Na fila manual em Downloads (Baixar mais tarde) · clique para abrir Downloads'
+                  : 'Baixar mais tarde (adicionar à fila manual em Downloads sem iniciar agora)'
+              }
+              aria-label={
+                props.isQueuedLater
+                  ? 'Abrir fila manual em Downloads'
+                  : 'Baixar mais tarde (adicionar à fila manual em Downloads)'
+              }
+            >
+              <FontAwesomeIcon
+                icon={props.isQueuedLater ? faCheckCircle : faClock}
+              />
+            </button>
+          )}
+        </div>
       </div>
       {insufficient && (
         <p className="gdpSpaceWarning" role="alert" id={`${id}-warning`}>

@@ -21,6 +21,7 @@ import '../DownloadManager/components/DownloadManagerItem/index.css'
 import './index.css'
 
 const labels: Record<ExternalDownloadJob['status'], string> = {
+  'manual-wait': 'Fila manual · Baixar mais tarde',
   queued: 'Na fila',
   downloading: 'Baixando',
   paused: 'Pausado',

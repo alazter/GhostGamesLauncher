@@ -1,9 +1,14 @@
+import type { CSSProperties } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faStar } from '@fortawesome/free-solid-svg-icons'
 import type { GhostSearchResult } from 'common/types/plugins'
 import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/ExternalStoreLogo'
 import { detailsVersion } from './gameDetailsMetadata'
 import { ScanBadge } from './Recomp/RecompPanel'
+import RecompPlatformLogo, {
+  resolveRecompOriginAccent,
+  resolveRecompOriginName
+} from './Recomp/RecompPlatformLogo'
 import { releasePostedDate, sortReleasesNewestFirst } from 'common/releaseOrder'
 
 function postedLabel(source: GhostSearchResult): string {
@@ -97,11 +102,38 @@ export default function StoreSourceCards({
               )}
               {/* Recomp: jogo de PC nativo, que usa a ROM que você já tem. */}
               {source.providerId === 'recomp' && (
-                <span
-                  className="gdpRomBadge recomp"
-                  title="Recomp: port nativo para PC (Windows). Não é uma ROM; usa a ROM do seu jogo original"
-                >
-                  RECOMP · PC nativo
+                <span className="gdpRecompCardBadges">
+                  <span
+                    className="gdpRomBadge recomp"
+                    title="Recomp: port nativo para PC (Windows). Não é uma ROM; usa a ROM do seu jogo original"
+                  >
+                    RECOMP · PC nativo
+                  </span>
+                  {(source.recompOrigin || source.recompOriginName) && (
+                    <span
+                      className="gdpSourceOriginBadge"
+                      style={
+                        {
+                          '--recomp-origin-accent': resolveRecompOriginAccent(
+                            source.recompOrigin
+                          )
+                        } as CSSProperties
+                      }
+                      title={`Console original do recomp: ${resolveRecompOriginName(source.recompOrigin, source.recompOriginName)}`}
+                    >
+                      <RecompPlatformLogo
+                        origin={source.recompOrigin}
+                        originName={source.recompOriginName}
+                        size={13}
+                      />
+                      <span>
+                        {resolveRecompOriginName(
+                          source.recompOrigin,
+                          source.recompOriginName
+                        )}
+                      </span>
+                    </span>
+                  )}
                 </span>
               )}
               {/* Selo "Seguro" do RecompLauncher (checagem antivírus do arquivo). */}

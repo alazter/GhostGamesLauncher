@@ -302,6 +302,9 @@ interface AsyncIPCFunctions {
   recompCheckUpstream: () => Promise<RecompState>
   recompSyncUpstream: () => Promise<RecompState>
   recompInstall: (id: string) => RecompState
+  recompQueueManual: (id: string) => RecompState
+  recompRemoveManual: (id: string) => RecompState
+  recompStartManual: (id: string) => RecompState
   recompReapply: (id: string) => RecompState
   recompCancel: (id: string) => RecompState
   recompDismissJob: (id: string) => RecompState
@@ -311,6 +314,8 @@ interface AsyncIPCFunctions {
   recompFeedback: (id: string) => Promise<RecompFeedback | null>
   recompJobReport: (id: string) => string
   recompVersionInfo: (id: string) => RecompVersionInfo | null
+  recompLauncherPath: (id: string) => Promise<string | null>
+  recompOpenLauncher: (id: string) => Promise<{ ok: boolean; error?: string }>
   recompExportJobReport: (id: string) => Promise<string | undefined>
   releasesCatalog: (query: ReleaseQuery) => Promise<ReleaseCatalog>
   releasesVerifyAccess: (region?: ReleaseRegion) => Promise<boolean>
@@ -739,6 +744,9 @@ interface AsyncIPCFunctions {
     version?: string
   ) => Promise<GhostSearchResult>
   externalGamesInstall: (
+    request: ExternalInstallRequest
+  ) => Promise<ExternalActionResult>
+  externalGamesQueueManual: (
     request: ExternalInstallRequest
   ) => Promise<ExternalActionResult>
   externalGamesInstallLocal: () => Promise<ExternalActionResult>

@@ -49,6 +49,60 @@ export function resolveRecompOriginName(
   return RECOMP_ORIGIN_NAMES[key] || (origin ? origin.toUpperCase() : 'Console')
 }
 
+/** Cor de destaque oficial da plataforma de origem para selos/tags de Recomp. */
+export function resolveRecompOriginAccent(origin?: string): string {
+  const key = (origin || '').trim().toLowerCase()
+  switch (key) {
+    case 'switch':
+    case 'switch2':
+    case '3ds':
+    case 'nes':
+    case 'vb':
+      return '#e60012'
+    case 'wiiu':
+      return '#009ac7'
+    case 'wii':
+    case 'ds':
+      return '#38bdf8'
+    case 'gc':
+      return '#8b7bff'
+    case 'n64':
+      return '#00b85c'
+    case 'snes':
+      return '#a78bfa'
+    case 'gb':
+    case 'gbc':
+    case 'gba':
+      return '#818cf8'
+    case 'ps1':
+    case 'ps2':
+    case 'ps3':
+    case 'ps4':
+    case 'ps5':
+    case 'psp':
+    case 'vita':
+      return '#3b82f6'
+    case 'xbox':
+    case 'x360':
+    case 'xone':
+    case 'xseries':
+      return '#22c55e'
+    case 'dc':
+      return '#ff6a00'
+    case 'saturn':
+    case 'genesis':
+    case 's32x':
+    case 'gg':
+      return '#0ea5e9'
+    case 'atari2600':
+      return '#ef4444'
+    case 'arcade':
+      return '#f59e0b'
+    default:
+      return '#00e5ff'
+  }
+}
+
 interface Props {
   origin?: string
   originName?: string

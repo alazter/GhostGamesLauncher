@@ -126,6 +126,7 @@ import {
   extractGame,
   hashFile,
   regularFiles,
+  saveFiles,
   restoreSaveSnapshot
 } from './externalFiles'
 import { inside, replacementOperation } from './externalPolicy'
@@ -402,7 +403,7 @@ async function sameSave(snapshot: string, savePath: string) {
     await readFile(join(snapshot, '.ghost-save-manifest.json'), 'utf8')
   ) as { files: Array<{ path: string; sha256: string; bytes: number }> }
   if (!existsSync(savePath)) return !manifest.files.length
-  const live = await regularFiles(savePath)
+  const live = await saveFiles(savePath)
   if (live.length !== manifest.files.length) return false
   // Tamanho primeiro: só calcula hash quando tudo bate, para não ler à toa.
   for (const file of manifest.files) {
@@ -1025,18 +1026,20 @@ export class ExternalGames {
     gameInfo: GameInfo,
     savePath: string,
     details: string
-  ): Promise<void> {
+  ): Promise<string | undefined> {
     const installation = await this.getOrCreateInstallation(appName, gameInfo)
     if (
       installation.savePath === savePath &&
       installation.saveDetectionType === 'recomplauncher'
     )
-      return
+      return undefined
     installation.savePath = savePath
     installation.saveDetectionType = 'recomplauncher'
     installation.saveDetectionDetails = details
     installation.autoBackup = true
     this.save()
+    // Devolve a instalação quando a pasta mudou: quem chamou pode fazer o primeiro backup na hora.
+    return installation.id
   }
 
   public async getOrCreateInstallation(
@@ -1295,7 +1298,7 @@ export class ExternalGames {
           }
         }
         if (installation.savePath && existsSync(installation.savePath)) {
-          const files = await regularFiles(installation.savePath)
+          const files = await saveFiles(installation.savePath)
           if (files.length > 0) {
             await this.backup(installation)
             existingBackupInstIds.add(installation.id)
@@ -1826,6 +1829,8 @@ export class ExternalGames {
         directWait: job.status === 'downloading' ? job.directWait : undefined,
         remoteProgress: job.remoteProgress,
         remoteStatus: job.remoteStatus,
+        targetDirectory: job.targetDirectory || job.directory || undefined,
+        replaceInstallationId: job.replaceInstallationId,
         oldRemoved: job.oldRemoved || job.removalStarted,
         spacePlan: job.spacePlan,
         canResume:
@@ -2210,7 +2215,9 @@ export class ExternalGames {
             (!old &&
               job.game.id === game.id &&
               job.game.providerId === game.providerId)) &&
-          !['completed', 'cancelled', 'error'].includes(job.status)
+          !['completed', 'cancelled', 'error', 'manual-wait'].includes(
+            job.status
+          )
       )
     ) {
       throw new Error('Já existe uma operação para este jogo em Downloads.')
@@ -2333,6 +2340,19 @@ export class ExternalGames {
     const isDirectArchive =
       source.type === 'direct' &&
       ['zip', 'rar', '7z', 'tar'].includes(source.archive || 'zip')
+    // Se havia um card de "Baixar mais tarde" (fila manual) para o mesmo jogo, remove ao iniciar o download real.
+    this.state.jobs = this.state.jobs.filter(
+      (job) =>
+        !(
+          job.status === 'manual-wait' &&
+          ((replaceId &&
+            (job.installationId === replaceId ||
+              job.replaceInstallationId === replaceId)) ||
+            (job.game.id === game.id &&
+              job.game.providerId === game.providerId) ||
+            sameExternalGameIdentity(job.game, game))
+        )
+    )
     const job: StoredJob = {
       id,
       game,
@@ -4334,15 +4354,21 @@ export class ExternalGames {
           !['extracting', 'installing', 'completed'].includes(job.status) &&
           !job.commitStarted
         ) {
-          if (job.status === 'cancelled' || job.status === 'error') {
+          if (
+            job.status === 'cancelled' ||
+            job.status === 'error' ||
+            job.status === 'manual-wait'
+          ) {
             this.controllers.get(job.id)?.abort()
-            try {
-              await this.cleanupJob(job)
-            } catch (cleanErr) {
-              console.warn(
-                '[ExternalGames] Falha ao limpar arquivos no cancel/dismiss:',
-                cleanErr
-              )
+            if (job.status !== 'manual-wait') {
+              try {
+                await this.cleanupJob(job)
+              } catch (cleanErr) {
+                console.warn(
+                  '[ExternalGames] Falha ao limpar arquivos no cancel/dismiss:',
+                  cleanErr
+                )
+              }
             }
             this.state.jobs = this.state.jobs.filter(
               (item) => item.id !== job.id
@@ -4363,19 +4389,26 @@ export class ExternalGames {
           }
         } else if (
           action.type === 'dismiss' &&
-          ['completed', 'cancelled', 'error', 'paused', 'queued'].includes(
-            job.status
-          ) &&
+          [
+            'completed',
+            'cancelled',
+            'error',
+            'paused',
+            'queued',
+            'manual-wait'
+          ].includes(job.status) &&
           !job.commitStarted
         ) {
           this.controllers.get(job.id)?.abort()
-          try {
-            await this.cleanupJob(job)
-          } catch (cleanErr) {
-            console.warn(
-              '[ExternalGames] Falha ao limpar arquivos no dismiss:',
-              cleanErr
-            )
+          if (job.status !== 'manual-wait') {
+            try {
+              await this.cleanupJob(job)
+            } catch (cleanErr) {
+              console.warn(
+                '[ExternalGames] Falha ao limpar arquivos no dismiss:',
+                cleanErr
+              )
+            }
           }
           this.state.jobs = this.state.jobs.filter((item) => item.id !== job.id)
         } else if (
@@ -4991,6 +5024,78 @@ export class ExternalGames {
         error: externalErrorMessage(error)
       }
     }
+  }
+
+  /**
+   * Adiciona um jogo externo à fila manual ("Baixar mais tarde") em Downloads -> Baixando agora,
+   * sem iniciar o download automaticamente. O download só começa quando o usuário clicar em Iniciar.
+   */
+  queueManual(
+    game: GhostSearchResult,
+    manifest: PluginManifest,
+    targetDirectory?: string,
+    replaceId?: string
+  ): ExternalActionResult {
+    const existing = this.state.jobs.find(
+      (job) =>
+        !['completed', 'cancelled', 'error'].includes(job.status) &&
+        ((job.game.id === game.id &&
+          job.game.providerId === game.providerId) ||
+          sameExternalGameIdentity(job.game, game))
+    )
+    if (existing) {
+      if (existing.status === 'manual-wait') {
+        if (targetDirectory) {
+          existing.targetDirectory = targetDirectory
+          existing.directory = targetDirectory
+        }
+        if (replaceId) existing.replaceInstallationId = replaceId
+        existing.error = undefined
+        this.save()
+      }
+      return { success: true, jobId: existing.id }
+    }
+    const id = randomUUID()
+    const installationId = replaceId || randomUUID()
+    const job: StoredJob = {
+      id,
+      game,
+      installationId,
+      operation: replaceId ? 'update' : 'install',
+      status: 'manual-wait',
+      bytes: 0,
+      speed: 0,
+      createdAt: new Date().toISOString(),
+      candidates: [],
+      targetDirectory: targetDirectory || undefined,
+      replaceInstallationId: replaceId,
+      source: {
+        id: '',
+        name: game.providerName,
+        type: 'direct',
+        url: game.pageUrl || game.id
+      },
+      manifest,
+      directory: targetDirectory || '',
+      stage: '',
+      archive: ''
+    }
+    this.state.jobs.push(job)
+    this.save()
+    return { success: true, jobId: id }
+  }
+
+  getManualJob(jobId: string): StoredJob | undefined {
+    return this.state.jobs.find(
+      (job) => job.id === jobId && job.status === 'manual-wait'
+    )
+  }
+
+  setManualJobError(jobId: string, error?: string) {
+    const job = this.getManualJob(jobId)
+    if (!job) return
+    job.error = error
+    this.save()
   }
 
   async installLocalPackage(): Promise<ExternalActionResult> {

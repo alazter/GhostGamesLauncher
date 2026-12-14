@@ -41,7 +41,8 @@ import {
   isAbsolute,
   join,
   relative,
-  resolve
+  resolve,
+  sep
 } from 'path'
 import { Readable, Transform } from 'stream'
 import { pipeline } from 'stream/promises'
@@ -50,7 +51,7 @@ import { userDataPath } from 'backend/constants/paths'
 import { logError, logInfo, logWarning, LogPrefix } from 'backend/logger'
 import { sendFrontendMessage } from 'backend/ipc'
 import { libraryStore } from 'backend/storeManagers/sideload/electronStores'
-import { extractGame } from 'backend/plugins/externalFiles'
+import { extractGame, saveFiles } from 'backend/plugins/externalFiles'
 import { gameDirectoryName } from 'backend/plugins/installDirectory'
 import { inside } from 'backend/plugins/externalPolicy'
 import {
@@ -58,10 +59,12 @@ import {
   readGhostManifest
 } from 'backend/plugins/ghostManifest'
 import { ExternalGames } from 'backend/plugins/externalGames'
+import { backendEvents } from 'backend/backend_events'
 import { gameOverridesStore } from 'backend/game_overrides/electronStores'
 import type { GameInfo } from 'common/types'
 import type {
   RecompVersionInfo,
+  RecompContentNeed,
   RecompEntry,
   RecompFeedback,
   RecompInstalled,
@@ -69,12 +72,19 @@ import type {
   RecompListItem,
   RecompListQuery,
   RecompListResult,
+  RecompManualItem,
   RecompRomMatch,
   RecompSettings,
   RecompState,
   RecompUpstream
 } from 'common/types/recomp'
 import { fromManifest, RecompCatalog } from './catalog'
+import {
+  contentSignature,
+  evaluateContent,
+  shouldAutoPrepare,
+  updateRetry
+} from './contentCheck'
 import { friendlyPrepareError, validateNupForRecomp } from './nup'
 import {
   applySm3dlRecipe,
@@ -88,6 +98,11 @@ import {
 import {
   buildSwitchGameFolder,
   chooseSwitchUpdate,
+  baseTitleId,
+  dlcNameFromFile,
+  findDlcs,
+  findUpdates,
+  rankSwitchDlcs,
   findProdKeys,
   findSwitchFirmware,
   readySwitchFolder,
@@ -98,6 +113,7 @@ import {
   findBios,
   findExtraFile,
   isArchiveRom,
+  isIgnoredWatchPath,
   matchRom,
   read3dsHeader,
   readRomIds,
@@ -125,6 +141,8 @@ interface StoredState {
   upstream: StoredUpstream
   /** Falhas de instalação/preparo: ficam na página Downloads (com log e código) até o usuário dispensar. */
   failures?: Record<string, RecompJob>
+  /** Fila manual: recomps aguardando o usuário arrumar a ROM compatível antes de confirmar a instalação. */
+  manualQueue?: Record<string, RecompManualItem>
   /** Marca a migração que desligou a atualização automática que vinha ligada por padrão. */
   autoUpdateDefaultOff?: boolean
 }
@@ -190,14 +208,82 @@ function globToRegExp(pattern: string): RegExp {
 }
 
 /**
- * %LOCALAPPDATA% próprio do recomp (`recompdata/local`): cache de build e de shaders ficam na pasta do recomp, não
- * no disco do sistema (o Longshot gravava 9 GB em C:\Users\…\AppData\Local\Longshot). Vale para quem tem a pasta:
- * instalações novas a criam; nas antigas ela não existe e nada muda (saves já gravados no AppData continuam lá).
+ * Pastas de sistema próprias de cada recomp, dentro da pasta dele: `recompdata/local` faz o papel de
+ * %LOCALAPPDATA%, `recompdata/roaming` o de %APPDATA% e `recompdata/temp` o de %TEMP%. Cache, saves,
+ * configurações e temporários dos recomps ficam no disco escolhido no Ghost, não no disco do sistema (o Longshot
+ * gravava 9 GB em C:\Users\…\AppData\Local\Longshot). Só os recomps: jogos normais não passam por aqui. O que um
+ * recomp já tinha gravado no AppData de verdade é trazido para cá (ver `RecompManager.adoptUserData`). O
+ * AppData\LocalLow não tem variável de ambiente (o Windows entrega direto), então não dá para redirecionar.
  */
-export function isolatedLocal(install: string, data?: string) {
-  const local = join(data || join(install, 'recompdata'), 'local')
-  return existsSync(local) ? local : undefined
+export function recompUserDirs(install: string, data?: string) {
+  const base = data || join(install, 'recompdata')
+  return {
+    local: join(base, 'local'),
+    roaming: join(base, 'roaming'),
+    temp: join(base, 'temp')
+  }
 }
+
+/** Primeiro caminho que existe para um padrão com curinga nas partes (ex.: a pasta user01 para "user*"). */
+export async function expandWildcard(
+  pattern: string
+): Promise<string | undefined> {
+  const parts = pattern.split(/[\\/]/)
+  let found = ['']
+  for (const [index, part] of parts.entries()) {
+    const next: string[] = []
+    for (const base of found) {
+      const prefix = index === 0 ? part : join(base, part)
+      if (!part.includes('*')) {
+        next.push(index === 0 ? part : prefix)
+        continue
+      }
+      const test = wildcardRegExp(part)
+      const names = await readdir(base || '.').catch((): string[] => [])
+      for (const name of names.sort())
+        if (test.test(name)) next.push(join(base, name))
+    }
+    found = next
+  }
+  return found.find((path) => existsSync(path))
+}
+
+const wildcardRegExp = (part: string) =>
+  new RegExp(
+    `^${part.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`,
+    'i'
+  )
+
+/**
+ * Launchers SteelTemple (YATMB e afins, `romHow: self`) montam o jogo sozinhos: o usuário escolhe o dump/.nup e
+ * clica em "Setup / Build", e o `<exe_name>` do `title.json` nasce ao lado do launcher. Enquanto ele não existe,
+ * o launcher abre direto na aba de montagem (`--tab setup`), em vez de mostrar "Play" desabilitado.
+ */
+export function steelTempleNeedsBuild(launcher: string): boolean {
+  const manifest = join(dirname(launcher), 'title.json')
+  if (!existsSync(manifest)) return false
+  try {
+    const title = asObject(JSON.parse(readFileSync(manifest, 'utf8')))
+    const game = typeof title.exe_name === 'string' ? title.exe_name : ''
+    if (!game || /[\\/]/.test(game)) return false
+    return !existsSync(join(dirname(launcher), game))
+  } catch {
+    return false
+  }
+}
+
+export async function steelTempleSetupArgs(
+  launcher: string
+): Promise<string[]> {
+  return steelTempleNeedsBuild(launcher) ? ['--tab', 'setup'] : []
+}
+
+/** Nome de pasta comparável: "Project Horizons" = "ProjectHorizons" = "project-horizons". */
+const folderKey = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/\.exe$/, '')
+    .replace(/[^a-z0-9]/g, '')
 
 function placeholders(
   install: string,
@@ -205,7 +291,6 @@ function placeholders(
   data?: string,
   inputs: Record<string, string> = {}
 ) {
-  const env = process.env
   return {
     ...Object.fromEntries(
       Object.entries(inputs).map(([id, value]) => [`{input:${id}}`, value])
@@ -214,12 +299,9 @@ function placeholders(
     '{data}': data || join(install, 'recompdata'),
     '{game}': rom || '',
     '{input:game}': rom || '',
-    '{local}':
-      isolatedLocal(install, data) ||
-      env.LOCALAPPDATA ||
-      join(app.getPath('home'), 'AppData', 'Local'),
-    '{appdata}': app.getPath('appData'),
-    '{config}': app.getPath('appData'),
+    '{local}': recompUserDirs(install, data).local,
+    '{appdata}': recompUserDirs(install, data).roaming,
+    '{config}': recompUserDirs(install, data).roaming,
     '{documents}': app.getPath('documents'),
     '{home}': app.getPath('home'),
     '{pad}': 'xbox'
@@ -328,7 +410,7 @@ const searchText = (value: string) =>
  * Argumentos com os marcadores trocados. Argumento que cita uma entrada opcional não preenchida
  * (ex.: `--firmware={input:firmware}`) sai da lista, em vez de ir com o marcador cru.
  */
-function fillArgs(
+export function fillArgs(
   args: string[],
   install: string,
   rom?: string,
@@ -341,7 +423,57 @@ function fillArgs(
         ([, id]) => id === 'game' || !!inputs[id]
       )
     )
-    .map((arg) => fillPlaceholders(arg, install, rom, data, inputs))
+    .flatMap((arg) => {
+      const first = fillPlaceholders(arg, install, rom, data, inputs)
+      // Entrada com vários arquivos (DLCs: "dlc", "dlc#2", "dlc#3"…): o argumento se repete, um por arquivo.
+      const ids = [...arg.matchAll(/\{input:([a-z0-9_.-]+)\}/gi)]
+        .map((match) => match[1])
+        .filter((id) => id !== 'game')
+      if (ids.length !== 1) return [first]
+      const extras = Object.keys(inputs)
+        .filter((key) => key.startsWith(`${ids[0]}#`) && inputs[key])
+        .sort((a, b) => Number(a.split('#')[1]) - Number(b.split('#')[1]))
+      return [
+        first,
+        ...extras.map((key) =>
+          fillPlaceholders(
+            arg.split(`{input:${ids[0]}}`).join(inputs[key]),
+            install,
+            rom,
+            data,
+            inputs
+          )
+        )
+      ]
+    })
+}
+
+/** Recomps conferidos cujo programa de preparação aceita `--dlc` repetido (todas as DLCs do jogo). */
+export const MULTI_DLC_RECOMPS = new Set(['horizons'])
+
+/**
+ * Opção (`--dlc`) do argumento que cita a entrada, quando vem junto do valor: "--dlc={input:dlc}" → "--dlc".
+ * Só assim dá para repetir o argumento, um por arquivo.
+ */
+export function joinedFlag(args: string[], id: string): string | undefined {
+  const arg = args.find((value) => value.includes(`{input:${id}}`))
+  return arg
+    ? new RegExp(`^(--?[a-z0-9][a-z0-9_-]*)=\\{input:${id}\\}$`, 'i').exec(
+        arg
+      )?.[1]
+    : undefined
+}
+
+/** A ajuda do programa diz que a opção pode se repetir ("[--dlc DIR]..." ou "--dlc … repeatable"). */
+export function helpSaysRepeatable(help: string, flag: string): boolean {
+  const escaped = flag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return (
+    new RegExp(`\\[${escaped}\\b[^\\]\\n]*\\]\\s*\\.\\.\\.`).test(help) ||
+    new RegExp(
+      `(^|\\n)\\s*${escaped}\\b[^\\n]*(\\n[^\\n]*){0,2}?\\brepeat(able|ed)?\\b`,
+      'i'
+    ).test(help)
+  )
 }
 
 const needsRomInArgs = (values: string[]) =>
@@ -369,6 +501,10 @@ export class RecompManager {
   private upstreamMessage?: string
   private jobs: Record<string, RecompJob> = {}
   private queue: Array<{ id: string; kind: 'install' | 'update' | 'rom' }> = []
+  /** Última montagem da pasta do jogo de Switch, por pasta de instalação: o que o recomp aceita e faltou. */
+  private switchBuilds = new Map<string, RecompContentNeed[]>()
+  /** Pastas de DLC (aocN) da última montagem, por pasta de instalação. */
+  private switchDlcs = new Map<string, string[]>()
   private running = false
   /** Recomp sendo instalado agora (o primeiro da fila). */
   private current?: string
@@ -416,7 +552,8 @@ export class RecompManager {
           installed: data.installed || {},
           upstream: data.upstream || {},
           autoUpdateDefaultOff: true,
-          failures: data.failures || {}
+          failures: data.failures || {},
+          manualQueue: data.manualQueue || {}
         }
         for (const [id, job] of Object.entries(this.state.failures || {}))
           this.jobs[id] = job
@@ -454,6 +591,17 @@ export class RecompManager {
         )
       )
     setTimeout(tick, 45000).unref?.()
+    // Conteúdo extra (DLCs) dos recomps instalados: confere ao abrir o Ghost, depois da varredura das ROMs.
+    setTimeout(
+      () =>
+        void this.checkContent().catch((error) =>
+          logWarning(
+            `[Recomp] Reavaliação de DLCs falhou: ${String(error)}`,
+            LogPrefix.Backend
+          )
+        ),
+      60000
+    ).unref?.()
     this.timer = setInterval(tick, UPDATE_INTERVAL_MS)
     this.timer.unref?.()
     this.watchRoms()
@@ -474,12 +622,8 @@ export class RecompManager {
     if (!this.state.settings.enabled || !folder || !existsSync(folder)) return
     try {
       this.romWatcher = watch(folder, { recursive: true }, (_event, file) => {
-        // Downloads e cópias em andamento: espera o arquivo final.
-        if (
-          file &&
-          /\.(part|tmp|crdownload|download|!qb|aria2)$/i.test(String(file))
-        )
-          return
+        // Downloads, mídia raspada (images/videos/manuals) e saves: não invalidam a varredura de ROMs.
+        if (file && isIgnoredWatchPath(String(file))) return
         clearTimeout(this.romWatchTimer)
         // Espera a pasta ficar 20s quieta, para não pegar uma ROM ainda sendo copiada.
         this.romWatchTimer = setTimeout(
@@ -527,6 +671,7 @@ export class RecompManager {
       this.enqueue(entry.id, 'rom')
     }
     this.emit()
+    await this.checkContent().catch(() => undefined)
   }
 
   isConfigured() {
@@ -558,6 +703,7 @@ export class RecompManager {
       catalogWarning: cache?.warning,
       installed: this.state.installed,
       jobs: this.jobsWithPositions(),
+      manualQueue: { ...(this.state.manualQueue || {}) },
       origins: (cache?.origins || [])
         .filter((origin) => counts.has(origin.id))
         .map((origin) => ({ ...origin, count: counts.get(origin.id) || 0 }))
@@ -701,6 +847,8 @@ export class RecompManager {
         (Boolean(entry.originName) &&
           game.install?.recompOriginName !== entry.originName) ||
         (Boolean(entryRepoUrl) && game.install?.recompRepoUrl !== entryRepoUrl)
+      const needsDeveloperFix =
+        Boolean(entry.author) && game.developer !== entry.author
       const custom = overrides[game.app_name]
       const canFixArt =
         Boolean(entry.cover) && !custom?.art_cover && !custom?.art_square
@@ -724,6 +872,7 @@ export class RecompManager {
         isAutoCatalogArt(game.art_icon, recompId)
       if (
         !needsMetaFix &&
+        !needsDeveloperFix &&
         !needsCoverFix &&
         !needsSquareFix &&
         !needsBgFix &&
@@ -733,6 +882,7 @@ export class RecompManager {
       libraryChanged = true
       return {
         ...game,
+        developer: needsDeveloperFix ? entry.author : game.developer,
         art_cover: needsCoverFix ? entry.cover! : game.art_cover,
         art_square: needsSquareFix ? entry.cover! : game.art_square,
         art_background: needsBgFix ? entry.hero : game.art_background,
@@ -860,12 +1010,86 @@ export class RecompManager {
     return changed
   }
 
+  /**
+   * Traz para a pasta do recomp o que ele já gravou no AppData do disco do sistema antes do AppData próprio
+   * existir (ex.: %APPDATA%\Longshot com os saves). Só pastas com o nome do recomp, do jogo ou do executável, e só
+   * quando o destino ainda não existe: nada é sobrescrito. Cópia + remoção, porque o destino é outro disco.
+   */
+  private async adoptAllUserData() {
+    for (const installed of Object.values(this.state.installed)) {
+      const entry = this.catalog.entry(installed.id)
+      if (entry && existsSync(installed.directory))
+        await this.adoptUserData(installed, entry).catch(() => undefined)
+    }
+  }
+
+  async adoptUserData(installed: RecompInstalled, entry: RecompEntry) {
+    const dirs = recompUserDirs(installed.directory)
+    const names = new Set(
+      [entry.id, entry.name, entry.game, basename(installed.executable)]
+        .filter(Boolean)
+        .map(folderKey)
+        .filter((key) => key.length >= 5)
+    )
+    const pairs: Array<[string | undefined, string]> = [
+      [process.env.LOCALAPPDATA, dirs.local],
+      [process.env.APPDATA, dirs.roaming]
+    ]
+    for (const [system, own] of pairs) {
+      if (!system || resolve(system) === resolve(own)) continue
+      for (const name of await readdir(system).catch((): string[] => [])) {
+        if (!names.has(folderKey(name))) continue
+        const from = join(system, name)
+        const to = join(own, name)
+        if (
+          existsSync(to) ||
+          !(await stat(from).catch(() => undefined))?.isDirectory()
+        )
+          continue
+        try {
+          await mkdir(own, { recursive: true })
+          await cp(from, to, {
+            recursive: true,
+            errorOnExist: true,
+            force: false
+          })
+          await rm(from, { recursive: true, force: true })
+          logInfo(
+            `[Recomp] ${entry.id}: ${from} movido para ${to} (fora do disco do sistema).`,
+            LogPrefix.Backend
+          )
+        } catch (error) {
+          logWarning(
+            [
+              `[Recomp] ${entry.id}: não deu para trazer ${from} para a pasta do recomp:`,
+              error
+            ],
+            LogPrefix.Backend
+          )
+        }
+      }
+    }
+  }
+
   /** Remove instalações apagadas por fora (desinstaladas pela Biblioteca ou pasta removida). */
   private reconcile() {
     if (!this.repaired) {
       this.repaired = true
       this.repairLibrary()
-      void this.syncSaves()
+      void this.adoptAllUserData().then(() => this.syncSaves())
+      // Ao fechar um recomp, a pasta de saves dele pode ter acabado de nascer: liga o backup e faz o primeiro.
+      backendEvents.on('gameStatusUpdate', ({ runner, appName, status }) => {
+        if (runner !== 'sideload') return
+        // Jogo aberto: a reavaliação não prepara de novo enquanto ele roda.
+        if (status === 'playing' || status === 'launching')
+          this.playing.add(appName)
+        else if (status === 'done') this.playing.delete(appName)
+        if (status !== 'done') return
+        const installed = Object.values(this.state.installed).find(
+          (item) => item.appName === appName
+        )
+        if (installed) void this.syncSaves(installed.id, true)
+      })
     }
     const library = libraryStore.get('games', [])
     let changed = false
@@ -997,8 +1221,11 @@ export class RecompManager {
     }
     if (this.matches.has(entry.id))
       return this.matches.get(entry.id) || undefined
-    const ignored = new Set(this.state.settings.ignoredRoms?.[entry.id] || [])
-    const files = (await this.files()).filter((file) => !ignored.has(file.path))
+    const ignoredList = this.state.settings.ignoredRoms?.[entry.id]
+    const allFiles = await this.files()
+    const files = ignoredList?.length
+      ? allFiles.filter((file) => !ignoredList.includes(file.path))
+      : allFiles
     const match = await matchRom(entry, files)
     this.matches.set(entry.id, match || null)
     return match
@@ -1059,7 +1286,8 @@ export class RecompManager {
    * relatos mais recentes. Vem da API pública do recomplauncher.com, guardado por 15 minutos.
    */
   async feedback(id: string): Promise<RecompFeedback | null> {
-    const cached = this.feedbackCache.get(id)
+    const apiId = this.catalog.entry(id)?.packageId || id
+    const cached = this.feedbackCache.get(apiId)
     if (cached && Date.now() - cached.at < FEEDBACK_TTL) return cached.data
     const get = async (path: string) => {
       const response = await fetch(`https://recomplauncher.com${path}`, {
@@ -1075,12 +1303,12 @@ export class RecompManager {
           at: Date.now(),
           data: asObject((await get('/api/play.php?a=scores')).pc)
         }
-      const score = asObject(this.scores.data[id])
+      const score = asObject(this.scores.data[apiId])
       const [reports, interest] = await Promise.all([
-        get(`/api/pc.php?a=feedback&id=${encodeURIComponent(id)}`).catch(
+        get(`/api/pc.php?a=feedback&id=${encodeURIComponent(apiId)}`).catch(
           (): JsonObject => ({})
         ),
-        get(`/api/pc.php?a=interest&id=${encodeURIComponent(id)}`).catch(
+        get(`/api/pc.php?a=interest&id=${encodeURIComponent(apiId)}`).catch(
           (): JsonObject => ({})
         )
       ])
@@ -1147,7 +1375,10 @@ export class RecompManager {
       }
       const empty =
         data.total === 0 && !data.reports.length && data.interest === undefined
-      this.feedbackCache.set(id, { at: Date.now(), data: empty ? null : data })
+      this.feedbackCache.set(apiId, {
+        at: Date.now(),
+        data: empty ? null : data
+      })
       return empty ? null : data
     } catch (error) {
       logWarning(
@@ -1208,6 +1439,8 @@ export class RecompManager {
           entry.name,
           entry.game,
           entry.id,
+          entry.packageId || '',
+          entry.packageName || '',
           entry.repo,
           entry.repo.split('/').pop() || '',
           entry.originName,
@@ -1232,18 +1465,64 @@ export class RecompManager {
         )
       ]
     }
+    if (query.skipRomMatch && !query.onlyWithRom) {
+      entries = [...entries].sort(
+        (a, b) =>
+          Number(Boolean(this.state.installed[b.id])) -
+            Number(Boolean(this.state.installed[a.id])) ||
+          Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)) ||
+          Number(b.supported) - Number(a.supported) ||
+          (b.downloads || 0) - (a.downloads || 0)
+      )
+      const slice = entries.slice((page - 1) * pageSize, page * pageSize)
+      const items: RecompListItem[] = slice.map((entry) => {
+        const installed = this.state.installed[entry.id]
+        return {
+          ...entry,
+          rom: this.matches.get(entry.id) || undefined,
+          installed,
+          updateAvailable: Boolean(
+            installed && entry.tag && installed.tag !== entry.tag
+          )
+        }
+      })
+      return { items, total: entries.length, page, pageSize }
+    }
+    const yieldTick = () =>
+      new Promise<void>((resolve) => setImmediate(resolve))
     if (query.onlyWithRom) {
       const withRom: RecompEntry[] = []
-      for (const entry of entries)
+      for (let i = 0; i < entries.length; i++) {
+        if (i > 0 && i % 8 === 0) await yieldTick()
+        const entry = entries[i]
         if (await this.romFor(entry)) withRom.push(entry)
+      }
       entries = withRom
     }
+    // Pré-ordena antes de sondar ROMs para testar apenas os candidatos mais relevantes sem travar a janela.
+    entries = [...entries].sort(
+      (a, b) =>
+        Number(Boolean(this.state.installed[b.id])) -
+          Number(Boolean(this.state.installed[a.id])) ||
+        Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)) ||
+        Number(b.supported) - Number(a.supported) ||
+        (b.downloads || 0) - (a.downloads || 0)
+    )
     // Instalados, recomendados e com ROM encontrada primeiro; depois os mais baixados.
     const files = await this.files()
     const hasRom = new Map<string, boolean>()
-    if (files.length && !query.onlyWithRom)
-      for (const entry of entries.slice(0, 400))
+    if (files.length && !query.onlyWithRom) {
+      const probeLimit = Math.min(
+        entries.length,
+        Math.max(page * pageSize * 2, 48),
+        80
+      )
+      for (let i = 0; i < probeLimit; i++) {
+        if (i > 0 && i % 8 === 0) await yieldTick()
+        const entry = entries[i]
         hasRom.set(entry.id, Boolean(await this.romFor(entry)))
+      }
+    }
     entries = [...entries].sort(
       (a, b) =>
         Number(Boolean(this.state.installed[b.id])) -
@@ -1256,7 +1535,9 @@ export class RecompManager {
     )
     const slice = entries.slice((page - 1) * pageSize, page * pageSize)
     const items: RecompListItem[] = []
-    for (const entry of slice) {
+    for (let i = 0; i < slice.length; i++) {
+      if (i > 0 && i % 8 === 0) await yieldTick()
+      const entry = slice[i]
       const installed = this.state.installed[entry.id]
       items.push({
         ...entry,
@@ -1353,6 +1634,87 @@ export class RecompManager {
       this.emit()
     }
     return this.getState()
+  }
+
+  /**
+   * Launcher próprio do projeto, quando o recomp traz um (YATMBLauncher.exe, NewSnapLauncher.exe,
+   * "Project Horizons Launcher.exe", "Savage Wind Configuration.exe", TotK-Setup.exe...): .exe na pasta do recomp
+   * com launcher/configuration/setup no nome. Desinstaladores, redistribuíveis e pastas temporárias ficam de fora.
+   */
+  async launcherOf(id: string): Promise<string | undefined> {
+    const installed = this.state.installed[id]
+    if (!installed || !existsSync(installed.directory)) return undefined
+    const found: Array<{ path: string; rank: number; depth: number }> = []
+    const rankOf = (name: string) =>
+      /launcher/i.test(name)
+        ? 0
+        : /config(?:uration|urator)?\b/i.test(name)
+          ? 1
+          : /setup/i.test(name)
+            ? 2
+            : -1
+    const walk = async (folder: string, depth: number) => {
+      for (const item of await readdir(folder, { withFileTypes: true }).catch(
+        () => []
+      )) {
+        const path = join(folder, item.name)
+        if (item.isDirectory()) {
+          if (
+            depth < 3 &&
+            !item.name.startsWith('.') &&
+            !/^(recompdata|stage|work|generated|exefs|romfs.*|_?ghost-.*|redist|vcredist.*|directx)$/i.test(
+              item.name
+            )
+          )
+            await walk(path, depth + 1)
+          continue
+        }
+        if (!/\.exe$/i.test(item.name)) continue
+        if (/unins|redist|vc_?redist|dxsetup|crash/i.test(item.name)) continue
+        const rank = rankOf(item.name)
+        if (rank >= 0) found.push({ path, rank, depth })
+      }
+    }
+    await walk(installed.directory, 0)
+    found.sort((a, b) => a.rank - b.rank || a.depth - b.depth)
+    return found[0]?.path
+  }
+
+  /** Abre o launcher do projeto com o mesmo ambiente do jogo (AppData do recomp na pasta dele). */
+  async openLauncher(id: string): Promise<{ ok: boolean; error?: string }> {
+    const launcher = await this.launcherOf(id)
+    const installed = this.state.installed[id]
+    if (!launcher || !installed)
+      return { ok: false, error: 'Este recomp não traz launcher próprio.' }
+    const env = this.baseEnv(installed.directory)
+    for (const folder of [
+      env.XDG_CACHE_HOME,
+      env.LOCALAPPDATA,
+      env.APPDATA,
+      env.TEMP
+    ])
+      await mkdir(folder, { recursive: true })
+    try {
+      const child = spawnProgram(launcher, [], {
+        cwd: dirname(launcher),
+        env: { ...process.env, ...env },
+        detached: true,
+        stdio: 'ignore'
+      })
+      child.on('error', (error) =>
+        logWarning(
+          [`[Recomp] ${id}: o launcher não abriu:`, error],
+          LogPrefix.Backend
+        )
+      )
+      child.unref()
+      return { ok: true }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error)
+      }
+    }
   }
 
   /** Recomps instalados com tag nova no catálogo: entram no "atualização pendente" da Biblioteca. */
@@ -1483,6 +1845,82 @@ export class RecompManager {
     return this.getState()
   }
 
+  /**
+   * Adiciona o recomp à fila manual em Downloads ("Baixando agora") sem iniciar o download,
+   * permitindo que o usuário consiga a ROM compatível antes de confirmar o início da instalação.
+   */
+  queueManual(id: string): RecompState {
+    const entry = this.catalog.entry(id)
+    if (!entry) throw new Error('Recomp não encontrado no catálogo.')
+    if (!entry.supported)
+      throw new Error(
+        entry.unsupportedReason || 'Este recomp ainda não é suportado.'
+      )
+    const active = this.jobs[id]
+    if (active && !['done', 'error'].includes(active.status))
+      return this.getState()
+    const item: RecompManualItem = {
+      id: entry.id,
+      title: entry.game || entry.name,
+      recompName: entry.name,
+      cover: entry.cover || entry.hero,
+      version: entry.version,
+      origin: entry.origin,
+      originName: entry.originName,
+      addedAt:
+        this.state.manualQueue?.[entry.id]?.addedAt || new Date().toISOString(),
+      romLabel: entry.romLabel,
+      needs: entry.needs,
+      romDumps: entry.romDumps,
+      romIds: entry.romIds,
+      romNupBuildIds: entry.romNupBuildIds,
+      romExtensions: entry.romExtensions,
+      romAcceptsFolder: entry.romAcceptsFolder
+    }
+    this.state.manualQueue = {
+      ...(this.state.manualQueue || {}),
+      [entry.id]: item
+    }
+    this.save()
+    this.emit()
+    return this.getState()
+  }
+
+  /** Remove um recomp da fila manual sem apagar arquivos ou ROMs. */
+  removeManual(id: string): RecompState {
+    if (this.state.manualQueue?.[id]) {
+      const next = { ...this.state.manualQueue }
+      delete next[id]
+      this.state.manualQueue = next
+      this.save()
+      this.emit()
+    }
+    return this.getState()
+  }
+
+  /** Confirma que os arquivos necessários estão prontos e inicia a instalação normalmente. */
+  startManual(id: string): RecompState {
+    if (!this.isConfigured())
+      throw new Error(
+        'Configure as pastas do Recomp em Buscar Jogos → Recomp antes de iniciar a instalação.'
+      )
+    const entry = this.catalog.entry(id)
+    if (!entry) throw new Error('Recomp não encontrado no catálogo.')
+    if (!entry.supported)
+      throw new Error(
+        entry.unsupportedReason || 'Este recomp ainda não é suportado.'
+      )
+    if (this.state.manualQueue?.[id]) {
+      const next = { ...this.state.manualQueue }
+      delete next[id]
+      this.state.manualQueue = next
+      this.save()
+    }
+    this.rescanRoms()
+    this.enqueue(id, this.state.installed[id] ? 'update' : 'install')
+    return this.getState()
+  }
+
   /** Aplica de novo a ROM e o preparo (botão Preparar). */
   reapply(id: string): RecompState {
     if (!this.state.installed[id]) throw new Error('Instale o recomp primeiro.')
@@ -1549,8 +1987,9 @@ export class RecompManager {
   dismissJob(id: string): RecompState {
     if (this.jobs[id] && ['done', 'error'].includes(this.jobs[id].status))
       delete this.jobs[id]
-    if (this.state.failures?.[id]) {
-      delete this.state.failures[id]
+    if (this.state.failures?.[id] || this.state.manualQueue?.[id]) {
+      if (this.state.failures?.[id]) delete this.state.failures[id]
+      if (this.state.manualQueue?.[id]) delete this.state.manualQueue[id]
       this.save()
     }
     this.emit()
@@ -1579,8 +2018,9 @@ export class RecompManager {
       startedAt,
       log: [{ at: startedAt, status: 'queued', message }]
     }
-    if (this.state.failures?.[id]) {
-      delete this.state.failures[id]
+    if (this.state.failures?.[id] || this.state.manualQueue?.[id]) {
+      if (this.state.failures?.[id]) delete this.state.failures[id]
+      if (this.state.manualQueue?.[id]) delete this.state.manualQueue[id]
       this.save()
     }
     this.queue.push({ id, kind })
@@ -1601,7 +2041,18 @@ export class RecompManager {
       const index = ['done', 'error'].includes(job.status)
         ? -1
         : order.indexOf(id)
-      jobs[id] = { ...job, position: index >= 0 ? index + 1 : undefined }
+      const installed = this.state.installed[id]
+      jobs[id] = {
+        ...job,
+        position: index >= 0 ? index + 1 : undefined,
+        // Recomp que se monta no próprio launcher (YATMB): instalado não é jogável até o "Setup / Build" dele.
+        needsSetup:
+          job.status === 'done' &&
+          installed &&
+          steelTempleNeedsBuild(installed.executable)
+            ? 'Falta montar o jogo: clique em Jogar e use "Setup / Build" no launcher do recomp.'
+            : undefined
+      }
     }
     return jobs
   }
@@ -1621,6 +2072,11 @@ export class RecompManager {
         try {
           if (next.kind === 'rom') await this.applyRom(next.id, job)
           else await this.runInstall(next.id, job, controller.signal)
+          const auto = this.state.installed[next.id]?.autoContent
+          if (auto?.status === 'queued') auto.status = 'done'
+          const autoUpdate = this.state.installed[next.id]?.autoUpdate
+          if (autoUpdate?.status === 'queued') autoUpdate.status = 'done'
+          void this.checkContent(next.id)
           this.setJob(job, {
             status: 'done',
             message: job.message || (job.update ? 'Atualizado.' : 'Instalado.'),
@@ -1647,6 +2103,11 @@ export class RecompManager {
             [`[Recomp] Falha em ${next.id} (${code}):`, error],
             LogPrefix.Backend
           )
+          // Preparação automática por conteúdo novo que falhou: fica só o aviso, sem tentar de novo (sem loop).
+          const auto = this.state.installed[next.id]?.autoContent
+          if (auto?.status === 'queued') auto.status = 'failed'
+          const autoUpdate = this.state.installed[next.id]?.autoUpdate
+          if (autoUpdate?.status === 'queued') autoUpdate.status = 'failed'
           if (!aborted) {
             this.state.failures = {
               ...this.state.failures,
@@ -1869,9 +2330,12 @@ export class RecompManager {
       this.matches.delete(id)
       this.romFiles = undefined
     }
+    const dirLabel = entry.packageId
+      ? `${entry.game} (${entry.packageName || entry.name})`
+      : entry.name
     const directory =
       previous?.directory ||
-      join(settings.installDirectory, gameDirectoryName(entry.name))
+      join(settings.installDirectory, gameDirectoryName(dirLabel))
     if (previous && existsSync(join(directory, MARKER))) {
       const marker = JSON.parse(
         readFileSync(join(directory, MARKER), 'utf8')
@@ -1974,11 +2438,9 @@ export class RecompManager {
         releasedAt: entry.releasedAt,
         prepared: !run.prepare
       }
-      // Instalação nova: o %LOCALAPPDATA% do recomp fica dentro da pasta dele (ver isolatedLocal).
-      if (!previous)
-        await mkdir(join(directory, 'recompdata', 'local'), {
-          recursive: true
-        })
+      // AppData do recomp dentro da pasta dele (ver recompUserDirs).
+      for (const folder of Object.values(recompUserDirs(directory)))
+        await mkdir(folder, { recursive: true })
       this.state.installed[id] = installed
       this.registerInLibrary(entry, installed)
       this.save()
@@ -2009,9 +2471,30 @@ export class RecompManager {
     if (job.kind === 'rom') this.matches.delete(id)
     const rom = await this.romFor(entry)
     installed.rom = rom?.path
+    this.switchBuilds.delete(installed.directory)
+    this.switchDlcs.delete(installed.directory)
+    // Preparar de novo um jogo que já estava pronto: copia os saves antes (nunca move nem apaga).
+    if (installed.prepared && entry.prepare) {
+      this.setJob(job, {
+        status: 'preparing',
+        message: 'Copiando os saves (backup)…'
+      })
+      await this.backupSaves(installed).catch((error) => {
+        throw new Error(
+          `Não consegui fazer o backup dos saves antes de preparar de novo, então nada foi mexido: ${error instanceof Error ? error.message : String(error)}`
+        )
+      })
+    }
     const romPath = rom
       ? await this.romFile(entry, installed.directory, rom.path, job)
       : undefined
+    // Pasta do jogo de Switch montada pelo Ghost: DLCs (aocN) montadas e o que faltou.
+    const switchMissing = this.switchBuilds.get(installed.directory)
+    installed.missing = switchMissing?.length ? [...switchMissing] : undefined
+    if (this.switchDlcs.has(installed.directory)) {
+      const dlcs = this.switchDlcs.get(installed.directory) || []
+      installed.dlcs = dlcs.length ? dlcs : undefined
+    }
     // Pré-validação instantânea de pacotes `.nup` (cabeçalho/TOC, Title ID Switch 2 `0400...` e `check.nup_build_id`)
     // para avisar em português claro antes de invocar o builder externo.
     if (romPath && extname(romPath).slice(1).toLowerCase() === 'nup') {
@@ -2033,15 +2516,99 @@ export class RecompManager {
           status: 'preparing',
           message: entry.prepare.label || 'Preparando o jogo…'
         })
-        const inputs = await this.autoInputValues(entry, rom?.path, job)
+        const missing = [...(this.switchBuilds.get(installed.directory) || [])]
+        let inputs: Record<string, string>
+        try {
+          inputs = await this.autoInputValues(
+            entry,
+            rom?.path,
+            job,
+            missing,
+            root
+          )
+        } finally {
+          installed.missing = missing.length ? missing : undefined
+          this.save()
+        }
         installed.inputs = Object.keys(inputs).length ? inputs : undefined
+        installed.multiDlc =
+          Object.keys(inputs).some((key) => key.includes('#')) || undefined
         this.setJob(job, {
           status: 'preparing',
           message: entry.prepare.label || 'Preparando o jogo…'
         })
+        await this.adoptUserData(installed, catalogEntry)
         const before = await userFolders()
+        // DLC é opcional: se o builder recusar com ela, prepara de novo sem a DLC em vez de falhar.
+        const dlcInputIds = (entry.autoInputs || [])
+          .filter((input) => input.kind === 'switch-dlc')
+          .map((input) => input.id)
+        const isDlcKey = (key: string) =>
+          dlcInputIds.includes(key.split('#')[0])
+        // Tirar DLCs da preparação: anota cada uma como não aceita (aviso na tela) e tira das entradas.
+        const dropDlcs = (keys: string[]) => {
+          for (const key of keys) {
+            const need = entry.autoInputs?.find(
+              (input) => input.id === key.split('#')[0]
+            )
+            missing.push({
+              kind: 'dlc',
+              id: key,
+              label: `o recomp não aceitou ${basename(inputs[key])}`,
+              name: key.includes('#')
+                ? dlcNameFromFile(inputs[key])
+                : need?.name || dlcNameFromFile(inputs[key]),
+              optional: true
+            })
+            delete inputs[key]
+          }
+          installed.inputs = Object.keys(inputs).length ? inputs : undefined
+          installed.missing = missing.length ? missing : undefined
+        }
+        // DLC é opcional. Ordem: todas as DLCs → só a citada pelo recomp → nenhuma. Nunca trava a instalação.
+        const prepareOnce = async () => {
+          const steps: Array<{ drop: string[]; message: string }> = []
+          const extras = Object.keys(inputs).filter(
+            (key) => key.includes('#') && isDlcKey(key)
+          )
+          const primary = Object.keys(inputs).filter(
+            (key) => !key.includes('#') && isDlcKey(key)
+          )
+          if (extras.length)
+            steps.push({
+              drop: extras,
+              message: 'Preparando de novo só com a DLC principal…'
+            })
+          if (primary.length)
+            steps.push({
+              drop: primary,
+              message: 'Preparando de novo sem a DLC…'
+            })
+          for (let attempt = 0; ; attempt++) {
+            try {
+              await this.runPrepare(
+                entry,
+                root,
+                installed,
+                romPath,
+                job,
+                inputs
+              )
+              return
+            } catch (error) {
+              const step = steps[attempt]
+              if (!step) throw error
+              logWarning(
+                `[Recomp] ${entry.id}: a preparação falhou com ${step.drop.map((key) => basename(inputs[key])).join(', ')}; ${step.message} Erro: ${error instanceof Error ? error.message : String(error)}`,
+                LogPrefix.Backend
+              )
+              dropDlcs(step.drop)
+              this.setJob(job, { status: 'preparing', message: step.message })
+            }
+          }
+        }
         try {
-          await this.runPrepare(entry, root, installed, romPath, job, inputs)
+          await prepareOnce()
         } catch (prepareError) {
           // Quando um .xci/.nsp contém mais de uma versão (ex.: SuperXCI com base 1.0.0 + update 1.1.0)
           // e o recomplauncher.json não informou quais versões aceita, o builder costuma dizer na saída
@@ -2128,7 +2695,11 @@ export class RecompManager {
   private async autoInputValues(
     entry: RecompEntry,
     rom: string | undefined,
-    job?: RecompJob
+    job?: RecompJob,
+    /** Recebe a atualização/DLC aceita pelo recomp que não foi achada (para o aviso de instalação incompleta). */
+    missingContent?: RecompContentNeed[],
+    /** Pasta do recomp: para ler a ajuda do programa de preparação (`--dlc` repetível). */
+    root?: string
   ): Promise<Record<string, string>> {
     const values: Record<string, string> = {}
     if (!entry.autoInputs?.length) return values
@@ -2159,7 +2730,20 @@ export class RecompManager {
           keysFile,
           versions: input.versions || []
         }).catch((error: Error) => {
-          if (input.optional) return undefined
+          missingContent?.push({
+            kind: 'update',
+            id: input.id,
+            label: input.label,
+            versions: input.versions,
+            optional: !!input.optional
+          })
+          if (input.optional) {
+            logWarning(
+              `[Recomp] ${entry.id}: atualização opcional${input.versions?.length ? ` ${input.versions.join(' ou ')}` : ''} não encontrada: ${error.message}`,
+              LogPrefix.Backend
+            )
+            return undefined
+          }
           throw error
         })
         if (!update) continue
@@ -2168,6 +2752,68 @@ export class RecompManager {
           LogPrefix.Backend
         )
         values[input.id] = update.path
+      } else if (input.kind === 'switch-dlc') {
+        // DLC nunca trava a instalação: sem arquivo, o argumento --dlc=… só sai da linha de comando.
+        if (!rom) continue
+        if (job)
+          this.setJob(job, {
+            status: 'preparing',
+            message: `Procurando a DLC${input.name ? ` ${input.name}` : ''}…`
+          })
+        const ranked = await rankSwitchDlcs({
+          rom,
+          romsDirectory,
+          titleIds: entry.romIds,
+          name: input.name,
+          extensions: input.extensions,
+          used
+        }).catch((error: Error) => {
+          logWarning(
+            `[Recomp] ${entry.id}: erro ao procurar a DLC: ${error.message}`,
+            LogPrefix.Backend
+          )
+          return [] as Awaited<ReturnType<typeof rankSwitchDlcs>>
+        })
+        const dlc = ranked[0]
+        if (!dlc) {
+          logInfo(
+            `[Recomp] ${entry.id}: DLC${input.name ? ` "${input.name}"` : ''} não encontrada na pasta de ROMs (opcional; o jogo instala sem ela).`,
+            LogPrefix.Backend
+          )
+          missingContent?.push({
+            kind: 'dlc',
+            id: input.id,
+            label: input.label,
+            name: input.name,
+            optional: true
+          })
+          continue
+        }
+        used.add(dlc.path)
+        logInfo(
+          `[Recomp] ${entry.id}: DLC${input.name ? ` "${input.name}"` : ''} (${dlc.titleId}) em ${dlc.path}`,
+          LogPrefix.Backend
+        )
+        values[input.id] = dlc.path
+        // O recomp aceita várias DLCs (--dlc repetido): passa também as outras DLCs do jogo.
+        const others = ranked.slice(1)
+        if (
+          others.length &&
+          (await this.acceptsManyDlcs(entry, input.id, root))
+        ) {
+          others.forEach((other, index) => {
+            used.add(other.path)
+            values[`${input.id}#${index + 2}`] = other.path
+            logInfo(
+              `[Recomp] ${entry.id}: DLC extra (${other.titleId}) em ${other.path}`,
+              LogPrefix.Backend
+            )
+          })
+        } else if (others.length)
+          logInfo(
+            `[Recomp] ${entry.id}: o recomp recebe uma DLC só; ficaram de fora: ${others.map((other) => basename(other.path)).join('; ')}`,
+            LogPrefix.Backend
+          )
       } else {
         const found = await this.findOtherInput(
           entry,
@@ -2193,6 +2839,262 @@ export class RecompManager {
         `O Ghost não achou ${missing.length > 1 ? 'estes arquivos que o recomp pede' : 'este arquivo que o recomp pede'}: ${missing.join('; ')}. Coloque ${missing.length > 1 ? 'os arquivos' : 'o arquivo'} na pasta de ROMs (no nome, o nome do jogo e, se for o caso, "Disc 2", "Update"...) ou a BIOS/firmware na pasta bios do RetroBat, e tente de novo.`
       )
     return values
+  }
+
+  private repeatableCache = new Map<string, boolean>()
+  /** appName dos recomps abertos agora. */
+  private playing = new Set<string>()
+  private checkingContent = false
+
+  /**
+   * Reavalia o conteúdo extra dos recomps instalados: DLCs do jogo na pasta de ROMs que o recomp aceita e
+   * ficaram de fora da última preparação, e DLCs que o recomp não declara aceitar. Roda ao abrir o Ghost e
+   * quando a pasta de ROMs muda (uma leitura da pasta para todos os jogos). Achou DLC aceita e não usada:
+   * faz backup dos saves e prepara de novo sozinho, uma vez por conjunto de arquivos (sem loop).
+   */
+  async checkContent(only?: string): Promise<void> {
+    const romsDirectory = this.state.settings.romsDirectory
+    if (this.checkingContent || !romsDirectory || !existsSync(romsDirectory))
+      return
+    this.checkingContent = true
+    try {
+      const listing: string[] = await readdir(romsDirectory, {
+        recursive: true
+      }).catch((): string[] => [])
+      const busy = [
+        'queued',
+        'downloading',
+        'verifying',
+        'extracting',
+        'preparing'
+      ]
+      let changed = false
+      for (const installed of Object.values(this.state.installed)) {
+        if (only && installed.id !== only) continue
+        const entry = this.catalog.entry(installed.id)
+        if (!entry) continue
+        const romName = installed.rom ? basename(installed.rom) : ''
+        const baseId = [
+          ...[...romName.matchAll(/\[([0-9a-f]{16})\]/gi)].map((m) => m[1]),
+          ...(entry.romIds || [])
+        ]
+          .map((id) => id.toLowerCase())
+          .find((id) => /^0[14]00[0-9a-f]{12}$/.test(id))
+        if (!baseId) continue
+        const found = await findDlcs(
+          romsDirectory,
+          baseTitleId(baseId),
+          ['nsp', 'xci', 'nsz', 'nup'],
+          listing
+        ).catch(() => [])
+        const check = evaluateContent(entry, installed, found, romsDirectory)
+        const before = JSON.stringify({
+          ...installed.contentCheck,
+          checkedAt: ''
+        })
+        installed.contentCheck = check
+        if (before !== JSON.stringify({ ...check, checkedAt: '' })) {
+          changed = true
+          for (const dlc of check.undeclaredDlcs)
+            logInfo(
+              `[Recomp] ${entry.id}: DLC na pasta de ROMs que o recomp não declara aceitar: ${dlc.name} (${dlc.titleId})`,
+              LogPrefix.Backend
+            )
+        }
+        if (
+          shouldAutoPrepare(installed, check, {
+            running: this.playing.has(installed.appName),
+            busy: busy.includes(this.jobs[installed.id]?.status ?? '')
+          })
+        ) {
+          const names = check.unusedDlcs.map((dlc) => dlc.name).join(', ')
+          logInfo(
+            `[Recomp] Ghost encontrou DLC não aplicada em ${entry.name} (${names}); preparando de novo.`,
+            LogPrefix.Backend
+          )
+          installed.autoContent = {
+            signature: contentSignature(check),
+            status: 'queued',
+            at: new Date().toISOString()
+          }
+          changed = true
+          this.enqueue(installed.id, 'rom')
+          const job = this.jobs[installed.id]
+          if (job)
+            this.setJob(job, {
+              status: 'queued',
+              message: `Ghost encontrou DLC não aplicada em ${entry.name} (${names}): preparando de novo.`
+            })
+        }
+        // Parou por falta da atualização aceita: atualização nova em qualquer lugar da pasta de ROMs, tenta de novo.
+        if (
+          !installed.prepared &&
+          entry.contentNeeds?.some((need) => need.kind === 'update')
+        ) {
+          const candidates = await findUpdates(
+            romsDirectory,
+            baseTitleId(baseId),
+            true
+          ).catch((): string[] => [])
+          const retry = updateRetry(
+            installed,
+            candidates,
+            this.state.failures?.[installed.id]?.error,
+            {
+              running: this.playing.has(installed.appName),
+              busy: busy.includes(this.jobs[installed.id]?.status ?? '')
+            }
+          )
+          if (retry) {
+            installed.autoUpdate = {
+              signature: candidates
+                .map((path) => path.toLowerCase())
+                .sort()
+                .join('|'),
+              status: retry === 'queue' ? 'queued' : 'failed',
+              at: new Date().toISOString()
+            }
+            changed = true
+          }
+          if (retry === 'queue') {
+            logInfo(
+              `[Recomp] Ghost encontrou atualização nova de ${entry.name} na pasta de ROMs; preparando de novo.`,
+              LogPrefix.Backend
+            )
+            this.enqueue(installed.id, 'rom')
+            const job = this.jobs[installed.id]
+            if (job)
+              this.setJob(job, {
+                status: 'queued',
+                message: `Ghost encontrou atualização nova de ${entry.name}: preparando de novo.`
+              })
+          }
+        }
+      }
+      if (changed) {
+        this.save()
+        this.emit()
+      }
+    } finally {
+      this.checkingContent = false
+    }
+  }
+
+  /**
+   * Cópia dos saves antes de preparar de novo um recomp já pronto: a pasta de saves do recomplauncher.json e as
+   * pastas user/save/saves dentro de recompdata. Vai para `.ghost-save-backups/<data>` na pasta do recomp; guarda
+   * as 3 últimas. Só copia, nunca move nem apaga saves.
+   */
+  private async backupSaves(
+    installed: RecompInstalled
+  ): Promise<string | undefined> {
+    const sources = new Set<string>()
+    const savePath = await this.savePathFor(installed).catch(() => undefined)
+    if (savePath && existsSync(savePath)) sources.add(resolve(savePath))
+    const data = join(installed.directory, 'recompdata')
+    const walk = async (folder: string, depth: number) => {
+      for (const item of await readdir(folder, { withFileTypes: true }).catch(
+        () => []
+      ))
+        if (item.isDirectory()) {
+          const path = join(folder, item.name)
+          if (/^(user|save|saves|savedata)$/i.test(item.name))
+            sources.add(resolve(path))
+          else if (
+            depth < 3 &&
+            !/^(extract|cache|switch-game|rom|local|temp|spirv|exefs|romfs)$/i.test(
+              item.name
+            )
+          )
+            await walk(path, depth + 1)
+        }
+    }
+    await walk(data, 0)
+    if (!sources.size) return undefined
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const root = join(installed.directory, '.ghost-save-backups')
+    const target = join(root, stamp)
+    for (const source of sources) {
+      const name = inside(installed.directory, source)
+        ? source
+            .slice(resolve(installed.directory).length + 1)
+            .replace(/[\\/]/g, '__')
+        : `external__${basename(source)}`
+      await cp(source, join(target, name), {
+        recursive: true,
+        errorOnExist: false
+      })
+    }
+    const kept = (await readdir(root).catch((): string[] => [])).sort()
+    for (const old of kept.slice(0, Math.max(0, kept.length - 3)))
+      await rm(join(root, old), { recursive: true, force: true }).catch(
+        () => undefined
+      )
+    installed.saveBackups = [...(installed.saveBackups || []), target].slice(-3)
+    logInfo(
+      `[Recomp] ${installed.id}: backup dos saves antes de preparar de novo em ${target} (${[...sources].join('; ')})`,
+      LogPrefix.Backend
+    )
+    return target
+  }
+
+  /**
+   * O programa de preparação aceita a entrada de DLC repetida (`--dlc=A --dlc=B`)? Vale a lista de recomps
+   * conferidos; senão lê a ajuda do programa (`--help`, até 10 s), uma vez por versão instalada.
+   */
+  private async acceptsManyDlcs(
+    entry: RecompEntry,
+    inputId: string,
+    root?: string
+  ): Promise<boolean> {
+    if (!entry.prepare) return false
+    const flag = joinedFlag(entry.prepare.args, inputId)
+    if (!flag) return false
+    if (MULTI_DLC_RECOMPS.has(entry.id)) return true
+    if (!root) return false
+    const key = `${entry.id}|${entry.version}|${flag}`
+    const cached = this.repeatableCache.get(key)
+    if (cached !== undefined) return cached
+    const program = await this.findProgram(
+      root,
+      entry.prepare.programs,
+      entry.name
+    ).catch(() => undefined)
+    let help = ''
+    if (program)
+      help = await new Promise<string>((done) => {
+        let text = ''
+        let child: ReturnType<typeof spawnProgram> | undefined
+        const finish = () => {
+          clearTimeout(timer)
+          child?.kill()
+          done(text)
+        }
+        const timer = setTimeout(finish, 10_000)
+        try {
+          child = spawnProgram(program, ['--help'], {
+            cwd: dirname(program),
+            windowsHide: true
+          })
+          const read = (chunk: Buffer) => {
+            text += chunk.toString('utf8')
+            if (text.length > 64 * 1024) finish()
+          }
+          child.stdout.on('data', read)
+          child.stderr.on('data', read)
+          child.on('error', finish)
+          child.on('close', finish)
+        } catch {
+          finish()
+        }
+      })
+    const result = helpSaysRepeatable(help, flag)
+    logInfo(
+      `[Recomp] ${entry.id}: ${flag} ${result ? 'aceita' : 'não aceita'} várias DLCs (ajuda do programa de preparação).`,
+      LogPrefix.Backend
+    )
+    this.repeatableCache.set(key, result)
+    return result
   }
 
   /** Disco N, outro jogo, atualização de PS3/360, BIOS ou firmware que o recomp pede além do jogo. */
@@ -2337,12 +3239,37 @@ export class RecompManager {
           ? wantedVersionsOverride
           : versionsInLabel(entry.romLabel),
       buildIds: entry.romSwitchFs?.buildIds || [],
+      dlcFolders: !!entry.romSwitchFs?.dlcFolders,
       progress: report
     })
     logInfo(
-      `Recomp ${entry.id}: jogo de Switch pronto em ${target} (versão ${result.version || '?'}${result.update ? `, atualização ${basename(result.update)}` : ''}, ${Math.round((Date.now() - started) / 1000)} s)`,
+      `Recomp ${entry.id}: jogo de Switch pronto em ${target} (versão ${result.version || '?'}${result.update ? `, atualização ${basename(result.update)}` : ''}${result.dlcs?.length ? `, DLCs ${result.dlcs.join(' + ')}` : ''}, ${Math.round((Date.now() - started) / 1000)} s)`,
       LogPrefix.Backend
     )
+    const missing: RecompContentNeed[] = []
+    if (entry.romSwitchFs?.dlcFolders) {
+      this.switchDlcs.set(installDirectory, result.dlcs || [])
+      for (const problem of result.dlcErrors || [])
+        logWarning(
+          `[Recomp] ${entry.id}: DLC não montada (opcional): ${problem}`,
+          LogPrefix.Backend
+        )
+      if (!result.dlcs?.length) {
+        logInfo(
+          `[Recomp] ${entry.id}: nenhuma DLC do jogo na pasta de ROMs (opcional; o jogo roda sem ela).`,
+          LogPrefix.Backend
+        )
+        missing.push({
+          kind: 'dlc',
+          id: 'aoc',
+          label: result.dlcErrors?.length
+            ? `DLCs do jogo — achadas, mas não deu para abrir: ${result.dlcErrors.join('; ')}`
+            : 'DLCs do jogo (.nsp na pasta de ROMs)',
+          optional: true
+        })
+      }
+    }
+    this.switchBuilds.set(installDirectory, missing)
     return target
   }
 
@@ -2476,9 +3403,12 @@ export class RecompManager {
   }
 
   private baseEnv(directory: string): Record<string, string> {
-    const local = isolatedLocal(directory)
+    const dirs = recompUserDirs(directory)
     return {
-      ...(local ? { LOCALAPPDATA: local } : {}),
+      LOCALAPPDATA: dirs.local,
+      APPDATA: dirs.roaming,
+      TEMP: dirs.temp,
+      TMP: dirs.temp,
       RECOMPLAUNCHER: '1',
       RECOMPLAUNCHER_DATA: join(directory, 'recompdata'),
       // Cache (build, shaders) na pasta do recomp, não no disco C: quem segue o padrão XDG (o Longshot procura
@@ -2503,13 +3433,13 @@ export class RecompManager {
     if (!manifest) {
       if (isSm3dlInstallation(installed.id, installed.directory))
         return sm3dlSaveDir(installed.directory)
-      return undefined
+      return this.ownAppDataSaves(installed)
     }
     let launcher: JsonObject
     try {
       launcher = asObject(JSON.parse(await readFile(manifest, 'utf8')))
     } catch {
-      return undefined
+      return this.ownAppDataSaves(installed)
     }
     const fill = (value: string) =>
       resolve(
@@ -2531,15 +3461,59 @@ export class RecompManager {
     }
     for (const item of Array.isArray(launcher.saves) ? launcher.saves : [])
       if (typeof item === 'string') options.push(fill(item))
-    if (!options.length) return undefined
+    if (!options.length) return this.ownAppDataSaves(installed)
+    // Caminhos antigos: antes do AppData próprio do recomp, "{local}" e "{appdata}" eram as pastas do Windows. Cada
+    // opção ganha a versão antiga logo depois dela: a pasta nova vence quando existe, a antiga ainda é achada
+    // (backup e nuvem continuam funcionando) até o Ghost trazê-la para a pasta do recomp.
+    const dirs = recompUserDirs(installed.directory)
+    for (const [own, system] of [
+      [dirs.local, process.env.LOCALAPPDATA],
+      [dirs.roaming, process.env.APPDATA]
+    ] as const) {
+      if (!system) continue
+      const ownPath = resolve(own)
+      const systemPath = resolve(system)
+      if (systemPath.toLowerCase() === ownPath.toLowerCase()) continue
+      for (let index = options.length - 1; index >= 0; index--) {
+        const option = resolve(options[index])
+        if (option.toLowerCase().startsWith(ownPath.toLowerCase() + sep))
+          options.splice(
+            index + 1,
+            0,
+            systemPath + option.slice(ownPath.length)
+          )
+      }
+    }
+    // Curinga no caminho ("{data}/user*/save", MK8-online): vale a pasta que existe de verdade. Sem expandir, o
+    // backup ficava apontando para uma pasta chamada "user*", que nunca existe.
+    for (let index = 0; index < options.length; index++)
+      if (options[index].includes('*'))
+        options[index] =
+          (await expandWildcard(options[index])) || options[index]
     // Uma pasta que já existe vence; arquivo solto (ex.: mouse_sens.txt) vale pela pasta dele.
     const existing = options.find((path) => existsSync(path))
     const chosen = existing || options[0]
     return /\.[a-z0-9]{2,4}$/i.test(basename(chosen)) ? dirname(chosen) : chosen
   }
 
+  /**
+   * Recomp que não diz onde salva (YATMB, NewSnap): o AppData dele agora é só dele (recompdata/roaming e
+   * recompdata/local), então o que ele gravar ali é dele. Vale a primeira dessas pastas com arquivos de save (o
+   * lixo, como cache e logs, não conta e nem entra no backup). Antes do primeiro save, nada: a detecção normal do
+   * Ghost continua valendo e a próxima abertura do Ghost tenta de novo.
+   */
+  private async ownAppDataSaves(
+    installed: RecompInstalled
+  ): Promise<string | undefined> {
+    const dirs = recompUserDirs(installed.directory)
+    for (const folder of [dirs.roaming, dirs.local])
+      if ((await saveFiles(folder).catch((): string[] => [])).length)
+        return folder
+    return undefined
+  }
+
   /** Liga o GhostShield Saves (backup do Ghost) a cada recomp instalado, com a pasta do projeto. */
-  private async syncSaves(only?: string) {
+  private async syncSaves(only?: string, backupNow = false) {
     const library = libraryStore.get('games', [])
     for (const installed of Object.values(this.state.installed)) {
       if (only && installed.id !== only) continue
@@ -2548,12 +3522,19 @@ export class RecompManager {
       const savePath = await this.savePathFor(installed).catch(() => undefined)
       if (!savePath) continue
       try {
-        await ExternalGames.getInstance().setKnownSavePath(
+        const changed = await ExternalGames.getInstance().setKnownSavePath(
           installed.appName,
           game,
           savePath,
           'Pasta de saves informada pelo recomplauncher.json do projeto'
         )
+        // Pasta achada agora (primeiro save de um recomp que não informa onde salva): primeiro backup já, local e
+        // depois nuvem, sem esperar a próxima partida.
+        if (changed && backupNow)
+          await ExternalGames.getInstance().action({
+            type: 'backup',
+            installationId: changed
+          })
       } catch (error) {
         logWarning(
           `[Recomp] Não consegui ligar o GhostShield Saves de ${installed.id}: ${String(error)}`,
@@ -2612,7 +3593,7 @@ export class RecompManager {
         prepare: undefined,
         extraInputs: []
       }
-      fromManifest({ launcher }, local)
+      fromManifest({ launcher }, local, entry.packageGameId)
       return {
         entry: {
           ...local,
@@ -2700,7 +3681,10 @@ export class RecompManager {
       ...previous,
       app_name: installed.appName,
       runner: 'sideload',
-      title: userTitle(installed.appName) || previous?.title || entry.name,
+      title:
+        userTitle(installed.appName) ||
+        previous?.title ||
+        (entry.packageId ? entry.game : entry.name),
       art_cover: previous?.art_cover || entry.cover || entry.hero || '',
       art_square: previous?.art_square || entry.cover || '',
       // Capas verticais de Recomp já possuem o título/logo na própria arte; nunca sobrepor art_logo no meio da capa.
@@ -2708,7 +3692,7 @@ export class RecompManager {
       art_background: previous?.art_background || entry.hero,
       art_icon: previous?.art_icon || entry.icon,
       description: previous?.description || entry.blurb,
-      developer: previous?.developer || entry.author,
+      developer: entry.author || previous?.developer,
       install: {
         ...previous?.install,
         executable: installed.executable,
@@ -2811,8 +3795,26 @@ export class RecompManager {
       throw new Error(
         'O executável do recomp não foi encontrado. Reinstale pela aba Recomp.'
       )
+    // O executável guardado na instalação pode ser de antes da preparação (o SPR ficou com bin\ninja.exe): o
+    // programa que o recomp manda abrir vence, e o card da Biblioteca passa a mostrar o certo.
+    if (
+      catalogEntry &&
+      resolve(executable).toLowerCase() !==
+        resolve(installed.executable).toLowerCase()
+    ) {
+      installed.executable = executable
+      this.registerInLibrary(catalogEntry, installed)
+      this.save()
+    }
     const env = { ...this.baseEnv(installed.directory) }
-    await mkdir(env.XDG_CACHE_HOME, { recursive: true })
+    for (const folder of [
+      env.XDG_CACHE_HOME,
+      env.LOCALAPPDATA,
+      env.APPDATA,
+      env.TEMP
+    ])
+      await mkdir(folder, { recursive: true })
+    if (catalogEntry) await this.adoptUserData(installed, catalogEntry)
     if (!entry) return { executable, args: [], env }
     const rom = await this.romFor(entry)
     if (entry.prepare && !installed.prepared)
@@ -2875,6 +3877,8 @@ export class RecompManager {
     )
     if (entry.romHow === 'flag' && entry.romFlag && romPath)
       args.push(entry.romFlag, romPath)
+    if (entry.romHow === 'self' && !args.length)
+      args.push(...(await steelTempleSetupArgs(executable)))
     for (const [key, value] of Object.entries(entry.env))
       env[key as keyof typeof env] = fillPlaceholders(
         value,

@@ -31,6 +31,9 @@ export function registerRecompIPC() {
   addHandler('recompCheckUpstream', () => manager.checkUpstream())
   addHandler('recompSyncUpstream', () => manager.syncUpstream())
   addHandler('recompInstall', (_event, id) => manager.install(id))
+  addHandler('recompQueueManual', (_event, id) => manager.queueManual(id))
+  addHandler('recompRemoveManual', (_event, id) => manager.removeManual(id))
+  addHandler('recompStartManual', (_event, id) => manager.startManual(id))
   addHandler('recompReapply', (_event, id) => manager.reapply(id))
   addHandler('recompCancel', (_event, id) => manager.cancel(id))
   addHandler('recompDismissJob', (_event, id) => manager.dismissJob(id))
@@ -42,6 +45,11 @@ export function registerRecompIPC() {
   addHandler('recompFeedback', (_event, id) => manager.feedback(id))
   addHandler('recompJobReport', (_event, id) => manager.jobReport(id))
   addHandler('recompVersionInfo', (_event, id) => manager.versionInfo(id))
+  addHandler(
+    'recompLauncherPath',
+    async (_event, id) => (await manager.launcherOf(id)) || null
+  )
+  addHandler('recompOpenLauncher', (_event, id) => manager.openLauncher(id))
   addHandler('recompExportJobReport', (_event, id) =>
     manager.exportJobReport(id)
   )

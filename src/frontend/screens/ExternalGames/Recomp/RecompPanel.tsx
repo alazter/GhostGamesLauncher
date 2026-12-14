@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faCheckCircle,
+  faClock,
   faCodeBranch,
   faCog,
   faDownload,
@@ -145,7 +146,14 @@ export function SetupView({
             <FontAwesomeIcon icon={faFolderOpen} /> Escolher
           </button>
         </div>
-        <small>Cada recomp ganha uma pasta própria aqui dentro.</small>
+        <small>
+          Cada recomp ganha uma pasta própria aqui dentro. Saves, configurações,
+          cache de build e de shaders e arquivos temporários dos recomps, que
+          antes iam para o disco C: (AppData\Local, AppData\Roaming e Temp),
+          agora ficam na pasta de cada recomp, dentro deste diretório. Os jogos
+          normais não mudam. O backup do Ghost e a nuvem acham os saves no
+          caminho novo e no antigo.
+        </small>
       </div>
 
       <div className="recompSetupField">
@@ -169,6 +177,7 @@ export function SetupView({
           ao recomp certo pelo dump, pelo cabeçalho ou pelo nome. Dá para colar
           o caminho no campo.
         </small>
+        <RomFolderTip />
       </div>
 
       <label className="recompSetupCheck">
@@ -218,6 +227,45 @@ export function SetupView({
         (GPL-3.0). Cada recomp pertence ao seu desenvolvedor.
       </p>
     </section>
+  )
+}
+
+const ROM_TIP_SEEN = 'ghost.recompRomTipSeen'
+
+/**
+ * Recomendação de guardar jogo, atualizações e DLCs dentro da pasta de ROMs. Na tela de pastas fica sempre;
+ * antes da primeira instalação aparece com "Entendi", e some depois de visto.
+ */
+export function RomFolderTip({
+  dismissible = false
+}: {
+  dismissible?: boolean
+}) {
+  const [hidden, setHidden] = useState(
+    () => dismissible && localStorage.getItem(ROM_TIP_SEEN) === '1'
+  )
+  if (hidden) return null
+  return (
+    <div className="recompRomTip" role="note">
+      <FontAwesomeIcon icon={faExclamationTriangle} />
+      <span>
+        <strong>Deixe tudo dentro da pasta de ROMs:</strong> o jogo, as
+        atualizações e as DLCs, em qualquer subpasta (ex.: roms\switch e
+        roms\switch updates e dlcs). Assim o Ghost acha sozinho a versão certa e
+        instala o recomp completo.
+      </span>
+      {dismissible && (
+        <button
+          type="button"
+          onClick={() => {
+            localStorage.setItem(ROM_TIP_SEEN, '1')
+            setHidden(true)
+          }}
+        >
+          Entendi
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -345,6 +393,8 @@ export function RomLine({
 
 export type RecompAction =
   | 'install'
+  | 'queueManual'
+  | 'removeManual'
   | 'reapply'
   | 'uninstall'
   | 'rom'
@@ -436,6 +486,7 @@ export function RecompActions({
 }) {
   const job = state.jobs[item.id]
   const running = job && !['done', 'error'].includes(job.status)
+  const inManualQueue = Boolean(state.manualQueue?.[item.id])
   const installed = state.installed[item.id] || item.installed
   const updateAvailable = Boolean(
     installed && item.tag && installed.tag !== item.tag
@@ -667,6 +718,31 @@ export function RecompActions({
             <span className="recompReady">
               <FontAwesomeIcon icon={faCheckCircle} /> Na Biblioteca
             </span>
+          )}
+          {!running && item.supported && (!installed || updateAvailable) && (
+            <button
+              type="button"
+              className={`recompIconBtn${inManualQueue ? ' activeManual' : ''}`}
+              title={
+                inManualQueue
+                  ? 'Na fila manual em Downloads (Baixando agora) · clique para remover'
+                  : 'Adicionar à fila manual em Downloads (aguardar ROM compatível sem baixar agora)'
+              }
+              aria-label={
+                inManualQueue
+                  ? `Remover ${item.game || item.name} da fila manual`
+                  : `Adicionar ${item.game || item.name} à fila manual em Downloads`
+              }
+              disabled={busy}
+              onClick={() =>
+                onAction(
+                  inManualQueue ? 'removeManual' : 'queueManual',
+                  item.id
+                )
+              }
+            >
+              <FontAwesomeIcon icon={inManualQueue ? faCheckCircle : faClock} />
+            </button>
           )}
           <button
             type="button"
@@ -915,6 +991,15 @@ export default function RecompPanel({
             return
           }
           return window.api.recompInstall(id)
+        case 'queueManual': {
+          const next = await window.api.recompQueueManual(id)
+          setNotice(
+            'Adicionado à fila manual em Downloads (Baixando agora). Quando a ROM compatível estiver pronta, confirme em Downloads para iniciar.'
+          )
+          return next
+        }
+        case 'removeManual':
+          return window.api.recompRemoveManual(id)
         case 'reapply':
           return window.api.recompReapply(id)
         case 'uninstall': {
