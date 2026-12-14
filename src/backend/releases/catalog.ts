@@ -825,11 +825,14 @@ export async function getReleaseCatalog(
           ...query,
           collector: 'electron'
         })
+        // The integrated browser already answered: keep its own warning (a real
+        // pending check, or stale data) and report the motor only as a collection
+        // note, which never opens the verification window by itself.
         return {
           ...fallbackCatalog,
-          warning:
+          collectionWarning:
             (query.collector === 'scrapling' ? 'Scrapling' : 'Obscura') +
-            ' encontrou verificação da fonte. Lançamentos carregados via navegador integrado.'
+            ' foi barrado pela proteção da fonte. Lançamentos carregados via navegador integrado.'
         }
       } catch {}
     }

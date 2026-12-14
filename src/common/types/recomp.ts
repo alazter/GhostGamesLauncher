@@ -66,6 +66,14 @@ export interface RecompEntry {
   tags?: string[]
   /** Projeto arquivado (sem novas versões), como o RecompLauncher marca. */
   archived?: boolean
+  /** Quando o recomp faz parte de um pacote multi-jogos (ex.: Country-Box), id do projeto-pai no catálogo. */
+  packageId?: string
+  /** Nome do pacote multi-jogos ao qual este jogo pertence (ex.: "Country-Box"). */
+  packageName?: string
+  /** Identificador deste jogo dentro do pacote multi-jogos (ex.: "dkctf"). */
+  packageGameId?: string
+  /** Quantidade total de jogos no mesmo pacote multi-jogos. */
+  packageGameCount?: number
   /** Recomp que o RecompLauncher recomenda para este jogo (o mais bem avaliado). */
   recommended?: boolean
   /** Primeira release do projeto (AAAA-MM-DD). */
@@ -130,7 +138,11 @@ export interface RecompEntry {
    * partir do .nsp/.xci do usuário (cópia própria, o original não é tocado). `buildIds`: build ID do
    * exefs/main exigido pelo projeto (`check.nup_build_id`), para escolher entre o jogo base e o atualizado.
    */
-  romSwitchFs?: { buildIds: string[] }
+  romSwitchFs?: {
+    buildIds: string[]
+    /** O recomp lê as DLCs em pastas aoc1, aoc2… ao lado de exefs/romfs (Savage Wind): o Ghost monta essas pastas. */
+    dlcFolders?: boolean
+  }
   /** Programas candidatos dentro da pasta do recomp (o primeiro que existir). */
   programs: string[]
   args: string[]
@@ -151,9 +163,16 @@ export interface RecompEntry {
     /**
      * switch-keys: prod.keys dos emuladores. switch-update: atualização na pasta de ROMs. switch-firmware: pasta
      * de firmware do emulador. bios: BIOS na pasta bios do RetroBat. rom: outro disco/jogo/arquivo, achado na
-     * pasta de ROMs como o jogo principal (ID, dump, nome), sem repetir arquivo.
+     * pasta de ROMs como o jogo principal (ID, dump, nome), sem repetir arquivo. switch-dlc: DLC do jogo de
+     * Switch/Switch 2 na pasta de ROMs (pelo ID do título); sempre opcional, nunca trava a instalação.
      */
-    kind: 'switch-keys' | 'switch-update' | 'switch-firmware' | 'bios' | 'rom'
+    kind:
+      | 'switch-keys'
+      | 'switch-update'
+      | 'switch-dlc'
+      | 'switch-firmware'
+      | 'bios'
+      | 'rom'
     label?: string
     versions?: string[]
     extensions?: string[]
@@ -171,10 +190,58 @@ export interface RecompEntry {
     /** Entrada opcional: sem arquivo, o argumento que a cita é omitido. */
     optional?: boolean
   }>
+  /**
+   * O que o recomp aceita ou pede além do jogo base: a versão do jogo, a atualização e as DLCs. A tela do recomp
+   * usa para dizer o que falta para uma instalação completa.
+   */
+  contentNeeds?: RecompContentNeed[]
   /** Outros arquivos obrigatórios (chaves, discos extras...) que o Ghost não preenche sozinho. */
   extraInputs: string[]
   supported: boolean
   unsupportedReason?: string
+}
+
+export interface RecompContentNeed {
+  /**
+   * game: o jogo base (ID e versão pedidos). game-version: versão exigida do jogo. update/dlc: atualização e DLC.
+   * keys: prod.keys/title.keys. other: entrada do recomplauncher.json que o Ghost não preenche sozinho (mostrada
+   * como "não conferida", nunca descartada).
+   */
+  kind: 'game' | 'game-version' | 'update' | 'dlc' | 'keys' | 'other'
+  /** Entrada do recomplauncher.json (ou 'aoc' para as pastas de DLC montadas pelo Ghost). */
+  id?: string
+  /** Texto do recomp, em inglês, como veio no recomplauncher.json. */
+  label?: string
+  /** Versões aceitas (x.y.z) citadas no texto. */
+  versions?: string[]
+  /** Nome da DLC citado no texto ("Happy Home Paradise"). */
+  name?: string
+  /** ID do título (jogo, atualização terminada em 800) ou o começo do ID das DLCs ("01006F8002327…"). */
+  titleId?: string
+  /** Extensões aceitas (nsp, xci, nup…). */
+  extensions?: string[]
+  /** Aceita pasta extraída (exefs/romfs). */
+  acceptsFolder?: boolean
+  /** Sem ela o jogo roda, só fica incompleto. */
+  optional: boolean
+}
+
+/** DLC achada na pasta de ROMs pela reavaliação dos recomps instalados. */
+export interface RecompFoundDlc {
+  path: string
+  titleId: string
+  name: string
+}
+
+/** Reavaliação de um recomp instalado: DLCs na pasta de ROMs que ficaram de fora da última preparação. */
+export interface RecompContentCheck {
+  checkedAt: string
+  /** Pasta de ROMs onde o Ghost procurou. */
+  romsDirectory: string
+  /** DLC que o recomp aceita, está na pasta de ROMs e não foi usada. */
+  unusedDlcs: RecompFoundDlc[]
+  /** DLC do jogo na pasta de ROMs que o recomp não declara aceitar. */
+  undeclaredDlcs: RecompFoundDlc[]
 }
 
 export interface RecompRomMatch {
@@ -204,6 +271,34 @@ export interface RecompInstalled {
   prepared?: boolean
   /** Arquivos extras que o Ghost achou para o recomp (id da entrada → caminho), reusados ao abrir o jogo. */
   inputs?: Record<string, string>
+  /** DLCs montadas na pasta do jogo (pastas aocN), quando o recomp lê assim. */
+  dlcs?: string[]
+  /** Atualização/DLC/versão que o recomp aceita e o Ghost não achou na última preparação. */
+  missing?: RecompContentNeed[]
+  /** O programa de preparação recebeu várias DLCs (`--dlc` repetido). */
+  multiDlc?: boolean
+  /** Última reavaliação do conteúdo extra (DLCs na pasta de ROMs). */
+  contentCheck?: RecompContentCheck
+  /**
+   * Preparação automática por conteúdo novo: `signature` são os arquivos que a motivaram. Com a mesma assinatura
+   * o Ghost não tenta de novo (sem loop); falhou, fica só o aviso.
+   */
+  autoContent?: {
+    signature: string
+    status: 'queued' | 'done' | 'failed'
+    at: string
+  }
+  /**
+   * Nova tentativa automática de um recomp que parou por falta da atualização aceita: `signature` são as
+   * atualizações do jogo na pasta de ROMs naquela tentativa. Arquivo novo na pasta = tenta uma vez; nada novo = não.
+   */
+  autoUpdate?: {
+    signature: string
+    status: 'queued' | 'done' | 'failed'
+    at: string
+  }
+  /** Cópias dos saves feitas antes de preparar de novo. */
+  saveBackups?: string[]
   /** Data de publicação da release instalada (catálogo do RecompLauncher). */
   releasedAt?: string
 }
@@ -265,6 +360,8 @@ export interface RecompJob {
   errorStack?: string
   /** Linha do tempo das etapas e mensagens, mostrada e exportada na página Downloads. */
   log?: Array<{ at: string; status: RecompJobStatus; message?: string }>
+  /** Instalado, mas o próprio launcher do recomp ainda precisa montar o jogo (o que falta fazer, em PT-BR). */
+  needsSetup?: string
 }
 
 export interface RecompSettings {
@@ -294,6 +391,25 @@ export interface RecompUpstream {
   message?: string
 }
 
+export interface RecompManualItem {
+  id: string
+  title: string
+  recompName: string
+  cover?: string
+  version?: string
+  origin?: string
+  originName?: string
+  addedAt: string
+  /** Metadados da ROM compatível exibidos diretamente no card da fila manual em Downloads. */
+  romLabel?: string
+  needs?: string
+  romDumps?: Array<{ name?: string; size?: number; crc32?: string }>
+  romIds?: string[]
+  romNupBuildIds?: string[]
+  romExtensions?: string[]
+  romAcceptsFolder?: boolean
+}
+
 export interface RecompState {
   upstream: RecompUpstream
   configured: boolean
@@ -305,6 +421,8 @@ export interface RecompState {
   catalogWarning?: string
   installed: Record<string, RecompInstalled>
   jobs: Record<string, RecompJob>
+  /** Fila manual: recomps aguardando o usuário preparar/colocar a ROM compatível antes de iniciar a instalação. */
+  manualQueue?: Record<string, RecompManualItem>
   origins: Array<{ id: string; name: string; count: number }>
 }
 
@@ -319,6 +437,8 @@ export interface RecompListQuery {
   origin?: string
   onlyWithRom?: boolean
   onlyInstalled?: boolean
+  /** Pula a varredura/associação de ROMs (ex.: autocomplete rápido ao digitar). */
+  skipRomMatch?: boolean
   page?: number
   pageSize?: number
 }

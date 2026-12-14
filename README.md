@@ -81,6 +81,8 @@ O Ghost Games Launcher é distribuído sob a licença **GPLv3** (veja [COPYING](
 
 Este projeto é um fork do **[Heroic Games Launcher](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher)**, criado por Flávio F. Lima e pela comunidade do Heroic. Boa parte da base (integração com Epic, GOG e Amazon, sistema de IPC, gerenciador de downloads) vem do trabalho deles. Apoie o projeto original!
 
+Feito com a ajuda de **[Claude](https://claude.com/claude-code)** (Anthropic) e **[Antigravity](https://antigravity.google/)** (Google), assistentes de programação com IA usados no desenvolvimento do Ghost.
+
 O Ghost também depende de muitos outros projetos:
 
 - Legendary: https://github.com/derrod/legendary (usamos [um fork mantido pelo Heroic](https://github.com/Heroic-Games-Launcher/legendary))

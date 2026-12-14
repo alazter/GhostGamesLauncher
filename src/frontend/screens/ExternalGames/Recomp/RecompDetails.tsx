@@ -7,6 +7,7 @@ import GameDetailsPanel from '../GameDetailsPanel'
 import {
   QueueBadge,
   RecompActions,
+  RomFolderTip,
   RomLine,
   ScanBadge,
   type RecompAction
@@ -14,6 +15,7 @@ import {
 import { useState } from 'react'
 import AutoScroll from './AutoScroll'
 import RecompInfo, { useRecompFeedback } from './RecompInfo'
+import { contentStatus, needText } from './contentStatus'
 import './recomp.css'
 
 const compact = (value?: number) =>
@@ -80,6 +82,8 @@ export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
         : 'Unknown'
       : undefined,
     platform: 'windows',
+    recompOrigin: item.origin,
+    recompOriginName: item.originName,
     providerIcon: item.icon,
     sourceBadge: item.recommended ? 'Recomendada' : undefined,
     scanStatus: item.scan,
@@ -92,6 +96,9 @@ export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
         ? '⚠ Atenção: a checagem antivírus teve alertas'
         : '',
       item.recommended ? '★ Recomendada pelo RecompLauncher' : '',
+      item.packageName
+        ? `📦 Faz parte de ${item.packageName}${item.packageGameCount ? ` (${item.packageGameCount} jogos)` : ''}`
+        : '',
       item.archived ? '📦 Projeto arquivado (sem novas versões)' : '',
       item.playersApproval !== undefined
         ? `👍 ${item.playersApproval}% dos jogadores aprovam`
@@ -163,6 +170,105 @@ type Props = {
   /** Fontes das lojas para o mesmo jogo: ficam lado a lado com as versões do recomp. */
   storeSources?: GhostSearchResult[]
   onSelectStoreSource?: (source: GhostSearchResult) => void
+}
+
+/**
+ * Jogo base, atualização, DLCs, chaves e outras entradas que o recomp aceita: o que o Ghost usou, o que falta (com
+ * nome, ID do título, versão e formato do arquivo) e o que está na pasta de ROMs sem ter sido aplicado. Sem rolagem.
+ */
+const STATE_MARK: Record<string, string> = {
+  found: '✓',
+  missing: '✕',
+  unused: '+',
+  undeclared: '!',
+  unchecked: '?',
+  info: '•'
+}
+const STATE_TEXT: Record<string, string> = {
+  found: '',
+  missing: ' · falta',
+  unused: ' · na pasta de ROMs, ainda não aplicada',
+  undeclared: ' · encontrada, mas o recomp não declara suporte',
+  unchecked: ' · não conferido pelo Ghost',
+  info: ''
+}
+
+function RecompContentNotice({
+  item,
+  busy,
+  onReprepare
+}: {
+  item: RecompListItem
+  busy: boolean
+  onReprepare: () => void
+}) {
+  const status = contentStatus(item)
+  if (!status) return null
+  const tone = status.incomplete
+    ? ' incomplete'
+    : status.unchecked
+      ? ' unchecked'
+      : ' complete'
+  const title = status.autoPreparing
+    ? 'Ghost encontrou conteúdo não aplicado: preparando de novo'
+    : status.actionable
+      ? 'Instalação incompleta: há DLC na pasta de ROMs ainda não aplicada'
+      : status.incomplete
+        ? 'Instalação incompleta: faltam arquivos que este recomp aceita'
+        : status.unchecked
+          ? 'Atualização e DLCs ainda não conferidas nesta instalação'
+          : 'Instalação completa: atualização e DLCs aplicadas'
+  return (
+    <div className={`recompContentNotice${tone}`} role="status">
+      <strong>{title}</strong>
+      <ul>
+        {status.lines.map((line, index) => (
+          <li
+            key={`${line.need.kind}-${line.need.id || ''}-${index}`}
+            className={line.state}
+            title={line.need.label}
+          >
+            <span className="recompContentMark">{STATE_MARK[line.state]}</span>
+            <span className="recompContentText">
+              {needText(line.need)}
+              <em>
+                {line.need.kind === 'game' || line.need.kind === 'keys'
+                  ? ''
+                  : line.need.optional
+                    ? ' · opcional'
+                    : ' · obrigatória'}
+                {STATE_TEXT[line.state]}
+              </em>
+              {line.file ? ` · ${line.file}` : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {status.autoFailed && (
+        <span className="recompContentHint">
+          A preparação automática com essa DLC falhou; o Ghost não tenta de novo
+          sozinho. Veja o log em Downloads.
+        </span>
+      )}
+      {(status.incomplete || status.unchecked) && !status.autoPreparing && (
+        <div className="recompContentFooter">
+          <span className="recompContentHint">
+            {status.actionable || status.unchecked
+              ? 'Prepare de novo para o Ghost aplicar o que está na pasta de ROMs (os saves são copiados antes).'
+              : `Coloque o arquivo que falta em qualquer lugar dentro da pasta de ROMs${status.romsDirectory ? ` (${status.romsDirectory})` : ''}, até numa subpasta (ex.: "switch updates e dlcs"): o Ghost acha sozinho pelo ID do título (ex.: [${item.contentNeeds?.find((need) => need.titleId)?.titleId || '0100…'}]) e prepara de novo.`}
+          </span>
+          <button
+            type="button"
+            className="recompContentBtn"
+            disabled={busy || !item.installed?.rom}
+            onClick={onReprepare}
+          >
+            Preparar de novo
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** Detalhes de um recomp no mesmo padrão das lojas, com todas as versões do jogo. */
@@ -323,7 +429,18 @@ export default function RecompDetails({
         </div>
 
         <div className="recompDetailsInstall">
+          {!item.installed && <RomFolderTip dismissible />}
           <RomLine item={item} onClear={() => onAction('clearRom', item.id)} />
+          <RecompContentNotice
+            item={item}
+            busy={
+              busy ||
+              !['done', 'error', undefined].includes(
+                state.jobs[item.id]?.status
+              )
+            }
+            onReprepare={() => onAction('reapply', item.id)}
+          />
         </div>
 
         {/* Avaliações dos jogadores e ficha do projeto, como no RecompLauncher. */}

@@ -169,6 +169,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
           'ready',
           'awaiting-file',
           'paused',
+          'manual-wait',
           'error'
         ].includes(j.status)
       ) {
@@ -393,8 +394,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
       ready: 3,
       'awaiting-file': 4,
       paused: 5,
-      error: 6,
-      cancelled: 7
+      'manual-wait': 6,
+      error: 7,
+      cancelled: 8
     }
 
     const sortedJobs = [...activeExternalJobs].sort((a, b) => {
@@ -415,7 +417,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     return items
   }, [currentElement, activeExternalJobs, isExternalDuplicate])
 
-  const isMultiActiveLayout = unifiedActiveItems.length > 2
+  const isMultiActiveLayout = unifiedActiveItems.length + recomp.count > 2
 
   const headerAppName = React.useMemo(() => {
     if (unifiedActiveItems.length === 0) return ''

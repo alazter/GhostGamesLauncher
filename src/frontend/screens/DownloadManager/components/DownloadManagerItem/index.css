@@ -685,6 +685,13 @@
   letter-spacing: 0.2px;
 }
 
+.dmCompletedBadge.dmNeedsSetupBadge {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: #fbbf24;
+  color: #fbbf24;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+}
+
 .dmFinishedActions {
   display: flex;
   align-items: center;

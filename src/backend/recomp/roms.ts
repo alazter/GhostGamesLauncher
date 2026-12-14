@@ -33,8 +33,126 @@ const SKIP_DIRS = new Set([
   'node_modules',
   'windows',
   '$recycle.bin',
-  'system volume information'
+  'system volume information',
+  // Pastas de mídia, manuais, saves e estados do RetroBat / Batocera / ES-DE (nunca contêm ROMs)
+  'images',
+  'videos',
+  'manuals',
+  'downloaded_images',
+  'miximages',
+  'screenshots',
+  'marquees',
+  'wheels',
+  'bezels',
+  'boxart',
+  'box2dfront',
+  'box3d',
+  'fanart',
+  'saves',
+  'savestates',
+  'states',
+  'cheats',
+  'overlays',
+  'shaders',
+  'cache',
+  'temp',
+  'tmp'
 ])
+
+/**
+ * Extensões que nunca são ROMs/imagens de jogo de console (mídia raspada, saves, docs,
+ * arquivos temporários, assets internos). Evita dezenas de milhares de `stat()` e filtros
+ * desnecessários em coleções grandes (ex.: RetroBat com >100k arquivos).
+ * Atenção: NÃO incluir `.md` (Mega Drive), `.bin`, `.rom`, `.img`, `.iso`, `.dat`.
+ */
+const NON_ROM_EXTENSIONS = new Set([
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'bmp',
+  'svg',
+  'ico',
+  'dds',
+  'tga',
+  'mp4',
+  'mkv',
+  'avi',
+  'webm',
+  'mov',
+  'wmv',
+  'mp3',
+  'ogg',
+  'wav',
+  'flac',
+  'm4a',
+  'bfstm',
+  'brstm',
+  'pdf',
+  'txt',
+  'xml',
+  'json',
+  'yaml',
+  'yml',
+  'ini',
+  'cfg',
+  'conf',
+  'log',
+  'csv',
+  'html',
+  'htm',
+  'css',
+  'js',
+  'ts',
+  'map',
+  'url',
+  'lnk',
+  'sav',
+  'srm',
+  'eep',
+  'fla',
+  'mpk',
+  'hi',
+  'nv',
+  'state',
+  's00',
+  's01',
+  's02',
+  's03',
+  's04',
+  's05',
+  's06',
+  's07',
+  's08',
+  's09',
+  'bcd',
+  'btl',
+  'sbactorpack',
+  'tmp',
+  'part',
+  'crdownload',
+  'download',
+  '!qb',
+  'aria2',
+  'bak',
+  'db',
+  'ds_store'
+])
+
+const yieldToEventLoop = () =>
+  new Promise<void>((resolve) => setImmediate(resolve))
+
+/** Ignora eventos do watcher para pastas de mídia/saves ou arquivos que não são ROMs. */
+export function isIgnoredWatchPath(relPath: string): boolean {
+  const parts = relPath.toLowerCase().split(/[\\/]+/)
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (SKIP_DIRS.has(parts[i])) return true
+  }
+  const file = parts[parts.length - 1] || ''
+  const ext = extname(file).slice(1).toLowerCase()
+  return Boolean(ext && NON_ROM_EXTENSIONS.has(ext))
+}
 const STOP_WORDS = new Set([
   'the',
   'of',
@@ -319,6 +437,7 @@ export function nameScore(fileTokens: string[], gameTokens: string[]): number {
 
 export async function scanRomFolder(root: string): Promise<RomFile[]> {
   const files: RomFile[] = []
+  let visited = 0
   async function walk(directory: string, depth: number) {
     if (depth > MAX_DEPTH || files.length >= MAX_FILES) return
     let entries
@@ -329,6 +448,8 @@ export async function scanRomFolder(root: string): Promise<RomFile[]> {
     }
     for (const entry of entries) {
       if (files.length >= MAX_FILES) return
+      visited++
+      if (visited % 128 === 0) await yieldToEventLoop()
       const path = join(directory, entry.name)
       if (entry.isDirectory()) {
         if (
@@ -339,6 +460,7 @@ export async function scanRomFolder(root: string): Promise<RomFile[]> {
         await walk(path, depth + 1)
       } else if (entry.isFile()) {
         const ext = extname(entry.name).slice(1).toLowerCase()
+        if (ext && NON_ROM_EXTENSIONS.has(ext)) continue
         // Sem extensão só vale pacote de Xbox 360 (jogo de Arcade, Title Update, DLC), que é grande.
         if (!ext && !/^[0-9a-f]{8,}$|^tu_/i.test(entry.name)) continue
         try {
@@ -960,24 +1082,93 @@ export function acceptedExtensions(entry: RecompEntry): Set<string> {
   return extensions
 }
 
+interface RomFileIndex {
+  bySystem: Map<string, RomFile[]>
+  unclassified: RomFile[]
+}
+
+const romIndexCache = new WeakMap<RomFile[], RomFileIndex>()
+
+function getRomIndex(files: RomFile[]): RomFileIndex {
+  let index = romIndexCache.get(files)
+  if (index) return index
+  const bySystem = new Map<string, RomFile[]>()
+  const unclassified: RomFile[] = []
+  for (const file of files) {
+    const system = file.system ?? systemOfPath(file.path)
+    if (!system) {
+      unclassified.push(file)
+      continue
+    }
+    let bucket = bySystem.get(system)
+    if (!bucket) {
+      bucket = []
+      bySystem.set(system, bucket)
+    }
+    bucket.push(file)
+  }
+  index = { bySystem, unclassified }
+  romIndexCache.set(files, index)
+  return index
+}
+
 export function candidatesFor(entry: RecompEntry, files: RomFile[]): RomFile[] {
   const extensions = acceptedExtensions(entry)
   const anyName = !extensions.size || entry.origin === 'arcade'
-  const ownFolder = (file: RomFile) => {
-    const system = file.system ?? systemOfPath(file.path)
-    return Boolean(
-      system &&
-      ORIGIN_FOLDERS[entry.origin]?.some(
-        (folder) => FOLDER_SYSTEM.get(folder) === system
-      )
-    )
+  const ownFolders = ORIGIN_FOLDERS[entry.origin]
+  const ownSystems = ownFolders
+    ? new Set(ownFolders.map((folder) => FOLDER_SYSTEM.get(folder) || folder))
+    : undefined
+
+  // Quando o console tem pastas conhecidas, consulta apenas os baldes desse console + raiz sem pasta,
+  // evitando varrer dezenas de milhares de ROMs de outros consoles a cada busca.
+  let pool: RomFile[]
+  if (ownSystems && files.length > 64) {
+    const index = getRomIndex(files)
+    pool = [...index.unclassified]
+    for (const sys of ownSystems) {
+      const bucket = index.bySystem.get(sys)
+      if (bucket) pool.push(...bucket)
+    }
+  } else {
+    pool = files
   }
-  return files.filter((file) => {
+
+  return pool.filter((file) => {
     if (otherSystem(entry, file) || isSwitchAddon(file)) return false
     if (anyName || extensions.has(file.ext)) return true
     // ROM compactada (.zip/.7z) na pasta do console: o Ghost extrai na hora de usar.
-    return isArchiveRom(file) && ownFolder(file)
+    if (!isArchiveRom(file)) return false
+    const system = file.system ?? systemOfPath(file.path)
+    return Boolean(system && ownSystems?.has(system))
   })
+}
+
+const FAST_SCAN_CAP = 32
+
+function entryTargetTokenSet(entry: RecompEntry): Set<string> {
+  const n64 = entry.origin === 'n64'
+  const tokens = new Set<string>()
+  const sources = [entry.game, entry.name, ...(entry.romTitles || [])]
+  for (const src of sources) {
+    if (!src) continue
+    for (const token of titleTokens(src)) {
+      if (n64 && token === '64') continue
+      if (token.length >= 2) tokens.add(token)
+    }
+  }
+  return tokens
+}
+
+function sharesAnyToken(file: RomFile, targetTokens: Set<string>): boolean {
+  if (!targetTokens.size) return true
+  for (const token of file.tokens) {
+    if (targetTokens.has(token)) return true
+    if (token.length > 4 && token.endsWith('s') && !token.endsWith('ss')) {
+      if (targetTokens.has(token.slice(0, -1))) return true
+    }
+  }
+  return false
 }
 
 /** Melhor ROM da pasta para o recomp, ou nada quando não há correspondência confiável. */
@@ -1006,12 +1197,23 @@ export async function matchRom(
     return match
   }
 
+  const targetTokens = entryTargetTokenSet(entry)
+
   // 1. Dump conhecido (tamanho exato + CRC32 quando dá para conferir rápido).
   if (entry.romDumps?.length) {
     // .zip: confere o tamanho e o CRC32 da ROM de dentro, sem descompactar.
-    for (const file of candidates.filter(
+    // Em pastas grandes (ex.: 4.000+ zips de SNES), prioriza os que compartilham palavras com o título
+    // e não abre milhares de zips de outros jogos no processo principal durante a busca.
+    const zipCandidates = candidates.filter(
       (candidate) => candidate.ext === 'zip'
-    )) {
+    )
+    const zipsToInspect =
+      !thorough && zipCandidates.length > FAST_SCAN_CAP
+        ? zipCandidates.filter((file) => sharesAnyToken(file, targetTokens))
+        : zipCandidates
+    for (let i = 0; i < zipsToInspect.length; i++) {
+      if (i > 0 && i % 16 === 0) await yieldToEventLoop()
+      const file = zipsToInspect[i]
       const inside = await zipEntries(file.path, file.mtimeMs).catch(() => [])
       if (
         inside.some((rom) =>
@@ -1054,8 +1256,20 @@ export async function matchRom(
   // 2. ID no cabeçalho/disco.
   if (entry.romIds?.length) {
     const wanted = entry.romIds.map(normalizeId)
+    const headerCandidates =
+      !thorough && candidates.length > FAST_SCAN_CAP
+        ? candidates.filter((file) => {
+            const normName = normalizeId(file.name)
+            return (
+              wanted.some((want) => normName.includes(want)) ||
+              sharesAnyToken(file, targetTokens)
+            )
+          })
+        : candidates
     let fallbackInvalid: RecompRomMatch | undefined
-    for (const file of candidates) {
+    for (let i = 0; i < headerCandidates.length; i++) {
+      if (i > 0 && i % 16 === 0) await yieldToEventLoop()
+      const file = headerCandidates[i]
       const ids = await readRomIds(file)
       if (
         ids.some((id) =>
@@ -1100,7 +1314,9 @@ export async function matchRom(
     score: number
     headerRegion?: RomRegion
   }> = []
-  for (const file of candidates) {
+  for (let i = 0; i < candidates.length; i++) {
+    if (i > 0 && i % 256 === 0) await yieldToEventLoop()
+    const file = candidates[i]
     const score = Math.max(
       ...targets.map((tokens) => {
         // Continuação diferente (ou o jogo sem o número / com número a mais): não é a mesma ROM.

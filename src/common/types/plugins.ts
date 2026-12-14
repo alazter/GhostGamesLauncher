@@ -81,6 +81,10 @@ export interface GhostSearchResult {
   scanStatus?: 'green' | 'yellow' | 'pending' | 'red'
   /** Ordem na fila de instalação (recomps): número no canto superior direito do card. */
   queuePosition?: number
+  /** Console original de um projeto Recomp (ex.: `switch`, `n64`, `ps2`). */
+  recompOrigin?: string
+  /** Nome de exibição do console original de um Recomp (ex.: `Nintendo Switch`). */
+  recompOriginName?: string
 }
 
 type DownloadSourceType =
@@ -179,6 +183,7 @@ export interface PiratasSaveSyncResult {
 }
 
 type ExternalJobStatus =
+  | 'manual-wait'
   | 'queued'
   | 'downloading'
   | 'paused'
@@ -249,6 +254,10 @@ export interface ExternalDownloadJob {
   transferPhase?: 'torrent' | 'remote' | 'local'
   remoteProgress?: number
   remoteStatus?: string
+  /** Pasta de destino salva quando o jogo foi adicionado à fila manual ("Baixar mais tarde"). */
+  targetDirectory?: string
+  /** Instalação a substituir quando o jogo foi adicionado à fila manual como atualização/reinstalação. */
+  replaceInstallationId?: string
   old?: any
 }
 
@@ -294,7 +303,10 @@ export interface ExternalGamesState {
 export type ExternalGameAction =
   | { type: 'space-proceed' | 'space-recheck'; jobId: string }
   | { type: 'dismiss'; jobId: string }
-  | { type: 'pause' | 'resume' | 'cancel' | 'import-archive'; jobId: string }
+  | {
+      type: 'pause' | 'resume' | 'cancel' | 'import-archive' | 'start-manual'
+      jobId: string
+    }
   | { type: 'finish'; jobId: string; executable: string }
   | { type: 'browse-executable'; jobId: string }
   | { type: 'switch-source'; jobId: string; source: GhostDownloadSource }

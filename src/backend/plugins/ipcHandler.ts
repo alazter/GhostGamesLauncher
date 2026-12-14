@@ -158,6 +158,9 @@ export function registerPluginsIPC(): void {
   addHandler('externalGamesInstall', async (_event, request) =>
     manager.installExternalGame(request)
   )
+  addHandler('externalGamesQueueManual', async (_event, request) =>
+    manager.queueManualExternalGame(request)
+  )
   addHandler('externalGamesInstallLocal', async () => {
     try {
       if (!GlobalConfig.get().getSettings().enableLocalPackageInstall)
@@ -179,7 +182,9 @@ export function registerPluginsIPC(): void {
   addHandler('externalGamesAction', async (_event, action) =>
     action.type === 'check-update'
       ? manager.checkExternalUpdate(action.installationId)
-      : ExternalGames.getInstance().action(action)
+      : action.type === 'start-manual'
+        ? manager.startManualExternalGame(action.jobId)
+        : ExternalGames.getInstance().action(action)
   )
   addHandler(
     'externalGamesSetReleaseDate',

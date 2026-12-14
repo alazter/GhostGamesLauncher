@@ -2,8 +2,37 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, sep } from 'path'
 import { crc32 } from 'zlib'
-import { normalizeCatalog } from '../catalog'
+import { dlcNameFromLabel, normalizeCatalog } from '../catalog'
 import {
+  chooseSwitchDlc,
+  dlcNameFromFile,
+  findDlcs,
+  isDlcOf,
+  rankSwitchDlcs
+} from '../switchGame'
+import {
+  contentSignature,
+  evaluateContent,
+  shouldAutoPrepare,
+  updateRetry
+} from '../contentCheck'
+import {
+  fillArgs,
+  helpSaysRepeatable,
+  joinedFlag,
+  MULTI_DLC_RECOMPS
+} from '../manager'
+import type {
+  RecompEntry,
+  RecompInstalled,
+  RecompListItem
+} from 'common/types/recomp'
+import {
+  contentStatus,
+  needText
+} from 'frontend/screens/ExternalGames/Recomp/contentStatus'
+import {
+  isIgnoredWatchPath,
   matchRom,
   nameScore,
   readSwitchTitleIds,
@@ -87,6 +116,298 @@ describe('normalizeCatalog', () => {
       romFlag: '--rom',
       romExtensions: ['z64', 'n64', 'v64']
     })
+  })
+
+  it('resolves developer display names from raw.developers using app.dev and falls back safely to app.author', () => {
+    const { entries } = normalizeCatalog({
+      origins: [
+        { id: 'switch', name: 'Nintendo Switch' },
+        { id: 'ps1', name: 'PlayStation' }
+      ],
+      developers: [
+        {
+          slug: 'fulixts',
+          name: 'Gabriel Fuli Valcarce',
+          verified: true
+        },
+        {
+          slug: 'adriadam10',
+          name: 'AdriÃ\u00a0',
+          verified: true
+        },
+        {
+          slug: 'krystalgamer',
+          name: 'Unchiga',
+          verified: false
+        }
+      ],
+      apps: [
+        {
+          ...baseApp,
+          id: 'openjamboree-2',
+          name: 'Super Mario Party Jamboree',
+          game: 'Super Mario Party Jamboree',
+          origin: 'switch',
+          repo: 'Fulixts/OpenJamboree',
+          author: 'Fulixts',
+          dev: 'Fulixts'
+        },
+        {
+          ...baseApp,
+          id: 'mkw-recomp',
+          name: 'MKW Recomp',
+          game: 'Mario Kart World',
+          origin: 'switch',
+          repo: 'adriadam10/mkw-recomp',
+          author: 'adriadam10',
+          dev: 'adriadam10'
+        },
+        {
+          ...baseApp,
+          id: 'spidey-decomp',
+          name: 'Spidey Decomp',
+          game: 'Spider-Man',
+          origin: 'ps1',
+          repo: 'krystalgamer/spidey-decomp',
+          author: 'krystalgamer'
+        },
+        {
+          ...baseApp,
+          id: 'unknown-dev',
+          name: 'Unknown Dev Recomp',
+          game: 'Unknown Game',
+          origin: 'switch',
+          repo: 'WitherBlitz/nsmb',
+          author: 'WitherBlitz',
+          dev: 'witherblitz'
+        }
+      ]
+    })
+
+    const byId = Object.fromEntries(entries.map((e) => [e.id, e]))
+    expect(byId['openjamboree-2'].author).toBe('Gabriel Fuli Valcarce')
+    expect(byId['mkw-recomp'].author).toBe('Adrià')
+    // Sem `app.dev`, nunca herda um nome de outro desenvolvedor por colisão de slug.
+    expect(byId['spidey-decomp'].author).toBe('krystalgamer')
+    // Quando `app.dev` não existe em `raw.developers`, mantém `app.author`.
+    expect(byId['unknown-dev'].author).toBe('WitherBlitz')
+  })
+
+  it('expands multi-game packages (app.games and launcher.games) into individual entries with isolated args, covers, about, and inputs', () => {
+    const { entries } = normalizeCatalog({
+      origins: [
+        { id: 'switch', name: 'Nintendo Switch' },
+        { id: 'ds', name: 'Nintendo DS' },
+        { id: 'ps4', name: 'PlayStation 4' },
+        { id: 'x360', name: 'Xbox 360' }
+      ],
+      apps: [
+        {
+          ...baseApp,
+          id: 'country-box',
+          name: 'Country-Box',
+          game: 'Donkey Kong Country Returns HD and Donkey Kong Country: Tropical Freeze',
+          origin: 'switch',
+          repo: 'zWalt01/Country-Box',
+          author: 'zWalt01',
+          cover: 'https://example.com/parent.jpg',
+          games: [
+            {
+              id: 'dkcrhd',
+              name: 'Donkey Kong Country Returns HD',
+              args: ['--play', 'dkcrhd'],
+              cover: 'https://example.com/dkcrhd.jpg',
+              about: { name: 'Donkey Kong Country Returns HD', rating: 80 }
+            },
+            {
+              id: 'dkctf',
+              name: 'Donkey Kong Country: Tropical Freeze',
+              args: ['--play', 'dkctf'],
+              cover: 'https://example.com/dkctf.jpg',
+              about: {
+                name: 'Donkey Kong Country: Tropical Freeze',
+                rating: 82
+              }
+            }
+          ],
+          launcher: {
+            game: {
+              kind: 'folder',
+              label: 'Extracted Switch folder',
+              check: { file: 'exefs/main.npdm' }
+            },
+            games: [
+              {
+                id: 'dkcrhd',
+                name: 'Donkey Kong Country Returns HD',
+                args: ['--play', 'dkcrhd']
+              },
+              {
+                id: 'dkctf',
+                name: 'Donkey Kong Country: Tropical Freeze',
+                args: ['--play', 'dkctf']
+              }
+            ],
+            start: { program: ['country-box-launcher.exe'], args: [] },
+            prepare: {
+              program: ['country-box-launcher.exe'],
+              args: ['--setup', 'auto={game}']
+            }
+          }
+        },
+        {
+          ...baseApp,
+          id: 'eidos',
+          name: 'Pokémon Black and White (Eidos)',
+          game: 'Pokemon Black / Pokemon White',
+          origin: 'ds',
+          repo: 'dev/eidos',
+          games: [
+            {
+              id: 'black',
+              name: 'Pokémon Black',
+              args: ['--game=black'],
+              inputs: ['rom-black']
+            },
+            {
+              id: 'white',
+              name: 'Pokémon White',
+              args: ['--game=white'],
+              inputs: ['rom-white']
+            }
+          ],
+          launcher: {
+            inputs: [
+              {
+                id: 'rom-black',
+                label: 'Pokémon Black ROM',
+                formats: [{ type: 'file', extensions: ['nds'] }]
+              },
+              {
+                id: 'rom-white',
+                label: 'Pokémon White ROM',
+                formats: [{ type: 'file', extensions: ['nds'] }]
+              }
+            ],
+            games: [
+              {
+                id: 'black',
+                name: 'Pokémon Black',
+                args: ['--game=black'],
+                inputs: ['rom-black']
+              },
+              {
+                id: 'white',
+                name: 'Pokémon White',
+                args: ['--game=white'],
+                inputs: ['rom-white']
+              }
+            ],
+            start: { program: ['eidos.exe'], args: ['--standalone'] },
+            prepare: {
+              program: ['eidos.exe'],
+              args: [
+                '--no-window',
+                '--rom={input:rom-black}',
+                '--rom={input:rom-white}'
+              ]
+            }
+          }
+        },
+        {
+          ...baseApp,
+          id: 'whopping',
+          name: 'Whopping Collection',
+          game: "Sneak King and Big Bumpin'",
+          origin: 'x360',
+          repo: 'dev/whopping',
+          launcher: {
+            inputs: [
+              {
+                id: 'disc1',
+                role: 'disc',
+                formats: [{ type: 'file', extensions: ['iso'] }]
+              },
+              {
+                id: 'disc2',
+                role: 'disc',
+                formats: [{ type: 'file', extensions: ['iso'] }]
+              }
+            ],
+            games: [
+              {
+                id: 'sneak_king',
+                name: 'Sneak King',
+                args: ['--game-id=sneak_king'],
+                title_id: '4D538802',
+                inputs: ['disc1']
+              },
+              {
+                id: 'big_bumpin',
+                name: "Big Bumpin'",
+                args: ['--game-id=big_bumpin'],
+                title_id: '4D538801',
+                inputs: ['disc2']
+              }
+            ],
+            start: { program: ['whopping.exe'], args: [] },
+            prepare: {
+              program: ['whopping.exe'],
+              args: ['--disc1={input:disc1}', '--disc2={input:disc2}']
+            }
+          }
+        }
+      ]
+    })
+
+    const byId = Object.fromEntries(entries.map((entry) => [entry.id, entry]))
+    expect(Object.keys(byId).sort()).toEqual([
+      'country-box--dkcrhd',
+      'country-box--dkctf',
+      'eidos--black',
+      'eidos--white',
+      'whopping--big_bumpin',
+      'whopping--sneak_king'
+    ])
+
+    expect(byId['country-box--dkctf']).toMatchObject({
+      name: 'Country-Box',
+      game: 'Donkey Kong Country: Tropical Freeze',
+      packageId: 'country-box',
+      packageName: 'Country-Box',
+      packageGameId: 'dkctf',
+      packageGameCount: 2,
+      cover: 'https://example.com/dkctf.jpg',
+      args: ['--play', 'dkctf'],
+      supported: true,
+      romHow: 'args'
+    })
+    expect(byId['country-box--dkctf'].about?.rating).toBe(82)
+    expect(byId['country-box--dkcrhd'].about?.rating).toBe(80)
+
+    expect(byId['eidos--white']).toMatchObject({
+      game: 'Pokémon White',
+      args: ['--standalone', '--game=white'],
+      supported: true,
+      romHow: 'args',
+      romLabel: 'Pokémon White ROM'
+    })
+    expect(byId['eidos--white'].prepare?.args).toEqual([
+      '--no-window',
+      '--rom={input:game}'
+    ])
+    expect(byId['eidos--white'].extraInputs).toEqual([])
+
+    expect(byId['whopping--big_bumpin']).toMatchObject({
+      game: "Big Bumpin'",
+      args: ['--game-id=big_bumpin'],
+      romIds: ['4D538801'],
+      supported: true,
+      romHow: 'args'
+    })
+    expect(byId['whopping--big_bumpin'].prepare?.args).toEqual([
+      '--disc2={input:game}'
+    ])
   })
 
   it('marks recomps that need files the Ghost cannot pick as unsupported', () => {
@@ -779,5 +1100,626 @@ describe('Switch NSP/XCI Title ID header verification & compatible ROM hints', (
     )
     expect(shortLabelInfo.details).toContain('ID esperado: 4D5307DF')
     expect(shortLabelInfo.details).toContain('Build ID: ec47e6f8')
+  })
+
+  it('skips RetroBat media/saves folders and non-ROM files while preserving Mega Drive .md ROMs', async () => {
+    mkdirSync(join(folder, 'snes', 'images'), { recursive: true })
+    mkdirSync(join(folder, 'snes', 'videos'), { recursive: true })
+    mkdirSync(join(folder, 'snes', 'manuals'), { recursive: true })
+    mkdirSync(join(folder, 'saves'), { recursive: true })
+    mkdirSync(join(folder, 'genesis'), { recursive: true })
+
+    writeFileSync(join(folder, 'snes', 'images', 'mario.png'), 'png')
+    writeFileSync(join(folder, 'snes', 'videos', 'mario.mp4'), 'mp4')
+    writeFileSync(join(folder, 'snes', 'manuals', 'mario.pdf'), 'pdf')
+    writeFileSync(join(folder, 'saves', 'mario.sav'), 'sav')
+    writeFileSync(join(folder, 'snes', 'gamelist.xml'), '<xml/>')
+    writeFileSync(join(folder, 'snes', 'Super Mario World (USA).sfc'), 'rom')
+    writeFileSync(join(folder, 'genesis', 'Sonic The Hedgehog.md'), 'mdrom')
+
+    const scanned = await scanRomFolder(folder)
+    const names = scanned.map((f) => `${f.name}.${f.ext}`).sort()
+    expect(names).toEqual([
+      'Sonic The Hedgehog.md',
+      'Super Mario World (USA).sfc'
+    ])
+
+    expect(isIgnoredWatchPath('snes\\images\\box.png')).toBe(true)
+    expect(isIgnoredWatchPath('saves/zelda.sav')).toBe(true)
+    expect(isIgnoredWatchPath('snes/gamelist.xml')).toBe(true)
+    expect(isIgnoredWatchPath('switch/Mario.nsp')).toBe(false)
+    expect(isIgnoredWatchPath('genesis/Sonic.md')).toBe(false)
+  })
+})
+
+describe('DLC, atualização e versão do jogo que o recomp aceita', () => {
+  const switchApp = (id: string, launcher: Record<string, unknown>) => ({
+    ...baseApp,
+    id,
+    name: id,
+    game: id,
+    origin: 'switch',
+    launcher
+  })
+
+  it('a DLC de Switch vira entrada opcional procurada pelo Ghost (ACNH)', () => {
+    const { entries } = normalizeCatalog({
+      apps: [
+        switchApp('horizons', {
+          inputs: [
+            {
+              id: 'game',
+              role: 'game',
+              label: 'Your own copy with update 3.0.3',
+              formats: [
+                { type: 'file', extensions: ['nup'] },
+                {
+                  type: 'file',
+                  extensions: ['xci', 'nsp'],
+                  requires: ['update', 'prod']
+                }
+              ],
+              check: { ids: ['01006F8002326000'] }
+            },
+            {
+              id: 'update',
+              role: 'update',
+              label: 'Update 3.0.3 (.nsp)',
+              formats: [{ type: 'file', extensions: ['nsp'] }]
+            },
+            {
+              id: 'dlc',
+              role: 'dlc',
+              optional: true,
+              label:
+                "Happy Home Paradise: your own add-on's .nsp (with keys), or its extracted RomFS folder",
+              formats: [
+                { type: 'folder' },
+                { type: 'file', extensions: ['nsp'], requires: ['prod'] }
+              ]
+            },
+            {
+              id: 'prod',
+              role: 'key',
+              label: "Your Switch's prod.keys",
+              formats: [{ type: 'file', extensions: ['keys'] }]
+            }
+          ],
+          prepare: {
+            program: ['acnh_prepare.exe'],
+            args: [
+              '{input:game}',
+              '--update={input:update}',
+              '--dlc={input:dlc}',
+              '--prod-keys={input:prod}'
+            ]
+          },
+          start: { program: ['acnh.exe'], args: [] }
+        })
+      ]
+    })
+    const entry = entries[0]
+    expect(entry.supported).toBe(true)
+    expect(entry.autoInputs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'update', kind: 'switch-update' }),
+        {
+          id: 'dlc',
+          kind: 'switch-dlc',
+          label: expect.stringContaining('Happy Home Paradise'),
+          extensions: ['nsp'],
+          name: 'Happy Home Paradise',
+          optional: true
+        }
+      ])
+    )
+    expect(entry.contentNeeds).toEqual([
+      expect.objectContaining({
+        kind: 'game',
+        titleId: '01006F8002326000',
+        versions: ['3.0.3'],
+        extensions: ['nup', 'xci', 'nsp']
+      }),
+      expect.objectContaining({
+        kind: 'update',
+        id: 'update',
+        titleId: '01006F8002326800',
+        versions: ['3.0.3'],
+        extensions: ['nsp'],
+        optional: false
+      }),
+      expect.objectContaining({
+        kind: 'dlc',
+        id: 'dlc',
+        name: 'Happy Home Paradise',
+        titleId: '01006F8002327…',
+        optional: true
+      }),
+      expect.objectContaining({ kind: 'keys', id: 'prod', name: 'prod.keys' })
+    ])
+  })
+
+  it('pasta do jogo com DLCs em aoc1/aoc2 (BotW): o Ghost monta as pastas', () => {
+    const { entries } = normalizeCatalog({
+      apps: [
+        switchApp('savage', {
+          inputs: [
+            {
+              id: 'game',
+              role: 'game',
+              label:
+                'Your own extracted copy, version 1.9.0: the folder with exefs and romfs (and the DLC folders aoc1 and aoc2, if you have them).',
+              formats: [{ type: 'folder' }]
+            }
+          ],
+          prepare: { program: ['sw.exe'], args: ['--game', '{game}'] },
+          start: { program: ['sw.exe'], args: ['--game'] }
+        })
+      ]
+    })
+    expect(entries[0].romSwitchFs).toEqual({ buildIds: [], dlcFolders: true })
+    expect(entries[0].contentNeeds).toEqual([
+      expect.objectContaining({ kind: 'game', versions: ['1.9.0'] }),
+      expect.objectContaining({ kind: 'dlc', id: 'aoc', optional: true })
+    ])
+  })
+
+  it('tira o nome da DLC do texto do recomp', () => {
+    expect(dlcNameFromLabel('Booster Course Pass (optional NSP/NSZ)')).toBe(
+      'Booster Course Pass'
+    )
+    expect(dlcNameFromLabel('Your DLC dump (.nup), if you have it')).toBe(
+      undefined
+    )
+  })
+
+  it('reconhece o ID de DLC do jogo', () => {
+    expect(isDlcOf('01006F8002326000', '01006F80023273E8')).toBe(true)
+    expect(isDlcOf('01006F8002326000', '01006F8002326800')).toBe(false)
+    expect(isDlcOf('01006F8002326000', '01006F8002327000')).toBe(false)
+    expect(isDlcOf('01007EF00011E000', '01007EF00011F002')).toBe(true)
+  })
+
+  it('acha as DLCs na pasta de ROMs, uma por ID, e escolhe a citada pelo recomp', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'ghost-dlc-'))
+    try {
+      const folder = join(root, 'switch updates e dlcs', 'Animal Crossing')
+      mkdirSync(join(folder, 'old'), { recursive: true })
+      const put = (path: string, bytes: number) =>
+        writeFileSync(path, Buffer.alloc(bytes))
+      put(
+        join(folder, 'ACNH - Happy Home Paradise [01006F80023273E8][v0].nsp'),
+        300
+      )
+      put(
+        join(
+          folder,
+          'old',
+          'ACNH [Happy Home Paradise DLC][01006F80023273E8][v0].nsp'
+        ),
+        300
+      )
+      put(join(folder, 'ACNH - Member Items [01006F800232712D][v0].nsp'), 10)
+      put(join(folder, 'ACNH [01006F8002326800][v2228224].nsp'), 50)
+      put(join(root, 'Outro Jogo [0100F2C0115B7001][v0].nsp'), 10)
+
+      const dlcs = await findDlcs(root, '01006F8002326000')
+      expect(dlcs.map((dlc) => dlc.titleId)).toEqual([
+        '01006f800232712d',
+        '01006f80023273e8'
+      ])
+      // A cópia fora de "old" ganha.
+      expect(dlcs[1].path).not.toContain(`${sep}old${sep}`)
+
+      const rom = join(root, 'ACNH [01006F8002326000][v0].nsp')
+      put(rom, 1)
+      const chosen = await chooseSwitchDlc({
+        rom,
+        romsDirectory: root,
+        name: 'Happy Home Paradise'
+      })
+      expect(chosen?.titleId).toBe('01006f80023273e8')
+      // Sem nome citado, fica a maior.
+      const any = await chooseSwitchDlc({ rom, romsDirectory: root })
+      expect(any?.titleId).toBe('01006f80023273e8')
+      // Já usada por outra entrada: sobra a outra DLC.
+      const other = await chooseSwitchDlc({
+        rom,
+        romsDirectory: root,
+        used: new Set([chosen!.path])
+      })
+      expect(other?.titleId).toBe('01006f800232712d')
+      // Jogo sem DLC na pasta: nada, sem erro.
+      expect(
+        await chooseSwitchDlc({
+          rom: join(root, 'Jogo [0100000000010000][v0].nsp'),
+          romsDirectory: root
+        })
+      ).toBeUndefined()
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('a tela do recomp lista o que falta e o que foi usado', () => {
+    const needs = [
+      {
+        kind: 'update' as const,
+        id: 'update',
+        versions: ['2.3.0'],
+        optional: false
+      },
+      {
+        kind: 'dlc' as const,
+        id: 'dlc',
+        name: 'Happy Home Paradise',
+        optional: true
+      }
+    ]
+    const item = (installed: Record<string, unknown>) =>
+      ({
+        id: 'x',
+        contentNeeds: needs,
+        installed: { id: 'x', directory: 'N:/x', ...installed }
+      }) as unknown as RecompListItem
+
+    // Instalado antes desta verificação: DLC ainda não procurada.
+    const before = contentStatus(
+      item({ prepared: true, inputs: { update: 'T:/u.nsp' } })
+    )
+    expect(before?.incomplete).toBe(false)
+    expect(before?.unchecked).toBe(true)
+    expect(before?.lines.map((line) => line.state)).toEqual([
+      'found',
+      'unchecked'
+    ])
+
+    // Preparado de novo sem a DLC na pasta de ROMs: incompleta, DLC opcional.
+    const missing = contentStatus(
+      item({
+        prepared: true,
+        inputs: { update: 'T:/u.nsp' },
+        missing: [needs[1]]
+      })
+    )
+    expect(missing?.incomplete).toBe(true)
+    expect(needText(missing!.lines[1].need)).toBe('DLC Happy Home Paradise')
+
+    // Atualização obrigatória na versão errada (Jamboree): aparece com a versão pedida.
+    const blocked = contentStatus(
+      item({ prepared: false, missing: [needs[0]] })
+    )
+    expect(blocked?.lines[0]).toMatchObject({ state: 'missing' })
+    expect(needText(blocked!.lines[0].need)).toBe('Atualização 2.3.0')
+
+    // Tudo usado: completa.
+    const done = contentStatus(
+      item({ prepared: true, inputs: { update: 'T:/u.nsp', dlc: 'T:/d.nsp' } })
+    )
+    expect(done).toMatchObject({ incomplete: false, unchecked: false })
+  })
+})
+
+describe('nenhum conteúdo extra ignorado', () => {
+  it('entrada que o Ghost não preenche aparece como "não conferida", não some', () => {
+    const { entries } = normalizeCatalog({
+      apps: [
+        {
+          ...baseApp,
+          id: 'aod',
+          name: 'Age of Decomp',
+          game: 'AoI',
+          origin: 'switch2',
+          launcher: {
+            inputs: [
+              {
+                id: 'nup',
+                role: 'game',
+                label: 'Your .nup with update 1.0.3',
+                formats: [{ type: 'file', extensions: ['nup'] }],
+                check: { ids: ['04003F40232DE000'] }
+              },
+              {
+                id: 'dlc',
+                role: 'dlc',
+                optional: true,
+                label: 'Your DLC dump (.nup), if you have it',
+                formats: [{ type: 'file', extensions: ['nup'] }]
+              },
+              {
+                id: 'dlss',
+                optional: true,
+                label: 'NVIDIA DLSS (nvngx_dlss.dll)',
+                formats: [{ type: 'file', extensions: ['dll'] }]
+              }
+            ],
+            prepare: {
+              program: ['aod.exe'],
+              args: ['{input:nup}', '--dlc={input:dlc}', '--dlss={input:dlss}']
+            },
+            start: { program: ['aod.exe'], args: [] }
+          }
+        }
+      ]
+    })
+    const needs = entries[0].contentNeeds || []
+    expect(needs.map((need) => need.kind)).toEqual(['game', 'dlc', 'other'])
+    expect(needs[1]).toMatchObject({
+      titleId: '04003F40232DF…',
+      extensions: ['nup']
+    })
+    expect(needs[2]).toMatchObject({ id: 'dlss', optional: true })
+    // Entrada do jogo com id próprio ("nup"): a ROM associada entra no argumento (antes ficava vazio e o
+    // Age of Decomp falhava com "cannot read this file as a .nup").
+    expect(entries[0].romHow).toBe('args')
+    expect(
+      fillArgs(
+        entries[0].prepare!.args,
+        'I:/r',
+        'T:/roms/AoI.nup',
+        undefined,
+        {}
+      )
+    ).toEqual(['T:/roms/AoI.nup'])
+    expect(entries[0].autoInputs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'dlc',
+          kind: 'switch-dlc',
+          extensions: ['nup']
+        })
+      ])
+    )
+  })
+
+  it('repete --dlc um por DLC e reconhece a ajuda que diz "repeatable"', () => {
+    const args = fillArgs(
+      ['{input:game}', '--dlc={input:dlc}', '--out', 'x'],
+      'I:/r',
+      'R:/g.nsp',
+      'I:/r/data',
+      {
+        dlc: 'D:/hhp.nsp',
+        'dlc#3': 'D:/c.nsp',
+        'dlc#2': 'D:/b.nsp'
+      }
+    )
+    expect(args).toEqual([
+      'R:/g.nsp',
+      '--dlc=D:/hhp.nsp',
+      '--dlc=D:/b.nsp',
+      '--dlc=D:/c.nsp',
+      '--out',
+      'x'
+    ])
+    // Sem DLC: o argumento sai.
+    expect(
+      fillArgs(['--dlc={input:dlc}'], 'I:/r', 'R:/g.nsp', undefined, {})
+    ).toEqual([])
+    expect(joinedFlag(['--dlc={input:dlc}'], 'dlc')).toBe('--dlc')
+    expect(joinedFlag(['{input:dlc1}'], 'dlc1')).toBeUndefined()
+    const help = [
+      'usage: acnh_prepare --exefs DIR --romfs DIR [--dlc DIR[:index]]... --out DIR',
+      "  --dlc DIR[:index]   add-on content's RomFS (Happy Home Paradise: index 1000, the default when its folder's name",
+      '                      does not say); repeatable (also as --dlc=DIR)'
+    ].join('\n')
+    expect(helpSaysRepeatable(help, '--dlc')).toBe(true)
+    expect(helpSaysRepeatable('  --dlc FILE   the add-on .nsp', '--dlc')).toBe(
+      false
+    )
+    expect(MULTI_DLC_RECOMPS.has('horizons')).toBe(true)
+  })
+
+  const acnhEntry = {
+    id: 'horizons',
+    name: 'Project Horizons',
+    game: 'ACNH',
+    romIds: ['01006F8002326000'],
+    prepare: { programs: [], args: ['--dlc={input:dlc}'], env: {} },
+    autoInputs: [
+      {
+        id: 'dlc',
+        kind: 'switch-dlc',
+        name: 'Happy Home Paradise',
+        optional: true
+      }
+    ]
+  } as unknown as RecompEntry
+  const dlc = (titleId: string, name: string) => ({
+    path: `T:/roms/switch updates e dlcs/ACNH - ${name} [${titleId}][v0].nsp`,
+    titleId: titleId.toLowerCase(),
+    version: 0,
+    size: 1
+  })
+  const hhp = dlc('01006F80023273E8', 'Happy Home Paradise')
+  const ticket = dlc('01006F800232712C', 'Special Order Ticket')
+
+  it('reavaliação ao abrir: acha DLC aceita e não usada, e DLC que o recomp não declara', () => {
+    const installed = {
+      id: 'horizons',
+      prepared: true,
+      rom: 'T:/roms/switch/ACNH [01006F8002326000].nsp',
+      inputs: { update: 'T:/u.nsp' }
+    } as unknown as RecompInstalled
+    const check = evaluateContent(acnhEntry, installed, [hhp], 'T:/roms')
+    expect(check.unusedDlcs.map((item) => item.name)).toEqual([
+      'Happy Home Paradise'
+    ])
+    // Uma entrada de DLC e o recomp sem --dlc repetido: só uma DLC conta.
+    expect(
+      evaluateContent(acnhEntry, installed, [hhp, ticket], 'T:/roms').unusedDlcs
+    ).toHaveLength(1)
+    // Com várias DLCs aceitas (multiDlc): todas.
+    expect(
+      evaluateContent(
+        acnhEntry,
+        { ...installed, multiDlc: true },
+        [hhp, ticket],
+        'T:/roms'
+      ).unusedDlcs
+    ).toHaveLength(2)
+    // Já usada: nada a fazer.
+    const used = { ...installed, inputs: { dlc: hhp.path } } as RecompInstalled
+    expect(
+      evaluateContent(acnhEntry, used, [hhp], 'T:/roms').unusedDlcs
+    ).toEqual([])
+    // Recomp sem DLC declarada (ex.: Hotel Luigi): aparece como não declarada, não como não usada.
+    const plain = { ...acnhEntry, autoInputs: [] } as unknown as RecompEntry
+    const other = evaluateContent(plain, installed, [hhp], 'T:/roms')
+    expect(other.unusedDlcs).toEqual([])
+    expect(other.undeclaredDlcs).toHaveLength(1)
+    // A tela mostra a DLC como "na pasta de ROMs, ainda não aplicada".
+    const status = contentStatus({
+      id: 'horizons',
+      contentNeeds: [
+        { kind: 'dlc', id: 'dlc', name: 'Happy Home Paradise', optional: true }
+      ],
+      installed: { ...installed, contentCheck: check }
+    } as unknown as RecompListItem)
+    expect(status?.actionable).toBe(true)
+    expect(status?.lines.some((line) => line.state === 'unused')).toBe(true)
+  })
+
+  it('parou por falta da atualização: tenta de novo só quando chega atualização nova na pasta de ROMs', () => {
+    const jamboree = {
+      id: 'openjamboree-2',
+      prepared: false,
+      rom: 'T:/roms/switch/Jamboree [0100965017338000].nsp',
+      inputs: {}
+    } as unknown as RecompInstalled
+    const failure =
+      'Este recomp aceita a atualização 2.3.0 do jogo, e a que está na pasta de ROMs é a 2.4.0, 1.1.0.'
+    const have = [
+      'T:/roms/switch updates e dlcs/Jamboree [0100965017338800][v524288].nsp',
+      'T:/roms/switch updates e dlcs/Jamboree [0100965017338800][v65536].nsp'
+    ]
+    const idle = { running: false, busy: false }
+    // Primeira vez: com esses arquivos já falhou, só guarda.
+    expect(updateRetry(jamboree, have, failure, idle)).toBe('remember')
+    const seen = {
+      ...jamboree,
+      autoUpdate: {
+        signature: have
+          .map((path) => path.toLowerCase())
+          .sort()
+          .join('|'),
+        status: 'failed' as const,
+        at: ''
+      }
+    }
+    expect(updateRetry(seen, have, failure, idle)).toBeUndefined()
+    // O 2.3.0 chegou numa subpasta qualquer: tenta uma vez.
+    const more = [
+      ...have,
+      'T:/roms/outra pasta/Jamboree [0100965017338800][v458752].nsp'
+    ]
+    expect(updateRetry(seen, more, failure, idle)).toBe('queue')
+    // Jogo aberto, fila ocupada, já pronto ou falha que não é da atualização: não mexe.
+    expect(
+      updateRetry(seen, more, failure, { running: true, busy: false })
+    ).toBeUndefined()
+    expect(
+      updateRetry({ ...seen, prepared: true }, more, failure, idle)
+    ).toBeUndefined()
+    expect(
+      updateRetry(seen, more, 'A ROM associada não serve', idle)
+    ).toBeUndefined()
+  })
+
+  it('prepara de novo sozinho uma vez só por conjunto de arquivos (sem loop)', () => {
+    const installed = {
+      id: 'horizons',
+      prepared: true,
+      rom: 'T:/roms/switch/ACNH.nsp',
+      inputs: {}
+    } as unknown as RecompInstalled
+    const check = evaluateContent(acnhEntry, installed, [hhp], 'T:/roms')
+    const idle = { running: false, busy: false }
+    expect(shouldAutoPrepare(installed, check, idle)).toBe(true)
+    // Jogo aberto ou fila ocupada: espera.
+    expect(
+      shouldAutoPrepare(installed, check, { running: true, busy: false })
+    ).toBe(false)
+    expect(
+      shouldAutoPrepare(installed, check, { running: false, busy: true })
+    ).toBe(false)
+    // Já tentou com esses arquivos (falhou ou não): não tenta de novo.
+    for (const status of ['queued', 'done', 'failed'] as const)
+      expect(
+        shouldAutoPrepare(
+          {
+            ...installed,
+            autoContent: { signature: contentSignature(check), status, at: '' }
+          },
+          check,
+          idle
+        )
+      ).toBe(false)
+    // DLC recusada pelo recomp numa preparação: não conta mais como não usada.
+    const refused = {
+      ...installed,
+      missing: [
+        {
+          kind: 'dlc',
+          id: 'dlc',
+          label: `o recomp não aceitou ${hhp.path.split('/').pop()}`,
+          optional: true
+        }
+      ]
+    } as RecompInstalled
+    expect(
+      evaluateContent(acnhEntry, refused, [hhp], 'T:/roms').unusedDlcs
+    ).toEqual([])
+    // Arquivo novo (outra DLC): assinatura nova, tenta uma vez.
+    const next = evaluateContent(
+      acnhEntry,
+      { ...installed, multiDlc: true },
+      [hhp, ticket],
+      'T:/roms'
+    )
+    expect(
+      shouldAutoPrepare(
+        {
+          ...installed,
+          autoContent: {
+            signature: contentSignature(check),
+            status: 'failed',
+            at: ''
+          }
+        },
+        next,
+        idle
+      )
+    ).toBe(true)
+    // Jogo ainda não preparado: não entra aqui (fica o card "Precisa preparar").
+    expect(
+      shouldAutoPrepare({ ...installed, prepared: false }, check, idle)
+    ).toBe(false)
+  })
+
+  it('a ordem das DLCs põe a citada pelo recomp primeiro', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'ghost-dlcs-'))
+    try {
+      writeFileSync(
+        join(root, 'ACNH - Ticket [01006F800232712C][v0].nsp'),
+        Buffer.alloc(900)
+      )
+      writeFileSync(
+        join(root, 'ACNH - Happy Home Paradise [01006F80023273E8][v0].nsp'),
+        Buffer.alloc(10)
+      )
+      const ranked = await rankSwitchDlcs({
+        rom: join(root, 'ACNH [01006F8002326000].nsp'),
+        romsDirectory: root,
+        name: 'Happy Home Paradise'
+      })
+      expect(ranked.map((item) => item.titleId)).toEqual([
+        '01006f80023273e8',
+        '01006f800232712c'
+      ])
+      expect(dlcNameFromFile(ranked[0].path)).toBe('Happy Home Paradise')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

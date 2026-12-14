@@ -66,10 +66,19 @@ export const ORIGIN_EXTENSIONS: Record<string, string[]> = {
   pce: ['pce', 'chd', 'cue']
 }
 
+interface RawDeveloper {
+  slug?: string
+  name?: string
+  verified?: boolean
+  avatar?: string
+}
+
 interface RawCatalog {
   updated?: string
   apps?: Array<Record<string, any>>
   origins?: Array<{ id: string; name: string }>
+  /** Perfis de desenvolvedores do RecompLauncher (`slug` → nome de exibição oficial). */
+  developers?: RawDeveloper[] | Record<string, RawDeveloper>
   /** Um por jogo: o recomp recomendado (`pick`) e o porquê (`why`, com a aprovação dos jogadores). */
   titles?: Record<string, { pick?: string; why?: string }>
   /**
@@ -191,7 +200,7 @@ export function projectHost(
 }
 
 /** Sobe quando o formato normalizado muda: o cache antigo é baixado de novo, sem ETag. */
-const CACHE_SCHEMA = 12
+const CACHE_SCHEMA = 16 // 16: entrada do jogo com id próprio (ex.: "nup") vira {input:game}
 
 interface CatalogCache {
   schema?: number
@@ -268,18 +277,122 @@ export function nameFromLabel(label?: string): string | undefined {
   return text.length >= 5 ? text : undefined
 }
 
+/**
+ * Nome da DLC citado no texto da entrada: "Happy Home Paradise: your own add-on's .nsp (…)" → "Happy Home
+ * Paradise"; "Booster Course Pass (optional NSP/NSZ)" → "Booster Course Pass". Texto genérico ("Your DLC dump
+ * (.nup), if you have it") dá vazio: qualquer DLC do jogo serve.
+ */
+export function dlcNameFromLabel(label?: string): string | undefined {
+  if (!label) return undefined
+  const text = label
+    .split(/\s*(?:[(:;,]|\s[–—-]\s|\.(?:\s|$))/)[0]
+    .replace(
+      /\b(?:your|own|the|its|an?|optional|dlc|add-?on'?s?|dump|file|nsp|nsz|xci|nup|copy|content|if|you|have|it)\b/gi,
+      ' '
+    )
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text.length >= 4 ? text : undefined
+}
+
+/** Remove argumentos de `prepare.args` que só citam entradas de outros jogos do mesmo pacote multi-jogos. */
+function filterSiblingInputArgs(
+  args: string[],
+  siblingInputIds: Set<string>
+): string[] {
+  if (!siblingInputIds.size) return args
+  const refsSibling = (value: string) =>
+    [...value.matchAll(/\{input:([a-z0-9_.-]+)\}/gi)].some(([, id]) =>
+      siblingInputIds.has(id)
+    )
+  const out: string[] = []
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    if (refsSibling(arg)) {
+      if (
+        out.length > 0 &&
+        /^--?[a-z0-9_.-]+$/i.test(out[out.length - 1]) &&
+        !out[out.length - 1].includes('=') &&
+        !arg.startsWith('-')
+      ) {
+        out.pop()
+      }
+      continue
+    }
+    out.push(arg)
+  }
+  return out
+}
+
+/** Normaliza `{input:<primaryId>}` para `{input:game}` em sub-jogos cujo input principal tem id próprio. */
+function rewritePrimaryInputPlaceholder(
+  values: string[],
+  primaryId: string
+): string[] {
+  if (!primaryId || primaryId === 'game') return values
+  const token = `{input:${primaryId}}`
+  return values.map((value) =>
+    value.includes(token) ? value.split(token).join('{input:game}') : value
+  )
+}
+
+function rewritePrimaryInputEnv(
+  env: Record<string, string>,
+  primaryId: string
+): Record<string, string> {
+  if (!primaryId || primaryId === 'game') return env
+  const token = `{input:${primaryId}}`
+  return Object.fromEntries(
+    Object.entries(env).map(([key, value]) => [
+      key,
+      value.includes(token) ? value.split(token).join('{input:game}') : value
+    ])
+  )
+}
+
 /** Lê o `recomplauncher.json` (campo `launcher` do catálogo) no formato atual ou no legado (`game`). */
-export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
+export function fromManifest(
+  app: Record<string, any>,
+  entry: RecompEntry,
+  packageGameId?: string,
+  subGame?: Record<string, any>
+) {
   const manifest = app.launcher as Record<string, any>
   const start = manifest.start || {}
   const prepare = manifest.prepare
+  const manifestGames: Array<Record<string, any>> = Array.isArray(
+    manifest.games
+  )
+    ? manifest.games
+    : []
+  const manifestGame = packageGameId
+    ? manifestGames.find((item) => item?.id === packageGameId)
+    : undefined
+  const subArgs = packageGameId
+    ? asArray(manifestGame?.args).length
+      ? asArray(manifestGame?.args)
+      : asArray(subGame?.args)
+    : []
+  const subInputIds = packageGameId
+    ? new Set([...asArray(manifestGame?.inputs), ...asArray(subGame?.inputs)])
+    : new Set<string>()
+  const siblingInputIds = new Set<string>()
+  if (packageGameId && manifestGames.length) {
+    for (const other of manifestGames) {
+      if (!other || other.id === packageGameId) continue
+      for (const inputId of asArray(other.inputs)) {
+        if (!subInputIds.has(inputId)) siblingInputIds.add(inputId)
+      }
+    }
+  }
+
   entry.programs = asArray(start.program)
-  entry.args = asArray(start.args)
+  entry.args = [...asArray(start.args), ...subArgs]
   entry.env = asEnv(start.env)
   if (prepare && asArray(prepare.program).length)
     entry.prepare = {
       programs: asArray(prepare.program),
-      args: asArray(prepare.args),
+      args: filterSiblingInputArgs(asArray(prepare.args), siblingInputIds),
       env: asEnv(prepare.env),
       label: typeof prepare.label === 'string' ? prepare.label : undefined,
       done: asArray(prepare.done)
@@ -311,11 +424,47 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
   // BIOS não é o jogo (Baroque marca a BIOS do Saturn como role "game" e o disco como "disc").
   const notBios = (input: Record<string, any>) =>
     !/\bbios\b/i.test(String(input.label || ''))
+  const subInputs = subInputIds.size
+    ? inputs.filter((input) => subInputIds.has(String(input.id || '')))
+    : []
   const game =
+    (subInputs.length
+      ? subInputs.find((input) => input.role === 'game' && notBios(input)) ||
+        subInputs.find((input) => input.role === 'disc' && notBios(input)) ||
+        subInputs.find(
+          (input) =>
+            input.role !== 'update' &&
+            input.role !== 'dlc' &&
+            input.role !== 'key' &&
+            notBios(input)
+        ) ||
+        subInputs[0]
+      : undefined) ||
     inputs.find((input) => input.id === 'game') ||
     inputs.find((input) => input.role === 'game' && notBios(input)) ||
     inputs.find((input) => input.id === 'rom') ||
     inputs.find((input) => input.role === 'disc')
+
+  // O jogo entra como `{input:game}` (a ROM associada): o recomp que dá outro id à entrada do jogo (Age of
+  // Decomp usa "nup") também recebe o caminho, em vez de ficar com `--game` sem valor.
+  const effectiveGameId =
+    typeof game?.id === 'string' && game.id !== 'game'
+      ? 'game'
+      : typeof game?.id === 'string'
+        ? game.id
+        : undefined
+  if (typeof game?.id === 'string' && game.id !== 'game') {
+    entry.args = rewritePrimaryInputPlaceholder(entry.args, game.id)
+    entry.env = rewritePrimaryInputEnv(entry.env, game.id)
+    if (entry.prepare) {
+      entry.prepare.args = rewritePrimaryInputPlaceholder(
+        entry.prepare.args,
+        game.id
+      )
+      entry.prepare.env = rewritePrimaryInputEnv(entry.prepare.env, game.id)
+    }
+  }
+
   const commandLine = [
     ...entry.args,
     ...Object.values(entry.env),
@@ -375,13 +524,18 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
     ].filter((title): title is string => !!title && title !== entry.game)
     if (titles.length) entry.romTitles = [...new Set(titles)]
     const check = game.check || {}
+    const subTitleId =
+      optionalText(manifestGame?.title_id) || optionalText(subGame?.title_id)
     const ids = [
+      ...(subTitleId ? [subTitleId] : []),
       ...asArray(check.ids),
       ...asArray(check.iso9660),
       ...asArray(check.n64_id)
     ]
-    if (ids.length) entry.romIds = ids
-    const nupBuildIds = asArray(check.nup_build_id).map((id) => id.toLowerCase())
+    if (ids.length) entry.romIds = [...new Set(ids)]
+    const nupBuildIds = asArray(check.nup_build_id).map((id) =>
+      id.toLowerCase()
+    )
     if (nupBuildIds.length) entry.romNupBuildIds = nupBuildIds
     // Só pasta, e a pasta é a do jogo de Switch extraído (exefs/romfs): o Ghost extrai o .nsp/.xci numa cópia.
     const onlyFolder =
@@ -392,7 +546,11 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
       /\bexefs\b/i.test(String(game.label || ''))
     if (onlyFolder && switchFs)
       entry.romSwitchFs = {
-        buildIds: nupBuildIds
+        buildIds: nupBuildIds,
+        // "the DLC folders aoc1 and aoc2, if you have them" (Savage Wind): as DLCs vão em pastas aocN da pasta do jogo.
+        ...(/\baoc\d*\b/i.test(String(game.label || ''))
+          ? { dlcFolders: true }
+          : {})
       }
     if (Array.isArray(game.dumps))
       entry.romDumps = game.dumps
@@ -406,13 +564,19 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
           size: dump.size,
           crc32: dump.crc32?.toLowerCase()
         }))
-    if (usesInput(commandLine, game.id)) entry.romHow = 'args'
+    if (effectiveGameId && usesInput(commandLine, effectiveGameId))
+      entry.romHow = 'args'
     else if (typeof game.into === 'string') {
       entry.romHow = 'folder'
       entry.romFolder = game.into
       entry.romName = typeof game.name === 'string' ? game.name : undefined
     } else entry.romHow = 'self'
-  } else entry.romHow = 'none'
+  } else {
+    entry.romHow = 'none'
+    const subTitleId =
+      optionalText(manifestGame?.title_id) || optionalText(subGame?.title_id)
+    if (subTitleId) entry.romIds = [subTitleId]
+  }
 
   // Jogo de Switch: o prod.keys e a atualização o Ghost acha sozinho (pastas dos emuladores e pasta de ROMs).
   const switchGame =
@@ -428,7 +592,10 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
       )
     )
   )
-  const autoInputs = inputs.flatMap(
+  const activeInputs = siblingInputIds.size
+    ? inputs.filter((input) => !siblingInputIds.has(String(input.id || '')))
+    : inputs
+  const autoInputs = activeInputs.flatMap(
     (input): NonNullable<RecompEntry['autoInputs']> => {
       if (input === game || typeof input.id !== 'string') return []
       const label = typeof input.label === 'string' ? input.label : undefined
@@ -450,6 +617,33 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
             ...(input.optional ? { optional: true } : {})
           }
         ]
+      // DLC de Switch/Switch 2: o Ghost procura pelo ID do título; sempre opcional (sem ela o argumento sai).
+      if (
+        input.role === 'dlc' &&
+        (switchGame || app.origin === 'switch' || app.origin === 'switch2') &&
+        cited.has(input.id)
+      ) {
+        const extensions = [
+          ...new Set(
+            (Array.isArray(input.formats) ? input.formats : [])
+              .filter((format: any) => format.type !== 'folder')
+              .flatMap((format: any) =>
+                asArray(format.extensions).map((ext) => ext.toLowerCase())
+              )
+          )
+        ]
+        if (!extensions.length) return [] // só pasta extraída: sem como montar sozinho
+        return [
+          {
+            id: input.id,
+            kind: 'switch-dlc' as const,
+            label,
+            extensions,
+            name: dlcNameFromLabel(label),
+            optional: true
+          }
+        ]
+      }
       // Só o que trava a instalação: citado nos argumentos (ou disco), não opcional e não exigido só por um formato.
       if (
         input.optional ||
@@ -532,7 +726,7 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
     )
   )
   const referenced = inputPlaceholders(commandLine)
-  entry.extraInputs = inputs
+  entry.extraInputs = activeInputs
     .filter(
       (input) =>
         input !== game &&
@@ -549,9 +743,10 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
         input.into
     )
     .map((input) => String(input.label || input.id))
+  if (effectiveGameId) referenced.delete(effectiveGameId)
   if (game?.id) referenced.delete(game.id)
   for (const id of automatic) referenced.delete(id)
-  for (const input of inputs)
+  for (const input of activeInputs)
     if (input.optional || requiredByFormat.has(input.id))
       referenced.delete(input.id)
   if (entry.extraInputs.length || referenced.size) {
@@ -559,6 +754,122 @@ export function fromManifest(app: Record<string, any>, entry: RecompEntry) {
     entry.unsupportedReason = entry.extraInputs.length
       ? `Pede arquivos extras além da ROM: ${entry.extraInputs.join('; ')}`
       : 'Pede arquivos extras além da ROM.'
+  }
+  // O que o recomp aceita ou pede além do jogo base: jogo (ID e versão), atualização, DLCs, chaves e qualquer outra
+  // entrada do recomplauncher.json. Nada é descartado em silêncio: o que o Ghost não preenche vira "não conferido".
+  {
+    const versionsOf = (text?: string) => [
+      ...new Set(text?.match(/\b\d+\.\d+\.\d+\b/g) || [])
+    ]
+    const isSwitch =
+      switchGame ||
+      !!entry.romSwitchFs ||
+      app.origin === 'switch' ||
+      app.origin === 'switch2'
+    const baseId = (entry.romIds || [])
+      .map((id) => id.toUpperCase())
+      .find((id) => /^0[14]00[0-9A-F]{12}$/.test(id))
+    const idPlus = (id: string, add: number, or = 0) =>
+      (((BigInt(`0x${id}`) & ~BigInt(0xfff)) + BigInt(add)) | BigInt(or))
+        .toString(16)
+        .toUpperCase()
+        .padStart(16, '0')
+    const extensionsOf = (input: Record<string, any>) => [
+      ...new Set(
+        (Array.isArray(input.formats) ? input.formats : [])
+          .filter((format: any) => format.type !== 'folder')
+          .flatMap((format: any) =>
+            asArray(format.extensions).map((ext) => ext.toLowerCase())
+          )
+      )
+    ]
+    const foldersOf = (input: Record<string, any>) =>
+      (Array.isArray(input.formats) ? input.formats : []).some(
+        (format: any) => format.type === 'folder'
+      )
+    const needs: NonNullable<RecompEntry['contentNeeds']> = []
+    if (game && isSwitch) {
+      const gameVersions = versionsOf(entry.romLabel)
+      needs.push({
+        kind: 'game',
+        id: typeof game.id === 'string' ? game.id : 'game',
+        name: entry.game,
+        label: entry.romLabel,
+        titleId: baseId,
+        versions: gameVersions,
+        extensions: extensionsOf(game),
+        acceptsFolder: foldersOf(game),
+        optional: false
+      })
+    }
+    for (const input of activeInputs) {
+      if (input === game || typeof input.id !== 'string') continue
+      const label = typeof input.label === 'string' ? input.label : undefined
+      const extensions = extensionsOf(input)
+      const acceptsFolder = foldersOf(input)
+      const keysFile = input.role === 'key' || extensions.includes('keys')
+      if (input.role === 'update')
+        needs.push({
+          kind: 'update',
+          id: input.id,
+          label,
+          titleId: baseId ? idPlus(baseId, 0, 0x800) : undefined,
+          versions: versionsOf(label),
+          extensions,
+          acceptsFolder,
+          optional: !!input.optional
+        })
+      else if (input.role === 'dlc')
+        needs.push({
+          kind: 'dlc',
+          id: input.id,
+          label,
+          name: dlcNameFromLabel(label),
+          titleId: baseId
+            ? `${idPlus(baseId, 0x1000).slice(0, 13)}…`
+            : undefined,
+          extensions,
+          acceptsFolder,
+          optional: true
+        })
+      else if (keysFile)
+        needs.push({
+          kind: 'keys',
+          id: input.id,
+          label,
+          name: /title\.?keys/i.test(label || '')
+            ? 'title.keys'
+            : /prod\.?keys/i.test(label || '') ||
+                input.shared === 'switch.prod-keys'
+              ? 'prod.keys'
+              : label,
+          extensions,
+          optional: !!input.optional
+        })
+      else if (
+        !automatic.has(input.id) &&
+        !entry.extraInputs.includes(String(input.label || input.id))
+      )
+        // Entrada que o Ghost não preenche sozinho (DLSS, firmware opcional, pasta de update...): aparece no aviso.
+        needs.push({
+          kind: 'other',
+          id: input.id,
+          label: label || input.id,
+          extensions,
+          acceptsFolder,
+          optional: !!input.optional
+        })
+    }
+    if (entry.romSwitchFs?.dlcFolders)
+      needs.push({
+        kind: 'dlc',
+        id: 'aoc',
+        label: 'DLCs do jogo (montadas nas pastas aoc1, aoc2…)',
+        titleId: baseId ? `${idPlus(baseId, 0x1000).slice(0, 13)}…` : undefined,
+        extensions: ['nsp', 'xci'],
+        optional: true
+      })
+    if (needs.length) entry.contentNeeds = needs
   }
 }
 
@@ -598,13 +909,27 @@ const optionalNumber = (value: unknown) =>
 const optionalText = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined
 
+function parseAbout(rawAbout: unknown): RecompEntry['about'] {
+  if (!rawAbout || typeof rawAbout !== 'object') return undefined
+  const about = rawAbout as Record<string, any>
+  return {
+    released: optionalText(about.released),
+    developer: optionalText(about.developer),
+    publisher: optionalText(about.publisher),
+    genres: asArray(about.genres),
+    modes: asArray(about.modes),
+    series: optionalText(about.series),
+    rating: optionalNumber(about.rating),
+    summary: optionalText(about.summary),
+    url: optionalText(about.url)
+  }
+}
+
 /** Avaliações e ficha do projeto, para o card de detalhes no padrão das outras lojas. */
 function projectDetails(
   app: Record<string, any>,
   why?: string
 ): Partial<RecompEntry> {
-  const about =
-    app.about && typeof app.about === 'object' ? app.about : undefined
   const approval = why ? /(\d{1,3})%\s*from players/i.exec(why) : null
   const handheld =
     app.handheld && typeof app.handheld === 'object' ? app.handheld : undefined
@@ -647,19 +972,7 @@ function projectDetails(
         )
       })),
     setupSteps: asArray(app.setup_steps).slice(0, 8),
-    about: about
-      ? {
-          released: optionalText(about.released),
-          developer: optionalText(about.developer),
-          publisher: optionalText(about.publisher),
-          genres: asArray(about.genres),
-          modes: asArray(about.modes),
-          series: optionalText(about.series),
-          rating: optionalNumber(about.rating),
-          summary: optionalText(about.summary),
-          url: optionalText(about.url)
-        }
-      : undefined
+    about: parseAbout(app.about)
   }
 }
 
@@ -697,6 +1010,30 @@ function fixTextEncoding<T>(value: T): T {
   return value
 }
 
+/**
+ * Indexa `raw.developers` por `slug` (case-insensitive) para resolver o nome oficial de exibição
+ * do desenvolvedor no RecompLauncher (ex.: `dev: "fulixts"` → `"Gabriel Fuli Valcarce"`),
+ * em vez de exibir o handle bruto do repositório (`app.author: "Fulixts"`).
+ */
+function buildDeveloperNameMap(raw: RawCatalog): Map<string, string> {
+  const map = new Map<string, string>()
+  const add = (slugRaw: unknown, nameRaw: unknown) => {
+    const slug = typeof slugRaw === 'string' ? slugRaw.trim().toLowerCase() : ''
+    const name = typeof nameRaw === 'string' ? fixMojibake(nameRaw).trim() : ''
+    if (slug && name) map.set(slug, name)
+  }
+  if (Array.isArray(raw.developers)) {
+    for (const dev of raw.developers) {
+      if (dev && typeof dev === 'object') add(dev.slug, dev.name)
+    }
+  } else if (raw.developers && typeof raw.developers === 'object') {
+    for (const [key, dev] of Object.entries(raw.developers)) {
+      if (dev && typeof dev === 'object') add(dev.slug || key, dev.name)
+    }
+  }
+  return map
+}
+
 export function normalizeCatalog(raw: RawCatalog): {
   entries: RecompEntry[]
   origins: Array<{ id: string; name: string }>
@@ -705,6 +1042,7 @@ export function normalizeCatalog(raw: RawCatalog): {
     ? raw.origins.filter((origin) => origin?.id && origin?.name)
     : []
   const originName = new Map(origins.map((origin) => [origin.id, origin.name]))
+  const developerName = buildDeveloperNameMap(raw)
   const entries: RecompEntry[] = []
   // Aprovação dos jogadores e destaques do RecompLauncher ("Easy Setup · Most downloaded · 94% from players").
   const verdicts = new Map<string, string>()
@@ -726,94 +1064,153 @@ export function normalizeCatalog(raw: RawCatalog): {
     if (!systems.includes('windows') || typeof pattern !== 'string') continue
 
     const windowsFile = app.files?.windows
-    const entry: RecompEntry = {
-      id: app.id,
-      name: String(app.name || app.id),
-      game: String(app.game || app.about?.name || app.name || app.id),
-      systems: systems.map(String),
-      origin,
-      originName: originName.get(origin) || origin.toUpperCase(),
-      repo: app.repo,
-      ...projectHost(app),
-      tag: String(app.tag || ''),
-      version: String(app.version || app.tag || ''),
-      releasedAt: app.released_at || app.released,
-      size: app.size,
-      blurb: app.blurb || app.description || undefined,
-      needs: app.needs || undefined,
-      author: app.author || undefined,
-      license: app.license || undefined,
-      cover: app.cover || app.project_cover || undefined,
-      hero: app.hero || app.project_hero || undefined,
-      icon: app.icon || undefined,
-      logo: app.logo || undefined,
-      stars: typeof app.stars === 'number' ? app.stars : undefined,
-      downloads: typeof app.downloads === 'number' ? app.downloads : undefined,
-      tags: asArray(app.tags),
-      ...projectDetails(app, verdicts.get(app.id)),
-      assetName:
-        typeof windowsFile?.name === 'string' ? windowsFile.name : undefined,
-      assetPattern: pattern,
-      sha256:
-        typeof windowsFile?.sha256 === 'string'
-          ? windowsFile.sha256.toLowerCase()
+    const devSlug =
+      typeof app.dev === 'string' ? app.dev.trim().toLowerCase() : ''
+    const resolvedAuthor =
+      (devSlug ? developerName.get(devSlug) : undefined) ||
+      optionalText(app.author)
+    const rawSubGames: Array<Record<string, any>> =
+      Array.isArray(app.games) && app.games.length > 1
+        ? app.games
+        : Array.isArray(app.launcher?.games) && app.launcher.games.length > 1
+          ? app.launcher.games
+          : []
+    const validSubGames = rawSubGames.filter(
+      (sub): sub is Record<string, any> =>
+        Boolean(
+          sub &&
+          typeof sub === 'object' &&
+          typeof sub.id === 'string' &&
+          sub.id.trim() &&
+          typeof sub.name === 'string' &&
+          sub.name.trim()
+        )
+    )
+    const expandTargets: Array<Record<string, any> | undefined> =
+      validSubGames.length > 1 ? validSubGames : [undefined]
+
+    for (const subGame of expandTargets) {
+      const subId = subGame ? String(subGame.id).trim() : undefined
+      const subOriginRaw =
+        subGame && typeof subGame.origin === 'string'
+          ? subGame.origin.trim()
+          : ''
+      const entryOrigin =
+        subOriginRaw && !SKIPPED_ORIGINS.has(subOriginRaw)
+          ? subOriginRaw
+          : origin
+      const entryId = subId ? `${app.id}--${subId}` : app.id
+      const details = projectDetails(app, verdicts.get(app.id))
+      const subAbout = subGame?.about ? parseAbout(subGame.about) : undefined
+      const entry: RecompEntry = {
+        id: entryId,
+        name: String(app.name || app.id),
+        game: subGame
+          ? String(subGame.name).trim()
+          : String(app.game || app.about?.name || app.name || app.id),
+        systems: systems.map(String),
+        origin: entryOrigin,
+        originName: originName.get(entryOrigin) || entryOrigin.toUpperCase(),
+        repo: app.repo,
+        ...projectHost(app),
+        tag: String(app.tag || ''),
+        version: String(app.version || app.tag || ''),
+        releasedAt: app.released_at || app.released,
+        size: app.size,
+        blurb: app.blurb || app.description || undefined,
+        needs: app.needs || undefined,
+        author: resolvedAuthor,
+        license: app.license || undefined,
+        cover: subGame?.cover || app.cover || app.project_cover || undefined,
+        hero: subGame?.hero || app.hero || app.project_hero || undefined,
+        icon: subGame?.icon || app.icon || undefined,
+        logo: subGame?.logo || app.logo || undefined,
+        stars: typeof app.stars === 'number' ? app.stars : undefined,
+        downloads:
+          typeof app.downloads === 'number' ? app.downloads : undefined,
+        tags: asArray(app.tags),
+        ...details,
+        ...(subAbout ? { about: subAbout } : {}),
+        ...(subId
+          ? {
+              packageId: app.id,
+              packageName: String(app.name || app.id),
+              packageGameId: subId,
+              packageGameCount: validSubGames.length
+            }
+          : {}),
+        assetName:
+          typeof windowsFile?.name === 'string' ? windowsFile.name : undefined,
+        assetPattern: pattern,
+        sha256:
+          typeof windowsFile?.sha256 === 'string'
+            ? windowsFile.sha256.toLowerCase()
+            : undefined,
+        scan: ['green', 'yellow', 'pending', 'red'].includes(windowsFile?.scan)
+          ? windowsFile.scan
           : undefined,
-      scan: ['green', 'yellow', 'pending', 'red'].includes(windowsFile?.scan)
-        ? windowsFile.scan
-        : undefined,
-      romHow: 'self',
-      romExtensions: [],
-      romAcceptsFolder: false,
-      programs: [],
-      args: [],
-      env: {},
-      extraInputs: [],
-      supported: true
+        romHow: 'self',
+        romExtensions: [],
+        romAcceptsFolder: false,
+        programs: [],
+        args: [],
+        env: {},
+        extraInputs: [],
+        supported: true
+      }
+      if (app.launcher && typeof app.launcher === 'object')
+        fromManifest(app, entry, subId, subGame)
+      else if (app.boot && typeof app.boot === 'object') {
+        fromBoot(app, entry)
+        if (subGame) entry.args = [...entry.args, ...asArray(subGame.args)]
+      } else if (subGame) {
+        entry.args = asArray(subGame.args)
+        const subTitleId = optionalText(subGame.title_id)
+        if (subTitleId) entry.romIds = [subTitleId]
+      }
+      if (!entry.romExtensions.length)
+        entry.romExtensions = ORIGIN_EXTENSIONS[entryOrigin] || []
+      if (!entry.tag) {
+        entry.supported = false
+        entry.unsupportedReason =
+          'O recomp ainda não tem uma release publicada.'
+      }
+      if (windowsFile?.scan === 'red') {
+        entry.supported = false
+        entry.unsupportedReason =
+          'O arquivo Windows desta versão foi marcado como suspeito pela verificação do RecompLauncher.'
+      }
+      // Mesmos avisos do RecompLauncher: projeto parado, ainda não lançado, só código-fonte, não é um jogo.
+      if (app.archived) entry.archived = true
+      if (app.soon) {
+        entry.supported = false
+        entry.unsupportedReason =
+          'Ainda não lançado: o RecompLauncher lista este recomp como "em breve".'
+      }
+      if (app.boot?.kind === 'source') {
+        entry.supported = false
+        entry.unsupportedReason = `Só código-fonte: precisa ser compilado pelo próprio usuário.${app.boot.player_note ? ` ${String(app.boot.player_note)}` : ''}`
+      }
+      if (app.boot?.kind === 'not-a-game') {
+        entry.supported = false
+        entry.unsupportedReason =
+          'Não é um jogo: é um complemento ou ferramenta para outro recomp/jogo.'
+      }
+      if (
+        entry.supported &&
+        !/\.(zip|7z|rar|tar\.gz|tgz|tar\.xz|exe)$/i.test(
+          entry.assetName || pattern
+        )
+      ) {
+        entry.supported = false
+        entry.unsupportedReason =
+          'Formato de download ainda não suportado pelo Ghost.'
+      }
+      if (entry.id === SM3DL_RECOMP_ID && !entry.prepare) {
+        Object.assign(entry, applySm3dlRecipe(entry))
+      }
+      entries.push(entry)
     }
-    if (app.launcher && typeof app.launcher === 'object')
-      fromManifest(app, entry)
-    else if (app.boot && typeof app.boot === 'object') fromBoot(app, entry)
-    if (!entry.romExtensions.length)
-      entry.romExtensions = ORIGIN_EXTENSIONS[origin] || []
-    if (!entry.tag) {
-      entry.supported = false
-      entry.unsupportedReason = 'O recomp ainda não tem uma release publicada.'
-    }
-    if (windowsFile?.scan === 'red') {
-      entry.supported = false
-      entry.unsupportedReason =
-        'O arquivo Windows desta versão foi marcado como suspeito pela verificação do RecompLauncher.'
-    }
-    // Mesmos avisos do RecompLauncher: projeto parado, ainda não lançado, só código-fonte, não é um jogo.
-    if (app.archived) entry.archived = true
-    if (app.soon) {
-      entry.supported = false
-      entry.unsupportedReason =
-        'Ainda não lançado: o RecompLauncher lista este recomp como "em breve".'
-    }
-    if (app.boot?.kind === 'source') {
-      entry.supported = false
-      entry.unsupportedReason = `Só código-fonte: precisa ser compilado pelo próprio usuário.${app.boot.player_note ? ` ${String(app.boot.player_note)}` : ''}`
-    }
-    if (app.boot?.kind === 'not-a-game') {
-      entry.supported = false
-      entry.unsupportedReason =
-        'Não é um jogo: é um complemento ou ferramenta para outro recomp/jogo.'
-    }
-    if (
-      entry.supported &&
-      !/\.(zip|7z|rar|tar\.gz|tgz|tar\.xz|exe)$/i.test(
-        entry.assetName || pattern
-      )
-    ) {
-      entry.supported = false
-      entry.unsupportedReason =
-        'Formato de download ainda não suportado pelo Ghost.'
-    }
-    if (entry.id === SM3DL_RECOMP_ID && !entry.prepare) {
-      Object.assign(entry, applySm3dlRecipe(entry))
-    }
-    entries.push(entry)
   }
   reconcileMisnamedGameEntries(entries)
   return { entries, origins }
@@ -998,7 +1395,9 @@ export class RecompCatalog {
     if (found) return found
     // Projeto que trocou de id no catálogo (ex.: pokopia-recomp-2 → recompia).
     const next = this.current()?.replaced?.[id]
-    return next ? entries.find((entry) => entry.id === next) : undefined
+    if (next) return entries.find((entry) => entry.id === next)
+    // Compatibilidade com instalações antigas de pacotes multi-jogos pelo id-pai (ex.: `country-box`).
+    return entries.find((entry) => entry.packageId === id)
   }
 }
 

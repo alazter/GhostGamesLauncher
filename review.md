@@ -1,4 +1,4 @@
-# Review das Alterações - 10/12/2026
+# Review das Alterações - 14/12/2026
 
 Compilado de todas as modificações de estilo, alinhamento, estrutura e novas funcionalidades aplicadas no Ghost Games Launcher hoje e nas últimas sessões.
 
@@ -1124,6 +1124,40 @@ Compilado de todas as modificações de estilo, alinhamento, estrutura e novas f
   - **Retomada Imediata & Deduplicação por Fingerprint (`src/backend/backup/cloudBackup.ts`, `src/backend/main.ts`, `src/common/types/ipc.ts`, `src/frontend/state/GlobalState.tsx`)**: Adicionados `lastUploadFingerprint` e `skipIfUnchanged` para pular uploads automáticos quando nada mudou, e verificação de `backup.pendingUpload` na inicialização em `GlobalState.tsx` para concluir imediatamente qualquer backup adiado no fechamento anterior.
   - **Visibilidade de Saves Ignorados (`src/backend/backup/backupHelper.ts`)**: Registro explícito em `logWarning` listando saves que excederam o teto de 64 MB.
   - **Qualidade & Testes**: `pnpm run codecheck` (0 erros TypeScript) e 51/51 testes Jest aprovados (`applicationExit.test.ts`, `cloudBackupCancellation.test.ts`, `cloudBackupStatus.test.ts`, `recomp.test.ts`).
+
+---
+
+### 74. Releases `v0.5.0-beta` e `v0.5.1-beta`: Backup `.zip` Incremental na Nuvem Sem Limite, Extrator Nativo de Switch, `prod.keys` e Homologação Automática de Motores CI
+* **Problema:** Backups grandes de saves/capas/plugins precisavam superar limites de tamanho em JSON Base64 e enviar apenas incrementos para a nuvem; Recomps de Switch precisavam extrair nativamente arquivos do console e preencher `prod.keys`/updates automaticamente; e a homologação automática de motores no CI precisava do binário Electron e alertas de falha.
+* **Solução:**
+  - **Backup `.zip` Incremental Sem Limite (`ef136c0b6`, `e147e782f`)**: Empacotamento em `.zip` com capas, plugins, configurações e saves aplicados automaticamente na restauração, envio incremental na nuvem e corpo do upload tipado como `Uint8Array` para conformidade estrita com TypeScript (`BodyInit`).
+  - **Extrator Nativo de Jogos Switch & `prod.keys` (`c9a3b3f60`, `088c33527`, `2d0d0e5b3`)**: Extrator nativo de títulos Switch, correção de 404 em tags rolling, preenchimento automático de `prod.keys` e updates de Switch pelo Ghost e renovação automática do cache de catálogo.
+  - **Polimento Visual & CI (`54be901a4`, `7b61c84f3`, `a663e7a2b`)**: Correção de ícones neon ao trocar para spinner, cards de Recomp padronizados no tamanho dos demais em Downloads (incluindo atualizados em Concluídos) e CI de motores com binário Electron e alertas.
+
+### 75. Evolução Completa dos Recomps (Conquistas 281, 282, 285, 286, 287, 288, 289 e 290)
+* **Problema:** Recomps em formato `.nup`, `.3ds`/`.cci` e `.nsp`/`.nsz`/`.xci`/`.xcz` sofriam falsos positivos/negativos de compatibilidade; pacotes multi-jogos escondiam dezenas de títulos individuais; a busca congelava ao varrer coleções gigantes (107 mil arquivos do RetroBat); e faltava exibição visual padronizada do console original e da ROM compatível esperada.
+* **Solução:**
+  - **Pré-Validação `.nup` & Reconciliação de Capas Homônimas (Conquista 281)**: Leitor assíncrono de `.nup` (`NUP\x01`/`TOC\x01` + `NSO0` raw/Zstd) validando Title ID Switch 2 e `nup_build_id` com mensagens traduzidas em PT-BR + `reconcileMisnamedGameEntries` corrigindo capas homônimas sem sobrescrever escolhas do usuário.
+  - **Compilação Headless de *Super Mario 3D Land Recompiled*, `.cci`↔`.3ds` (NCSD/NCCH) e Reset na Deleção (Conquista 282)**: Suporte nativo à compilação headless do SM3DL + GhostShield Saves, equivalência `.cci`↔`.3ds` com leitura NCSD/NCCH, desempate multi-`.nup` e `forgetInstallation()` limpando estado ao deletar.
+  - **Card *"Plataforma e Recomp"* (35 Logos Oficiais) & Distribuição por Coluna nas Configurações (Conquistas 285–286)**: Novo `RecompPlatformLogo` com 35 logos vetoriais oficiais, seção `recomp-info` em linha única com link direto para o repositório/projeto, e `distributeSectionsColumnMajor()` (`1 5 / 2 6 / 3 7 / 4 8`) + numeração em *Organizar Seções*.
+  - **Indicação Clara da ROM Compatível & Title ID Nativo Switch (Conquista 287)**: `buildCompatibleRomInfo()` selecionável/copiável exibindo versão/Title ID/Build ID/formatos aceitos e `readSwitchTitleIds()` lendo cabeçalhos `PFS0`/`HFS0` sem `prod.keys`.
+  - **Fim do Congelamento em Buscar Jogos e Arraste Entre Monitores (Conquista 288)**: Filtro pré-`stat()` em pastas de mídia/saves do RetroBat, índice `WeakMap` por console, pré-filtro de `.zip` com `setImmediate`, `skipRomMatch` no autocomplete, `useAutoScrollOverflow` sem layout thrashing e batch de 100ms em progresso de busca.
+  - **Tag *"Baseado em `<Console>`"* & Expansão de 35 Pacotes Multi-Jogos em 147 Jogos Individuais (Conquistas 289–290)**: Tag destacada ao lado das avaliações e nos cards de fonte, além da expansão automática de todos os 35 pacotes multi-jogos (`<id>--<subId>`) com capa, IGDB, `title_id`, pasta isolada e selo *Faz parte de `<Pacote>`*.
+
+### 76. Edição de Nomes Longos (até 64 Caracteres / 2 Linhas) Sem Travamentos nem Explosão de Logs (Conquistas 283 e 284)
+* **Problema:** Renomear jogos disparava `addNewApp` + `refreshLibrary({ checkForUpdates: true })` (acionando PowerShell/Nile/Legendary/GOG/Steam) e causava travamentos/explosão de logs; além disso, o limite antigo de 40 caracteres cortava nomes oficiais mais longos.
+* **Solução:**
+  - **Salvamento Único e Idempotente em Memória (Conquista 283)**: `GameTitleInput` grava via `setGameMetadataOverride` + `updateSideloadGameTitle` preservando metadados de Recomp; `GlobalState.updateGameOverrides` opera 100% em memória; `GlobalState.refresh` recarrega apenas a loja solicitada; e `checkForUpdates: false` aplicado em edição de capas e `SideloadDialog`.
+  - **Suporte Real até 64 Caracteres e 2 Linhas (Conquista 284)**: `MAX_GAME_TITLE_LENGTH = 64` e `MAX_GAME_TITLE_LINES = 2` em `GameTitleInput` (`<textarea>` autoajustável), `HeroPanel` (fonte adaptativa `18px`/`16px`/`15px` com clamp estrito de 2 linhas), `SideloadDialog` e capa fallback do `GameCard`, preservando integralmente a Regra Canônica 62 (`173/275`).
+
+### 77. Fila Manual (*"Aguardar ROM Compatível"* / *"Baixar Mais Tarde"*), Múltiplas DLCs/Updates Automáticos, Isolamento `recompdata` e Filtro de Lixo em Saves (Conquista 291 & Regra Canônica 199)
+* **Problema:** Usuários precisavam enviar jogos para *Downloads → Baixando agora* em fila manual (sem iniciar o download imediatamente), instalar múltiplas DLCs/updates automaticamente com re-tentativa ao detectar novos arquivos na pasta de ROMs, isolar `AppData` de cada Recomp na própria pasta e impedir que logs/shader caches entrassem nos backups de saves.
+* **Solução:**
+  - **Fila Manual Persistida em Buscar Jogos → Downloads (Conquista 291)**: Botão ícone (`faClock`/`faCheckCircle`) ao lado de **Instalar** (Recomps e jogos externos) enviando o item para **Downloads → Baixando agora** em espera manual persistida (`manualQueue` / `'manual-wait'`), com aviso completo da ROM compatível para Recomps e início com links frescos em 1 clique para jogos externos.
+  - **Múltiplas DLCs, Auto-Conferência de Conteúdo, Auto-Tentativa de Update e Fix de ID de Entrada (`contentCheck.ts`, `contentStatus.ts`, `catalog.ts`, `switchGame.ts`, `manager.ts`)**: Suporte a múltiplas DLCs (`--dlc` repetido e pastas `aoc<N>`), backup automático dos 3 últimos saves antes de re-preparar, auto-tentativa única quando update novo aparece na pasta de ROMs, cartão *"Precisa preparar"* em Downloads, `RomFolderTip` neon e normalização universal de `{input:<id>}` (ex.: *Age of Decomp*, `CACHE_SCHEMA = 16`).
+  - **Isolamento `recompdata` & Filtro de Lixo em Backups de Saves (`userDirs.test.ts`, `saveJunk.test.ts`, `externalFiles.ts`)**: `recompUserDirs()` direciona `Local`/`Roaming`/`Temp` para `<install>/recompdata`, `expandWildcard()` resolve caminhos com curingas (`user*/save`), e `isNotSaveFile()` exclui logs, shader/driver caches, dumps de crash, executáveis e locks dos backups de saves.
+  - **Protocolo Permanente `"boa noite"` (Regra Canônica 199)**: Formalizado em `.agents/AGENTS.md` e nas Skills centrais (`regras.md`) que todo `"boa noite"` executa atualização documental, validação técnica, commit, push da branch diária, merge e push na `main`.
+  - **Qualidade & Testes**: `pnpm run codecheck` (0 erros TypeScript) e 4/4 suítes Jest aprovadas (151/151 testes: `recomp.test.ts`, `userDirs.test.ts`, `saveJunk.test.ts`, `externalGames.test.ts`).
 
 ---
 

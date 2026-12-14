@@ -3716,8 +3716,18 @@ export default function AlazterflixScreen() {
   )
 
   // Atualização atômica de progresso no backend e no estado React local
+  // Última gravação do progresso no disco. O arquivo do plugin é grande (vários MB) e é regravado
+  // inteiro a cada salvamento, então o salvamento periódico grava no disco só a cada alguns minutos.
+  // Abrir, pausar, terminar e fechar o player continuam gravando na hora.
+  const lastProgressDiskSaveRef = useRef(0)
+
   const updatePlaybackProgress = useCallback(
-    async (movieId: string, curTime: number, durTime: number) => {
+    async (
+      movieId: string,
+      curTime: number,
+      durTime: number,
+      persistToDisk = true
+    ) => {
       if (!movieId) return
       const nowIso = new Date().toISOString()
       const automaticallyWatched = durTime > 0 && curTime / durTime >= 0.95
@@ -3762,7 +3772,10 @@ export default function AlazterflixScreen() {
 
       // Persiste no save do Ghost de forma confiável
       try {
-        await window.api.cinemaSaveProgress(movieId, curTime, durTime)
+        if (persistToDisk) {
+          lastProgressDiskSaveRef.current = Date.now()
+          await window.api.cinemaSaveProgress(movieId, curTime, durTime)
+        }
       } catch (err) {
         console.warn(
           '[Alazterflix] Erro ao salvar progresso de reprodução:',
@@ -4496,6 +4509,20 @@ export default function AlazterflixScreen() {
 
     const handlePause = () => {
       setIsPlaying(false)
+      // Pausou: grava o ponto exato no disco (o salvamento periódico só grava a cada poucos minutos).
+      if (video.ended || !playerMovie.movieId) return
+      const curTime = isTranscodingRef.current
+        ? streamStartTimeRef.current + video.currentTime
+        : video.currentTime
+      const curDur =
+        durationRef.current ||
+        duration ||
+        playerMovie.duration ||
+        video.duration ||
+        0
+      if (curDur > 0 && curTime > 0) {
+        void updatePlaybackProgress(playerMovie.movieId, curTime, curDur)
+      }
     }
 
     video.addEventListener('loadedmetadata', handleLoadedMetadata)
@@ -4508,7 +4535,8 @@ export default function AlazterflixScreen() {
       video.textTracks.addEventListener('addtrack', disableNativeTracks)
     }
 
-    // Salva progresso periodicamente a cada 15 segundos
+    // Atualiza o progresso a cada 15 segundos (tela e Stremio); no disco grava a cada 3 minutos
+    const PROGRESS_DISK_SAVE_MS = 3 * 60 * 1000
     const progressInterval = setInterval(() => {
       if (video && !video.paused) {
         const curTime = isTranscodingRef.current
@@ -4521,7 +4549,15 @@ export default function AlazterflixScreen() {
           video.duration ||
           0
         if (curDur > 0) {
-          updatePlaybackProgress(playerMovie.movieId, curTime, curDur)
+          const persistToDisk =
+            Date.now() - lastProgressDiskSaveRef.current >=
+            PROGRESS_DISK_SAVE_MS
+          updatePlaybackProgress(
+            playerMovie.movieId,
+            curTime,
+            curDur,
+            persistToDisk
+          )
         }
       }
     }, 15000)
@@ -4589,8 +4625,11 @@ export default function AlazterflixScreen() {
     }
 
     window.addEventListener('keydown', handleKeyDown)
+    // Ghost fechado com o filme tocando: grava o ponto atual antes de sair.
+    window.addEventListener('beforeunload', handlePause)
 
     return () => {
+      window.removeEventListener('beforeunload', handlePause)
       video.removeEventListener('loadedmetadata', handleLoadedMetadata)
       video.removeEventListener('timeupdate', handleTimeUpdate)
       video.removeEventListener('ended', handleEnded)

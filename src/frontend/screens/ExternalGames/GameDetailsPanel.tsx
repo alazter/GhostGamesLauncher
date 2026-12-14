@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -23,6 +23,10 @@ import {
   translatedCompatibility
 } from './gameDetailsMetadata'
 import StoreSourceCards from './StoreSourceCards'
+import RecompPlatformLogo, {
+  resolveRecompOriginAccent,
+  resolveRecompOriginName
+} from './Recomp/RecompPlatformLogo'
 import './gameDetails.css'
 
 type Props = {
@@ -64,6 +68,13 @@ export default function GameDetailsPanel({
     game.publicationDate && formatSourceReleaseDate(game.publicationDate)
   const sourceUrl = game.pageUrl || game.id
   const canOpenSource = /^https?:\/\//i.test(sourceUrl)
+  const recompOriginLabel =
+    game.providerId === 'recomp' && (game.recompOrigin || game.recompOriginName)
+      ? resolveRecompOriginName(game.recompOrigin, game.recompOriginName)
+      : undefined
+  const recompOriginAccent = recompOriginLabel
+    ? resolveRecompOriginAccent(game.recompOrigin)
+    : undefined
   const openSource = (reviews = false) => {
     if (canOpenSource)
       window.api.openExternalUrl(
@@ -181,6 +192,27 @@ export default function GameDetailsPanel({
                     Ler avaliações <FontAwesomeIcon icon={faExternalLinkAlt} />
                   </button>
                 )
+              )}
+              {recompOriginLabel && (
+                <span
+                  className="gdpRecompOriginBadge"
+                  style={
+                    {
+                      '--recomp-origin-accent': recompOriginAccent
+                    } as CSSProperties
+                  }
+                  title={`Projeto recompilado com base no console ${recompOriginLabel}`}
+                >
+                  <RecompPlatformLogo
+                    origin={game.recompOrigin}
+                    originName={recompOriginLabel}
+                    size={15}
+                  />
+                  <span className="gdpRecompOriginLabel">Baseado em</span>
+                  <strong className="gdpRecompOriginName">
+                    {recompOriginLabel}
+                  </strong>
+                </span>
               )}
             </div>
             <div className="gdpRelease">
