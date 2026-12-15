@@ -214,8 +214,12 @@ function keyCandidates(romsDirectory?: string): string[] {
  * jogos que os outros abrem. O Ghost não distribui chaves: só usa as que o usuário já tem.
  */
 export async function findProdKeys(
-  romsDirectory?: string
+  romsDirectory?: string,
+  /** Escolhido pelo usuário nas Pastas do Recomp: vale antes de qualquer outro, se for um prod.keys válido. */
+  preferred?: string
 ): Promise<string | undefined> {
+  const chosen = await userProdKeys(preferred)
+  if (chosen) return chosen
   let best: { path: string; masters: number } | undefined
   for (const path of [...new Set(keyCandidates(romsDirectory))]) {
     const text = await readFile(path, 'utf8').catch(() => '')
@@ -867,7 +871,7 @@ export async function buildSwitchGameFolder(
     ]
     if (!ordered.length)
       throw new Error(
-        `Este recomp pede o jogo na versão ${wanted.join(' ou ')}, e você tem ${have.join(' e ') || 'outra versão'}. Coloque a atualização ${wanted.join(' ou ')} (.nsp) na pasta de ROMs e tente de novo.`
+        `Este recomp pede o jogo na versão ${wanted.join(' ou ')}, e você tem ${have.join(' e ') || 'outra versão'}. Coloque a atualização ${wanted.join(' ou ')} (.nsp, Title ID ${updateId.toUpperCase()}) em qualquer lugar dentro da pasta de ROMs${options.romsDirectory ? ` (${options.romsDirectory})` : ''} e tente de novo.`
       )
 
     const previous = await readFile(join(target, MARKER), 'utf8')
@@ -1093,14 +1097,39 @@ export async function readySwitchFolder(
 }
 
 /**
+ * prod.keys escolhido pelo usuário: o próprio arquivo, ou uma pasta que tenha o prod.keys (ex.: a pasta keys do
+ * emulador). Só vale se tiver as chaves de verdade (header_key).
+ */
+export async function userProdKeys(path?: string): Promise<string | undefined> {
+  const chosen = path?.trim()
+  if (!chosen) return undefined
+  const info = await stat(chosen).catch(() => undefined)
+  if (!info) return undefined
+  const file = info.isDirectory() ? join(chosen, 'prod.keys') : chosen
+  const text = await readFile(file, 'utf8').catch(() => '')
+  return /header_key\s*=/i.test(text) ? file : undefined
+}
+
+/** Quantos .nca de sistema a pasta de firmware tem (0 se não existir). */
+export async function firmwareNcaCount(path?: string): Promise<number> {
+  const chosen = path?.trim()
+  if (!chosen) return 0
+  const names = await readdir(chosen).catch((): string[] => [])
+  return names.filter((name) => /\.nca$/i.test(name)).length
+}
+
+/**
  * Firmware do Switch (pasta com os .nca do sistema) que um emulador já instalou: yuzu e derivados guardam em
  * `nand/system/Contents/registered`. Também vale uma pasta "firmware" na bios do RetroBat, ou um .zip de
  * firmware na pasta de ROMs (quando o recomp aceita .zip).
  */
 export async function findSwitchFirmware(
   romsDirectory?: string,
-  acceptsZip = false
+  acceptsZip = false,
+  /** Escolhida pelo usuário nas Pastas do Recomp: vale antes de qualquer outra, se tiver os .nca. */
+  preferred?: string
 ): Promise<string | undefined> {
+  if (preferred && (await firmwareNcaCount(preferred)) > 0) return preferred
   const roaming = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming')
   const emulators = ['citron', 'eden', 'sudachi', 'yuzu', 'suyu', 'torzu']
   const registered = join('nand', 'system', 'Contents', 'registered')

@@ -29,8 +29,9 @@ export const PC_SOURCES = [
     id: 'com.ghost.zeigames-source',
     name: 'ZeiGames',
     domain: 'zeigames.com',
-    // Área de download usa o agregador ZeiLink (zeilink.net/c/<id>).
-    hosts: ['zeilink.net']
+    // Área de download usa o agregador ZeiLink (zeilink.net/c/<id>) com espelhos
+    // FilesYard, VikingFile, Mocha e FileQ.
+    hosts: ['zeilink.net', 'mocha.my', 'fileq.net']
   },
   {
     id: 'com.ghost.kryo-source',
@@ -43,8 +44,9 @@ export const PC_SOURCES = [
     id: 'com.ghost.astralgames-source',
     name: 'AstralGames',
     domain: 'astralgames.net',
-    // "Direct Download Mirror" aponta para a.bonker.dev.
-    hosts: ['bonker.dev']
+    // "Direct Download" usa /api/direct-download/<id> → stor<N>.zeppla.online
+    // (hospedado por mocha.my; legado bonker.dev); espelho alternativo usa pearcrypt.lol.
+    hosts: ['bonker.dev', 'zeppla.online', 'mocha.my', 'pearcrypt.lol']
   },
   {
     id: 'com.ghost.steamunderground-source',

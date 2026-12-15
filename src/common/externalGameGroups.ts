@@ -3,7 +3,7 @@ import {
   externalTitleGroupKey
 } from './externalTitle'
 import { isNewerGameRelease } from './utils'
-import type { GhostSearchResult } from './types/plugins'
+import type { ExternalGamePlatform, GhostSearchResult } from './types/plugins'
 import { displayGameTitle } from './gameTitleDisplay'
 import { sortReleasesNewestFirst } from './releaseOrder'
 
@@ -25,7 +25,7 @@ interface GroupedGameResult {
   canonicalTitle: string
   mainGame: GhostSearchResult
   allSources: GhostSearchResult[]
-  platform: 'windows' | 'switch'
+  platform: ExternalGamePlatform
   coverUrl?: string
   size?: string
   installedSize?: string

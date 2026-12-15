@@ -562,16 +562,27 @@ async function readSource(url: string, query?: ReleaseQuery): Promise<string> {
           const button = document.querySelector('.RWP-Search-SearchFieldView-SearchButton');
           if (button) button.click();
         })()`)
-        for (let attempt = 0; attempt < 24; attempt++) {
+        for (let attempt = 0; attempt < 40; attempt++) {
           await new Promise((resolve) => setTimeout(resolve, 250))
           const result = (await sourceWindow.webContents.executeJavaScript(
             `document.querySelector('.RWP-Search-SearchResultView')?.outerHTML || ''`
           )) as string
           if (result) return result
         }
-        throw new Error(
-          'A busca do Releases.com não respondeu. Tente novamente.'
-        )
+        const afterSearch = (await sourceWindow.webContents
+          .executeJavaScript('document.documentElement.outerHTML')
+          .catch(() => '')) as string
+        if (checkChallengeHtml(afterSearch))
+          throw new Error(
+            'O Releases.com está exigindo verificação de acesso no site. Conclua a verificação na janela do Ghost.'
+          )
+        if (!afterSearch)
+          throw new Error(
+            'A busca do Releases.com não respondeu. Tente novamente.'
+          )
+        // The site answered the search with nothing to show: it renders no
+        // result view at all. That is "no matches", not an access block.
+        return '<div class="RWP-Search-SearchResultView"></div>'
       }
       const html = (await sourceWindow.webContents.executeJavaScript(
         'document.documentElement.outerHTML'
@@ -728,9 +739,76 @@ async function sourceOrAlternative(
   }
 }
 
+/** Releases.com product slug for a typed title: "Soldiers: Arena" -> "soldiers-arena". */
+export function releaseSearchSlug(term: string): string | undefined {
+  const slug = term
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return /^[a-z0-9][a-z0-9-]{1,120}$/.test(slug) ? slug : undefined
+}
+
+/**
+ * The site's own search index misses some products that do have a page
+ * (e.g. "Soldiers: Arena" returns nothing, but /p/soldiers-arena exists).
+ * When the search has no exact match, the product page for the typed title
+ * is read through the same session and added to the results.
+ */
 export async function getReleaseCatalog(
   query: ReleaseQuery
 ): Promise<ReleaseCatalog> {
+  if (!query?.search?.trim() || query.cursor) return catalogFromSource(query)
+  let catalog: ReleaseCatalog | undefined
+  let failure: unknown
+  try {
+    catalog = await catalogFromSource(query)
+  } catch (error) {
+    failure = error
+  }
+  const slug = releaseSearchSlug(query.search)
+  const exact = catalog?.products.some(
+    (product) =>
+      product.id === slug || releaseSearchSlug(product.title) === slug
+  )
+  if (slug && !exact) {
+    const product = await getReleaseDetails(
+      slug,
+      query.region || 'us',
+      query.collector
+    ).catch(() => undefined)
+    const category = query.category || 'all'
+    if (
+      product &&
+      (category === 'all' ||
+        product.category === 'all' ||
+        category.split('_').includes(product.category))
+    ) {
+      const base: ReleaseCatalog = catalog || {
+        products: [],
+        filters: RELEASE_CATEGORIES,
+        hasMore: false,
+        fetchedAt: new Date().toISOString(),
+        sourceUrl: ORIGIN + '/p/' + slug,
+        stale: false
+      }
+      return {
+        ...base,
+        products: [
+          product,
+          ...base.products.filter((item) => item.id !== product.id)
+        ]
+      }
+    }
+  }
+  if (catalog) return catalog
+  throw failure
+}
+
+async function catalogFromSource(query: ReleaseQuery): Promise<ReleaseCatalog> {
   syncReleaseCookiesToDefaultSession(query.region || 'us').catch(() => {})
   const sourceUrl = catalogUrl(query)
   const key = JSON.stringify([
@@ -821,7 +899,7 @@ export async function getReleaseCatalog(
   } catch (error) {
     if (query.collector && query.collector !== 'electron') {
       try {
-        const fallbackCatalog = await getReleaseCatalog({
+        const fallbackCatalog = await catalogFromSource({
           ...query,
           collector: 'electron'
         })

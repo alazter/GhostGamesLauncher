@@ -1,4 +1,5 @@
 import { NetworkGuard } from '../networkGuard'
+import * as sourceBrowserSession from '../sourceBrowserSession'
 import {
   cleanGameTitle,
   extractGameMetadataFromHtml,
@@ -669,5 +670,248 @@ describe('extractGameMetadataFromHtml', () => {
     expect(games[0].title).toBe('Dune: Awakening')
     expect(games[1].title).toBe('Kayak VR: Mirage')
     expect(games[2].title).toBe('Island Market Simulator')
+  })
+
+  it('NSWGF getCatalog falls back to persistent Electron session when fetch gets Cloudflare 403 and supports pagination', async () => {
+    const nswgfHtmlPage1 = `
+      <main>
+        <article>
+          <h2 class="entry-title"><a href="https://nswgf.com/super-mario-bros-wonder-switch-nsp/">Super Mario Bros. Wonder</a></h2>
+          <img src="https://nswgf.com/wp-content/uploads/wonder.jpg" />
+        </article>
+        <article>
+          <h2 class="entry-title"><a href="https://nswgf.com/zelda-echoes-of-wisdom-switch-nsp/">Zelda: Echoes of Wisdom</a></h2>
+          <img src="https://nswgf.com/wp-content/uploads/zelda.jpg" />
+        </article>
+      </main>
+    `
+    const nswgfHtmlPage2 = `
+      <main>
+        <article>
+          <h2 class="entry-title"><a href="https://nswgf.com/metroid-prime-remastered-switch-nsp/">Metroid Prime Remastered</a></h2>
+          <img src="https://nswgf.com/wp-content/uploads/metroid.jpg" />
+        </article>
+      </main>
+    `
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockResolvedValue(
+        new Response('<html><title>Just a moment...</title></html>', {
+          status: 403
+        })
+      )
+    const sessionSpy = jest
+      .spyOn(sourceBrowserSession, 'readSourcePageInSession')
+      .mockImplementation(async (_sourceId, url) => ({
+        html: url.includes('/page/2/') ? nswgfHtmlPage2 : nswgfHtmlPage1
+      }))
+
+    try {
+      const provider = websiteSource(
+        {
+          id: 'com.ghost.nswgf-source',
+          name: 'NSWGF',
+          homepage: 'https://nswgf.com',
+          permissions: ['network', 'game-sources'],
+          allowedDomains: ['nswgf.com']
+        } as PluginManifest,
+        { catalogPath: '/', platform: 'switch' }
+      )
+
+      const page1 = await provider.getCatalog!({ letter: 'All', page: 1 })
+      expect(page1.verificationRequired).toBeUndefined()
+      expect(page1.games.map((g) => g.title)).toEqual([
+        'Super Mario Bros. Wonder',
+        'Zelda: Echoes of Wisdom'
+      ])
+
+      const page2 = await provider.getCatalog!({ letter: 'All', page: 2 })
+      expect(page2.games.map((g) => g.title)).toEqual([
+        'Metroid Prime Remastered'
+      ])
+      expect(sessionSpy).toHaveBeenCalledWith(
+        'com.ghost.nswgf-source',
+        'https://nswgf.com/page/2/',
+        expect.anything()
+      )
+    } finally {
+      fetchSpy.mockRestore()
+      sessionSpy.mockRestore()
+    }
+  })
+
+  it('NSWGF getCatalog reports verificationRequired when Cloudflare challenge persists in session', async () => {
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockResolvedValue(
+        new Response('<html><title>Just a moment...</title></html>', {
+          status: 403
+        })
+      )
+    const sessionSpy = jest
+      .spyOn(sourceBrowserSession, 'readSourcePageInSession')
+      .mockResolvedValue({ verificationRequired: true })
+
+    try {
+      const provider = websiteSource(
+        {
+          id: 'com.ghost.nswgf-source',
+          name: 'NSWGF',
+          homepage: 'https://nswgf.com',
+          permissions: ['network', 'game-sources'],
+          allowedDomains: ['nswgf.com']
+        } as PluginManifest,
+        { catalogPath: '/', platform: 'switch' }
+      )
+
+      const result = await provider.getCatalog!({ letter: 'All', page: 1 })
+      expect(result.games).toEqual([])
+      expect(result.verificationRequired).toBe(true)
+      expect(result.error).toMatch(/NSWGF/i)
+    } finally {
+      fetchSpy.mockRestore()
+      sessionSpy.mockRestore()
+    }
+  })
+
+  it('detects Cloudflare challenge HTML without false positives on real pages and maps NSWGF partition', () => {
+    expect(
+      sourceBrowserSession.isCloudflareChallengeHtml(
+        '<html><head><title>Just a moment...</title></head><body>cf-chl-</body></html>'
+      )
+    ).toBe(true)
+    expect(
+      sourceBrowserSession.isCloudflareChallengeHtml(
+        '<html><head><title>NSWGF</title></head><body><script src="/cdn-cgi/challenge-platform/x"></script><article><h2><a href="/game-nsp/">Game</a></h2></article></body></html>'
+      )
+    ).toBe(false)
+    expect(
+      sourceBrowserSession.sourceSessionPartition('com.ghost.nswgf-source')
+    ).toBe('persist:ghost-com.ghost.nswgf-source')
+    const cleanUa = sourceBrowserSession.cleanBrowserUserAgent(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) GhostGamesLauncher/0.5.1-beta Electron/33.0.0 Safari/537.36',
+      '131.0.6778.264'
+    )
+    expect(cleanUa).toBe(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.264 Safari/537.36'
+    )
+    expect(cleanUa).not.toMatch(/Ghost|Electron/i)
+
+    // Garante que applyCleanSourceUserAgent atua exclusivamente no DLPSGame
+    const setUa = jest.fn()
+    const fakeSession = {
+      getUserAgent: () =>
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 GhostGamesLauncher/0.5.1 Electron/33.0.0 Safari/537.36',
+      setUserAgent: setUa
+    } as unknown as Electron.Session
+    sourceBrowserSession.applyCleanSourceUserAgent(
+      fakeSession,
+      'com.ghost.nswgf-source'
+    )
+    expect(setUa).not.toHaveBeenCalled()
+    sourceBrowserSession.applyCleanSourceUserAgent(
+      fakeSession,
+      'com.ghost.dlpsgame-source'
+    )
+    expect(setUa).toHaveBeenCalledTimes(1)
+  })
+
+  it('RomsLab search uses fast WordPress wp-json path and avoids homepage fallback on empty results', async () => {
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation((url) => {
+        if (url.includes('/wp-json/wp/v2/posts?search=mario')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([
+                {
+                  link: 'https://romslab.com/super-mario-odyssey-switch-nsp/',
+                  date: '2026-10-01T10:00:00',
+                  title: { rendered: 'Super Mario Odyssey Switch NSP' },
+                  yoast_head_json: {
+                    og_image: [
+                      { url: 'https://romslab.com/wp-content/uploads/mario.jpg' }
+                    ]
+                  }
+                }
+              ]),
+              { headers: { 'Content-Type': 'application/json' } }
+            )
+          )
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify([]), {
+            headers: { 'Content-Type': 'application/json' }
+          })
+        )
+      })
+
+    try {
+      const provider = websiteSource(
+        {
+          id: 'com.ghost.romslab-source',
+          name: 'RomsLab',
+          homepage: 'https://romslab.com',
+          permissions: ['network', 'game-sources'],
+          allowedDomains: ['romslab.com']
+        } as PluginManifest,
+        { catalogPath: '/', platform: 'switch' }
+      )
+
+      const found = await provider.search('mario')
+      expect(found).toHaveLength(1)
+      expect(found[0].title).toBe('Super Mario Odyssey Switch NSP')
+      expect(found[0].coverUrl).toBe(
+        'https://romslab.com/wp-content/uploads/mario.jpg'
+      )
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+      fetchSpy.mockClear()
+      const empty = await provider.search('nonexistentpcgame123')
+      expect(empty).toEqual([])
+      // Nunca deve baixar a homepage "/" quando a API dedicada de busca já respondeu
+      expect(
+        fetchSpy.mock.calls.some(([calledUrl]) => calledUrl === 'https://romslab.com/')
+      ).toBe(false)
+    } finally {
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it('DLPSGame search short-circuits immediately when Cloudflare verification is required', async () => {
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockResolvedValue(
+        new Response('<html><title>Just a moment...</title></html>', {
+          status: 403,
+          headers: { 'cf-mitigated': 'challenge' }
+        })
+      )
+    const sessionSpy = jest
+      .spyOn(sourceBrowserSession, 'readSourcePageInSession')
+      .mockResolvedValue({ verificationRequired: true })
+
+    try {
+      const provider = websiteSource(
+        {
+          id: 'com.ghost.dlpsgame-source',
+          name: 'DLPSGame',
+          homepage: 'https://dlpsgame.com',
+          permissions: ['network', 'game-sources'],
+          allowedDomains: ['dlpsgame.com']
+        } as PluginManifest,
+        { catalogPath: '/', platform: 'ps4' }
+      )
+
+      await expect(provider.search('stalker 2')).rejects.toThrow(
+        /verifica[cç][aã]o/i
+      )
+      // Deve parar imediatamente na primeira variante, sem tentar outras variantes nem fallback "/"
+      expect(sessionSpy).toHaveBeenCalledTimes(1)
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      fetchSpy.mockRestore()
+      sessionSpy.mockRestore()
+    }
   })
 })

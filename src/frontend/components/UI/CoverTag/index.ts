@@ -1,0 +1,5 @@
+export { default as CoverTagRibbon } from './CoverTagRibbon'
+export { default as CoverTagChip } from './CoverTagChip'
+export { default as CoverTagEditor } from './CoverTagEditor'
+export type { OccupiedCorners } from './CoverTagEditor'
+export { default as CoverTagDialog, emptyCoverTag } from './CoverTagDialog'

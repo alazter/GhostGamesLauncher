@@ -37,6 +37,8 @@ import zeiGamesLogo from 'frontend/assets/zeigames-logo.png'
 import steamUndergroundLogo from 'frontend/assets/steamunderground-logo.png'
 import { useExternalGames } from 'frontend/screens/ExternalGames/shared'
 import CachedImage from 'frontend/components/UI/CachedImage'
+import CoverTagRibbon from 'frontend/components/UI/CoverTag/CoverTagRibbon'
+import { useCoverTag } from 'frontend/helpers/coverTags'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { getImageFormatting } from 'frontend/screens/Library/components/GameCard/constants'
 import useGlobalState from 'frontend/state/GlobalStateV2'
@@ -69,6 +71,7 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
     : Boolean(game.is_installed)
   const recomp = useRecompPrepare(game.install?.recompId)
   const hasUpdate = Boolean(isInstalled && gameUpdates?.includes(game.app_name))
+  const coverTag = useCoverTag(game.app_name)
 
   const { gameOverrides } = useGlobalState.keys('gameOverrides')
   const gameOverride = gameOverrides[game.app_name]
@@ -640,33 +643,41 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       }}
     >
       {/* Imagem com a mesma proporção oficial (173/275) e a mesma capa do card da biblioteca */}
-      <CachedImage
-        src={getImageFormatting(panelSquare || panelCover, game.runner)}
-        fallback={fallbackImage}
-        alt={panelTitle}
+      <div
         style={{
-          width: 'calc(100% + 30px)',
-          aspectRatio: '173 / 275',
+          position: 'relative',
+          overflow: 'hidden',
           marginTop: '-15px',
           marginLeft: '-15px',
           marginRight: '-15px',
-          objectFit: 'cover',
           borderTopLeftRadius: '16px',
           borderTopRightRadius: '16px',
-          borderBottomLeftRadius: '0px',
-          borderBottomRightRadius: '0px',
-          boxShadow: '0 4px 15px rgba(0,0,0,0.5)',
-          cursor: 'pointer',
-          filter:
-            status === 'notAvailable'
-              ? 'sepia(100%) opacity(0.7)'
-              : !isInstalled
-                ? 'grayscale(100%)'
-                : 'none',
-          transition: 'filter 0.25s ease'
+          boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
         }}
-        onClick={onClose}
-      />
+      >
+        <CachedImage
+          src={getImageFormatting(panelSquare || panelCover, game.runner)}
+          fallback={fallbackImage}
+          alt={panelTitle}
+          style={{
+            width: '100%',
+            aspectRatio: '173 / 275',
+            display: 'block',
+            objectFit: 'cover',
+            cursor: 'pointer',
+            filter:
+              status === 'notAvailable'
+                ? 'sepia(100%) opacity(0.7)'
+                : !isInstalled
+                  ? 'grayscale(100%)'
+                  : 'none',
+            transition: 'filter 0.25s ease'
+          }}
+          onClick={onClose}
+        />
+        {/* Tag personalizada da capa, no mesmo canto escolhido no card */}
+        {coverTag && <CoverTagRibbon tag={coverTag} />}
+      </div>
 
       {status === 'notAvailable' && (
         <div

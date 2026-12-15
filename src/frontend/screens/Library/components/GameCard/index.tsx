@@ -54,6 +54,7 @@ import {
   Favorite,
   FavoriteBorder,
   List,
+  LocalOffer,
   OpenInNew,
   PlayArrow,
   PlaylistRemove,
@@ -64,6 +65,11 @@ import {
 } from '@mui/icons-material'
 import EditGameDialog from 'frontend/components/UI/EditGameDialog'
 import { openInstallGameModal } from 'frontend/state/InstallGameModal'
+import { useCoverTag } from 'frontend/helpers/coverTags'
+import CoverTagRibbon from 'frontend/components/UI/CoverTag/CoverTagRibbon'
+import CoverTagChip from 'frontend/components/UI/CoverTag/CoverTagChip'
+import CoverTagDialog from 'frontend/components/UI/CoverTag/CoverTagDialog'
+import type { OccupiedCorners } from 'frontend/components/UI/CoverTag/CoverTagEditor'
 
 interface Card {
   handleGameCardClick: (
@@ -202,6 +208,7 @@ const GameCard = ({
   const recomp = useRecompPrepare(gameInstallInfo?.recompId)
   const isBrowserGame = gameInfoFromProps.install.platform === 'Browser'
   const isNew = isGameNew(appName, runner)
+  const coverTag = useCoverTag(appName)
 
   const onInstall = () => {
     if (gameInfo.accountProvider) return void handlePlay(runner)
@@ -470,7 +477,23 @@ const GameCard = ({
       message: (
         <EditGameDialog
           gameInfo={gameInfo}
+          occupiedCorners={occupiedCorners()}
           backdropClick={() => showDialogModal({ showDialog: false })}
+        />
+      )
+    })
+  }
+
+  const handleCoverTag = () => {
+    showDialogModal({
+      showDialog: true,
+      title: 'Tag na capa',
+      message: (
+        <CoverTagDialog
+          appName={appName}
+          coverSrc={getImageFormatting(cover, runner) || art_cover || undefined}
+          occupied={occupiedCorners()}
+          onClose={() => showDialogModal({ showDialog: false })}
         />
       )
     })
@@ -548,6 +571,12 @@ const GameCard = ({
       onclick: handleEdit,
       show: true,
       icon: <Edit />
+    },
+    {
+      label: coverTag ? 'Editar tag da capa' : 'Adicionar tag na capa',
+      onclick: handleCoverTag,
+      show: true,
+      icon: <LocalOffer />
     },
     {
       label: t('button.hide_game', 'Hide Game'),
@@ -632,6 +661,19 @@ const GameCard = ({
   const showSettingsButton = isInstalled && !isUninstalling && !isBrowserGame
   const showUpdateBadge =
     hasUpdate && !isUpdating && !isQueued && !notAvailable && !recompBusy
+  const showNewRibbon = isNew && grid && !recompBusy
+
+  // Cantos que já têm faixa (UPDATE à esquerda, NOVO à direita): a tag
+  // personalizada no mesmo canto vira uma segunda faixa, sem cobrir a outra.
+  function occupiedCorners(): OccupiedCorners {
+    return {
+      ...(showUpdateBadge && grid ? { 'top-left': 'UPDATE' } : {}),
+      ...(showNewRibbon ? { 'top-right': 'NOVO' } : {})
+    }
+  }
+  const coverTagStacked = coverTag
+    ? Boolean(occupiedCorners()[coverTag.corner])
+    : false
 
   return (
     <div>
@@ -693,7 +735,8 @@ const GameCard = ({
               {t('status.hasUpdates', 'UPDATE')}
             </span>
           )}
-          {isNew && grid && !recompBusy && (
+          {coverTag && !grid && <CoverTagChip tag={coverTag} />}
+          {showNewRibbon && (
             <div className="cornerRibbonNew">{t('badge.new', 'NOVO')}</div>
           )}
           {recompBusy && recomp.badge && (
@@ -811,6 +854,11 @@ const GameCard = ({
                   className={logoClasses}
                   hideOnError
                 />
+              )}
+            {coverTag &&
+              grid &&
+              !(recompBusy && coverTag.corner.startsWith('top')) && (
+                <CoverTagRibbon tag={coverTag} stacked={coverTagStacked} />
               )}
             {haveStatus && (
               <span

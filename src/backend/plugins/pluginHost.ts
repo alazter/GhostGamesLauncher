@@ -55,6 +55,8 @@ export interface SourceProvider {
     games: GhostSearchResult[]
     hasMore: boolean
     totalEstimated?: number
+    verificationRequired?: boolean
+    error?: string
   }>
 }
 

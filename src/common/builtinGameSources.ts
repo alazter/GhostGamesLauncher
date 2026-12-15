@@ -83,5 +83,29 @@ export const builtinGameSources: Array<{
     name: 'SteamUnderground',
     domain: 'steamunderground.net',
     config: { catalogPath: '/', platform: 'windows' }
+  },
+  {
+    id: 'com.ghost.dlpsgame-source',
+    name: 'DLPSGame',
+    domain: 'dlpsgame.com',
+    config: { catalogPath: '/', platform: 'ps4' }
+  },
+  {
+    id: 'com.ghost.ziperto-source',
+    name: 'Ziperto',
+    domain: 'ziperto.com',
+    config: { catalogPath: '/', platform: '3ds' }
+  },
+  {
+    id: 'com.ghost.orbispatches-source',
+    name: 'ORBISPatches',
+    domain: 'orbispatches.com',
+    config: { catalogPath: '/', platform: 'ps4' }
+  },
+  {
+    id: 'com.ghost.wiiudownloader-source',
+    name: 'WiiUDownloader',
+    domain: 'github.com',
+    config: { catalogPath: '/Xpl0itU/WiiUDownloader', platform: 'wiiu' }
   }
 ]

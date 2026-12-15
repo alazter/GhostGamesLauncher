@@ -11,9 +11,14 @@ export function registerRecompIPC() {
   )
   addHandler('recompPickFolder', (_event, kind, current) =>
     manager.pickFolder(
-      kind === 'roms' ? 'roms' : 'install',
+      kind === 'roms' || kind === 'keys' || kind === 'firmware'
+        ? kind
+        : 'install',
       typeof current === 'string' ? current : undefined
     )
+  )
+  addHandler('recompSwitchFilesStatus', (_event, draft) =>
+    manager.switchFilesStatus(draft || undefined)
   )
   addHandler('recompRefreshCatalog', () => manager.refreshCatalog())
   addHandler('recompRescanRoms', () => {
@@ -37,11 +42,19 @@ export function registerRecompIPC() {
   addHandler('recompReapply', (_event, id) => manager.reapply(id))
   addHandler('recompCancel', (_event, id) => manager.cancel(id))
   addHandler('recompDismissJob', (_event, id) => manager.dismissJob(id))
+  addHandler('recompInstallAnyway', (_event, id) => manager.installAnyway(id))
+  addHandler('recompExtras', (_event, id) => manager.extras(id))
+  addHandler('recompInstallMod', (_event, id, source, folderIndex) =>
+    manager.installMod(id, source, folderIndex)
+  )
   addHandler('recompUninstall', (_event, id) => manager.uninstall(id))
   addHandler('recompSetRom', (_event, id, path) =>
     manager.setManualRom(id, path)
   )
   addHandler('recompClearRom', (_event, id) => manager.clearRom(id))
+  addHandler('recompSetInput', (_event, id, inputId, options) =>
+    manager.setManualInput(id, inputId, options || {})
+  )
   addHandler('recompFeedback', (_event, id) => manager.feedback(id))
   addHandler('recompJobReport', (_event, id) => manager.jobReport(id))
   addHandler('recompVersionInfo', (_event, id) => manager.versionInfo(id))

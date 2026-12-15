@@ -9,7 +9,8 @@ import {
 } from 'fs'
 import { join } from 'path'
 import os from 'os'
-import { execFileSync } from 'child_process'
+import { execFile, execFileSync } from 'child_process'
+import { promisify } from 'util'
 import { app, shell, BrowserWindow, session, safeStorage } from 'electron'
 import { startGhostIptvServer, getGhostIptvServerUrl } from './ghostIptvServer'
 import type {
@@ -61,6 +62,8 @@ interface StoredGhostIptvState {
 let storageDir: string | undefined
 let customLocalDevPath: string | null | undefined = undefined
 let cachedGitHubToken: string | undefined
+let lastGhCliAttempt = 0
+const GH_CLI_RETRY_MS = 10 * 60 * 1000
 let state: StoredGhostIptvState = {
   installed: '2.4.6',
   available: '2.4.6',
@@ -177,8 +180,14 @@ export function resolveGitHubToken(): string {
     }
   } catch {}
 
-  // 3. Query GitHub CLI (gh auth token) if available on machine
-  if (!isIsolatedTestEnv()) {
+  // 3. Query GitHub CLI (gh auth token) if available on machine.
+  // A consulta é síncrona (trava o processo principal enquanto o gh roda), então
+  // sem token ela é refeita no máximo a cada 10 minutos, não a cada requisição.
+  if (
+    !isIsolatedTestEnv() &&
+    Date.now() - lastGhCliAttempt >= GH_CLI_RETRY_MS
+  ) {
+    lastGhCliAttempt = Date.now()
     try {
       const ghToken = execFileSync('gh', ['auth', 'token'], {
         encoding: 'utf-8',
@@ -272,15 +281,21 @@ export async function fetchGitHubRawFile(
   } catch {}
 
   // 3. Fallback: git show origin/main:<repoPath> in local repository if available
+  // (assíncrono: o git pode levar segundos e não deve travar o processo principal)
   const localDev = getEffectiveLocalDevPath()
   if (localDev && existsSync(join(localDev, '.git'))) {
     try {
-      const out = execFileSync('git', ['show', `origin/main:${cleanPath}`], {
-        cwd: localDev,
-        timeout: 8000,
-        maxBuffer: 15 * 1024 * 1024,
-        windowsHide: true
-      })
+      const { stdout: out } = await promisify(execFile)(
+        'git',
+        ['show', `origin/main:${cleanPath}`],
+        {
+          cwd: localDev,
+          timeout: 8000,
+          maxBuffer: 15 * 1024 * 1024,
+          windowsHide: true,
+          encoding: 'buffer'
+        }
+      )
       if (out && out.length > 0) return Buffer.from(out)
     } catch {}
   }

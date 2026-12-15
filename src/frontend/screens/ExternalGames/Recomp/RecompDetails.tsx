@@ -15,8 +15,10 @@ import {
 import { useState } from 'react'
 import AutoScroll from './AutoScroll'
 import RecompInfo, { useRecompFeedback } from './RecompInfo'
+import RecompExtrasPanel from './RecompExtrasPanel'
 import { contentStatus, needText } from './contentStatus'
 import './recomp.css'
+import { recompProjectFlag } from './projectStatus'
 
 const compact = (value?: number) =>
   value === undefined
@@ -87,6 +89,7 @@ export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
     providerIcon: item.icon,
     sourceBadge: item.recommended ? 'Recomendada' : undefined,
     scanStatus: item.scan,
+    projectFlag: recompProjectFlag(item),
     // Todas as informações do RecompLauncher sobre esta versão, na faixa de informações do jogo.
     detailHighlights: [
       item.scan === 'green'
@@ -99,7 +102,13 @@ export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
       item.packageName
         ? `📦 Faz parte de ${item.packageName}${item.packageGameCount ? ` (${item.packageGameCount} jogos)` : ''}`
         : '',
-      item.archived ? '📦 Projeto arquivado (sem novas versões)' : '',
+      ((flag) =>
+        flag
+          ? `${flag.tone === 'danger' ? '⛔' : flag.tone === 'warn' ? '⏸' : '✔'} ${flag.text}${flag.state === 'complete' ? '' : flag.state === 'ended' ? ' (sem novas versões)' : ' (sem previsão de novas versões)'}`
+          : '')(recompProjectFlag(item)),
+      item.easySetup ? '✔ Configuração fácil' : '',
+      item.setupRequired ? '⚙ Configuração necessária' : '',
+      item.developerVerified ? '✔ Desenvolvedor verificado' : '',
       item.playersApproval !== undefined
         ? `👍 ${item.playersApproval}% dos jogadores aprovam`
         : '',
@@ -441,6 +450,7 @@ export default function RecompDetails({
             }
             onReprepare={() => onAction('reapply', item.id)}
           />
+          <RecompExtrasPanel item={item} />
         </div>
 
         {/* Avaliações dos jogadores e ficha do projeto, como no RecompLauncher. */}

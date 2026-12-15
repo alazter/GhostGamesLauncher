@@ -1,0 +1,35 @@
+{
+  "id": "com.ghost.dlpsgame-source",
+  "name": "DLPSGame",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo multi-plataforma (PS5, PS4, PS3, PS2, PSP, PS Vita, Switch e mais) com busca inteligente e download pelo Ghost.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "dlpsgame.com",
+    "dlpsgame.org",
+    "dlpsgame.net",
+    "akirabox.com",
+    "filecrypt.cc",
+    "filecrypt.co",
+    "urlbluemedia.shop",
+    "mediafire.com",
+    "1fichier.com",
+    "mega.nz",
+    "gofile.io",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "vikingfile.com",
+    "send.cm"
+  ],
+  "homepage": "https://dlpsgame.com",
+  "minGhostVersion": "0.2.7-beta"
+}

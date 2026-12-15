@@ -45,7 +45,10 @@ import {
   writeFile
 } from 'fs/promises'
 import { randomUUID } from 'crypto'
-import { synchronizeExternalVersion } from './externalVersion'
+import {
+  synchronizeExternalVersion,
+  synchronizeExternalVersions
+} from './externalVersion'
 import {
   writeGhostManifest,
   readGhostManifest,
@@ -99,6 +102,13 @@ import {
   steamripGameUrl
 } from './ankerAccount'
 import { ROM_DIRECT_ID, romSource, romPageUrl } from './romSources'
+import {
+  WIIU_DOWNLOADER_SOURCE_ID,
+  WIIU_NUS_DIRECT_ID,
+  downloadWiiuTitle,
+  extractWiiuTitleId
+} from './wiiuDownloaderApi'
+import { isConsolePlatform, platformLabel } from 'common/externalPlatform'
 import { PC_DIRECT_ID, PC_TORBOX_ID, pcSource, pcGameUrl } from './pcSources'
 import { pcMirrorLinks } from './pcTorboxLinks'
 import { isTorboxTransport } from 'common/torboxTransport'
@@ -479,7 +489,12 @@ export class ExternalGames {
 
     const initialGames = libraryStore.get('games', []) || []
     this.healInstallations(initialGames)
+    // A autocura acabou de rodar (e é salva no fim do construtor): o primeiro
+    // snapshot() logo em seguida respeita o mesmo intervalo de 5 minutos em vez
+    // de varrer os discos dos jogos de novo durante a abertura.
+    this.lastHealTime = Date.now()
 
+    const versionsToSync: Array<{ appName: string; version?: string }> = []
     for (const installation of this.state.installations) {
       if (needsMigration) {
         installation.autoBackup = true
@@ -493,12 +508,13 @@ export class ExternalGames {
         }
       }
       if (installation.game.version && existsSync(installation.executable)) {
-        synchronizeExternalVersion(
-          installation.appName,
-          installation.game.version
-        )
+        versionsToSync.push({
+          appName: installation.appName,
+          version: installation.game.version
+        })
       }
     }
+    synchronizeExternalVersions(versionsToSync)
 
     if (needsMigration) {
       try {
@@ -1848,6 +1864,7 @@ export class ExternalGames {
                   'steamrip-direct',
                   'pc-direct',
                   'rom-direct',
+                  'wiiu-nus',
                   'online-fix-direct'
                 ].includes(job.transport || '')
               ))),
@@ -2172,6 +2189,9 @@ export class ExternalGames {
       source.id === STEAMRIP_DIRECT_ID
     const isRomDirect =
       Boolean(romSource(manifest.id)) && source.id === ROM_DIRECT_ID
+    const isWiiuNus =
+      manifest.id === WIIU_DOWNLOADER_SOURCE_ID &&
+      source.id === WIIU_NUS_DIRECT_ID
     const isPcDirect =
       Boolean(pcSource(manifest.id)) && source.id === PC_DIRECT_ID
     const isOnlineFixDirect =
@@ -2187,6 +2207,8 @@ export class ExternalGames {
     if (isPcDirect) pcGameUrl(manifest.id, source.url)
     if (isRomDirect) romPageUrl(manifest.id, source.url)
     if (isOnlineFixDirect) onlineFixGameUrl(source.url)
+    if (isWiiuNus && !extractWiiuTitleId(source.url || game.pageUrl || game.id))
+      throw new Error('Title ID de Wii U inválido para esta fonte.')
     const isPcTorbox =
       viaTorbox && Boolean(pcSource(manifest.id)) && source.id === PC_TORBOX_ID
     if (viaTorbox) {
@@ -2194,7 +2216,10 @@ export class ExternalGames {
       else this.torrentProvider(manifest.id, source.id, source.url)
       await TorboxClient.saved()
     }
-    if (game.platform !== 'windows')
+    if (
+      game.platform !== 'windows' &&
+      ((old && old.game.platform === 'windows') || (!isRomDirect && !isWiiuNus))
+    )
       throw new Error(
         'A instalação automática desta plataforma ainda não está disponível. Este fluxo aceita jogos Windows em ZIP, RAR ou 7Z.'
       )
@@ -2367,7 +2392,9 @@ export class ExternalGames {
       stage: join(parent, `.ghost-stage-${id}`),
       archive: join(work, `package${archiveExt}`),
       status:
-        isDirectArchive || viaTorbox || viaBrowser ? 'queued' : 'awaiting-file',
+        isDirectArchive || viaTorbox || viaBrowser || isWiiuNus
+          ? 'queued'
+          : 'awaiting-file',
       transport: viaTorbox
         ? isPcTorbox
           ? 'torbox-web'
@@ -2380,9 +2407,11 @@ export class ExternalGames {
               ? 'pc-direct'
               : isRomDirect
                 ? 'rom-direct'
-                : viaBrowser
-                  ? 'anker-direct'
-                  : undefined,
+                : isWiiuNus
+                  ? 'wiiu-nus'
+                  : viaBrowser
+                    ? 'anker-direct'
+                    : undefined,
       bytes: 0,
       speed: 0,
       candidates: [],
@@ -2689,6 +2718,7 @@ export class ExternalGames {
             await this.downloadTorboxWeb(job)
           else if (job.transport === 'online-fix-direct')
             await this.downloadOnlineFixDirect(job)
+          else if (job.transport === 'wiiu-nus') await this.downloadWiiuNus(job)
           else if (
             [
               'anker-direct',
@@ -2822,6 +2852,44 @@ export class ExternalGames {
     job.packageDownloaded = true
     this.save()
     await this.prepare(job, archive)
+  }
+
+  private async downloadWiiuNus(job: StoredJob) {
+    job.status = 'downloading'
+    const controller = new AbortController()
+    this.controllers.set(job.id, controller)
+    job.transferPhase = 'local'
+    job.bytes = 0
+    job.total = undefined
+    this.save()
+    const report = this.transferProgress(job)
+    const titleId =
+      extractWiiuTitleId(job.source.url) ||
+      extractWiiuTitleId(job.game.pageUrl || '') ||
+      extractWiiuTitleId(job.game.id)
+    if (!titleId) {
+      throw new Error('Title ID de Wii U não identificado para download no NUS.')
+    }
+    const result = await downloadWiiuTitle(
+      titleId,
+      job.directory,
+      controller.signal,
+      (bytes, total) => {
+        job.bytes = bytes
+        job.total = total || undefined
+        report(bytes, false)
+      }
+    )
+    controller.signal.throwIfAborted()
+    job.bytes = result.totalBytes
+    job.total = result.totalBytes
+    job.packageDownloaded = true
+    job.status = 'completed'
+    job.error = undefined
+    job.speed = 0
+    report(result.totalBytes, true)
+    await this.cleanupJob(job).catch(() => {})
+    this.save()
   }
 
   private torrentProvider(providerId: string, sourceId: string, url: string) {
@@ -3650,7 +3718,12 @@ export class ExternalGames {
       throw new Error(
         'Uma extração anterior já existe. Cancele esta operação e inicie outra.'
       )
-    let candidates = await extractGame(archive, job.stage, password)
+    let candidates = await extractGame(
+      archive,
+      job.stage,
+      password,
+      job.game.platform || 'windows'
+    )
     if (!candidates.length && job.torboxWrapped) {
       const files = await regularFiles(job.stage)
       const mainPackage = selectWrappedPackage(
@@ -3719,7 +3792,9 @@ export class ExternalGames {
     job.candidates = candidates.map((file) => relative(job.stage, file))
     if (!job.candidates.length)
       throw new Error(
-        'Nenhum executável de jogo encontrado no arquivo baixado.'
+        isConsolePlatform(job.game.platform)
+          ? `Nenhum arquivo de ${platformLabel(job.game.platform)} encontrado no pacote baixado.`
+          : 'Nenhum executável de jogo encontrado no arquivo baixado.'
       )
     confirmDirectDownloadLearning(
       archive,
@@ -4338,6 +4413,7 @@ export class ExternalGames {
                   'steamrip-direct',
                   'pc-direct',
                   'rom-direct',
+                  'wiiu-nus',
                   'online-fix-direct'
                 ].includes(job.transport || '')) &&
               !existsSync(job.stage)))
@@ -4461,12 +4537,33 @@ export class ExternalGames {
             throw new Error(
               'A tarefa não está aguardando seleção de executável.'
             )
-          const isSwitch = job.game.platform === 'switch'
-          const filters = isSwitch
+          const isConsole = isConsolePlatform(job.game.platform)
+          const filters = isConsole
             ? [
                 {
-                  name: 'ROMs do Nintendo Switch (*.nsp, *.xci)',
-                  extensions: ['nsp', 'xci']
+                  name: `ROMs / Pacotes (${platformLabel(job.game.platform)})`,
+                  extensions: [
+                    'nsp',
+                    'xci',
+                    'nsz',
+                    'xcz',
+                    'nup',
+                    'pkg',
+                    'iso',
+                    'cso',
+                    'chd',
+                    '3ds',
+                    'cia',
+                    'cci',
+                    'nds',
+                    'wua',
+                    'wux',
+                    'wud',
+                    'wbfs',
+                    'rvz',
+                    'vpk',
+                    'tmd'
+                  ]
                 },
                 { name: 'Todos os arquivos', extensions: ['*'] }
               ]
@@ -4532,6 +4629,9 @@ export class ExternalGames {
             newSource.id === STEAMRIP_DIRECT_ID
           const isRomDirect =
             Boolean(romSource(manifest.id)) && newSource.id === ROM_DIRECT_ID
+          const isWiiuNus =
+            manifest.id === WIIU_DOWNLOADER_SOURCE_ID &&
+            newSource.id === WIIU_NUS_DIRECT_ID
           const isPcDirect =
             Boolean(pcSource(manifest.id)) && newSource.id === PC_DIRECT_ID
           const isOnlineFixDirect =
@@ -4576,9 +4676,11 @@ export class ExternalGames {
                   ? 'pc-direct'
                   : isRomDirect
                     ? 'rom-direct'
-                    : viaBrowser
-                      ? 'anker-direct'
-                      : undefined
+                    : isWiiuNus
+                      ? 'wiiu-nus'
+                      : viaBrowser
+                        ? 'anker-direct'
+                        : undefined
 
           job.transferPhase = undefined
           job.remoteProgress = undefined

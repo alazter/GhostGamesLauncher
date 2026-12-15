@@ -4,8 +4,9 @@
  * Ordem de confiança (adaptada do scanner do RecompLauncher, docs/GAME-SCANNER.md):
  *   1. dump conhecido: mesmo tamanho (e CRC32, quando o arquivo é pequeno o bastante);
  *   2. ID lido do cabeçalho (N64, GameCube/Wii, GBA, DS) ou o serial de PS1/PS2 no disco;
- *   3. nome do arquivo parecido com o nome do jogo.
+ *   3. nome do arquivo parecido com o nome do jogo (conferido pelo hash do README do projeto, quando houver).
  */
+import { createHash } from 'crypto'
 import { createReadStream } from 'fs'
 import { open, readdir, stat } from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
@@ -848,6 +849,62 @@ export async function findExtraFile(
   return match?.path
 }
 
+const digestCache = new Map<string, string>()
+
+/** SHA-1, SHA-256 ou MD5 do arquivo (com cache por caminho e data). */
+export async function fileDigest(
+  path: string,
+  algo: 'sha1' | 'sha256' | 'md5',
+  mtimeMs = 0
+): Promise<string> {
+  const cacheKey = `${algo}|${path}|${mtimeMs}`
+  const cached = digestCache.get(cacheKey)
+  if (cached) return cached
+  const hash = createHash(algo)
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer)
+  const hex = hash.digest('hex')
+  digestCache.set(cacheKey, hex)
+  return hex
+}
+
+/** Até onde o Ghost calcula o hash de um arquivo para conferir a ROM que o README indica. */
+const HASH_LIMIT = 128 * 1024 * 1024 // leve: cobre ROMs de cartucho; discos grandes ficam pelo ID/região
+
+/**
+ * O arquivo é a ROM exata que o README do projeto indica (SHA-1/SHA-256/MD5/CRC-32)? `undefined` quando não dá
+ * para conferir (sem hash no README, arquivo grande demais ou .zip sem o CRC certo listado).
+ */
+export async function readmeHashMatches(
+  entry: Pick<RecompEntry, 'romReadme'>,
+  file: { path: string; ext: string; size: number; mtimeMs: number }
+): Promise<boolean | undefined> {
+  const hashes = entry.romReadme?.hashes || []
+  if (!hashes.length) return undefined
+  if (file.ext === 'zip') {
+    const crcs = hashes.filter((hash) => hash.algo === 'crc32')
+    if (!crcs.length) return undefined
+    const inside = await zipEntries(file.path, file.mtimeMs).catch(() => [])
+    return inside.some((rom) => crcs.some((hash) => hash.value === rom.crc32))
+  }
+  if (isArchiveRom(file) || file.size > HASH_LIMIT) return undefined
+  for (const hash of hashes) {
+    const value =
+      hash.algo === 'crc32'
+        ? await fileCrc32(file.path, file.mtimeMs).catch(() => '')
+        : await fileDigest(file.path, hash.algo, file.mtimeMs).catch(() => '')
+    if (value && value.toLowerCase() === hash.value) return true
+  }
+  return false
+}
+
+/** IDs aceitos: os do catálogo e, quando o catálogo não traz nenhum, os que o README do projeto cita. */
+export function wantedRomIds(
+  entry: Pick<RecompEntry, 'romIds' | 'romReadme'>
+): string[] {
+  if (entry.romIds?.length) return entry.romIds
+  return entry.romReadme?.ids || []
+}
+
 export async function fileCrc32(path: string, mtimeMs = 0): Promise<string> {
   const cacheKey = `${path}|${mtimeMs}`
   const cached = crcCache.get(cacheKey)
@@ -928,10 +985,16 @@ const REGION_LABEL: Record<RomRegion, string> = {
 
 /** Região exigida pelo texto do recomp (somente quando exige uma região específica). */
 export function requiredRomRegion(
-  entry: Pick<RecompEntry, 'romLabel' | 'needs'>
+  entry: Pick<RecompEntry, 'romLabel' | 'needs' | 'romReadme'>
 ): RomRegion | undefined {
   const text = `${entry.romLabel || ''} ${entry.needs || ''}`
-  if (!text.trim()) return undefined
+  // O catálogo não fala de região: vale a do README do projeto, quando ele cita uma só.
+  const readme = entry.romReadme?.regions || []
+  const textHasRegion =
+    /\b(usa|north american|ntsc|european|europe|pal|eur|japanese|japan|jpn)\b/i.test(
+      text
+    )
+  if (!textHasRegion) return readme.length === 1 ? readme[0] : undefined
   const wantsUsa =
     /\b(?:usa|north american|ntsc-u|\bus\s+(?:release|version|rom|cartridge|copy|dump|iso))\b/i.test(
       text
@@ -1020,7 +1083,7 @@ export async function read3dsHeader(
 }
 
 export function romRegionWarning(
-  entry: Pick<RecompEntry, 'romLabel' | 'needs'>,
+  entry: Pick<RecompEntry, 'romLabel' | 'needs' | 'romReadme'>,
   filePath: string,
   headerRegion?: RomRegion
 ): string | undefined {
@@ -1079,6 +1142,13 @@ export function acceptedExtensions(entry: RecompEntry): Set<string> {
     extensions.add('3ds')
     extensions.add('cci')
   }
+  // ".nup ou a pasta exefs + romfs" (bros35): o Ghost monta a pasta a partir do .nsp/.xci (romFile).
+  if (
+    (entry.romSwitchFs || entry.romSwitchBundle) &&
+    entry.origin === 'switch' &&
+    extensions.size
+  )
+    for (const ext of ['nsp', 'xci', 'nsz', 'xcz']) extensions.add(ext)
   return extensions
 }
 
@@ -1172,6 +1242,45 @@ function sharesAnyToken(file: RomFile, targetTokens: Set<string>): boolean {
 }
 
 /** Melhor ROM da pasta para o recomp, ou nada quando não há correspondência confiável. */
+/**
+ * Entre ROMs de jogos irmãos que o recomp aceita pelo ID (Pokémon Scarlet × Violet, Sword × Shield…), a que o
+ * próprio recomp cita: nome do recomp, rótulos da atualização e das DLCs ("Pokémon Violet 4.0.0 update"). Conta só
+ * as palavras que diferenciam os arquivos (as que não estão em todos); empate fica com o primeiro, como antes.
+ */
+export function preferredVariant(
+  entry: Pick<RecompEntry, 'name' | 'romLabel' | 'autoInputs'>,
+  paths: string[]
+): string | undefined {
+  if (paths.length < 2) return paths[0]
+  const tokens = (text: string) =>
+    new Set(
+      text
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/\[[^\]]*\]/g, ' ')
+        .split(/[^a-z0-9]+/)
+        .filter((word) => word.length > 2)
+    )
+  const names = paths.map((path) => tokens(basename(path)))
+  const common = [...names[0]].filter((word) =>
+    names.every((name) => name.has(word))
+  )
+  // O rótulo do jogo ("Scarlet or Violet") cita os dois: só desempata quando é o único texto.
+  const cited = tokens(
+    [
+      entry.name,
+      ...(entry.autoInputs || []).map((input) => input.label || '')
+    ].join(' ')
+  )
+  const score = (name: Set<string>) =>
+    [...name].filter((word) => !common.includes(word) && cited.has(word)).length
+  let best = 0
+  for (let i = 1; i < paths.length; i++)
+    if (score(names[i]) > score(names[best])) best = i
+  return paths[best]
+}
+
 export async function matchRom(
   entry: RecompEntry,
   files: RomFile[],
@@ -1254,8 +1363,9 @@ export async function matchRom(
   }
 
   // 2. ID no cabeçalho/disco.
-  if (entry.romIds?.length) {
-    const wanted = entry.romIds.map(normalizeId)
+  const romIds = wantedRomIds(entry)
+  if (romIds.length) {
+    const wanted = romIds.map(normalizeId)
     const headerCandidates =
       !thorough && candidates.length > FAST_SCAN_CAP
         ? candidates.filter((file) => {
@@ -1267,6 +1377,9 @@ export async function matchRom(
           })
         : candidates
     let fallbackInvalid: RecompRomMatch | undefined
+    // Vários IDs aceitos (ex.: Scarlet e Violet): junta todos os que batem e escolhe a variante que o recomp cita.
+    const several = wanted.length > 1
+    const valid: RecompRomMatch[] = []
     for (let i = 0; i < headerCandidates.length; i++) {
       if (i > 0 && i % 16 === 0) await yieldToEventLoop()
       const file = headerCandidates[i]
@@ -1284,9 +1397,18 @@ export async function matchRom(
           { path: file.path, method: 'header', confidence: 0.95 },
           file
         )
-        if (!result.warning) return result
-        if (!fallbackInvalid) fallbackInvalid = result
+        if (!result.warning) {
+          if (!several) return result
+          valid.push(result)
+        } else if (!fallbackInvalid) fallbackInvalid = result
       }
+    }
+    if (valid.length) {
+      const best = preferredVariant(
+        entry,
+        valid.map((match) => match.path)
+      )
+      return valid.find((match) => match.path === best) || valid[0]
     }
     if (fallbackInvalid) return fallbackInvalid
   }
@@ -1352,6 +1474,24 @@ export async function matchRom(
   }
   ranked.sort((a, b) => b.score - a.score)
 
+  // O README do projeto traz o hash da ROM certa: entre os arquivos parecidos, o que confere é a ROM do recomp.
+  const readmeChecked = new Map<string, boolean | undefined>()
+  if (entry.romReadme?.hashes.length) {
+    for (const { file } of ranked.slice(0, 3)) {
+      const ok = await readmeHashMatches(entry, file)
+      readmeChecked.set(file.path, ok)
+      if (ok)
+        return finalize(
+          { path: file.path, method: 'dump', confidence: 1 },
+          file
+        )
+    }
+  }
+  const readmeWarning = (file: RomFile) =>
+    readmeChecked.get(file.path) === false
+      ? 'Este arquivo não confere com o hash da ROM que o projeto indica: pode ser outra região ou versão.'
+      : undefined
+
   let fallbackInvalid: RecompRomMatch | undefined
   const checkedNups = new Set<string>()
   for (const { file, score, headerRegion } of ranked) {
@@ -1368,9 +1508,8 @@ export async function matchRom(
           method: 'name',
           confidence: Math.min(0.8, score),
           unverified:
-            Boolean(
-              regionWarn || entry.romDumps?.length || entry.romIds?.length
-            ) || undefined,
+            Boolean(regionWarn || entry.romDumps?.length || romIds.length) ||
+            undefined,
           warning: regionWarn
         }
       }
@@ -1385,15 +1524,17 @@ export async function matchRom(
       }
       continue
     }
+    const hashWarn = readmeWarning(file)
     return {
       path: file.path,
       method: 'name',
       confidence: Math.min(0.8, score),
-      // O RecompLauncher diz qual é a ROM certa (dump/ID/região) e esta não conferiu: avisar em vez de fingir que está certa.
+      // O RecompLauncher (ou o README do projeto) diz qual é a ROM certa e esta não conferiu: avisar em vez de fingir.
       unverified:
-        Boolean(regionWarn || entry.romDumps?.length || entry.romIds?.length) ||
-        undefined,
-      warning: regionWarn
+        Boolean(
+          regionWarn || hashWarn || entry.romDumps?.length || romIds.length
+        ) || undefined,
+      warning: regionWarn || hashWarn
     }
   }
 

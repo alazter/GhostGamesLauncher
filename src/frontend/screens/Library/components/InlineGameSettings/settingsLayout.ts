@@ -48,6 +48,7 @@ export const SECTION_DEFS: SectionDef[] = [
   { id: 'uninstall', name: 'Remover da Biblioteca', defaultWidth: 'half' },
   { id: 'browse', name: 'Navegar pelos arquivos', defaultWidth: 'half' },
   { id: 'edit-cover', name: 'Editar capa do jogo', defaultWidth: 'half' },
+  { id: 'cover-tag', name: 'Tag na capa', defaultWidth: 'half' },
   { id: 'categories', name: 'Categorias', defaultWidth: 'half' },
   { id: 'saves', name: 'GhostShield Saves', defaultWidth: 'half' },
   { id: 'logs', name: 'Logs detalhados', defaultWidth: 'half' },
@@ -73,6 +74,7 @@ export const SECTION_BY_ID: Record<string, SectionDef> = Object.fromEntries(
 const GENERAL_IDS = [
   'rename',
   'edit-cover',
+  'cover-tag',
   'move-install',
   'uninstall',
   'delete-game',
@@ -166,6 +168,21 @@ export function normalizeLayout(raw: unknown): SettingsLayout {
       const versionIdx = targetTab.sections.findIndex((s) => s.id === 'version')
       if (versionIdx !== -1) {
         targetTab.sections.splice(versionIdx + 1, 0, makeSection(def.id))
+      } else {
+        targetTab.sections.push(makeSection(def.id))
+      }
+      continue
+    }
+    // Tag na capa: entra logo depois de "Editar capa do jogo".
+    if (def.id === 'cover-tag') {
+      const targetTab =
+        tabs.find((tab) => tab.sections.some((s) => s.id === 'edit-cover')) ||
+        tabs[0]
+      const coverIdx = targetTab.sections.findIndex(
+        (s) => s.id === 'edit-cover'
+      )
+      if (coverIdx !== -1) {
+        targetTab.sections.splice(coverIdx + 1, 0, makeSection(def.id))
       } else {
         targetTab.sections.push(makeSection(def.id))
       }

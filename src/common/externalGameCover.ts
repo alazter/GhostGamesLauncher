@@ -1,9 +1,9 @@
 import { externalTitleGroupKey, externalTitleKey } from './externalTitle'
-import type { GhostSearchResult } from './types/plugins'
+import type { ExternalGamePlatform, GhostSearchResult } from './types/plugins'
 
 export interface ExternalCoverRequest {
   title: string
-  platform?: 'windows' | 'switch'
+  platform?: ExternalGamePlatform
   sources?: GhostSearchResult[]
   excludedUrls?: string[]
 }

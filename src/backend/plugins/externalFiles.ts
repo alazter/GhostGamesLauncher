@@ -1,5 +1,6 @@
 import { createReadStream, existsSync } from 'fs'
 import {
+  copyFile,
   cp,
   lstat,
   mkdir,
@@ -10,7 +11,9 @@ import {
   writeFile
 } from 'fs/promises'
 import { createHash } from 'crypto'
-import { dirname, join, resolve, sep } from 'path'
+import { basename, dirname, join, resolve, sep } from 'path'
+import type { ExternalGamePlatform } from 'common/types/plugins'
+import { isConsolePlatform } from 'common/externalPlatform'
 import { listArchive, archiveCommand } from './archiveReader'
 export { resolve7zPath } from './archiveTools'
 import { resolve7zPath } from './archiveTools'
@@ -154,8 +157,19 @@ export async function extractGame(
   file: string,
   destination: string,
   password?: string,
-  platform: 'windows' | 'switch' = 'windows'
+  platform: ExternalGamePlatform = 'windows'
 ): Promise<string[]> {
+  const isDirectConsoleRom =
+    isConsolePlatform(platform) &&
+    /\.(nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue)$/i.test(
+      file
+    )
+  if (isDirectConsoleRom) {
+    await mkdir(destination, { recursive: true })
+    const target = join(destination, basename(file))
+    await copyFile(file, target)
+    return [target]
+  }
   await verifyDownloadedPackage(file)
   const isRarOr7z = /\.(rar|7z|tar|gz|bz2|xz|iso)$/i.test(file)
 
@@ -230,8 +244,14 @@ export async function extractGame(
   }
 
   const files = await regularFiles(destination)
-  if (platform === 'switch')
-    return files.filter((file) => /\.(nsp|xci|nsz|xcz)$/i.test(file))
+  if (isConsolePlatform(platform)) {
+    const roms = files.filter((item) =>
+      /\.(nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue|tmd)$/i.test(
+        item
+      )
+    )
+    return roms.length ? roms : files
+  }
   return files.filter(
     (f) =>
       /\.exe$/i.test(f) &&

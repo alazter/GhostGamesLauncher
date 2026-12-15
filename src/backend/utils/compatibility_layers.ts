@@ -6,7 +6,14 @@ import { GameSettings, WineInstallation } from 'common/types'
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'graceful-fs'
 import { homedir } from 'os'
 import { dirname, join } from 'path'
-import { PlistObject, parse as plistParse } from 'plist'
+import type { PlistObject } from 'plist'
+
+// plist só é usado no macOS; carregá-lo sob demanda tira ~40 ms da abertura
+// nos outros sistemas.
+function plistParse(xml: string) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (require('plist') as typeof import('plist')).parse(xml)
+}
 import LaunchCommand from '../storeManagers/legendary/commands/launch'
 import { NonEmptyString } from '../storeManagers/legendary/commands/base'
 import { Path } from 'backend/schemas'

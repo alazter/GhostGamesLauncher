@@ -9,7 +9,13 @@ files:
   - build/**/*
   - node_modules/**/*
   - '!build/bin/*'
-  - '!build/engine-bundles/**/*'
+  # Os motores vão como extraResources (resources/engine-bundles); a cópia que
+  # o Vite deixa em build/ só inflava o app.asar (e o portátil, que descompacta
+  # tudo a cada abertura).
+  - '!build/engine-bundles{,/**/*}'
+  # Pastas de teste/validação geradas em build/ (Jest e scripts manuais): não
+  # são usadas pelo app empacotado.
+  - '!build/release-*{,/**/*}'
   - build/bin/legendary.LICENSE
 
 asarUnpack:
@@ -56,6 +62,9 @@ win:
   target:
     - portable
   files:
+    # No Windows só os binários win32 são usados (publicDir/bin/<arch>/win32).
+    - '!build/bin/*/linux{,/**/*}'
+    - '!build/bin/*/darwin{,/**/*}'
     - build/bin/${arch}/win32/*
     - build/bin/x64/win32/nile.exe
     - build/bin/x64/win32/GalaxyCommunication.exe

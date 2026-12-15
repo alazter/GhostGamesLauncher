@@ -64,7 +64,23 @@ import {
 import { PluginHost, type MediaProvider } from './pluginHost'
 import { ExternalGames } from './externalGames'
 import { libraryStore } from 'backend/storeManagers/sideload/electronStores'
-import { romSource, romPageUrl, ROM_DIRECT_ID } from './romSources'
+import {
+  romSource,
+  romSourceByAlias,
+  romPageUrl,
+  ROM_DIRECT_ID
+} from './romSources'
+import {
+  WIIU_DOWNLOADER_SOURCE_ID,
+  WIIU_NUS_DIRECT_ID,
+  WIIU_DOWNLOADER_REPO_URL,
+  extractWiiuTitleId,
+  wiiuTitlePageUrl
+} from './wiiuDownloaderApi'
+import {
+  detectPlatformFromTitleOrUrl,
+  platformFullName
+} from 'common/externalPlatform'
 import {
   pcSource,
   pcSourceByAlias,
@@ -93,6 +109,7 @@ import { builtinGameSources } from 'common/builtinGameSources'
 import { GlobalConfig } from 'backend/config'
 import { EXCLUDED_PIRATAS_APP_NAMES } from './piratasSaveKnowledge'
 import { TorboxClient } from './torboxClient'
+import { markStartup } from 'backend/startupTimer'
 
 const COMMON_GAME_FILE_HOSTS = [
   'pixeldrain.com',
@@ -158,6 +175,12 @@ export function resolveBestDownloadSource(
 /** Mensagem de falha da busca em português; tempo esgotado e rede caída viram texto claro. */
 function searchErrorMessage(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error)
+  if (
+    /exige verifica[cç][aã]o|Just a moment|cf-chl-|Checking your browser/i.test(
+      text
+    )
+  )
+    return 'exige verificação (Cloudflare). Abra a aba da loja e clique em Confirmar verificação.'
   if (/aborted due to timeout|timed? ?out|TimeoutError|ETIMEDOUT/i.test(text))
     return 'o site não respondeu a tempo (pode estar lento ou fora do ar). As outras lojas continuam funcionando.'
   if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|EAI_AGAIN|fetch failed/i.test(text))
@@ -322,22 +345,55 @@ export class PluginManager {
   public async installBuiltinSource(id: string): Promise<PluginInstallResult> {
     const source = builtinGameSources.find((item) => item.id === id)
     if (!source) return { success: false, error: 'Fonte desconhecida.' }
+    const rom = romSource(id)
+    const extraDomains: string[] = [
+      ...(rom?.hosts || []),
+      ...(id === WIIU_DOWNLOADER_SOURCE_ID
+        ? [
+            'raw.githubusercontent.com',
+            'api.github.com',
+            'wiiubrew.org',
+            'napi.v10lator.de',
+            'ccs.cdn.c.shop.nintendowifi.net'
+          ]
+        : [])
+    ]
     const allowedDomains = Array.from(
-      new Set([source.domain, `*.${source.domain}`, ...COMMON_GAME_FILE_HOSTS])
+      new Set([
+        source.domain,
+        `*.${source.domain}`,
+        ...extraDomains,
+        ...COMMON_GAME_FILE_HOSTS
+      ])
     )
+    const description =
+      id === 'com.ghost.dlpsgame-source'
+        ? 'Catálogo multi-plataforma (PS5, PS4, PS3, PS2, PSP, PS Vita, Switch e mais) com busca e download pelo Ghost.'
+        : id === 'com.ghost.ziperto-source'
+          ? 'Catálogo multi-plataforma (3DS, Switch, Wii U, Wii, GameCube, NDS, PSP, PS Vita e mais) com busca e download pelo Ghost.'
+          : id === 'com.ghost.orbispatches-source'
+            ? 'Biblioteca completa ORBISPatches de updates e patches oficiais para PlayStation 4 com busca e download.'
+            : id === WIIU_DOWNLOADER_SOURCE_ID
+              ? 'Biblioteca completa de jogos, updates, DLCs e demos de Nintendo Wii U via WiiUDownloader / Nintendo NUS com busca e download direto.'
+              : 'Catálogo público experimental e download nativo pelo Ghost. Suporte a ZIP, RAR e 7Z para Windows.'
+    const homepage =
+      id === WIIU_DOWNLOADER_SOURCE_ID
+        ? WIIU_DOWNLOADER_REPO_URL
+        : `https://${source.domain}`
     const manifest: PluginManifest = {
       id,
       name: source.name,
       version: '1.2.0',
       author: 'Ghost Community',
-      description:
-        'Catálogo público experimental e download nativo pelo Ghost. Suporte a ZIP, RAR e 7Z para Windows.',
+      description,
       type: 'game-source',
       entrypoint: 'index.js',
       permissions: ['network', 'game-sources'],
       tier: 2,
       allowedDomains,
-      homepage: `https://${source.domain}`,
+      homepage,
+      repository:
+        id === WIIU_DOWNLOADER_SOURCE_ID ? WIIU_DOWNLOADER_REPO_URL : undefined,
       minGhostVersion: '0.2.7-beta'
     }
     const archive = PluginPacker.createZipBuffer([
@@ -463,9 +519,19 @@ export class PluginManager {
     const check = NetworkGuard.validateUrl(pageUrl, plugin)
     if (!check.allowed || !title.trim())
       throw new Error(check.reason || 'Informe o nome do jogo.')
-    const platform = /nxbrew|nswgf|romslab/i.test(providerId)
-      ? 'switch'
-      : 'windows'
+    const platform = /dlpsgame|ziperto/i.test(providerId)
+      ? detectPlatformFromTitleOrUrl(
+          title,
+          pageUrl,
+          /dlpsgame/i.test(providerId) ? 'ps4' : '3ds'
+        )
+      : /orbispatches/i.test(providerId)
+        ? 'ps4'
+        : /wiiudownloader/i.test(providerId)
+          ? 'wiiu'
+          : /nxbrew|nswgf|romslab/i.test(providerId)
+            ? 'switch'
+            : 'windows'
     return this.remember(
       {
         id: pageUrl,
@@ -508,6 +574,8 @@ export class PluginManager {
     games: GhostSearchResult[]
     hasMore: boolean
     totalEstimated?: number
+    verificationRequired?: boolean
+    error?: string
   }> {
     const plugin = this.getPlugins().find(
       (item) =>
@@ -524,6 +592,15 @@ export class PluginManager {
     if (provider.getCatalog) {
       try {
         const result = await provider.getCatalog(options)
+        if (result.verificationRequired && result.games.length === 0) {
+          return {
+            games: [],
+            hasMore: false,
+            totalEstimated: 0,
+            verificationRequired: true,
+            error: result.error
+          }
+        }
         const rememberedGames = result.games.map((g) =>
           this.remember(g, plugin)
         )
@@ -719,7 +796,7 @@ export class PluginManager {
       const tags = [
         game.genre || defaultTags[0],
         game.size || defaultTags[1],
-        game.platform === 'switch' ? 'Nintendo Switch' : 'PC Windows',
+        platformFullName(game.platform),
         game.mode || defaultTags[3],
         'GhostShield Saves'
       ]
@@ -888,6 +965,7 @@ export class PluginManager {
         !officialAnker &&
         !romSource(plugin.id) &&
         !pcSource(plugin.id) &&
+        plugin.id !== WIIU_DOWNLOADER_SOURCE_ID &&
         plugin.id !== STEAMRIP_SOURCE_ID &&
         plugin.id !== ONLINE_FIX_SOURCE_ID &&
         !source &&
@@ -1170,6 +1248,7 @@ export class PluginManager {
     initializeSourceSettings(userDataPath)
     initializeNuvioAddonUpdate(userDataPath)
     initializeGhostIptvUpdate(userDataPath)
+    markStartup('plugins:settings')
     try {
       await initializeSourceEngines(
         userDataPath,
@@ -1185,7 +1264,9 @@ export class PluginManager {
         LogPrefix.Backend
       )
     }
+    markStartup('plugins:engines')
     ExternalGames.getInstance()
+    markStartup('plugins:externalGames')
     mkdirSync(this.pluginsDir, { recursive: true })
     mkdirSync(this.dataRootDir, { recursive: true })
 
@@ -1255,6 +1336,7 @@ export class PluginManager {
       )
     }
 
+    markStartup('plugins:bundledSync')
     logInfo(
       '[PluginManager] Initializing plugins subsystem...',
       LogPrefix.Backend
@@ -1878,7 +1960,11 @@ export class PluginManager {
           ? STEAMRIP_SOURCE_ID
           : providerId === 'onlinefix'
             ? ONLINE_FIX_SOURCE_ID
-            : pcSourceByAlias(providerId)?.id || providerId
+            : /wiiudownloader/i.test(providerId)
+              ? WIIU_DOWNLOADER_SOURCE_ID
+              : romSourceByAlias(providerId)?.id ||
+                pcSourceByAlias(providerId)?.id ||
+                providerId
 
     const rom = romSource(normProviderId)
     const isSourceEnabled = (id: string) =>
@@ -1887,11 +1973,28 @@ export class PluginManager {
           (plugin.id === id || plugin.id === providerId) && plugin.isEnabled
       ) || this.pluginStates[id]?.enabled !== false
 
+    if (
+      normProviderId === WIIU_DOWNLOADER_SOURCE_ID &&
+      isSourceEnabled(normProviderId)
+    ) {
+      const titleId = extractWiiuTitleId(gameId)
+      return [
+        {
+          id: WIIU_NUS_DIRECT_ID,
+          name: 'WiiUDownloader · Download direto (Nintendo NUS)',
+          type: 'external',
+          url: titleId ? wiiuTitlePageUrl(titleId) : WIIU_DOWNLOADER_REPO_URL
+        }
+      ]
+    }
     if (rom && isSourceEnabled(normProviderId)) {
       return [
         {
           id: ROM_DIRECT_ID,
-          name: `${rom.name} · Download da ROM · Automático`,
+          name:
+            rom.id === 'com.ghost.orbispatches-source'
+              ? 'ORBISPatches · Download de Patch PS4 (.pkg)'
+              : `${rom.name} · Download da ROM · Automático`,
           type: 'external',
           url: romPageUrl(normProviderId, gameId)
         }

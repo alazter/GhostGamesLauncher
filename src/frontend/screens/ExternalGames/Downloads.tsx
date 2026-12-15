@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isTorboxTransport } from 'common/torboxTransport'
+import { isConsolePlatform, platformLabel } from 'common/externalPlatform'
 import DirectDownloadWait from 'frontend/components/DirectDownloadWait'
 import { torboxTransferMessage } from 'common/externalDownloadStatus'
 import { Link } from 'react-router-dom'
@@ -202,6 +203,12 @@ export default function ExternalDownloads({
                     : 'Ao retomar, o Ghost busca o link novamente; a transferência poderá reiniciar.'}
                 </p>
               )}
+              {job.transport === 'wiiu-nus' && (
+                <p role="status">
+                  Download direto dos servidores Nintendo NUS (WiiUDownloader).
+                  Os arquivos WUP serão salvos na pasta escolhida.
+                </p>
+              )}
               {job.transport === 'online-fix-direct' && (
                 <p role="status">
                   Download do jogo e do fix pelo Ghost. Ao retomar, os arquivos
@@ -333,8 +340,8 @@ export default function ExternalDownloads({
                       }
                     >
                       <option value="">
-                        {job.game.platform === 'switch'
-                          ? 'Escolha a ROM do jogo base'
+                        {isConsolePlatform(job.game.platform)
+                          ? `Escolha o arquivo principal (${platformLabel(job.game.platform)})`
                           : 'Escolha o executável'}
                       </option>
                       {job.candidates.map((candidate) => (

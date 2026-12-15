@@ -17,11 +17,18 @@ import useGlobalState from 'frontend/state/GlobalStateV2'
 import classNames from 'classnames'
 import ContentPaste from '@mui/icons-material/ContentPaste'
 import Clear from '@mui/icons-material/Clear'
+import CoverTagEditor, {
+  OccupiedCorners
+} from 'frontend/components/UI/CoverTag/CoverTagEditor'
+import { emptyCoverTag } from 'frontend/components/UI/CoverTag/CoverTagDialog'
+import { CoverTag, useCoverTagsStore } from 'frontend/helpers/coverTags'
 
 type Props = {
   gameInfo: GameInfo
   backdropClick: () => void
   initialSgdbTarget?: SgdbTarget
+  // Faixas que o card já mostra, para a tag personalizada desviar delas.
+  occupiedCorners?: OccupiedCorners
 }
 
 type SgdbTarget = 'cover' | 'square' | null
@@ -29,7 +36,8 @@ type SgdbTarget = 'cover' | 'square' | null
 export default function EditGameDialog({
   gameInfo,
   backdropClick,
-  initialSgdbTarget = null
+  initialSgdbTarget = null,
+  occupiedCorners
 }: Props) {
   const { t } = useTranslation('gamepage')
   const navigate = useNavigate()
@@ -48,6 +56,10 @@ export default function EditGameDialog({
   )
   const [hasSgdbKey, setHasSgdbKey] = useState(false)
   const [sgdbTarget, setSgdbTarget] = useState<SgdbTarget>(initialSgdbTarget)
+  const savedCoverTag = useCoverTagsStore((s) => s.tags[gameInfo.app_name])
+  const [coverTag, setCoverTag] = useState<CoverTag>(
+    savedCoverTag ?? emptyCoverTag()
+  )
 
   useEffect(() => {
     void window.api.steamgriddb.hasApiKey().then(setHasSgdbKey)
@@ -57,6 +69,10 @@ export default function EditGameDialog({
     const finalTitle = title.trim() || gameInfo.title
     const finalCover = artCover.trim() || gameInfo.art_cover || ''
     const finalSquare = artSquare.trim() || gameInfo.art_square || ''
+
+    useCoverTagsStore
+      .getState()
+      .setTag(gameInfo.app_name, coverTag.text.trim() ? coverTag : undefined)
 
     window.api.setGameMetadataOverride({
       appName: gameInfo.app_name,
@@ -175,6 +191,20 @@ export default function EditGameDialog({
                 }}
               />
             )}
+            <details className="coverTagSection" open={Boolean(savedCoverTag)}>
+              <summary>Tag na capa</summary>
+              <CoverTagEditor
+                value={coverTag}
+                onChange={setCoverTag}
+                coverSrc={
+                  artSquare ||
+                  gameInfo.art_square ||
+                  gameInfo.art_cover ||
+                  undefined
+                }
+                occupied={occupiedCorners}
+              />
+            </details>
           </div>
           <div className="imageIcons">
             <div className="previewItem">

@@ -43,6 +43,25 @@ export interface PluginInfo extends PluginManifest {
   rawChecksum?: string
 }
 
+export type ExternalGamePlatform =
+  | 'windows'
+  | 'switch'
+  | 'switch2'
+  | 'wiiu'
+  | 'wii'
+  | '3ds'
+  | 'nds'
+  | 'gc'
+  | 'ps5'
+  | 'ps4'
+  | 'ps3'
+  | 'ps2'
+  | 'ps1'
+  | 'psp'
+  | 'psvita'
+  | 'xbox'
+  | 'retro'
+
 export interface GhostSearchResult {
   id: string
   title: string
@@ -64,7 +83,7 @@ export interface GhostSearchResult {
   genre?: string
   mode?: string
   pageUrl?: string
-  platform?: 'windows' | 'switch'
+  platform?: ExternalGamePlatform
   edition?: string
   providerIcon?: string
   developer?: string
@@ -77,6 +96,8 @@ export interface GhostSearchResult {
   detailHighlights?: string[]
   /** Selo de destaque no card da fonte (ex.: "Recomendada" na versão de recomp mais bem avaliada). */
   sourceBadge?: string
+  /** Situação do projeto (recomps): encerrado, pausado ou concluído, como o RecompLauncher marca. */
+  projectFlag?: { text: string; tone: 'danger' | 'warn' | 'ok'; title: string }
   /** Checagem antivírus da fonte (recomps): green = "Seguro", yellow = alerta, pending = em verificação. */
   scanStatus?: 'green' | 'yellow' | 'pending' | 'red'
   /** Ordem na fila de instalação (recomps): número no canto superior direito do card. */
@@ -250,6 +271,7 @@ export interface ExternalDownloadJob {
     | 'steamrip-direct'
     | 'pc-direct'
     | 'rom-direct'
+    | 'wiiu-nus'
     | 'online-fix-direct'
   transferPhase?: 'torrent' | 'remote' | 'local'
   remoteProgress?: number
@@ -350,7 +372,7 @@ export interface SourceSearchProgress extends SourceSearchResponse {
 export interface WebsiteSourceConfig {
   catalogPath: string
   gamePathPrefix?: string
-  platform: 'windows' | 'switch'
+  platform: ExternalGamePlatform
 }
 
 export interface PluginPackResult {

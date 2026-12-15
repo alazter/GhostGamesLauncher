@@ -15,6 +15,11 @@ import { open, stat } from 'fs/promises'
 import type { FileHandle } from 'fs/promises'
 import * as zlib from 'zlib'
 import type { RecompEntry } from 'common/types/recomp'
+import {
+  knownRecompText,
+  localizeRecompLines,
+  recompLanguage
+} from './recompText'
 
 const NONE_DIR = 0xffffffff
 const MAX_META_BYTES = 128 * 1024 * 1024
@@ -53,7 +58,17 @@ export type NupInspectResult = NupInspectOk | NupInspectError
 
 export type NupValidationResult =
   | { ok: true; info: NupInspectOk }
-  | { ok: false; message: string; shortMessage: string }
+  | {
+      ok: false
+      message: string
+      shortMessage: string
+      /**
+       * Só o build do exefs/main difere do `check.nup_build_id` (mesmo jogo). Alguns recomps aceitam
+       * mais de uma versão (ex.: Recompia: 3.0.0 e 2.0.1a) mas listam só uma: quem instala apenas
+       * avisa e deixa a preparação do próprio recomp conferir.
+       */
+      buildMismatch?: boolean
+    }
 
 const inspectCache = new Map<string, NupInspectResult>()
 
@@ -453,7 +468,12 @@ export async function validateNupForRecomp(
         const foundList = foundBuilds.map(shortBuild).join(', ')
         const wantedList = wantedBuilds.map(shortBuild).join(' ou ')
         const msg = `A versão/build deste .nup é incompatível (encontrado: build ${foundList}; esperado: build ${wantedList}). Use um dump na versão exigida pelo recomp.`
-        return { ok: false, message: msg, shortMessage: msg }
+        return {
+          ok: false,
+          message: msg,
+          shortMessage: msg,
+          buildMismatch: true
+        }
       }
     }
   }
@@ -492,11 +512,26 @@ export function friendlyPrepareError(
   } else if (/another program has that part of the file locked/i.test(joined)) {
     summary =
       'Outro programa (antivírus, backup ou sincronização) bloqueou a leitura do arquivo .nup.'
+  } else if (/another setup is already using/i.test(joined)) {
+    // Trava do próprio setup do recomp (DKB/SPR/TotK-Setup): outra preparação ainda roda nessa pasta.
+    summary =
+      'Já existe uma preparação deste recomp em andamento. Espere ela terminar (ou cancele) e tente de novo.'
   } else if (/wrong build|build id|unsupported version/i.test(joined)) {
     summary = `A versão/build da ROM não é compatível com este recomp${buildHint}.`
   }
 
+  const language = recompLanguage()
+  // Sem resumo próprio: a primeira frase conhecida do recomp, já no idioma do Ghost.
+  const known =
+    language === 'pt'
+      ? lines.map((line) => knownRecompText(line)).find(Boolean)
+      : undefined
   const header =
-    summary || `A preparação parou com o código ${code ?? 'desconhecido'}.`
-  return lines.length ? `${header}\n${lines.join('\n')}` : header
+    summary ||
+    known ||
+    `A preparação parou com o código ${code ?? 'desconhecido'}.`
+  const details = localizeRecompLines(lines, language).filter(
+    (line) => line !== header
+  )
+  return details.length ? `${header}\n${details.join('\n')}` : header
 }

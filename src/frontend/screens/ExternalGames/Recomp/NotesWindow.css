@@ -1,0 +1,176 @@
+/* Padrão de avisos dos cards de recomp (busca e Downloads): botão de mensagens, janela lateral e placa de aviso. */
+/* Botão de mensagens do card (ícone de lista): vermelho para chamar a atenção enquanto fechado; ciano aberto.
+   Com aviso importante (erro, não dá para instalar) ele pulsa devagar. */
+.recompNotesBtn {
+  position: relative;
+}
+
+.recompIconBtn.recompNotesBtn:not(.open) {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.75);
+  background: rgba(248, 113, 113, 0.12);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.35);
+}
+
+.recompIconBtn.recompNotesBtn.alert:not(.open) {
+  animation: recompNotesPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes recompNotesPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(248, 113, 113, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(248, 113, 113, 0.8);
+  }
+}
+
+.recompIconBtn.recompNotesBtn.open {
+  color: #2dd4bf;
+  border-color: rgba(45, 212, 191, 0.6);
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.3);
+}
+
+/* Janela de mensagens do card: flutua ao lado do card (fora da grade), com título, "×" e rolagem própria. */
+.recompNotesPanel {
+  position: fixed;
+  width: 340px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1.5px solid #00ffff;
+  background: #0d131a;
+  box-shadow:
+    0 0 24px rgba(0, 255, 255, 0.25),
+    0 18px 40px rgba(0, 0, 0, 0.85);
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+
+.recompNotesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.recompNotesHeader strong {
+  font-size: 14px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recompNotesBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.recompNotesBody .recompRomHint {
+  max-height: none;
+}
+
+.recompNotesClose {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.recompNotesClose:hover {
+  color: #00ffff;
+  border-color: #00ffff;
+}
+
+/* Tag de aviso na capa (canto inferior direito): placa amarela com "!" quando o card tem mensagens.
+   Pulsa quando é aviso importante (erro, não dá para instalar). */
+.recompNotesTag {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 2;
+  display: inline-flex;
+  line-height: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8))
+    drop-shadow(0 0 6px rgba(245, 197, 24, 0.55));
+  transition: transform 0.15s ease;
+}
+
+.recompNotesTag:hover {
+  transform: scale(1.12);
+}
+
+.recompNotesTag.alert {
+  animation: recompNotesTagPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes recompNotesTagPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* Conteúdo da janela: estilos próprios para valer também na página Downloads (sem depender do recomp.css). */
+.recompNotesBody .recompError,
+.recompNotesBody .recompUnsupported,
+.recompNotesBody .recompRomHint,
+.recompNotesBody .recompDone,
+.recompNotesBody .recompManualRomNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.recompNotesBody .recompError {
+  color: #fecaca;
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.recompNotesBody .recompUnsupported,
+.recompNotesBody .recompManualRomNotice {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.recompNotesBody .recompRomHint {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.recompNotesBody .recompDone {
+  color: #bbf7d0;
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.recompNotesBody .recompDownloadLog {
+  margin: 0;
+  max-height: none;
+}

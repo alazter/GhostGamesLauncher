@@ -12,6 +12,7 @@ import { loadAnkerPage, evaluateAnkerPage } from './ankerNavigation'
 import { TRUSTED_GAME_MIRROR_DOMAINS, NetworkGuard } from './networkGuard'
 import type { DirectDownloadWait, PluginManifest } from 'common/types/plugins'
 import { romSource, romPageUrl, romManifest } from './romSources'
+import { applyCleanSourceUserAgent } from './sourceBrowserSession'
 import { pcSource, pcGameUrl, pcManifest } from './pcSources'
 import {
   directDownloadRecovery,
@@ -64,9 +65,7 @@ export function directDownloadManifest(steamrip: boolean): PluginManifest {
       ...sourceDomains(steamrip ? STEAMRIP_SOURCE_ID : ANKER_SOURCE_ID),
       // Observed in the user's BALL x PIT (FileDitch) and iRacing Arcade
       // (MegaDB) downloads. Scope these hosts to the SteamRIP session.
-      ...(steamrip
-        ? ['blehpooffileditch.org', 'fs4.megadb.xyz']
-        : ['tunnel5.dlproxy.uk'])
+      ...(steamrip ? ['blehpooffileditch.org', 'fs4.megadb.xyz'] : [])
     ]
   }
 }
@@ -111,6 +110,7 @@ export class AnkerAccount {
           ? 'persist:ghost-steamrip'
           : 'persist:ghost-ankergames'
     )
+    if (romProvider) applyCleanSourceUserAgent(isolated, romProvider)
     isolated.setPermissionRequestHandler((_contents, _permission, callback) =>
       callback(false)
     )

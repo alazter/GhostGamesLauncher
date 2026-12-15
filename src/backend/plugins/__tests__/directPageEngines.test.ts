@@ -415,3 +415,26 @@ it('does not start Obscura when cancellation occurs during the Scrapling operati
   ).toEqual({ links: [], entries: [] })
   expect(experimentalPage).not.toHaveBeenCalled()
 })
+
+it('rejects plural Downloads navigation links (/files/) and Online Fix entries on ZeiGames', () => {
+  const zeiBase =
+    'https://zeigames.com/topic/12950-defilade-free-download-v01239-online/'
+  const zeiAllowed = (raw: string) =>
+    ['zeigames.com', 'zeilink.net'].includes(new URL(raw).hostname)
+  const validated = validateDirectPageData(
+    response([
+      { url: 'https://zeigames.com/files/', title: 'Downloads' },
+      { url: 'https://zeigames.com/files/', title: 'Download' },
+      {
+        url: 'https://zeilink.net/c/corekeeperfix',
+        title: 'Download Online Fix'
+      },
+      { url: 'https://zeilink.net/c/ihq3pnin', title: 'Download' }
+    ]),
+    zeiBase,
+    zeiAllowed
+  )
+  expect(validated.links).toEqual([
+    { url: 'https://zeilink.net/c/ihq3pnin', title: 'Download' }
+  ])
+})

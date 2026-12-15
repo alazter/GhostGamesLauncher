@@ -198,8 +198,12 @@ export class NetworkGuard {
         throw error
       }
 
+      const isCfChallenge =
+        response.status === 403 &&
+        /challenge/i.test(response.headers.get('cf-mitigated') || '')
       if (
         !nativeOnly &&
+        !isCfChallenge &&
         [403, 503].includes(response.status) &&
         process.platform === 'win32'
       ) {

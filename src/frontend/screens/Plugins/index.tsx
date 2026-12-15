@@ -470,9 +470,9 @@ export default function PluginsScreen() {
       <details className="externalPanel">
         <summary>Fontes de jogos disponíveis</summary>
         <p>
-          Adaptadores experimentais: catálogo público e download pelo site.
-          Instalação ZIP para Windows; fontes de Switch disponíveis para
-          consulta.
+          Adaptadores de catálogo público com busca e download pelo Ghost: jogos
+          de Windows e ROMs/patches de consoles (Switch, PlayStation, 3DS, Wii U
+          e outras plataformas).
         </p>
         <div className="externalActions">
           {builtinGameSources.map((source) => (

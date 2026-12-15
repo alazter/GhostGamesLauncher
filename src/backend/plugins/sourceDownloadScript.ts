@@ -31,26 +31,41 @@ export function sourceDownloadScript(domains: string[]): string {
     const domains = ${JSON.stringify(domains)};
     const blocked = ${directNonDownloadUrl.toString()};
     const label = node => (node.textContent || node.getAttribute('aria-label') || '').trim().replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu, '');
-    const excluded = /torrent|magnet|report|abuse|denunciar|donat|premium|download manager|soundtrack|update only|fix only|crack only/i;
+    const excluded = /torrent|magnet|report|abuse|denunciar|donat|premium|download manager|soundtrack|update only|fix only|crack only|online[\\s-]*fix/i;
     const rank = text => /^(?:continue to|continuar (?:para|em))\\s+\\S/i.test(text) ? 3
-      : /^(?:download(?:\\s+(?:now|game|here|file|links?|mirror))?|baixar(?:\\s+(?:agora|jogo|arquivo))?)/i.test(text) ? 2
+      : /^(?:(?:fast\\s+)?direct\\s+download\\b|download\\b(?:\\s+(?:now|game|here|file|links?|mirror))?|baixar\\b(?:\\s+(?:agora|jogo|arquivo))?)/i.test(text) ? 2
         : /^(?:Direct|FileKeeper|FileDitch|Pixeldrain|Gofile|VikingFile|FilesYard|ZeiLink|MegaDB|Buzzheavier|DataNodes)(?:\\s*(?:mirror|link|download|\\d+))?$/i.test(text) ? 1 : 0;
+    const chrome = 'nav, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"], #ipsLayout_header, .ipsBreadcrumb, .ipsNavBar_primary, .ipsNavBar_secondary, .ipsEmbeddedOther';
+    const postScope = '[data-role="commentContent"], article, main';
+    const matchAncestor = (node, selector) => {
+      const hit = node.closest?.(selector);
+      return Boolean(hit && (!hit.matches || hit.matches(selector)) && (hit.tagName || hit.nodeType === 1));
+    };
+    const inChrome = node => {
+      if (matchAncestor(node, chrome)) return true;
+      const header = node.closest?.('header');
+      return Boolean(header && (!header.matches || header.matches('header')) && (header.tagName || header.nodeType === 1) && !matchAncestor(header, 'main, article'));
+    };
     const allowed = raw => {
       try { const url = new URL(raw, location.href); return url.protocol === 'https:' && !url.port && !url.username && !url.password && !blocked(url.href) &&
         domains.some(domain => { const host = domain.replace(/^\\*\\./, ''); return url.hostname === host || url.hostname.endsWith('.' + host); }); }
       catch { return false; }
     };
     const links = [...document.querySelectorAll('main a[href], article a[href], a[href]')].flatMap(node => {
+      if (inChrome(node)) return [];
       const text = label(node); const score = excluded.test(text) ? 0 : rank(text);
       if (!score || !allowed(node.href) || node.href === location.href || node.getAttribute('href').startsWith('#')) return [];
-      return [{ url: node.href, score, label: text }];
+      let external = 0;
+      try { external = Number(new URL(node.href, location.href).origin !== location.origin); } catch {}
+      return [{ url: node.href, score, inPost: Number(matchAncestor(node, postScope)), external, label: text }];
     });
-    const candidates = [...new Map(links.sort((a,b) => b.score - a.score).map(item => [item.url, item])).values()];
+    const candidates = [...new Map(links.sort((a,b) => b.score - a.score || b.inPost - a.inPost || b.external - a.external).map(item => [item.url, item])).values()];
     if (candidates.length) return { candidates: candidates.map(item => ({url:item.url,label:item.label})) };
     const dialogs = [...document.querySelectorAll('[role="dialog"], dialog, [x-show*="downloadOpen"]')].filter(node => node.getClientRects().length);
     const scope = dialogs.at(-1) || document;
     const controls = [...scope.querySelectorAll('button, input[type="submit"], a.download-button, a[role="button"]')];
     const buttons = controls.filter(node => {
+      if (inChrome(node)) return false;
       const text = label(node) || node.value || '';
       const href = node.getAttribute('href');
       const action = [text, node.id, node.getAttribute('title'), node.getAttribute('aria-label'), node.getAttribute('data-action'), node.getAttribute('onclick')].filter(Boolean).join(' ');

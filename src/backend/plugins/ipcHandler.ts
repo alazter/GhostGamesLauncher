@@ -2,6 +2,11 @@ import { app, shell } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync } from 'fs'
 import { addHandler } from 'backend/ipc'
+import { verifySourceAccess } from './sourceBrowserSession'
+import {
+  getWiiuDownloaderAddonState,
+  handleWiiuDownloaderAddonAction
+} from './wiiuDownloaderAddon'
 import { PluginManager } from './pluginManager'
 import { sourceSettings, saveSourceSettings } from './sourceSettings'
 import { testSourceAddress } from './sourceAddressTest'
@@ -69,6 +74,23 @@ export function registerPluginsIPC(): void {
             ? error.message
             : 'Não foi possível atualizar o Ghost IPTV.',
         state: ghostIptvState()
+      }
+    }
+  })
+  addHandler('pluginsWiiuDownloaderAddonState', () =>
+    getWiiuDownloaderAddonState()
+  )
+  addHandler('pluginsWiiuDownloaderAddonAction', async (_event, action) => {
+    try {
+      return await handleWiiuDownloaderAddonAction(action)
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível atualizar o WiiUDownloader.',
+        state: getWiiuDownloaderAddonState()
       }
     }
   })
@@ -146,6 +168,10 @@ export function registerPluginsIPC(): void {
     'externalGamesGetCatalog',
     async (_event, providerId: string, options?: any) =>
       manager.getCatalog(providerId, options)
+  )
+  addHandler(
+    'externalGamesVerifySourceAccess',
+    async (_event, providerId: string) => verifySourceAccess(providerId)
   )
   addHandler('externalGamesGetHomeContent', async (_event, options) =>
     manager.getHomeContent(options)

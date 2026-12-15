@@ -17,6 +17,84 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [15/12/2026 às 20:06] — Consolidação da Release `v0.5.2-beta`: Otimização Extrema do Executável Portátil & Startup (`electron_store` Read Cache + `cleanStaleRendererAssets`), 4 Novas Fontes de Consoles, Cover Tags, Extras Recomp e Conquistas 288–294 (`electron-builder.yml`, `electron.vite.config.ts`, `electron_store.ts`, `plugins/*-source/`, `CoverTag/*`, `recomp/*`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 15/12/2026 às 20:06
+- **🎯 Título / Funcionalidade**: Consolidação, Validação Completa e Publicação da Versão **`v0.5.2-beta`** na `main`
+- **💡 Motivação**: Consolidar e publicar oficialmente a versão `v0.5.2-beta`, reunindo a otimização profunda de empacotamento/startup, as 4 novas fontes de consoles (DLPSGame, OrbisPatches, Wii U Downloader e Ziperto), o novo sistema de Cover Tags na Biblioteca, os painéis de extras/notas/hash/DLSS/PS4/Switch Bundle nos Recomps e todas as Conquistas 288–294 (fim do congelamento na busca/monitores, tag "Baseado em `<Console>`", expansão de 35 projetos multi-jogos, fila manual, ZeiGames, AstralGames e DataNodes no SteamUnderground).
+- **🛠️ O que foi feito**:
+  1. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.1-beta` para `0.5.2-beta` e incluído `ghost-games-launcher-0.5.2-beta-portable-x64.exe` nas regras do scanner.
+  2. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.2-beta (15/12/2026)` e adicionada a seção `0.5.2-beta` no `CHANGELOG.md`.
+- **📂 Arquivos Alterados**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+  - Demais módulos já integrados na árvore (`electron-builder.yml`, `electron.vite.config.ts`, `electron_store.ts`, `plugins/{dlpsgame,orbispatches,wiiudownloader,ziperto}-source*`, `src/frontend/components/UI/CoverTag/*`, `src/backend/recomp/*`, `src/backend/plugins/*`).
+- **🚀 Benefício & Impacto**:
+  - Executável portátil significativamente mais leve e abertura bem mais rápida, catálogo ampliado para consoles (PS4, Wii U, 3DS/Switch), customização de Cover Tags e downloads diretos 100% operacionais em ZeiGames, AstralGames e SteamUnderground/DataNodes (Regra Canônica 62 preservada).
+
+---
+
+### [15/12/2026 às 17:39] — Liberação do Relay `tunnel5.dlproxy.uk` do DataNodes para SteamUnderground e Todas as Fontes Nativas (`directHosters.ts`, `ankerAccount.ts`, `directBrowser.test.ts`, `pcSources.test.ts`)
+
+- **📅 Data e Hora**: 15/12/2026 às 17:39
+- **🎯 Título / Funcionalidade**: Correção do download pelo **DataNodes** no **SteamUnderground** (e demais fontes nativas), onde o DataNodes exibia *"Download started"* mas a transferência era bloqueada silenciosamente.
+- **💡 Motivação**: Relato e print do usuário (*Quadrillion-Carrots.rar* via SteamUnderground) apontando que o DataNodes funcionava no AnkerGames mas travava no SteamUnderground. O log em `%LOCALAPPDATA%\Ghost\logs\ghost.log` provou a causa exata: no AnkerGames o DataNodes iniciava em `ranged-started` via `tunnel5.dlproxy.uk`, enquanto no SteamUnderground sofria `request-blocked-navigation` para `tunnel5.dlproxy.uk` porque esse relay estava hardcoded exclusivamente na lista do AnkerGames em `ankerAccount.ts` em vez de constar em `DIRECT_HOSTERS.DataNodes`.
+- **🛠️ O que foi feito**:
+  1. **Promoção do Relay para `DIRECT_HOSTERS.DataNodes` (`directHosters.ts`)**: Adicionado `'tunnel5.dlproxy.uk'` em `DIRECT_HOSTERS.DataNodes` (`['datanodes.to', 'tunnel5.dlproxy.uk']`), compartilhando o relay exato (sem liberar wildcard `*.dlproxy.uk`) com SteamUnderground, AnkerGames, SteamRIP e demais fontes PC/ROM.
+  2. **Limpeza de Duplicidade (`ankerAccount.ts`)**: Removido o override redundante de `'tunnel5.dlproxy.uk'` em `directDownloadManifest()`.
+  3. **Testes Unitários (`directBrowser.test.ts`, `pcSources.test.ts`)**: Validado que `tunnel5.dlproxy.uk` é aceito em SteamUnderground, AnkerGames e SteamRIP, mantendo `unobserved.dlproxy.uk` e `tunnel5.dlproxy.uk.evil.test` bloqueados.
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/directHosters.ts`
+  - `src/backend/plugins/ankerAccount.ts`
+  - `src/backend/plugins/__tests__/directBrowser.test.ts`
+  - `src/backend/plugins/__tests__/pcSources.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Downloads via DataNodes no SteamUnderground (e qualquer outra fonte nativa que use DataNodes) iniciam normalmente via `tunnel5.dlproxy.uk` com aceleração multi-conexão, mantendo o bloqueio rigoroso de subdomínios não observados (79/79 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [15/12/2026 às 17:08] — Correção do Download Direto no AstralGames (`*.zeppla.online`, `pearcrypt.lol`, `mocha.my` + Clique Automático em "Direct Download") (`pcSources.ts`, `sourceDownloadScript.ts`, `pcSources.test.ts`, `browserDownloadAutomation.test.ts`)
+
+- **📅 Data e Hora**: 15/12/2026 às 17:08
+- **🎯 Título / Funcionalidade**: Correção definitiva do download direto em todos os jogos do **AstralGames**, onde o modal exibia *"Download started in a new tab — You can safely close this window now."* mas o download nunca iniciava no Ghost.
+- **💡 Motivação**: Print enviado pelo usuário em *AstralGames ~ Cairn* mostrando o modal *Fast Direct Download* concluído sem o Ghost capturar o download. Na inspeção do cliente Next.js do AstralGames (`/api/direct-download/<id>`), constatou-se que o site migrou seu armazenamento direto de `bonker.dev` para `stor<N>.zeppla.online` (hospedado via `mocha.my`) e seus espelhos alternativos para `pearcrypt.lol`; ao abrir `window.open('https://stor11.zeppla.online/...', '_blank')`, o `setWindowOpenHandler` bloqueava o popup porque `zeppla.online` não constava nos `hosts` do `com.ghost.astralgames-source`. Além disso, `sourceDownloadScript` atribuía `rank = 1` ao botão `"Direct Download"` em vez de `2`, exigindo clique manual.
+- **🛠️ O que foi feito**:
+  1. **Liberação dos Domínios Reais na Sessão AstralGames (`pcSources.ts`)**: Atualizados `hosts` de `com.ghost.astralgames-source` para `['bonker.dev', 'zeppla.online', 'mocha.my', 'pearcrypt.lol']`, permitindo que `setWindowOpenHandler`, `onBeforeRequest` e `will-download` capturem diretamente o `.zip`/`.7z` servido por qualquer `stor<N>.zeppla.online` (mantendo o isolamento por fonte).
+  2. **Clique Automático e Espera da Contagem Regressiva (`sourceDownloadScript.ts`)**: Elevado `(?:fast\s+)?direct\s+download\b` para `rank = 2`, fazendo o Ghost clicar automaticamente no botão `"Direct Download"` do AstralGames e permanecer em estado `{ waiting: true }` durante a contagem regressiva de 5s até o download ser interceptado.
+  3. **Testes Unitários (`pcSources.test.ts`, `browserDownloadAutomation.test.ts`)**: Validada a permissão de `stor11.zeppla.online` e `pearcrypt.lol` apenas na sessão AstralGames, além do clique automático + estado `waiting` no botão `"Direct Download"`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/pcSources.ts`
+  - `src/backend/plugins/sourceDownloadScript.ts`
+  - `src/backend/plugins/__tests__/pcSources.test.ts`
+  - `src/backend/plugins/__tests__/browserDownloadAutomation.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Todos os jogos do AstralGames agora iniciam o download direto automaticamente após a contagem regressiva de 5s, com captura imediata do pacote `.zip`/`.7z` e aceleração multi-conexão em `*.zeppla.online` (`Accept-Ranges` + `ETag` forte), com 89/89 testes Jest aprovados, ESLint 0 erros, `codecheck` 0 erros e Regra Canônica 62 preservada.
+
+---
+
+### [15/12/2026 às 16:36] — Correção da Seleção de Link Direto no ZeiGames (Bloqueio de `/files/`, Navbar "Downloads" e Online Fix → ZeiLink Real do Tópico) (`sourceDownloadScript.ts`, `directHosters.ts`, `directPageEngines.ts`, `pcTorboxLinks.ts`, `pcSources.ts`, `browserDownloadAutomation.test.ts`, `directPageEngines.test.ts`)
+
+- **📅 Data e Hora**: 15/12/2026 às 16:36
+- **🎯 Título / Funcionalidade**: Correção definitiva do link errado aberto pelo Ghost em jogos do **ZeiGames** (onde abrir o download de jogos como *Defilade* redirecionava para `ZeiLink - Core Keeper Online Fix` em vez do link real `https://zeilink.net/c/ihq3pnin`).
+- **💡 Motivação**: Relato com prints do usuário mostrando que, ao iniciar um jogo pelo ZeiGames (*Defilade*), o Ghost abria `Core_Keeper_Online_Fix.ZeiGames.com.rar` (`416.8 KB`) em vez de `https://zeilink.net/c/ihq3pnin` (`Defilade.ZeiRexaGames.com.rar`, `5.60 GB`). Na inspeção do HTML real da página do tópico, confirmou-se que o link `"Downloads"` da barra superior (`https://zeigames.com/files/`) casava com `^download` sem `\b` e vencia por ordem de DOM, levando à seção geral de arquivos cujo primeiro item era *Core Keeper Online Fix*.
+- **🛠️ O que foi feito**:
+  1. **Exclusão de Chrome de Navegação, Plural `"Downloads"` e Online Fix (`sourceDownloadScript.ts`)**: Exigido limite de palavra (`download\b` / `baixar\b`) em `rank()`, incluído `online[\s-]*fix` em `excluded`, ignorados links/botões dentro de chrome de navegação (`nav`, `footer`, `aside`, `[role="navigation"]`, `[role="banner"]`, `[role="contentinfo"]`, `#ipsLayout_header`, `.ipsBreadcrumb`, `.ipsNavBar_primary`, `.ipsNavBar_secondary`, `.ipsEmbeddedOther` e `<header>` fora de `main`/`article`), e priorizados candidatos por `score` → dentro do post (`[data-role="commentContent"], article, main`) → origem externa (`zeilink.net`).
+  2. **Bloqueio de URLs de Índice/Fix do ZeiGames (`directHosters.ts`)**: `directNonDownloadUrl()` passou a bloquear `zeigames.com/files/` e `/files/(?:category|file)...online-fix`.
+  3. **Alinhamento do Motor Auxiliar (`directPageEngines.ts`)**: `downloadLabel` atualizado para `download\b|baixar\b`, `excluded` incluindo `online[\s-]*fix` e `directPageSnapshotScript()` descartando navbars e `.ipsEmbeddedOther`.
+  4. **Escopo do Post Principal no TorBox & Espelhos ZeiLink (`pcTorboxLinks.ts`, `pcSources.ts`)**: Adicionado `scopeSourceHtml()` para restringir a extração no ZeiGames ao primeiro post (`data-role="commentContent"` até `</article>`) e incluídos `'mocha.my'` e `'fileq.net'` nos `hosts` da sessão ZeiGames.
+  5. **Testes & Verificação Real (`browserDownloadAutomation.test.ts`, `directPageEngines.test.ts`)**: Adicionados testes unitários cobrindo exatamente o caso *Defilade* × `/files/` × Online Fix × comentários e validado ao vivo sobre o HTML real do tópico (retornando exclusivamente `https://zeilink.net/c/ihq3pnin`).
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/sourceDownloadScript.ts`
+  - `src/backend/plugins/directHosters.ts`
+  - `src/backend/plugins/directPageEngines.ts`
+  - `src/backend/plugins/pcTorboxLinks.ts`
+  - `src/backend/plugins/pcSources.ts`
+  - `src/backend/plugins/__tests__/browserDownloadAutomation.test.ts`
+  - `src/backend/plugins/__tests__/directPageEngines.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Jogos do ZeiGames agora abrem diretamente o link ZeiLink do próprio jogo no corpo do tópico, sem desviar para o índice `/files/` (`Core Keeper Online Fix`), com 88/88 testes Jest aprovados, ESLint 0 erros, `codecheck` 0 erros e preservação integral da Regra Canônica 62.
+
+---
+
 ### [14/12/2026 às 07:45] — Protocolo Permanente "boa noite" (Regra Canônica 199), Isolamento `recompdata` (`recompUserDirs`/`expandWildcard`), Filtro de Lixo em Saves (`isNotSaveFile`) e Encerramento Diário (`externalFiles.ts`, `recomp/manager.ts`, `review.md`, `.agents/AGENTS.md`)
 
 - **📅 Data e Hora**: 14/12/2026 às 07:45

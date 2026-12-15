@@ -31,7 +31,9 @@ import type {
   GhostIptvAction,
   GhostIptvUpdateState
 } from 'common/types/ghostIptvUpdate'
+import type { WiiuDownloaderAddonState } from 'common/types/wiiuDownloaderAddon'
 import RecompAddonCard from './RecompAddonCard'
+import WiiuDownloaderAddonCard from './WiiuDownloaderAddonCard'
 
 /** Textos de cada motor oficial (projetos do GitHub executados em processo isolado). */
 const ENGINE_INFO: Record<
@@ -149,6 +151,9 @@ export default function SourceEnginesPanel({
   const [state, setState] = useState<SourceEnginesState>()
   const [nuvioState, setNuvioState] = useState<NuvioAddonUpdateState>()
   const [ghostIptvState, setGhostIptvState] = useState<GhostIptvUpdateState>()
+  const [wiiuState, setWiiuState] = useState<WiiuDownloaderAddonState | null>(
+    null
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -180,6 +185,15 @@ export default function SourceEnginesPanel({
           .pluginsGhostIptvState()
           .then((val: GhostIptvUpdateState) => {
             if (mounted) setGhostIptvState(val)
+          })
+          .catch(() => {})
+      }
+
+      if (window.api.pluginsWiiuDownloaderAddonState) {
+        void window.api
+          .pluginsWiiuDownloaderAddonState()
+          .then((val: WiiuDownloaderAddonState) => {
+            if (mounted) setWiiuState(val)
           })
           .catch(() => {})
       }
@@ -306,7 +320,9 @@ export default function SourceEnginesPanel({
             <b>Nuvio Media Player</b> fornece o reprodutor oficial atrelado ao
             GitHub <b>NuvioMedia/NuvioDesktop</b>. O <b>Ghost IPTV</b> fornece a
             TV ao vivo e streaming integrado ao Alazterflix atrelado ao GitHub{' '}
-            <b>alazter/ghost-iptv</b>.
+            <b>alazter/ghost-iptv</b>. O <b>WiiUDownloader</b> fornece o
+            catálogo e download Wii U atrelado ao GitHub{' '}
+            <b>Xpl0itU/WiiUDownloader</b>.
           </p>
           <p className="ghost-plugins-subtitle">
             Compartilhe um motor ou addon instalado em um arquivo <b>.ghost</b>.
@@ -323,7 +339,8 @@ export default function SourceEnginesPanel({
                 checked={Boolean(
                   state.automatic &&
                   (nuvioState?.automatic ?? true) &&
-                  (ghostIptvState?.automatic ?? true)
+                  (ghostIptvState?.automatic ?? true) &&
+                  (wiiuState?.automatic ?? true)
                 )}
                 disabled={busy}
                 onChange={async (event) => {
@@ -336,7 +353,7 @@ export default function SourceEnginesPanel({
                       : 'Atualização automática desativada.'
                   )
                   try {
-                    const [engineRes, nuvioRes, iptvRes] =
+                    const [engineRes, nuvioRes, iptvRes, wiiuRes] =
                       await Promise.allSettled([
                         window.api.pluginsSourceEngineAction({
                           type: 'automatic',
@@ -349,8 +366,18 @@ export default function SourceEnginesPanel({
                         window.api.pluginsGhostIptvAction?.({
                           type: 'set-automatic',
                           automatic: enabled
+                        }),
+                        window.api.pluginsWiiuDownloaderAddonAction?.({
+                          type: 'automatic',
+                          enabled
                         })
                       ])
+                    if (
+                      wiiuRes.status === 'fulfilled' &&
+                      wiiuRes.value?.state
+                    ) {
+                      setWiiuState(wiiuRes.value.state)
+                    }
                     if (
                       engineRes.status === 'fulfilled' &&
                       engineRes.value?.state
@@ -409,12 +436,21 @@ export default function SourceEnginesPanel({
                     'Verificando atualizações oficiais nos repositórios...'
                   )
                   try {
-                    const [engineRes, nuvioRes, iptvRes] =
+                    const [engineRes, nuvioRes, iptvRes, wiiuRes] =
                       await Promise.allSettled([
                         window.api.pluginsSourceEngineAction({ type: 'check' }),
                         window.api.pluginsNuvioAddonAction?.({ type: 'check' }),
-                        window.api.pluginsGhostIptvAction?.({ type: 'check' })
+                        window.api.pluginsGhostIptvAction?.({ type: 'check' }),
+                        window.api.pluginsWiiuDownloaderAddonAction?.({
+                          type: 'check'
+                        })
                       ])
+                    if (
+                      wiiuRes.status === 'fulfilled' &&
+                      wiiuRes.value?.state
+                    ) {
+                      setWiiuState(wiiuRes.value.state)
+                    }
                     if (
                       engineRes.status === 'fulfilled' &&
                       engineRes.value?.state
@@ -515,6 +551,12 @@ export default function SourceEnginesPanel({
         <div className="ghost-plugins-grid ghost-engines-grid">
           {/* Addon oficial Recomp: catálogo do RecompLauncher na busca */}
           <RecompAddonCard />
+
+          {/* Addon oficial WiiUDownloader: catálogo Wii U atrelado ao GitHub Xpl0itU/WiiUDownloader */}
+          <WiiuDownloaderAddonCard
+            externalState={wiiuState}
+            onStateChange={setWiiuState}
+          />
 
           {/* Card Oficial do Nuvio Media Player Addon atrelado ao GitHub NuvioMedia/NuvioDesktop */}
           {nuvioState && (

@@ -65,6 +65,7 @@ import {
   isNonGameCard
 } from 'common/defaultHomeContent'
 import { isNewerGameRelease } from 'common/utils'
+import { isConsolePlatform, platformLabel } from 'common/externalPlatform'
 import {
   getDefaultDownloadStoreId,
   setDefaultDownloadStoreId,
@@ -500,6 +501,38 @@ export function renderProviderIcon(
       />
     )
   }
+  if (id.includes('dlpsgame')) {
+    return (
+      <FontAwesomeIcon
+        icon={faGamepad}
+        style={{ color: '#0070d1', fontSize: `${size}px` }}
+      />
+    )
+  }
+  if (id.includes('ziperto')) {
+    return (
+      <FontAwesomeIcon
+        icon={faGamepad}
+        style={{ color: '#a855f7', fontSize: `${size}px` }}
+      />
+    )
+  }
+  if (id.includes('orbispatches')) {
+    return (
+      <FontAwesomeIcon
+        icon={faShieldAlt}
+        style={{ color: '#38bdf8', fontSize: `${size}px` }}
+      />
+    )
+  }
+  if (id.includes('wiiudownloader')) {
+    return (
+      <FontAwesomeIcon
+        icon={faDownload}
+        style={{ color: '#009ac7', fontSize: `${size}px` }}
+      />
+    )
+  }
   if (iconUrl) {
     return (
       <img
@@ -924,6 +957,10 @@ export function resolveCanonicalPluginId(
   if (clean.includes('astralgames')) return 'com.ghost.astralgames-source'
   if (clean.includes('steamunderground'))
     return 'com.ghost.steamunderground-source'
+  if (clean.includes('dlpsgame')) return 'com.ghost.dlpsgame-source'
+  if (clean.includes('ziperto')) return 'com.ghost.ziperto-source'
+  if (clean.includes('orbispatches')) return 'com.ghost.orbispatches-source'
+  if (clean.includes('wiiudownloader')) return 'com.ghost.wiiudownloader-source'
   return providerId
 }
 
@@ -957,7 +994,7 @@ export default function ExternalGamesScreen() {
   const [query, setQuery] = useState(
     () => params.get('q') || params.get('search') || ''
   )
-  const [provider, setProvider] = useState('')
+  const [provider, setProvider] = useState(() => params.get('provider') || '')
   const [recompMode, setRecompMode] = useState(
     () => params.get('segment') === 'recomp'
   )
@@ -1132,6 +1169,12 @@ export default function ExternalGamesScreen() {
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  // Avisos de confirmação somem sozinhos (erros ficam em `error`, que não some).
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => setMessage(''), 6000)
+    return () => clearTimeout(timer)
+  }, [message])
   const [selected, setSelected] = useState<GhostSearchResult>()
   const [selectedGroupKey, setSelectedGroupKey] = useState('')
   // Fonte escolhida automaticamente (primeiro grupo que chegou). Diferente de
@@ -1382,6 +1425,10 @@ export default function ExternalGamesScreen() {
   const [catalogLetter, setCatalogLetter] = useState('All')
   const [catalogTheme, setCatalogTheme] = useState('all')
   const [catalogTotal, setCatalogTotal] = useState(0)
+  const [catalogVerificationRequired, setCatalogVerificationRequired] =
+    useState(false)
+  const [catalogVerifying, setCatalogVerifying] = useState(false)
+  const catalogRequestRef = useRef(0)
 
   const activeCatalogPlugin = useMemo(() => {
     if (!provider) return null
@@ -1400,7 +1447,11 @@ export default function ExternalGamesScreen() {
       page: number
     ) => {
       if (!targetProvider) return
+      const reqId = ++catalogRequestRef.current
       setCatalogLoading(true)
+      if (page === 1) {
+        setCatalogVerificationRequired(false)
+      }
 
       try {
         const response = await window.api.externalGamesGetCatalog(
@@ -1411,18 +1462,26 @@ export default function ExternalGamesScreen() {
             page
           }
         )
+        if (catalogRequestRef.current !== reqId) return
 
         if (
           response &&
           Array.isArray(response.games) &&
           response.games.length > 0
         ) {
+          setCatalogVerificationRequired(false)
           setCatalogGames((prev) =>
             page === 1 ? response.games : [...prev, ...response.games]
           )
           setCatalogHasMore(response.hasMore)
           if (response.totalEstimated) setCatalogTotal(response.totalEstimated)
+        } else if (page === 1 && response?.verificationRequired) {
+          setCatalogVerificationRequired(true)
+          setCatalogGames([])
+          setCatalogHasMore(false)
+          setCatalogTotal(0)
         } else if (page === 1) {
+          setCatalogVerificationRequired(false)
           const fallbackList: GhostSearchResult[] =
             (
               storeShelves.find(
@@ -1455,6 +1514,7 @@ export default function ExternalGamesScreen() {
           setCatalogTotal(filteredFallback.length)
         }
       } catch (err) {
+        if (catalogRequestRef.current !== reqId) return
         console.warn('Falha ao carregar catálogo da loja:', err)
         if (page === 1) {
           const fallbackList: GhostSearchResult[] =
@@ -1475,11 +1535,30 @@ export default function ExternalGamesScreen() {
           setCatalogTotal(fallbackList.length)
         }
       } finally {
-        setCatalogLoading(false)
+        if (catalogRequestRef.current === reqId) {
+          setCatalogLoading(false)
+        }
       }
     },
     []
   )
+
+  const handleVerifyCatalogSource = async () => {
+    if (!provider || catalogVerifying) return
+    setCatalogVerifying(true)
+    try {
+      const verified = await window.api.externalGamesVerifySourceAccess(provider)
+      if (verified) {
+        setCatalogVerificationRequired(false)
+        setCatalogPage(1)
+        void loadCatalog(provider, catalogLetter, catalogTheme, 1)
+      }
+    } catch (err) {
+      console.warn('Falha ao verificar acesso à fonte:', err)
+    } finally {
+      setCatalogVerifying(false)
+    }
+  }
 
   const handleSelectLetter = (letter: string) => {
     setCatalogLetter(letter)
@@ -2893,7 +2972,7 @@ export default function ExternalGamesScreen() {
       ref={pageRef}
       className={`externalGamesPage${activeGroup || recompDetail ? ' hasGameDetails' : ''}`}
     >
-      <div className="externalGamesContainer">
+      <div className="externalGamesContainer wide">
         {/* TOP BAR UNIFICADA COM AUTOCOMPLETE FLUTUANTE */}
         <div className="searchRowWrapper">
           <div className="externalUnifiedSearchRow">
@@ -2963,6 +3042,16 @@ export default function ExternalGamesScreen() {
                 </button>
               )}
             </div>
+            {/* Configurações de Buscar Jogos: sempre no canto direito da barra de busca. */}
+            <button
+              type="button"
+              className="externalHomeBtn externalSearchSettingsBtn"
+              onClick={() => handleOpenSettingsModal('pastas')}
+              title="Configurações de Buscar Jogos"
+              aria-label="Configurações de Buscar Jogos"
+            >
+              <FontAwesomeIcon icon={faCog} />
+            </button>
           </div>
 
           <SearchStatus
@@ -3132,15 +3221,6 @@ export default function ExternalGamesScreen() {
                 </button>
               )
             })}
-            <button
-              type="button"
-              className="externalSettingsPillBtn"
-              onClick={() => handleOpenSettingsModal('pastas')}
-              title="Configurações de Buscar Jogos"
-              aria-label="Configurações de Buscar Jogos"
-            >
-              <FontAwesomeIcon icon={faCog} />
-            </button>
           </div>
         </div>
 
@@ -3176,34 +3256,72 @@ export default function ExternalGamesScreen() {
               .filter(
                 (item) => !dismissedSearchErrors.includes(item.providerId)
               )
-              .map((item) => (
-                <div
-                  key={item.providerId}
-                  className="externalNotice externalNoticeDismissible"
-                  style={{ marginBottom: '10px', borderRadius: '8px' }}
-                >
-                  <span>
-                    {item.providerName}: {item.message}
-                  </span>
-                  <button
-                    type="button"
-                    className="externalNoticeClose"
-                    onClick={() =>
-                      setDismissedSearchErrors((previous) => [
-                        ...previous,
-                        item.providerId
-                      ])
-                    }
-                    title="Fechar aviso"
-                    aria-label={`Fechar aviso de ${item.providerName}`}
+              .map((item) => {
+                const needsVerify = /verifica[cç][aã]o|cloudflare/i.test(
+                  item.message
+                )
+                return (
+                  <div
+                    key={item.providerId}
+                    className="externalNotice externalNoticeDismissible"
+                    style={{ marginBottom: '10px', borderRadius: '8px' }}
                   >
-                    <FontAwesomeIcon icon={faTimes} />
-                  </button>
-                </div>
-              ))}
+                    <span>
+                      {item.providerName}: {item.message}
+                    </span>
+                    {needsVerify && (
+                      <button
+                        type="button"
+                        className="catalogVerifyBtn"
+                        style={{
+                          marginTop: 0,
+                          marginLeft: '10px',
+                          padding: '4px 10px',
+                          fontSize: '12px'
+                        }}
+                        disabled={catalogVerifying}
+                        onClick={async () => {
+                          setCatalogVerifying(true)
+                          try {
+                            const verified =
+                              await window.api.externalGamesVerifySourceAccess(
+                                item.providerId
+                              )
+                            if (verified && query.trim()) {
+                              setDismissedSearchErrors((previous) =>
+                                previous.filter((id) => id !== item.providerId)
+                              )
+                              void executeSearch(query)
+                            }
+                          } finally {
+                            setCatalogVerifying(false)
+                          }
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faShieldAlt} />
+                        <span>Confirmar verificação</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="externalNoticeClose"
+                      onClick={() =>
+                        setDismissedSearchErrors((previous) => [
+                          ...previous,
+                          item.providerId
+                        ])
+                      }
+                      title="Fechar aviso"
+                      aria-label={`Fechar aviso de ${item.providerName}`}
+                    >
+                      <FontAwesomeIcon icon={faTimes} />
+                    </button>
+                  </div>
+                )
+              })}
 
             {/* NOVO HERO SHOWCASE E VITRINE MODERNA DE JOGOS DESTAQUES (APENAS HOME QUANDO !provider) */}
-            {!searched && !activeGroup && !provider && (
+            {!searched && !activeGroup && !recompDetail && !provider && (
               <div className="ghostHomeContainer">
                 {/* 1. HERO SHOWCASE CINEMÁTICO WIDESCREEN */}
                 {(() => {
@@ -3547,186 +3665,227 @@ export default function ExternalGamesScreen() {
             )}
 
             {/* CATÁLOGO "ALL GAMES" DA LOJA QUANDO UM PROVEDOR ESTÁ SELECIONADO NA HOME */}
-            {!searched && !activeGroup && Boolean(provider) && (
-              <div className="ghostStoreCatalogContainer">
-                {/* 1. BANNER DO CATÁLOGO DA LOJA */}
-                <div className="catalogHeaderBanner">
-                  <div className="catalogHeaderInfo">
-                    <div className="catalogHeaderIcon">
-                      {renderProviderIcon(
-                        activeCatalogPlugin?.id || provider,
-                        activeCatalogPlugin?.name || provider,
-                        activeCatalogPlugin?.homepage
-                          ? `${activeCatalogPlugin.homepage}/favicon.ico`
-                          : undefined,
-                        26
-                      )}
+            {!searched &&
+              !activeGroup &&
+              !recompDetail &&
+              Boolean(provider) && (
+                <div className="ghostStoreCatalogContainer">
+                  {/* 1. BANNER DO CATÁLOGO DA LOJA */}
+                  <div className="catalogHeaderBanner">
+                    <div className="catalogHeaderInfo">
+                      <div className="catalogHeaderIcon">
+                        {renderProviderIcon(
+                          activeCatalogPlugin?.id || provider,
+                          activeCatalogPlugin?.name || provider,
+                          activeCatalogPlugin?.homepage
+                            ? `${activeCatalogPlugin.homepage}/favicon.ico`
+                            : undefined,
+                          26
+                        )}
+                      </div>
+                      <div className="catalogHeaderText">
+                        <h3>
+                          {activeCatalogPlugin?.name || 'Catálogo'} · Catálogo
+                          de Jogos
+                        </h3>
+                        <p>
+                          Explore e baixe todos os títulos disponíveis
+                          diretamente dos repositórios oficiais com proteção de
+                          saves GhostShield.
+                        </p>
+                      </div>
                     </div>
-                    <div className="catalogHeaderText">
-                      <h3>
-                        {activeCatalogPlugin?.name || 'Catálogo'} · Catálogo de
-                        Jogos
-                      </h3>
-                      <p>
-                        Explore e baixe todos os títulos disponíveis diretamente
-                        dos repositórios oficiais com proteção de saves
-                        GhostShield.
-                      </p>
+                    <div className="catalogHeaderBadge">
+                      <FontAwesomeIcon
+                        icon={faShieldAlt}
+                        style={{ marginRight: '6px' }}
+                      />
+                      <span>
+                        {catalogTotal > 0
+                          ? `${catalogTotal.toLocaleString('pt-BR')} Jogos Disponíveis`
+                          : `${catalogGames.length} Jogos Carregados`}
+                      </span>
                     </div>
                   </div>
-                  <div className="catalogHeaderBadge">
-                    <FontAwesomeIcon
-                      icon={faShieldAlt}
-                      style={{ marginRight: '6px' }}
-                    />
-                    <span>
-                      {catalogTotal > 0
-                        ? `${catalogTotal.toLocaleString('pt-BR')} Jogos Disponíveis`
-                        : `${catalogGames.length} Jogos Carregados`}
-                    </span>
-                  </div>
-                </div>
 
-                {/* 2. FILTROS RÁPIDOS (THEME PILLS) */}
-                <div className="catalogQuickFiltersRow">
-                  {CATALOG_THEME_FILTERS.map((f) => {
-                    const isActive = catalogTheme === f.id
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        className={`catalogQuickFilterPill ${isActive ? 'active' : ''}`}
-                        onClick={() => handleSelectTheme(f.id)}
-                      >
-                        {f.icon && <FontAwesomeIcon icon={f.icon} />}
-                        <span>{f.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {/* 3. BARRA ALFABÉTICA (BROWSE BY LETTER) */}
-                <div className="catalogAlphabetContainer">
-                  <div className="catalogAlphabetTitle">
-                    <FontAwesomeIcon icon={faLayerGroup} />
-                    <span>Filtrar por Letra Inicial:</span>
-                  </div>
-                  <div className="catalogAlphabetButtons">
-                    {ALPHABET_LIST.map((letra) => {
-                      const isActive = catalogLetter === letra
+                  {/* 2. FILTROS RÁPIDOS (THEME PILLS) */}
+                  <div className="catalogQuickFiltersRow">
+                    {CATALOG_THEME_FILTERS.map((f) => {
+                      const isActive = catalogTheme === f.id
                       return (
                         <button
-                          key={letra}
+                          key={f.id}
                           type="button"
-                          className={`catalogLetterBtn ${isActive ? 'active' : ''}`}
-                          onClick={() => handleSelectLetter(letra)}
+                          className={`catalogQuickFilterPill ${isActive ? 'active' : ''}`}
+                          onClick={() => handleSelectTheme(f.id)}
                         >
-                          {letra}
+                          {f.icon && <FontAwesomeIcon icon={f.icon} />}
+                          <span>{f.label}</span>
                         </button>
                       )
                     })}
                   </div>
-                </div>
 
-                {/* 4. GRADE DE JOGOS DO CATÁLOGO */}
-                <div className="catalogGridHeader">
-                  <h4>
-                    <span>Jogos Encontrados</span>
-                    <span className="catalogCountBadge">
-                      ({catalogGames.length})
-                    </span>
-                  </h4>
-                </div>
+                  {/* 3. BARRA ALFABÉTICA (BROWSE BY LETTER) */}
+                  <div className="catalogAlphabetContainer">
+                    <div className="catalogAlphabetTitle">
+                      <FontAwesomeIcon icon={faLayerGroup} />
+                      <span>Filtrar por Letra Inicial:</span>
+                    </div>
+                    <div className="catalogAlphabetButtons">
+                      {ALPHABET_LIST.map((letra) => {
+                        const isActive = catalogLetter === letra
+                        return (
+                          <button
+                            key={letra}
+                            type="button"
+                            className={`catalogLetterBtn ${isActive ? 'active' : ''}`}
+                            onClick={() => handleSelectLetter(letra)}
+                          >
+                            {letra}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
 
-                {catalogLoading && catalogGames.length === 0 ? (
-                  <div className="catalogLoadingState">
-                    <FontAwesomeIcon
-                      icon={faSpinner}
-                      spin
-                      style={{ fontSize: '28px', color: '#00ffff' }}
-                    />
-                    <span>Carregando catálogo da loja...</span>
+                  {/* 4. GRADE DE JOGOS DO CATÁLOGO */}
+                  <div className="catalogGridHeader">
+                    <h4>
+                      <span>Jogos Encontrados</span>
+                      <span className="catalogCountBadge">
+                        ({catalogGames.length})
+                      </span>
+                    </h4>
                   </div>
-                ) : catalogGames.length === 0 ? (
-                  <div className="catalogEmptyState">
-                    <FontAwesomeIcon
-                      icon={faGamepad}
-                      style={{ fontSize: '32px', color: '#64748b' }}
-                    />
-                    <p>
-                      Nenhum jogo encontrado para esta letra ou filtro na loja.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="catalogCardsGrid">
-                    {catalogGames.map((game, index) => {
-                      const displayVer = getCardVersion(game)
-                      return (
-                        <div
-                          key={`${game.id}-${index}`}
-                          className="catalogGameCard"
-                          onClick={() => handleSelectHomeGame(game)}
-                          title={`${game.title} - Clique para ver detalhes e instalar`}
-                        >
-                          {displayVer && (
-                            <div className="catalogCardVersionBadge">
-                              {displayVer}
-                            </div>
-                          )}
-                          <PreferredGameCover
-                            game={game}
-                            placeholder={fallbackImage}
-                            alt={game.title}
-                            className="catalogCoverImg"
-                          />
-                          <div className="catalogCardMetaOverlay">
-                            <span className="catalogCardTitle">
-                              {game.title}
-                            </span>
-                            <div className="catalogCardSub">
-                              <span className="catalogCardGenre">
-                                {game.genre?.split(',')[0] ||
-                                  game.mode ||
-                                  'PC Game'}
-                              </span>
-                              {game.size && (
-                                <span className="catalogCardSize">
-                                  {game.size}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
 
-                {/* 5. BOTÃO CARREGAR MAIS */}
-                {catalogHasMore && catalogGames.length > 0 && (
-                  <div className="catalogLoadMoreContainer">
-                    <button
-                      type="button"
-                      className="catalogLoadMoreBtn"
-                      onClick={handleLoadMoreCatalog}
-                      disabled={catalogLoading}
-                    >
-                      {catalogLoading ? (
+                  {catalogLoading && catalogGames.length === 0 ? (
+                    <div className="catalogLoadingState">
+                      <FontAwesomeIcon
+                        icon={faSpinner}
+                        spin
+                        style={{ fontSize: '28px', color: '#00ffff' }}
+                      />
+                      <span>Carregando catálogo da loja...</span>
+                    </div>
+                  ) : catalogGames.length === 0 ? (
+                    <div className="catalogEmptyState">
+                      {catalogVerificationRequired ? (
                         <>
-                          <FontAwesomeIcon icon={faSpinner} spin />
-                          <span>Carregando Mais Jogos...</span>
+                          <FontAwesomeIcon
+                            icon={faShieldAlt}
+                            style={{ fontSize: '32px', color: '#00ffff' }}
+                          />
+                          <p className="catalogVerifyTitle">
+                            {activeCatalogPlugin?.name || 'Esta fonte'} exige
+                            verificação de acesso (Cloudflare).
+                          </p>
+                          <p className="catalogVerifySubtitle">
+                            Conclua a verificação na janela do Ghost para
+                            carregar o catálogo automaticamente.
+                          </p>
+                          <button
+                            type="button"
+                            className="catalogVerifyBtn"
+                            disabled={catalogVerifying}
+                            onClick={() => void handleVerifyCatalogSource()}
+                          >
+                            {catalogVerifying ? (
+                              <>
+                                <FontAwesomeIcon icon={faSpinner} spin />
+                                <span>Aguardando verificação...</span>
+                              </>
+                            ) : (
+                              <>
+                                <FontAwesomeIcon icon={faShieldAlt} />
+                                <span>Confirmar verificação</span>
+                              </>
+                            )}
+                          </button>
                         </>
                       ) : (
                         <>
-                          <FontAwesomeIcon icon={faPlus} />
-                          <span>Carregar Mais Jogos</span>
+                          <FontAwesomeIcon
+                            icon={faGamepad}
+                            style={{ fontSize: '32px', color: '#64748b' }}
+                          />
+                          <p>
+                            Nenhum jogo encontrado para esta letra ou filtro na
+                            loja.
+                          </p>
                         </>
                       )}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+                    </div>
+                  ) : (
+                    <div className="catalogCardsGrid">
+                      {catalogGames.map((game, index) => {
+                        const displayVer = getCardVersion(game)
+                        return (
+                          <div
+                            key={`${game.id}-${index}`}
+                            className="catalogGameCard"
+                            onClick={() => handleSelectHomeGame(game)}
+                            title={`${game.title} - Clique para ver detalhes e instalar`}
+                          >
+                            {displayVer && (
+                              <div className="catalogCardVersionBadge">
+                                {displayVer}
+                              </div>
+                            )}
+                            <PreferredGameCover
+                              game={game}
+                              placeholder={fallbackImage}
+                              alt={game.title}
+                              className="catalogCoverImg"
+                            />
+                            <div className="catalogCardMetaOverlay">
+                              <span className="catalogCardTitle">
+                                {game.title}
+                              </span>
+                              <div className="catalogCardSub">
+                                <span className="catalogCardGenre">
+                                  {game.genre?.split(',')[0] ||
+                                    game.mode ||
+                                    'PC Game'}
+                                </span>
+                                {game.size && (
+                                  <span className="catalogCardSize">
+                                    {game.size}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* 5. BOTÃO CARREGAR MAIS */}
+                  {catalogHasMore && catalogGames.length > 0 && (
+                    <div className="catalogLoadMoreContainer">
+                      <button
+                        type="button"
+                        className="catalogLoadMoreBtn"
+                        onClick={handleLoadMoreCatalog}
+                        disabled={catalogLoading}
+                      >
+                        {catalogLoading ? (
+                          <>
+                            <FontAwesomeIcon icon={faSpinner} spin />
+                            <span>Carregando Mais Jogos...</span>
+                          </>
+                        ) : (
+                          <>
+                            <FontAwesomeIcon icon={faPlus} />
+                            <span>Carregar Mais Jogos</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
             {/* JOGO NÃO ENCONTRADO */}
             {searched &&
@@ -3901,8 +4060,8 @@ export default function ExternalGamesScreen() {
                           <p className="otherGameMiniSub">
                             {g.allSources.length}{' '}
                             {g.allSources.length === 1 ? 'fonte' : 'fontes'} ·{' '}
-                            {g.platform === 'switch'
-                              ? 'ROM Switch'
+                            {isConsolePlatform(g.platform)
+                              ? `ROM ${platformLabel(g.platform)}`
                               : 'PC Windows'}
                           </p>
                         </div>
@@ -4710,7 +4869,7 @@ export default function ExternalGamesScreen() {
                 {settingsActiveTab === 'recomp' && recompState && (
                   <div className="ghostSettingsTabPane recompSettingsTab">
                     <SetupView
-                      key={`${recompState.settings.installDirectory}|${recompState.settings.romsDirectory}|${recompState.settings.autoUpdate}`}
+                      key={`${recompState.settings.installDirectory}|${recompState.settings.romsDirectory}|${recompState.settings.autoUpdate}|${recompState.settings.prodKeys || ''}|${recompState.settings.switchFirmware || ''}`}
                       state={recompState}
                       onDone={(next) => setRecompState(next)}
                     />

@@ -10,6 +10,11 @@ import RecompPlatformLogo, {
   resolveRecompOriginName
 } from './Recomp/RecompPlatformLogo'
 import { releasePostedDate, sortReleasesNewestFirst } from 'common/releaseOrder'
+import {
+  isConsolePlatform,
+  platformFullName,
+  platformLabel
+} from 'common/externalPlatform'
 
 function postedLabel(source: GhostSearchResult): string {
   const iso = releasePostedDate(source)
@@ -92,12 +97,12 @@ export default function StoreSourceCards({
                 </span>
               </span>
               {/* ROM de console: precisa de emulador, não é jogo de PC. */}
-              {source.platform === 'switch' && (
+              {isConsolePlatform(source.platform) && (
                 <span
                   className="gdpRomBadge"
-                  title="ROM de Nintendo Switch: roda num emulador, não é um jogo de PC"
+                  title={`ROM / Pacote de ${platformFullName(source.platform)}: roda num emulador ou console, não é um jogo de PC`}
                 >
-                  ROM · Switch
+                  ROM · {platformLabel(source.platform)}
                 </span>
               )}
               {/* Recomp: jogo de PC nativo, que usa a ROM que você já tem. */}
@@ -137,6 +142,15 @@ export default function StoreSourceCards({
                 </span>
               )}
               {/* Selo "Seguro" do RecompLauncher (checagem antivírus do arquivo). */}
+              {/* Projeto encerrado, pausado ou concluído (RecompLauncher): aviso já no card. */}
+              {source.projectFlag && (
+                <span
+                  className={`recompFlag ${source.projectFlag.tone} onSource`}
+                  title={source.projectFlag.title}
+                >
+                  {source.projectFlag.text}
+                </span>
+              )}
               {source.scanStatus && <ScanBadge scan={source.scanStatus} />}
               {source.sourceBadge && (
                 <span className="gdpSourceBadge">

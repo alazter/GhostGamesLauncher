@@ -1,0 +1,33 @@
+{
+  "id": "com.ghost.ziperto-source",
+  "name": "Ziperto",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo multi-plataforma (3DS, Switch, Wii U, Wii, GameCube, NDS, PSP, PS Vita e mais) com busca inteligente e download pelo Ghost.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "ziperto.com",
+    "akirabox.com",
+    "filecrypt.cc",
+    "filecrypt.co",
+    "megaup.net",
+    "mediafire.com",
+    "1fichier.com",
+    "mega.nz",
+    "gofile.io",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "vikingfile.com",
+    "send.cm"
+  ],
+  "homepage": "https://ziperto.com",
+  "minGhostVersion": "0.2.7-beta"
+}

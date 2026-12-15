@@ -20,10 +20,12 @@ import {
   parseResilient,
   releaseSelectors,
   obscuraReleasePage,
-  scraplingReleasePage
+  scraplingReleasePage,
+  resetReleaseEngineBlocks
 } from '../engines'
 let sequence = 0
 beforeEach(() => {
+  resetReleaseEngineBlocks()
   ;(engineProxy as jest.Mock).mockResolvedValue({
     url: 'http://ghost:test@127.0.0.1:12345',
     close: mockProxyClose
@@ -138,5 +140,27 @@ it('limits Obscura to the release origin and read-only catalog/detail paths', as
   expect(
     await obscuraReleasePage('https://www.releases.com/calendar/games')
   ).toBe('<html>public</html>')
+  expect(experimentalPage).toHaveBeenCalledTimes(1)
+})
+
+it('returns a validated page without waiting for adaptive learning', async () => {
+  let finish: (value: string) => void = () => undefined
+  ;(engineProcess as jest.Mock).mockImplementation((_exe, args) =>
+    args.includes('--self-test')
+      ? JSON.stringify({ ok: true, capabilities: ['release-selectors-v1'] })
+      : new Promise((resolve) => (finish = resolve))
+  )
+  expect(await parseResilient('page', 'catalog:fast', (html) => html)).toBe(
+    'page'
+  )
+  finish(JSON.stringify({ capability: 'release-selectors-v1', recovered: 0 }))
+})
+it('skips an engine refused by the source protection for a while', async () => {
+  ;(experimentalPage as jest.Mock).mockResolvedValue(
+    '<title>Just a moment...</title>'
+  )
+  const url = 'https://www.releases.com/calendar'
+  await expect(obscuraReleasePage(url)).rejects.toThrow('verificação')
+  await expect(obscuraReleasePage(url)).rejects.toThrow('verificação')
   expect(experimentalPage).toHaveBeenCalledTimes(1)
 })

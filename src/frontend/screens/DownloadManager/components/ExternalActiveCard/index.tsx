@@ -1018,6 +1018,14 @@ export default function ExternalActiveCard({
                 )}
               {job.status === 'downloading' &&
                 !job.directWait &&
+                job.transport === 'wiiu-nus' && (
+                  <p role="status" className="dmExternalNoticeBanner">
+                    Baixando arquivos do título Wii U diretamente do servidor
+                    Nintendo NUS (WiiUDownloader).
+                  </p>
+                )}
+              {job.status === 'downloading' &&
+                !job.directWait &&
                 job.transport === 'online-fix-direct' && (
                   <p role="status" className="dmExternalNoticeBanner">
                     {job.transferPhase === 'local'

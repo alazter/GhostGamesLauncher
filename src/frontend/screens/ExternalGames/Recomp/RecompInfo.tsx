@@ -4,7 +4,9 @@ import {
   DialogContent,
   DialogHeader
 } from 'frontend/components/UI/Dialog'
+import i18next from 'i18next'
 import type { RecompFeedback, RecompListItem } from 'common/types/recomp'
+import { localizeRecompLabel } from 'common/recompLabel'
 
 const number = (value?: number) =>
   value === undefined ? '' : new Intl.NumberFormat('pt-BR').format(value)
@@ -140,7 +142,10 @@ export default function RecompInfo({
         ? `${item.handheld.ok ? 'Ótimo' : 'Sem confirmação'}${item.handheld.devices.length ? ` (${item.handheld.devices.join(', ')})` : ''}`
         : ''
     ],
-    ['Precisa de', item.needs || '']
+    [
+      'Precisa de',
+      localizeRecompLabel(item.needs, i18next.language || 'en', item.game) || ''
+    ]
   ]
   const shown = facts.filter(([, value]) => value)
   const current = feedback?.current

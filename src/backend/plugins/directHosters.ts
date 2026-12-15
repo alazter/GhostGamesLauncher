@@ -9,7 +9,8 @@ export type DirectHoster =
   | 'Buzzheavier'
 
 export const DIRECT_HOSTERS: Record<DirectHoster, string[]> = {
-  DataNodes: ['datanodes.to'],
+  // Observed final signed download relay from DataNodes (AnkerGames & SteamUnderground, 15/12/2026).
+  DataNodes: ['datanodes.to', 'tunnel5.dlproxy.uk'],
   // Real "⬇ Baixar" href observed in the user's UNO landing page on 14/10/2026.
   // The signed relay has an opaque pathname, not the archive's basename.
   FileDitch: [
@@ -56,6 +57,15 @@ export function directNonDownloadUrl(value: string): boolean {
       /^(?:report(?:[-_ ]?(?:abuse|file))?|abuse|delete|remove)(?:\.(?:php|html?))?$/i
     let path = url.pathname
     for (let i = 0; i < 2; i++) path = decodeURIComponent(path)
+    const host = url.hostname.toLowerCase().replace(/^www\./, '')
+    // No ZeiGames (Invision), "/files/" abre a aba geral de Downloads do fórum
+    // (cujo topo é o último Online Fix postado), nunca o jogo do tópico atual.
+    if (
+      (host === 'zeigames.com' || host.endsWith('.zeigames.com')) &&
+      (/^\/files\/?$/i.test(path) ||
+        /^\/files\/(?:category|file)\b.*online[-_ ]?fix/i.test(path))
+    )
+      return true
     return (
       url.hostname.split('.').some((part) => nonDownload.test(part)) ||
       path.split('/').some((part) => nonDownload.test(part)) ||
@@ -77,7 +87,7 @@ export function directHosterScript(
     const explicit = ${JSON.stringify(name || '')};
     const filenameNodes = explicit ? [] : [...document.querySelectorAll('#dl-filename, [data-filename], input[name="fname"], .dfilename, .filename, meta[property="og:title"], h1, h2, h3, h4, [download], span, p')];
     const names = [...new Set(filenameNodes.map(node => node.getAttribute('data-filename') || node.getAttribute('content') || node.getAttribute('download') || (node.matches?.('input[name="fname"]') ? node.getAttribute('value') : '') || node.textContent?.trim() || '')
-      .filter(text => text.length < 241 && !text.includes('/') && /\\.(?:zip|rar|7z|tar|nsp|xci|nsz|xcz)$/i.test(text)))];
+      .filter(text => text.length < 241 && !text.includes('/') && /\\.(?:zip|rar|7z|tar|nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk)$/i.test(text)))];
     const expected = explicit || (names.length === 1 ? names[0] : '');
     const withoutName = text => expected ? text.split(expected).join(' ') : text;
     const allowedHosts = ${JSON.stringify(domains)};

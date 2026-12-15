@@ -334,3 +334,87 @@
 .recompDownloadCard.dmExternalExpanded .dmActiveActionsLeft.recompActionsLeft {
   flex-wrap: wrap;
 }
+
+/* Legibilidade sobre a arte do card, em todos os estados: o mesmo contorno escuro das etapas vale para título,
+   linha de status, data/progresso e erro; ícones e botões ganham um fundo escuro translúcido. Sem
+   filter: drop-shadow (o Electron desenha um quadrado escuro dentro do painel com backdrop-filter). */
+.recompDownloadCard .dmActiveTitle,
+.recompDownloadCard .dmActiveStatusRow,
+.recompDownloadCard .dmActiveEtaRow,
+.recompDownloadCard .recompErrorLine,
+.recompDownloadCard .dmActiveProgressCol .autoScrollInner {
+  -webkit-text-stroke: 3px rgba(2, 6, 23, 0.9);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.recompDownloadCard .dmActiveTitle {
+  -webkit-text-stroke-width: 4px;
+}
+.recompDownloadCard .recompErrorCodeInline {
+  -webkit-text-stroke: 0;
+  background: rgba(2, 6, 23, 0.8);
+}
+.recompDownloadCard .dmExternalStoreLogoClickable {
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(2, 6, 23, 0.72);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.recompDownloadCard .dmActiveSelectArchiveBtn:not(:hover) {
+  background: rgba(2, 6, 23, 0.72) !important;
+}
+.recompDownloadCard .dmActiveSelectArchiveBtn {
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.recompDownloadCard .dmNeonCircleBtn:not(:hover) {
+  background: rgba(2, 6, 23, 0.72) !important;
+  border-radius: 50%;
+}
+.recompDownloadCard .dmActiveSelectArchiveBtn,
+.recompDownloadCard .dmNeonCircleBtn {
+  -webkit-text-stroke: 0;
+}
+
+/* Fila manual: tudo numa linha sem passar por baixo do "×". Os ícones têm tamanho fixo; o botão com texto
+   encolhe e corta com "…" (o texto inteiro fica na dica). O tamanho do card não muda. */
+.recompDownloadCard .dmActiveActionsLeft.recompActionsLeft > * {
+  flex-shrink: 0;
+}
+
+.recompDownloadCard
+  .dmActiveActionsLeft.recompActionsLeft
+  > .dmResumeDownloadBtn {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.recompDownloadCard .recompBtnLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recompDownloadCard .dmActiveActionsRow > .dmActiveControls {
+  flex-shrink: 0;
+}
+
+/* Ícones dos cards de recomp todos do mesmo tamanho (log, relatório, copiar, escolher e verificar ROM). */
+.recompDownloadCard .dmActiveActionsLeft.recompActionsLeft > .recompIconBtn {
+  min-width: 34px;
+  justify-content: center;
+}
+
+/* Mesma altura para todos os botões dos cards de recomp: ícones e botões largos (Confirmar, Preparar, Tentar de novo). */
+.recompDownloadCard .dmActiveActionsLeft.recompActionsLeft > button {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin: 0;
+}

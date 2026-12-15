@@ -73,6 +73,9 @@ import { NileUser } from './storeManagers/nile/user'
 import { ZoomUser } from './storeManagers/zoom/user'
 import { SteamUser } from './storeManagers/steam/user'
 import { syncAutoStartSettings, getPermanentAppExecutable } from './autostart'
+import { markStartup, finishStartup } from './startupTimer'
+
+markStartup('modulesLoaded')
 
 if (process.platform === 'win32') {
   app.name = 'Ghost Games Launcher'
@@ -492,6 +495,7 @@ if (!gotTheLock) {
     handleProtocol(argv)
   })
   app.whenReady().then(async () => {
+    markStartup('appReady')
     configureSecureDns()
     initLogger()
 
@@ -503,13 +507,16 @@ if (!gotTheLock) {
         LogPrefix.Backend
       )
     }
+    markStartup('migrations')
 
     initOnlineMonitor()
     initStoreManagers()
+    markStartup('storeManagers')
     initImagesCache()
     registerPluginsIPC()
     registerReleasesIPC()
     registerRecompIPC()
+    markStartup('ipc')
     try {
       await PluginManager.getInstance().init()
     } catch (err) {
@@ -518,6 +525,7 @@ if (!gotTheLock) {
         LogPrefix.Backend
       )
     }
+    markStartup('plugins')
 
     // Network-level Ad & Tracker Blocker (Cancels socket connections to ad networks)
     const AD_TRACKER_DOMAINS = [
@@ -831,6 +839,8 @@ if (!gotTheLock) {
       }
     }
 
+    markStartup('networkAndShortcuts')
+
     runOnceWhenOnline(async () => {
       const isLoggedIn = LegendaryUser.isLoggedIn()
 
@@ -887,7 +897,12 @@ if (!gotTheLock) {
       supportedLngs: supportedLanguages
     })
 
+    markStartup('i18n')
     const mainWindow = initializeWindow()
+    markStartup('windowCreated')
+    mainWindow.webContents.once('did-finish-load', () =>
+      markStartup('pageLoaded')
+    )
 
     protocol.handle('heroic', (request) => {
       handleProtocol([request.url])
@@ -941,6 +956,7 @@ if (!gotTheLock) {
         }
         mainWindow.show()
         mainWindow.focus()
+        markStartup('windowShown')
         logInfo(
           `Main window shown on screen (bounds: ${JSON.stringify(mainWindow.getBounds())})`,
           LogPrefix.Backend
@@ -992,6 +1008,7 @@ addListener('notify', (event, args) => notify(args))
 
 addOneTimeListener('frontendReady', () => {
   logInfo('Frontend Ready', LogPrefix.Backend)
+  logInfo(`[Startup] ${finishStartup()}`, LogPrefix.Backend)
   handleProtocol([openUrlArgument, ...process.argv])
 
   // skip the download queue if we are running in CLI mode

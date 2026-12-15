@@ -14,7 +14,7 @@ import {
   markSourceAvailable
 } from './sourceSettings'
 import { isNonGameCard } from 'common/defaultHomeContent'
-import sanitizeHtml from 'sanitize-html'
+import type sanitizeHtmlType from 'sanitize-html'
 import type {
   GhostDownloadSource,
   GhostSearchResult,
@@ -24,10 +24,32 @@ import type {
 import type { SourceProvider } from './pluginHost'
 import { NetworkGuard } from './networkGuard'
 import { parseDateToIso } from 'common/utils'
+import { detectPlatformFromTitleOrUrl } from 'common/externalPlatform'
+import {
+  isSourceVerificationError,
+  readSourcePageInSession,
+  SourceVerificationRequiredError
+} from './sourceBrowserSession'
+import {
+  ORBISPATCHES_SOURCE_ID,
+  orbisPatchesCatalog,
+  orbisPatchesDetails,
+  orbisPatchesSearch
+} from './orbisPatchesApi'
+import {
+  WIIU_DOWNLOADER_SOURCE_ID,
+  wiiuDownloaderCatalog,
+  wiiuDownloaderDetails,
+  wiiuDownloaderSearch
+} from './wiiuDownloaderApi'
 
 export { isNonGameCard }
 
+// sanitize-html (~0,1 s para carregar) só é usado quando uma fonte é lida.
+let sanitizeHtml: typeof sanitizeHtmlType | undefined
 function plain(html: string) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  sanitizeHtml ??= require('sanitize-html') as typeof sanitizeHtmlType
   return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} })
     .replace(/&amp;/g, '&')
     .replace(/&#39;|&apos;/g, "'")
@@ -850,6 +872,9 @@ export function parseWebsiteGames(
       }
 
       const meta = extractGameMetadataFromHtml(artHtml, manifest.id)
+      const detectedPlatform = /dlpsgame\.com|ziperto\.com/i.test(base)
+        ? detectPlatformFromTitleOrUrl(title, url.href, config.platform)
+        : config.platform
 
       results.set(url.href, {
         id: url.href,
@@ -859,7 +884,7 @@ export function parseWebsiteGames(
         coverUrl,
         providerId: manifest.id,
         providerName: manifest.name,
-        platform: config.platform,
+        platform: detectedPlatform,
         size: meta.size,
         installedSize: meta.installedSize,
         uploadDate: meta.uploadDate,
@@ -1059,7 +1084,9 @@ export function parseWebsiteGames(
           coverUrl: coverUrl || existing?.coverUrl,
           providerId: manifest.id,
           providerName: manifest.name,
-          platform: config.platform,
+          platform: /dlpsgame\.com|ziperto\.com/i.test(base)
+            ? detectPlatformFromTitleOrUrl(rawTitle, url.href, config.platform)
+            : config.platform,
           size: meta.size || existing?.size,
           installedSize: meta.installedSize || existing?.installedSize,
           uploadDate: meta.uploadDate || existing?.uploadDate,
@@ -1133,8 +1160,25 @@ export function websiteSource(
       }
     }
     signal.throwIfAborted()
+    const target = sourceCandidates(manifest.id, url)[0]
     try {
-      const target = sourceCandidates(manifest.id, url)[0]
+      const sessionResult = await readSourcePageInSession(
+        manifest.id,
+        target,
+        signal
+      )
+      if (sessionResult.html) {
+        markSourceAvailable(manifest.id, target)
+        return normalizePageLinks(sessionResult.html, target, canonical)
+      }
+      if (sessionResult.verificationRequired) {
+        throw new SourceVerificationRequiredError(manifest.id, manifest.name)
+      }
+    } catch (sessionError) {
+      if (isSourceVerificationError(sessionError)) throw sessionError
+    }
+    signal.throwIfAborted()
+    try {
       const rendered = await experimentalPage(target, manifest)
       if (
         rendered &&
@@ -1146,7 +1190,15 @@ export function websiteSource(
     }
     throw failure
   }
-  async function parseCatalog(html: string) {
+  function isEmptySearchPage(html: string): boolean {
+    return (
+      /nothing\s+found|no\s+results\s+found|no\s+posts?\s+found|nothing\s+matched\s+your\s+search|nenhum\s+resultado|sem\s+resultados|didn['’]t\s+match|search-no-results/i.test(
+        html
+      ) ||
+      (/<(?:header|nav|main)\b/i.test(html) && !/<article\b/i.test(html))
+    )
+  }
+  async function parseCatalog(html: string, isSearchPage = false) {
     // ZeiGames é um fórum: cada comentário tem link próprio para o tópico.
     if (/zeigames\.com/i.test(base!)) {
       const topics = parseZeiTopics(html, base!, manifest)
@@ -1154,17 +1206,73 @@ export function websiteSource(
     }
     const known = parseWebsiteGames(html, base!, config, manifest)
     if (known.length) return known
+    if (isSearchPage && isEmptySearchPage(html)) return known
     try {
       return await adaptiveGames(html, base!, manifest, config)
     } catch {
       return known
     }
   }
+  async function tryWordPressApiSearch(
+    term: string,
+    signal: AbortSignal
+  ): Promise<GhostSearchResult[] | undefined> {
+    // Fast-path JSON (~2 KB em 1-2s) para fontes WordPress cuja REST API é rápida e aberta.
+    if (!/romslab\.com|steamunderground\.net/i.test(base!)) return undefined
+    try {
+      const apiUrl = new URL(
+        `/wp-json/wp/v2/posts?search=${encodeURIComponent(term)}&per_page=20&_fields=link,title,date,yoast_head_json.og_image`,
+        base
+      ).href
+      const res = await NetworkGuard.fetchResponse(
+        apiUrl,
+        manifest,
+        AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+        { Accept: 'application/json' }
+      )
+      if (!res.ok) return undefined
+      const ct = res.headers.get('content-type') || ''
+      if (!/json/i.test(ct)) return undefined
+      const items = (await res.json()) as Array<{
+        link?: string
+        date?: string
+        title?: { rendered?: string }
+        yoast_head_json?: { og_image?: Array<{ url?: string }> }
+      }>
+      if (!Array.isArray(items)) return undefined
+      const out: GhostSearchResult[] = []
+      for (const post of items) {
+        if (!post?.link || !post?.title?.rendered) continue
+        const title = cleanGameTitle(plain(post.title.rendered))
+        if (title.length < 2 || isNonGameCard(title, post.link)) continue
+        const id = canonicalSourceUrl(manifest.id, post.link)
+        const ogUrl = post.yoast_head_json?.og_image?.[0]?.url
+        const coverUrl =
+          ogUrl && /^https?:\/\//i.test(ogUrl) ? ogUrl : undefined
+        const uploadDate = post.date ? parseDateToIso(post.date) : undefined
+        out.push({
+          id,
+          pageUrl: id,
+          title,
+          version: extractVersionFromText(title),
+          coverUrl,
+          uploadDate,
+          sourceDate: uploadDate,
+          platform: config.platform,
+          providerId: manifest.id,
+          providerName: manifest.name
+        })
+      }
+      return out
+    } catch {
+      return undefined
+    }
+  }
   async function readPage(url: string, signal: AbortSignal) {
     const response = await NetworkGuard.fetchResponse(
       url,
       manifest,
-      AbortSignal.any([signal, AbortSignal.timeout(8000)])
+      AbortSignal.any([signal, AbortSignal.timeout(15000)])
     )
     if (!response.ok)
       throw new Error(
@@ -1219,12 +1327,20 @@ export function websiteSource(
     name: manifest.name,
     async search(query) {
       const signal = AbortSignal.timeout(22000)
+      if (manifest.id === ORBISPATCHES_SOURCE_ID) {
+        return orbisPatchesSearch(manifest, base, query, signal)
+      }
+      if (manifest.id === WIIU_DOWNLOADER_SOURCE_ID) {
+        return wiiuDownloaderSearch(manifest, query, signal)
+      }
       config = sourceRuleConfig(manifest.id, config)
-      // 1. Gera variantes inteligentes da consulta (ex: stalker 2 -> stalker 2, s.t.a.l.k.e.r. 2, stalker ii)
-      const variants = generateSearchQueryVariants(query).slice(0, 4)
+      // 1. Gera variantes inteligentes da consulta (máx. 2 para não multiplicar latência)
+      const variants = generateSearchQueryVariants(query).slice(0, 2)
       const gamesMap = new Map<string, GhostSearchResult>()
       let readAnyPage = false
       let lastError: unknown
+      let verificationRequired = false
+      let hadDedicatedSearch = false
       const matchesAny = (title: string) =>
         matchesQuery(title, query) ||
         variants.some((variant) => matchesQuery(title, variant))
@@ -1281,7 +1397,19 @@ export function websiteSource(
       }
 
       for (const v of variants) {
-        if (signal.aborted) break
+        if (signal.aborted || verificationRequired) break
+        const wpFast = await tryWordPressApiSearch(v, signal)
+        if (wpFast !== undefined) {
+          hadDedicatedSearch = true
+          readAnyPage = true
+          for (const g of wpFast) {
+            if (matchesAny(g.title) && !gamesMap.has(g.id)) {
+              gamesMap.set(g.id, g)
+            }
+          }
+          if (gamesMap.size) break
+          continue
+        }
         const searchTargets: string[] = []
         if (/ankergames\.net/i.test(base)) {
           searchTargets.push(
@@ -1298,7 +1426,7 @@ export function websiteSource(
             ).href
           )
         } else if (
-          /steamrip\.com|nxbrew\.net|nswgf\.com|romslab\.com|steamunderground\.net/i.test(
+          /steamrip\.com|nxbrew\.net|nswgf\.com|romslab\.com|dlpsgame\.com|ziperto\.com|steamunderground\.net/i.test(
             base
           )
         ) {
@@ -1333,12 +1461,13 @@ export function websiteSource(
             )
         }
 
+        if (searchTargets.length > 0) hadDedicatedSearch = true
         for (const target of searchTargets) {
-          if (signal.aborted) break
+          if (signal.aborted || verificationRequired) break
           try {
             const html = await page(target, true, signal)
             readAnyPage = true
-            const parsed = await parseCatalog(html)
+            const parsed = await parseCatalog(html, true)
             const matching = parsed.filter((game) =>
               matchesQuery(game.title, query)
             )
@@ -1352,14 +1481,25 @@ export function websiteSource(
             }
           } catch (error) {
             lastError = error
+            if (isSourceVerificationError(error)) {
+              verificationRequired = true
+              break
+            }
           }
         }
         // Variants are fallbacks; do not repeat successful searches.
-        if (gamesMap.size) break
+        if (gamesMap.size || verificationRequired) break
       }
 
-      // Se nenhum alvo de busca encontrou jogos, tenta o catálogo geral como fallback
-      if (gamesMap.size === 0 && !signal.aborted) {
+      // Se nenhum alvo de busca conseguiu ler a fonte (ou fonte não tem busca dedicada),
+      // tenta o catálogo geral como fallback — mas nunca repete se já exigiu verificação Cloudflare
+      // ou se a busca dedicada do próprio site já respondeu HTTP 200 sem resultados.
+      if (
+        gamesMap.size === 0 &&
+        !signal.aborted &&
+        !verificationRequired &&
+        !(hadDedicatedSearch && readAnyPage)
+      ) {
         try {
           const html = await page(
             new URL(config.catalogPath, base).href,
@@ -1405,6 +1545,12 @@ export function websiteSource(
       theme?: string
     }) {
       const signal = AbortSignal.timeout(22000)
+      if (manifest.id === ORBISPATCHES_SOURCE_ID) {
+        return orbisPatchesCatalog(manifest, base, options, signal)
+      }
+      if (manifest.id === WIIU_DOWNLOADER_SOURCE_ID) {
+        return wiiuDownloaderCatalog(manifest, options, signal)
+      }
       config = sourceRuleConfig(manifest.id, config)
       const pageNum = options?.page || 1
       const letter = options?.letter
@@ -1536,6 +1682,75 @@ export function websiteSource(
             ).href
           )
         }
+      } else if (
+        /nxbrew\.net|nswgf\.com|romslab\.com|dlpsgame\.com|ziperto\.com/i.test(
+          base
+        )
+      ) {
+        if (letter && letter !== 'All') {
+          if (pageNum > 1) {
+            targetUrls.push(
+              new URL(
+                `/page/${pageNum}/?s=${encodeURIComponent(letter)}`,
+                base
+              ).href
+            )
+          } else {
+            targetUrls.push(
+              new URL(`/?s=${encodeURIComponent(letter)}`, base).href
+            )
+            targetUrls.push(new URL('/', base).href)
+          }
+        } else if (theme && theme !== 'all') {
+          if (theme === 'coop') {
+            targetUrls.push(
+              new URL(
+                pageNum > 1
+                  ? `/page/${pageNum}/?s=multiplayer`
+                  : '/?s=multiplayer',
+                base
+              ).href
+            )
+          } else if (theme === 'action') {
+            targetUrls.push(
+              new URL(
+                pageNum > 1
+                  ? `/category/action/page/${pageNum}/`
+                  : '/category/action/',
+                base
+              ).href
+            )
+            targetUrls.push(
+              new URL(
+                pageNum > 1 ? `/page/${pageNum}/?s=action` : '/?s=action',
+                base
+              ).href
+            )
+          } else if (theme === 'rpg') {
+            targetUrls.push(
+              new URL(
+                pageNum > 1
+                  ? `/category/rpg/page/${pageNum}/`
+                  : '/category/rpg/',
+                base
+              ).href
+            )
+            targetUrls.push(
+              new URL(
+                pageNum > 1 ? `/page/${pageNum}/?s=rpg` : '/?s=rpg',
+                base
+              ).href
+            )
+          } else {
+            targetUrls.push(
+              new URL(pageNum > 1 ? `/page/${pageNum}/` : '/', base).href
+            )
+          }
+        } else {
+          targetUrls.push(
+            new URL(pageNum > 1 ? `/page/${pageNum}/` : '/', base).href
+          )
+        }
       } else {
         if (pageNum === 1) {
           targetUrls.push(new URL('/', base).href)
@@ -1546,6 +1761,8 @@ export function websiteSource(
 
       let games: GhostSearchResult[] = []
       let fetchedHtml = ''
+      let lastError: unknown
+      let verificationRequired = false
       for (const target of targetUrls) {
         try {
           fetchedHtml = await page(target, true, signal)
@@ -1557,7 +1774,12 @@ export function websiteSource(
             games = valid
             break
           }
-        } catch {
+        } catch (err) {
+          lastError = err
+          if (isSourceVerificationError(err)) {
+            verificationRequired = true
+            break
+          }
           // Segue para a próxima URL de fallback
         }
       }
@@ -1605,6 +1827,19 @@ export function websiteSource(
         }
       }
 
+      if (games.length === 0 && verificationRequired) {
+        return {
+          games: [],
+          hasMore: false,
+          totalEstimated: 0,
+          verificationRequired: true,
+          error:
+            lastError instanceof Error
+              ? lastError.message
+              : `${manifest.name} exige verificação de acesso no navegador.`
+        }
+      }
+
       const hasMore = Boolean(
         games.length >= 10 ||
         /class=["'][^"']*(?:next|pagination)[^"']*["']/i.test(fetchedHtml) ||
@@ -1618,6 +1853,17 @@ export function websiteSource(
       }
     },
     async getDetails(id) {
+      if (manifest.id === ORBISPATCHES_SOURCE_ID) {
+        return orbisPatchesDetails(
+          manifest,
+          base,
+          id,
+          AbortSignal.timeout(20000)
+        )
+      }
+      if (manifest.id === WIIU_DOWNLOADER_SOURCE_ID) {
+        return wiiuDownloaderDetails(manifest, id, AbortSignal.timeout(20000))
+      }
       const html = await page(id, false)
       const pc = pcSource(manifest.id)
       // Alguns sites (GameBounty) não renderizam <h1> no servidor: usa og:title/<title>.
@@ -1897,7 +2143,9 @@ export function websiteSource(
         title: rawTitle,
         version,
         coverUrl,
-        platform: config.platform,
+        platform: /dlpsgame\.com|ziperto\.com/i.test(base)
+          ? detectPlatformFromTitleOrUrl(rawTitle, id, config.platform)
+          : config.platform,
         providerId: manifest.id,
         providerName: manifest.name,
         size: meta.size,

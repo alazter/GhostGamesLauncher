@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
+  faListUl,
   faCheckCircle,
   faClock,
   faCodeBranch,
   faCog,
   faDownload,
   faExclamationTriangle,
+  faFileImport,
   faFolderOpen,
   faSearch,
   faShieldAlt,
@@ -17,7 +19,11 @@ import {
   faWrench
 } from '@fortawesome/free-solid-svg-icons'
 import { faGithub, faGitlab } from '@fortawesome/free-brands-svg-icons'
-import type { RecompListItem, RecompState } from 'common/types/recomp'
+import type {
+  RecompListItem,
+  RecompState,
+  RecompSwitchFilesStatus
+} from 'common/types/recomp'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import {
   Dialog,
@@ -29,6 +35,8 @@ import AutoScroll from './AutoScroll'
 import RecompLogo from './RecompLogo'
 import { buildCompatibleRomInfo } from './romCompatibility'
 import './recomp.css'
+import { recompProjectFlag } from './projectStatus'
+import { NotesWindow, WarningSign } from './NotesWindow'
 
 const PAGE_SIZE = 60
 
@@ -83,18 +91,50 @@ export function SetupView({
     state.settings.romsDirectory
   )
   const [autoUpdate, setAutoUpdate] = useState(state.settings.autoUpdate)
+  const [dlssAuto, setDlssAuto] = useState(state.settings.dlssAuto !== false)
+  const [ps4Modules, setPs4Modules] = useState(state.settings.ps4Modules || '')
+  const [prodKeys, setProdKeys] = useState(state.settings.prodKeys || '')
+  const [switchFirmware, setSwitchFirmware] = useState(
+    state.settings.switchFirmware || ''
+  )
+  const [switchStatus, setSwitchStatus] = useState<RecompSwitchFilesStatus>()
   const [saving, setSaving] = useState(false)
+  const [rescanning, setRescanning] = useState(false)
   const [error, setError] = useState('')
 
-  const pick = async (kind: 'install' | 'roms') => {
+  // O que o Ghost vai usar de chaves e firmware (o escolhido ou o achado nos emuladores), refeito ao editar.
+  useEffect(() => {
+    let alive = true
+    const timer = setTimeout(() => {
+      window.api
+        .recompSwitchFilesStatus({ prodKeys, switchFirmware, romsDirectory })
+        .then((status) => alive && setSwitchStatus(status))
+        .catch(() => undefined)
+    }, 300)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [prodKeys, switchFirmware, romsDirectory])
+
+  const pick = async (
+    kind: 'install' | 'roms' | 'keys' | 'firmware' | 'ps4modules'
+  ) => {
     // Abre o seletor no caminho que já está no campo (digitado ou salvo).
-    const folder = await window.api.recompPickFolder(
-      kind,
-      kind === 'install' ? installDirectory : romsDirectory
-    )
+    const current = {
+      install: installDirectory,
+      roms: romsDirectory,
+      keys: prodKeys,
+      firmware: switchFirmware,
+      ps4modules: ps4Modules
+    }[kind]
+    const folder = await window.api.recompPickFolder(kind, current)
     if (!folder) return
     if (kind === 'install') setInstallDirectory(folder)
-    else setRomsDirectory(folder)
+    else if (kind === 'roms') setRomsDirectory(folder)
+    else if (kind === 'keys') setProdKeys(folder)
+    else if (kind === 'ps4modules') setPs4Modules(folder)
+    else setSwitchFirmware(folder)
   }
 
   const save = async () => {
@@ -105,7 +145,11 @@ export function SetupView({
         await window.api.recompSaveSettings({
           installDirectory,
           romsDirectory,
-          autoUpdate
+          autoUpdate,
+          prodKeys,
+          switchFirmware,
+          dlssAuto,
+          ps4Modules: ps4Modules.trim() || undefined
         })
       )
     } catch (err) {
@@ -170,6 +214,19 @@ export function SetupView({
           <button type="button" onClick={() => void pick('roms')}>
             <FontAwesomeIcon icon={faFolderOpen} /> Escolher
           </button>
+          <button
+            type="button"
+            disabled={rescanning || !state.settings.romsDirectory}
+            title="O Ghost já acompanha a pasta sozinho; use se uma ROM nova não apareceu"
+            onClick={() => {
+              setRescanning(true)
+              void window.api
+                .recompRescanRoms()
+                .finally(() => setRescanning(false))
+            }}
+          >
+            <FontAwesomeIcon icon={faSearch} spin={rescanning} /> Ler de novo
+          </button>
         </div>
         <small>
           As subpastas também são lidas. Pode ser a pasta principal (ex.:
@@ -180,6 +237,82 @@ export function SetupView({
         <RomFolderTip />
       </div>
 
+      <div className="recompSetupField">
+        <span className="recompSetupLabel">
+          3. Chaves do Switch (prod.keys) <em>opcional</em>
+        </span>
+        <div className="recompSetupRow">
+          <input
+            value={prodKeys}
+            onChange={(event) => setProdKeys(event.target.value)}
+            placeholder={
+              switchStatus?.keysSource === 'detected'
+                ? `Automático: ${switchStatus.keys}`
+                : 'Ex.: C:\\Users\\você\\AppData\\Roaming\\citron\\keys\\prod.keys'
+            }
+            spellCheck={false}
+          />
+          <button type="button" onClick={() => void pick('keys')}>
+            <FontAwesomeIcon icon={faFolderOpen} /> Escolher
+          </button>
+        </div>
+        <SwitchFileStatus
+          found={switchStatus?.keys}
+          source={switchStatus?.keysSource}
+          invalid={switchStatus?.keysInvalid}
+          invalidText="Este arquivo não tem as chaves (header_key). Escolha o prod.keys do seu console."
+          missingText="Não achei o prod.keys nos emuladores (Ryujinx, yuzu, Citron, Sudachi, Eden...) nem no RetroBat. Escolha o arquivo aqui."
+        />
+      </div>
+
+      <div className="recompSetupField">
+        <span className="recompSetupLabel">
+          4. Firmware do Switch <em>opcional</em>
+        </span>
+        <div className="recompSetupRow">
+          <input
+            value={switchFirmware}
+            onChange={(event) => setSwitchFirmware(event.target.value)}
+            placeholder={
+              switchStatus?.firmwareSource === 'detected'
+                ? `Automático: ${switchStatus.firmware}`
+                : 'Ex.: ...\\citron\\nand\\system\\Contents\\registered'
+            }
+            spellCheck={false}
+          />
+          <button type="button" onClick={() => void pick('firmware')}>
+            <FontAwesomeIcon icon={faFolderOpen} /> Escolher
+          </button>
+        </div>
+        <SwitchFileStatus
+          found={
+            switchStatus?.firmware &&
+            `${switchStatus.firmware} (${switchStatus.firmwareFiles || 0} arquivos .nca)`
+          }
+          source={switchStatus?.firmwareSource}
+          invalid={switchStatus?.firmwareInvalid}
+          invalidText="Esta pasta não tem os arquivos .nca do firmware. Escolha a pasta registered."
+          missingText="Não achei firmware nos emuladores nem no RetroBat. Alguns recomps (ex.: SMM2 DX) precisam dele: escolha a pasta aqui."
+        />
+      </div>
+
+      <div className="recompSetupField">
+        <span className="recompSetupLabel">
+          5. Módulos do sistema do PS4 (sys_modules) <em>opcional</em>
+        </span>
+        <div className="recompSetupRow">
+          <input
+            value={ps4Modules}
+            onChange={(event) => setPs4Modules(event.target.value)}
+            placeholder="Vazio: o Ghost procura no shadPS4 (ex.: ...\\shadps4\\user\\sys_modules)"
+            spellCheck={false}
+          />
+          <button type="button" onClick={() => void pick('ps4modules')}>
+            <FontAwesomeIcon icon={faFolderOpen} /> Escolher
+          </button>
+        </div>
+      </div>
+
       <label className="recompSetupCheck">
         <input
           type="checkbox"
@@ -187,6 +320,30 @@ export function SetupView({
           onChange={(event) => setAutoUpdate(event.target.checked)}
         />
         Atualizar os recomps instalados automaticamente quando sair versão nova
+      </label>
+
+      <label className="recompSetupCheck">
+        <input
+          type="checkbox"
+          checked={dlssAuto}
+          onChange={(event) => setDlssAuto(event.target.checked)}
+        />
+        <span>
+          Instalar o NVIDIA DLSS nos recomps que usam (placa RTX), do GitHub
+          oficial da NVIDIA (
+          <a
+            href="#"
+            onClick={(event) => {
+              event.preventDefault()
+              window.api.openExternalUrl(
+                'https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt'
+              )
+            }}
+          >
+            licença NVIDIA RTX SDKs
+          </a>
+          )
+        </span>
       </label>
 
       {error && <div className="recompError">{error}</div>}
@@ -230,6 +387,39 @@ export function SetupView({
   )
 }
 
+/** Linha de status das chaves/firmware: o que será usado, de onde veio, ou o que falta. */
+function SwitchFileStatus({
+  found,
+  source,
+  invalid,
+  invalidText,
+  missingText
+}: {
+  found?: string | false
+  source?: RecompSwitchFilesStatus['keysSource']
+  invalid?: boolean
+  invalidText: string
+  missingText: string
+}) {
+  if (!source) return <small>Procurando…</small>
+  return (
+    <small
+      className={`recompSetupStatus ${found && !invalid ? 'isOk' : 'isMissing'}`}
+    >
+      <FontAwesomeIcon
+        icon={found && !invalid ? faCheckCircle : faExclamationTriangle}
+      />{' '}
+      {invalid && `${invalidText} `}
+      {found
+        ? `${source === 'chosen' ? 'Usando o escolhido' : invalid ? 'Por enquanto, usando o achado automaticamente' : 'Achado automaticamente'}: ${found}`
+        : missingText}
+      {found && source === 'detected' && !invalid
+        ? ' (deixe vazio para manter assim)'
+        : ''}
+    </small>
+  )
+}
+
 const ROM_TIP_SEEN = 'ghost.recompRomTipSeen'
 
 /**
@@ -269,12 +459,64 @@ export function RomFolderTip({
   )
 }
 
+/** Se a linha da ROM tem um texto de dica (o que o recomp aceita / qual ROM é a compatível). */
+export function romLineHasHint(item: RecompListItem): boolean {
+  if (item.romHow === 'none') return false
+  const compatible = buildCompatibleRomInfo(item)
+  const info = Boolean(compatible.description || compatible.details.length)
+  if (!item.rom) return info
+  return info && Boolean(item.rom.unverified || item.rom.warning)
+}
+
+/** O card tem mensagens (e se alguma é um aviso importante): usado no botão de mensagens e na tag "!" da capa. */
+export function recompCardNotes(
+  item: RecompListItem,
+  state: RecompState
+): { has: boolean; alert: boolean } {
+  const job = state.jobs[item.id]
+  const installed = state.installed[item.id] || item.installed
+  const updateAvailable = Boolean(
+    installed && item.tag && installed.tag !== item.tag
+  )
+  const manualValues = state.settings.manualInputs?.[item.id] || {}
+  const missingInputs = (item.manualInputs || []).filter(
+    (input) => !input.optional && !manualValues[input.id]
+  )
+  // Pede ação do usuário: erro, não dá para instalar, faltam arquivos extras, ROM que não confere ou
+  // recomp instalado que ainda não foi preparado.
+  const alert =
+    job?.status === 'error' ||
+    !item.supported ||
+    (missingInputs.length > 0 && (!installed || updateAvailable)) ||
+    Boolean(item.rom && (item.rom.warning || item.rom.unverified)) ||
+    Boolean(installed && item.prepare && installed.prepared === false)
+  const has =
+    alert ||
+    romLineHasHint(item) ||
+    (job?.status === 'done' && Boolean(job.message))
+  return { has, alert }
+}
+
+/** A dica da ROM em texto corrido, para o painel de mensagens do card. */
+export function romHintText(item: RecompListItem): string {
+  const compatible = buildCompatibleRomInfo(item)
+  const text =
+    compatible.plainText ||
+    [compatible.description, ...compatible.details].filter(Boolean).join(' · ')
+  return item.rom
+    ? `ROM compatível: ${text}`
+    : `Aceita: ${text}. Coloque na sua pasta de ROMs: o Ghost reconhece e prepara sozinho.`
+}
+
 export function RomLine({
   item,
-  onClear
+  onClear,
+  hideHint
 }: {
   item: RecompListItem
   onClear?: () => void
+  /** Card da busca: a dica longa fica atrás do botão de mensagens. */
+  hideHint?: boolean
 }) {
   const compatible = buildCompatibleRomInfo(item)
   if (item.rom) {
@@ -333,7 +575,7 @@ export function RomLine({
             </button>
           )}
         </div>
-        {isIncompatible && hasCompatInfo && (
+        {!hideHint && isIncompatible && hasCompatInfo && (
           <AutoScroll
             vertical
             className="recompRomHint incompatible"
@@ -368,27 +610,41 @@ export function RomLine({
         </AutoScroll>
       </div>
       {/* O que este recomp aceita, direto do recomplauncher.json do desenvolvedor. */}
-      {(compatible.description || compatible.details.length > 0) && (
-        <AutoScroll
-          vertical
-          className="recompRomHint"
-          title={compatible.plainText}
-        >
-          <b>Aceita:</b>{' '}
-          {compatible.description || compatible.details.join(' · ')}
-          {compatible.description && compatible.details.length > 0 && (
-            <span className="recompRomHintMeta">
-              {compatible.details.join(' · ')}
+      {!hideHint &&
+        (compatible.description || compatible.details.length > 0) && (
+          <AutoScroll
+            vertical
+            className="recompRomHint"
+            title={compatible.plainText}
+          >
+            <b>Aceita:</b>{' '}
+            {compatible.description || compatible.details.join(' · ')}
+            {compatible.description && compatible.details.length > 0 && (
+              <span className="recompRomHintMeta">
+                {compatible.details.join(' · ')}
+              </span>
+            )}
+            <span>
+              {' '}
+              Coloque na sua pasta de ROMs: o Ghost reconhece e prepara sozinho.
             </span>
-          )}
-          <span>
-            {' '}
-            Coloque na sua pasta de ROMs: o Ghost reconhece e prepara sozinho.
-          </span>
-        </AutoScroll>
-      )}
+          </AutoScroll>
+        )}
     </>
   )
+}
+
+/** Rótulo curto do botão Instalar quando o recomp não pode ser instalado (o motivo completo fica na dica e no aviso). */
+export function recompUnavailableLabel(reason?: string): string {
+  const text = reason || ''
+  if (/suspeito/i.test(text)) return 'Arquivo suspeito'
+  if (/em breve|não lançado/i.test(text)) return 'Ainda não lançado'
+  if (/código-fonte/i.test(text)) return 'Só código-fonte'
+  if (/não é um jogo/i.test(text)) return 'Não é um jogo'
+  if (/instalador/i.test(text)) return 'Use o instalador'
+  if (/release/i.test(text)) return 'Sem release'
+  if (/formato/i.test(text)) return 'Formato não suportado'
+  return 'Indisponível'
 }
 
 export type RecompAction =
@@ -447,6 +703,45 @@ const SCAN_LABELS = {
   }
 } as const
 
+/** As indicações que o RecompLauncher mostra no card: projeto encerrado, pacote multi-jogos e configuração. */
+function RecompFlags({ item }: { item: RecompListItem }) {
+  const flags: Array<{ text: string; tone: string; title?: string }> = []
+  const project = recompProjectFlag(item)
+  if (project) flags.push(project)
+  if (item.packageName)
+    flags.push({
+      text: `Faz parte de ${item.packageName}${item.packageGameCount ? ` · ${item.packageGameCount} jogos` : ''}`,
+      tone: 'info'
+    })
+  if (item.easySetup)
+    flags.push({
+      text: 'Configuração fácil',
+      tone: 'ok',
+      title: 'O launcher do projeto prepara o jogo para você.'
+    })
+  else if (item.setupRequired)
+    flags.push({
+      text: 'Configuração necessária',
+      tone: 'warn',
+      title:
+        'O jogo precisa de passos manuais antes de jogar (veja os detalhes).'
+    })
+  if (!flags.length) return null
+  return (
+    <div className="recompFlags">
+      {flags.map((flag) => (
+        <span
+          key={flag.text}
+          className={`recompFlag ${flag.tone}`}
+          title={flag.title}
+        >
+          {flag.text}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** Selo "Seguro" (checagem antivírus do RecompLauncher) e os outros estados da checagem. */
 export function ScanBadge({
   scan,
@@ -475,7 +770,9 @@ export function RecompActions({
   state,
   busy,
   onAction,
-  part = 'all'
+  part = 'all',
+  notes,
+  onInstall
 }: {
   item: RecompListItem
   state: RecompState
@@ -483,6 +780,19 @@ export function RecompActions({
   onAction: (action: RecompAction, id: string) => void
   /** 'status': só progresso e mensagens; 'buttons': só os botões (linha de versão nos detalhes). */
   part?: 'all' | 'status' | 'buttons'
+  /** Troca o "Instalar" do card: em vez de instalar direto, abre os detalhes do jogo (fontes, versões e pasta). */
+  onInstall?: () => void
+  /**
+   * Card da busca: os avisos longos (erro, aviso de ROM, arquivos extras…) ficam fechados atrás de um botão de
+   * mensagens; `extra` diz se há outra mensagem fora daqui (a dica da ROM) que o mesmo botão abre.
+   */
+  notes?: {
+    /** Elemento que abriu a janela de mensagens (botão ou placa); `null` = fechada. */
+    anchor: HTMLElement | null
+    setAnchor: (anchor: HTMLElement | null) => void
+    extra: boolean
+    hint?: string
+  }
 }) {
   const job = state.jobs[item.id]
   const running = job && !['done', 'error'].includes(job.status)
@@ -499,17 +809,195 @@ export function RecompActions({
   const showStatus = part !== 'buttons'
   const showButtons = part !== 'status'
   // Avisos antes de trocar uma ROM já detectada ou de instalar sem a ROM.
-  const [confirm, setConfirm] = useState<'rom' | 'install'>()
+  const [confirm, setConfirm] = useState<'rom' | 'install' | 'inputs'>()
   const needsRom = item.romHow !== 'none'
   const chooseRom = () =>
     item.rom && item.rom.method !== 'manual'
       ? setConfirm('rom')
       : onAction('rom', item.id)
-  const install = () =>
+  // Arquivos extras que o recomp pede além da ROM (módulos do PS4, disco 2...): o usuário escolhe aqui.
+  const manualInputs = item.manualInputs || []
+  const manualValues = state.settings.manualInputs?.[item.id] || {}
+  const missingInputs = manualInputs.filter(
+    (input) => !input.optional && !manualValues[input.id]
+  )
+  const [inputError, setInputError] = useState('')
+  const pickInput = async (inputId: string, pick?: 'file' | 'folder') => {
+    setInputError('')
+    try {
+      await window.api.recompSetInput(item.id, inputId, { pick })
+    } catch (error) {
+      setInputError(error instanceof Error ? error.message : String(error))
+    }
+  }
+  const clearInput = async (inputId: string) => {
+    setInputError('')
+    try {
+      await window.api.recompSetInput(item.id, inputId, { path: null })
+    } catch (error) {
+      setInputError(error instanceof Error ? error.message : String(error))
+    }
+  }
+  const installAfterInputs = () =>
     needsRom && !item.rom ? setConfirm('install') : onAction('install', item.id)
+  const install = () =>
+    onInstall
+      ? onInstall()
+      : missingInputs.length
+        ? setConfirm('inputs')
+        : installAfterInputs()
+  const unavailableReason = item.supported
+    ? undefined
+    : item.unsupportedReason || 'Este recomp ainda não pode ser instalado.'
+  // Erro, aviso de não instalável, arquivos extras e a mensagem de concluído.
+  const messages = (
+    <>
+      {notes && needsPrepare && !running && (
+        <div className="recompUnsupported">
+          Instalado, mas falta preparar o jogo com a sua ROM: clique em
+          Preparar.
+        </div>
+      )}
+      {job?.status === 'error' && (
+        <div
+          className="recompError small"
+          onClick={() => onAction('dismiss', item.id)}
+          title="Clique para fechar"
+        >
+          {job.error}
+        </div>
+      )}
+      {job?.status === 'done' && job.message && (
+        <div
+          className="recompDone"
+          onClick={() => onAction('dismiss', item.id)}
+          title="Clique para fechar"
+        >
+          {job.message}
+        </div>
+      )}
+      {!item.supported && (
+        <div className="recompUnsupported">{item.unsupportedReason}</div>
+      )}
+      {item.supported &&
+        missingInputs.length > 0 &&
+        (!installed || updateAvailable) && (
+          <div className="recompUnsupported">
+            Pede arquivos extras além da ROM:{' '}
+            {missingInputs.map((input) => input.label).join('; ')}. O Ghost pede
+            cada um ao clicar em Instalar.
+          </div>
+        )}
+    </>
+  )
+
   return (
     <>
-      {confirm && (
+      {confirm === 'inputs' && (
+        <Dialog
+          showCloseButton
+          onClose={() => setConfirm(undefined)}
+          className="recompConfirmDialog"
+        >
+          <DialogHeader>
+            Arquivos extras de {item.game || item.name}
+          </DialogHeader>
+          <DialogContent>
+            <p>
+              Além da ROM, este recomp pede os arquivos abaixo. Escolha cada um
+              no seu computador: o Ghost guarda o caminho e entrega ao recomp na
+              preparação e ao abrir o jogo.
+            </p>
+            <div className="recompInputsList">
+              {manualInputs.map((input) => {
+                const chosen = manualValues[input.id]
+                return (
+                  <div
+                    key={input.id}
+                    className={`recompInputRow${chosen ? ' chosen' : ''}`}
+                  >
+                    <div className="recompInputText">
+                      <b>{input.label}</b>
+                      <em>
+                        {chosen ||
+                          (input.optional
+                            ? 'Opcional · não escolhido'
+                            : 'Obrigatório · não escolhido')}
+                      </em>
+                    </div>
+                    <div className="recompInputButtons">
+                      {input.acceptsFile && (
+                        <button
+                          type="button"
+                          className="recompGhostBtn"
+                          onClick={() => void pickInput(input.id, 'file')}
+                        >
+                          <FontAwesomeIcon icon={faFileImport} />{' '}
+                          {input.extensions.length
+                            ? `Arquivo (${input.extensions.map((ext) => `.${ext}`).join(', ')})`
+                            : 'Arquivo'}
+                        </button>
+                      )}
+                      {input.acceptsFolder && (
+                        <button
+                          type="button"
+                          className="recompGhostBtn"
+                          onClick={() => void pickInput(input.id, 'folder')}
+                        >
+                          <FontAwesomeIcon icon={faFolderOpen} /> Pasta
+                        </button>
+                      )}
+                      {chosen && (
+                        <button
+                          type="button"
+                          className="recompIconBtn danger"
+                          title="Limpar"
+                          aria-label={`Limpar ${input.label}`}
+                          onClick={() => void clearInput(input.id)}
+                        >
+                          <FontAwesomeIcon icon={faTimes} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            {inputError && <p className="recompError small">{inputError}</p>}
+          </DialogContent>
+          <DialogFooter>
+            <button
+              type="button"
+              className="recompPrimaryBtn"
+              disabled={busy || missingInputs.length > 0}
+              title={
+                missingInputs.length
+                  ? `Falta escolher: ${missingInputs.map((input) => input.label).join('; ')}`
+                  : undefined
+              }
+              onClick={() => {
+                setConfirm(undefined)
+                if (!installed || updateAvailable) installAfterInputs()
+              }}
+            >
+              <FontAwesomeIcon icon={faDownload} />{' '}
+              {!installed || updateAvailable
+                ? missingInputs.length
+                  ? `Falta escolher ${missingInputs.length}`
+                  : 'Instalar'
+                : 'Pronto'}
+            </button>
+            <button
+              type="button"
+              className="recompGhostBtn"
+              onClick={() => setConfirm(undefined)}
+            >
+              Fechar
+            </button>
+          </DialogFooter>
+        </Dialog>
+      )}
+      {confirm && confirm !== 'inputs' && (
         <Dialog
           showCloseButton
           onClose={() => setConfirm(undefined)}
@@ -655,27 +1143,21 @@ export function RecompActions({
           </span>
         </div>
       )}
-      {showStatus && job?.status === 'error' && (
-        <div
-          className="recompError small"
-          onClick={() => onAction('dismiss', item.id)}
-          title="Clique para fechar"
-        >
-          {job.error}
-        </div>
-      )}
-      {showStatus && job?.status === 'done' && job.message && (
-        <div
-          className="recompDone"
-          onClick={() => onAction('dismiss', item.id)}
-          title="Clique para fechar"
-        >
-          {job.message}
-        </div>
-      )}
-      {showStatus && !item.supported && (
-        <div className="recompUnsupported">{item.unsupportedReason}</div>
-      )}
+      {showStatus &&
+        (notes ? (
+          // Card da busca: as mensagens abrem numa janela ao lado do card (o card não muda).
+          <NotesWindow
+            anchor={notes.anchor}
+            cardSelector=".recompCard"
+            title={item.game || item.name}
+            onClose={() => notes.setAnchor(null)}
+          >
+            {notes.hint && <div className="recompRomHint">{notes.hint}</div>}
+            {messages}
+          </NotesWindow>
+        ) : (
+          messages
+        ))}
 
       {showButtons && (
         <div className="recompActions">
@@ -690,11 +1172,23 @@ export function RecompActions({
           ) : !installed ? (
             <button
               type="button"
-              className="recompPrimaryBtn"
-              disabled={!item.supported || busy}
+              className={`recompPrimaryBtn${unavailableReason ? ' unavailable' : ''}`}
+              disabled={!!unavailableReason || busy}
+              title={
+                unavailableReason
+                  ? `Não dá para instalar pelo Ghost: ${unavailableReason}`
+                  : missingInputs.length
+                    ? `Este recomp pede arquivos extras além da ROM: ${missingInputs.map((input) => input.label).join('; ')}. Clique para escolhê-los e instalar.`
+                    : undefined
+              }
               onClick={install}
             >
-              <FontAwesomeIcon icon={faDownload} /> Instalar
+              <FontAwesomeIcon
+                icon={unavailableReason ? faExclamationTriangle : faDownload}
+              />{' '}
+              {unavailableReason
+                ? recompUnavailableLabel(unavailableReason)
+                : 'Instalar'}
             </button>
           ) : updateAvailable ? (
             <button
@@ -719,21 +1213,23 @@ export function RecompActions({
               <FontAwesomeIcon icon={faCheckCircle} /> Na Biblioteca
             </span>
           )}
-          {!running && item.supported && (!installed || updateAvailable) && (
+          {!running && (!installed || updateAvailable) && (
             <button
               type="button"
               className={`recompIconBtn${inManualQueue ? ' activeManual' : ''}`}
               title={
-                inManualQueue
-                  ? 'Na fila manual em Downloads (Baixando agora) · clique para remover'
-                  : 'Adicionar à fila manual em Downloads (aguardar ROM compatível sem baixar agora)'
+                unavailableReason && !inManualQueue
+                  ? `Não dá para pôr na fila: ${unavailableReason}`
+                  : inManualQueue
+                    ? 'Na fila manual em Downloads (Baixando agora) · clique para remover'
+                    : 'Adicionar à fila manual em Downloads (aguardar ROM compatível sem baixar agora)'
               }
               aria-label={
                 inManualQueue
                   ? `Remover ${item.game || item.name} da fila manual`
                   : `Adicionar ${item.game || item.name} à fila manual em Downloads`
               }
-              disabled={busy}
+              disabled={busy || (!!unavailableReason && !inManualQueue)}
               onClick={() =>
                 onAction(
                   inManualQueue ? 'removeManual' : 'queueManual',
@@ -742,6 +1238,22 @@ export function RecompActions({
               }
             >
               <FontAwesomeIcon icon={inManualQueue ? faCheckCircle : faClock} />
+            </button>
+          )}
+          {manualInputs.length > 0 && (
+            <button
+              type="button"
+              className={`recompIconBtn${missingInputs.length ? ' attention' : ''}`}
+              title={
+                missingInputs.length
+                  ? `Arquivos extras do recomp · falta escolher: ${missingInputs.map((input) => input.label).join('; ')}`
+                  : 'Arquivos extras do recomp (todos escolhidos)'
+              }
+              aria-label="Arquivos extras do recomp"
+              disabled={!!running}
+              onClick={() => setConfirm('inputs')}
+            >
+              <FontAwesomeIcon icon={faFileImport} />
             </button>
           )}
           <button
@@ -777,6 +1289,29 @@ export function RecompActions({
               }
             />
           </button>
+          {notes &&
+            (() => {
+              const { has, alert } = recompCardNotes(item, state)
+              if (!has) return null
+              return (
+                <button
+                  type="button"
+                  className={`recompIconBtn recompNotesBtn${notes.anchor ? ' open' : ''}${alert ? ' alert' : ''}`}
+                  title={
+                    notes.anchor
+                      ? 'Fechar as mensagens'
+                      : 'Ver as mensagens deste recomp'
+                  }
+                  aria-label="Mensagens"
+                  aria-expanded={Boolean(notes.anchor)}
+                  onClick={(event) =>
+                    notes.setAnchor(notes.anchor ? null : event.currentTarget)
+                  }
+                >
+                  <FontAwesomeIcon icon={faListUl} />
+                </button>
+              )
+            })()}
           {installed && !running && (
             <button
               type="button"
@@ -810,14 +1345,28 @@ function RecompCard({
   const updateAvailable = Boolean(
     installed && item.tag && installed.tag !== item.tag
   )
+  // Avisos longos ficam fechados; o botão de mensagens (lista) abre e fecha.
+  const [notesAnchor, setNotesAnchor] = useState<HTMLElement | null>(null)
+  const cardNotes = recompCardNotes(item, state)
 
   return (
+    // O card todo abre os detalhes do jogo (fora dos botões, campos e da linha da ROM, que têm ação própria).
     <article
-      className={`recompCard${installed ? ' installed' : ''}${!item.supported ? ' unsupported' : ''}`}
+      className={`recompCard${installed ? ' installed' : ''}${!item.supported ? ' unsupported' : ''}${onOpen ? ' clickable' : ''}`}
+      onClick={(event) => {
+        if (!onOpen) return
+        const target = event.target as HTMLElement
+        if (
+          target.closest(
+            'button, a, input, select, label, [role="button"], .recompRom'
+          )
+        )
+          return
+        onOpen(item.id)
+      }}
     >
       <div
         className="recompCover clickable"
-        onClick={() => onOpen?.(item.id)}
         title="Ver detalhes, avaliações e versões"
       >
         <img
@@ -830,6 +1379,8 @@ function RecompCard({
         />
         <span className="recompOrigin">{item.originName}</span>
         <ScanBadge scan={item.scan} className="onCover" />
+        {/* Placa de aviso: o recomp pede uma ação sua; um clique abre a janela de mensagens. */}
+        {cardNotes.alert && <WarningSign onOpen={setNotesAnchor} />}
         {/* Ordem na fila de instalação (1 = instalando agora): fica no canto superior direito. */}
         {state.jobs[item.id]?.position ? (
           <QueueBadge position={state.jobs[item.id].position!} />
@@ -843,11 +1394,7 @@ function RecompCard({
       </div>
       <div className="recompBody">
         {/* Nome do jogo em destaque; o nome do projeto recomp vem embaixo, menor. */}
-        <h3
-          title={item.game || item.name}
-          className="clickable"
-          onClick={() => onOpen?.(item.id)}
-        >
+        <h3 title={item.game || item.name} className="clickable">
           <AutoScroll>{item.game || item.name}</AutoScroll>
         </h3>
         {item.game && (
@@ -862,13 +1409,25 @@ function RecompCard({
             <span className="warn">instalado {installed.tag}</span>
           )}
         </div>
-        <RomLine item={item} onClear={() => onAction('clearRom', item.id)} />
+        <RecompFlags item={item} />
+        <RomLine
+          item={item}
+          onClear={() => onAction('clearRom', item.id)}
+          hideHint
+        />
 
         <RecompActions
           item={item}
           state={state}
           busy={busy}
           onAction={onAction}
+          onInstall={onOpen ? () => onOpen(item.id) : undefined}
+          notes={{
+            anchor: notesAnchor,
+            setAnchor: setNotesAnchor,
+            extra: romLineHasHint(item),
+            hint: romLineHasHint(item) ? romHintText(item) : undefined
+          }}
         />
       </div>
     </article>
@@ -894,9 +1453,22 @@ export default function RecompPanel({
   const [origin, setOrigin] = useState('')
   const [onlyWithRom, setOnlyWithRom] = useState(false)
   const [onlyInstalled, setOnlyInstalled] = useState(false)
+  // Filtros extras; "Só instalados" e "Ocultar instalados" se excluem.
+  const [hideInstalled, setHideInstalled] = useState(false)
+  const [onlyUpdates, setOnlyUpdates] = useState(false)
+  const [hideEnded, setHideEnded] = useState(false)
+  const [onlyEasySetup, setOnlyEasySetup] = useState(false)
+  const [hideUnsupported, setHideUnsupported] = useState(false)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  // Aviso passageiro (some sozinho): confirmações como "adicionado à fila manual".
+  const [toast, setToast] = useState('')
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(''), 6000)
+    return () => clearTimeout(timer)
+  }, [toast])
   const [debounced, setDebounced] = useState(query)
   const request = useRef(0)
   const finishedJobs = useRef('')
@@ -929,6 +1501,11 @@ export default function RecompPanel({
           origin: origin || undefined,
           onlyWithRom,
           onlyInstalled,
+          hideInstalled,
+          onlyUpdates,
+          hideEnded,
+          onlyEasySetup,
+          hideUnsupported,
           page: nextPage,
           pageSize: PAGE_SIZE
         })
@@ -945,7 +1522,17 @@ export default function RecompPanel({
         if (id === request.current) setLoading(false)
       }
     },
-    [debounced, origin, onlyWithRom, onlyInstalled]
+    [
+      debounced,
+      origin,
+      onlyWithRom,
+      onlyInstalled,
+      hideInstalled,
+      onlyUpdates,
+      hideEnded,
+      onlyEasySetup,
+      hideUnsupported
+    ]
   )
 
   useEffect(() => {
@@ -993,8 +1580,8 @@ export default function RecompPanel({
           return window.api.recompInstall(id)
         case 'queueManual': {
           const next = await window.api.recompQueueManual(id)
-          setNotice(
-            'Adicionado à fila manual em Downloads (Baixando agora). Quando a ROM compatível estiver pronta, confirme em Downloads para iniciar.'
+          setToast(
+            'Adicionado à fila manual em Downloads. Quando a ROM compatível estiver pronta, confirme lá para iniciar.'
           )
           return next
         }
@@ -1064,7 +1651,6 @@ export default function RecompPanel({
     <section className="recompPanel">
       <div className="recompToolbar">
         <div className="recompInfo">
-          <strong>Recomp</strong>
           <span>
             {total} recomp(s)
             {state.catalogCheckedAt &&
@@ -1075,22 +1661,12 @@ export default function RecompPanel({
               : ' · atualização automática desligada'}
           </span>
         </div>
+        {/* Logo + nome da loja à direita, com o "Atualizar catálogo" ao lado (só existe na aba Recomp).
+            A pasta de ROMs é vigiada sozinha; o "ler de novo" manual fica na tela de Pastas. */}
         <div className="recompToolbarActions">
-          <button
-            type="button"
-            className="recompGhostBtn"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                const next = await window.api.recompRescanRoms()
-                await load(1, false)
-                return next
-              })
-            }
-            title="Ler a pasta de ROMs de novo"
-          >
-            <FontAwesomeIcon icon={faSearch} /> Procurar ROMs
-          </button>
+          <span className="recompBrand">
+            <RecompLogo size={22} /> Recomp
+          </span>
           <button
             type="button"
             className="recompGhostBtn"
@@ -1142,9 +1718,61 @@ export default function RecompPanel({
           <input
             type="checkbox"
             checked={onlyInstalled}
-            onChange={(event) => setOnlyInstalled(event.target.checked)}
+            onChange={(event) => {
+              setOnlyInstalled(event.target.checked)
+              if (event.target.checked) setHideInstalled(false)
+            }}
           />{' '}
           Só instalados
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={hideInstalled}
+            onChange={(event) => {
+              setHideInstalled(event.target.checked)
+              if (event.target.checked) {
+                setOnlyInstalled(false)
+                setOnlyUpdates(false)
+              }
+            }}
+          />{' '}
+          Ocultar instalados
+        </label>
+        <label title="Só os instalados que têm versão nova">
+          <input
+            type="checkbox"
+            checked={onlyUpdates}
+            onChange={(event) => {
+              setOnlyUpdates(event.target.checked)
+              if (event.target.checked) setHideInstalled(false)
+            }}
+          />{' '}
+          Só com atualização
+        </label>
+        <label title="Esconde projetos arquivados ou que o desenvolvedor parou">
+          <input
+            type="checkbox"
+            checked={hideEnded}
+            onChange={(event) => setHideEnded(event.target.checked)}
+          />{' '}
+          Ocultar encerrados
+        </label>
+        <label title="Só os que o RecompLauncher marca como Configuração fácil">
+          <input
+            type="checkbox"
+            checked={onlyEasySetup}
+            onChange={(event) => setOnlyEasySetup(event.target.checked)}
+          />{' '}
+          Só configuração fácil
+        </label>
+        <label title="Esconde arquivo suspeito, ainda não lançado, só código-fonte e outros que não dá para instalar">
+          <input
+            type="checkbox"
+            checked={hideUnsupported}
+            onChange={(event) => setHideUnsupported(event.target.checked)}
+          />{' '}
+          Ocultar indisponíveis
         </label>
         {activeJobs.length > 0 && (
           <span className="recompJobsBadge">
@@ -1163,6 +1791,11 @@ export default function RecompPanel({
         <div className="recompError">{state.catalogWarning}</div>
       )}
       {notice && <div className="recompError">{notice}</div>}
+      {toast && (
+        <div className="recompToast" role="status" onClick={() => setToast('')}>
+          {toast}
+        </div>
+      )}
 
       {loading && !items.length ? (
         <div className="recompLoading">

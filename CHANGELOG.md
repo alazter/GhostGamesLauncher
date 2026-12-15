@@ -4,6 +4,14 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.2-beta — 15/12/2026
+
+- ⚡ **Inicialização muito mais rápida e executável portátil muito mais leve**: limpeza automática de chunks obsoletos em `build/assets`, remoção de binários Linux/macOS e cópias duplicadas de motores do `app.asar`, sourcemap separado do `main.js`, cache de leitura no `electron_store` e eliminação do congelamento ao buscar jogos ou mover a janela entre monitores.
+- 🎮 **4 novas fontes de consoles & addon Wii U Downloader**: DLPSGame, OrbisPatches (PS4), Wii U Downloader (com card dedicado em Plugins) e Ziperto.
+- 🕹️ **Avanços em Recomps**: expansão automática de 35 projetos multi-jogos (147 títulos individuais), tag "Baseado em `<Console>`" com logo oficial, fila manual ("Aguardar ROM Compatível" / "Baixar Mais Tarde"), extras/notas (DLSS, módulos PS4, bundle Switch, verificação de hash), isolamento `recompdata` e filtro de lixo em backups de saves.
+- 🏷️ **Tags personalizadas nas capas da Biblioteca (`CoverTag`)** com editor, chips e fitas preservando integralmente o tamanho e proporção das capas.
+- 🌐 **Correções definitivas de download direto**: liberação do relay `tunnel5.dlproxy.uk` do DataNodes para SteamUnderground e fontes nativas, download direto automático no AstralGames (`*.zeppla.online`, `mocha.my`, `pearcrypt.lol`) e seleção exata do ZeiLink real no ZeiGames (bloqueando `/files/` e Online Fix).
+
 ## 0.5.1-beta — 12/12/2026
 
 - 🎮 Grande evolução nos **Recomps**: extrator nativo de jogos de Switch (`prod.keys` e updates preenchidos automaticamente), pré-validação nativa de `.nup` (TOC/Title ID/Build ID) e verificação direta de Title ID em `.nsp`/`.nsz`/`.xci`/`.xcz` sem `prod.keys`, compilação automática headless do *Super Mario 3D Land Recompiled*, equivalência `.cci`↔`.3ds` (NCSD/NCCH), indicação copiável da **ROM compatível** e reconciliação de capas em recomps homônimos.

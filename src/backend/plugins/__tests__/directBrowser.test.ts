@@ -274,14 +274,14 @@ it.each([true, false])(
   }
 )
 
-it('scopes the observed Download Now relay to Anker without trusting lookalike hosts', () => {
+it('shares the observed DataNodes relay across native direct download sources without trusting lookalike hosts', () => {
   const relay = 'https://tunnel5.dlproxy.uk/file.zip'
   expect(
     NetworkGuard.validateUrl(relay, directDownloadManifest(false)).allowed
   ).toBe(true)
   expect(
     NetworkGuard.validateUrl(relay, directDownloadManifest(true)).allowed
-  ).toBe(false)
+  ).toBe(true)
   for (const url of [
     'https://tunnel5.dlproxy.uk.evil.test/file.zip',
     'https://unobserved.dlproxy.uk/file.zip'

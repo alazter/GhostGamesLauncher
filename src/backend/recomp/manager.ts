@@ -66,6 +66,9 @@ import type {
   RecompVersionInfo,
   RecompContentNeed,
   RecompEntry,
+  RecompExtras,
+  RecompCommunityMod,
+  RecompInstalledMod,
   RecompFeedback,
   RecompInstalled,
   RecompJob,
@@ -76,9 +79,32 @@ import type {
   RecompRomMatch,
   RecompSettings,
   RecompState,
+  RecompSwitchFilesStatus,
   RecompUpstream
 } from 'common/types/recomp'
 import { fromManifest, RecompCatalog } from './catalog'
+import { hiddenConsolePrepare } from './hiddenConsole'
+import { buildSwitchBundle, updateRequiredByLabel } from './switchBundle'
+import { findPs4Modules, wantsPs4Modules } from './ps4Modules'
+import { ensureDlss, hasNvidiaRtx, type DlssFile } from './dlss'
+import {
+  communityModsFromReadme,
+  isDlssInput,
+  looseModFile,
+  modFolderName,
+  modsFoldersOf,
+  nvidiaPrepareOptions,
+  ownModManagerHint,
+  programsIn
+} from './recompExtras'
+import {
+  githubSha256,
+  HASH_GITHUB_ONLY,
+  HASH_MISMATCH,
+  hashVerdict,
+  type HashApproval
+} from './hashCheck'
+import { isSwitchFilesError, localizeRecompStep } from './recompText'
 import {
   contentSignature,
   evaluateContent,
@@ -105,9 +131,15 @@ import {
   rankSwitchDlcs,
   findProdKeys,
   findSwitchFirmware,
+  firmwareNcaCount,
   readySwitchFolder,
+  userProdKeys,
   versionsInLabel
 } from './switchGame'
+
+/** Sem prod.keys: aponta para o campo das Pastas do Recomp, além dos lugares onde o Ghost procura sozinho. */
+const MISSING_KEYS =
+  'Este recomp pede o prod.keys do seu console e o Ghost não achou. Escolha o arquivo em Recomp > Pastas do Recomp > "3. Chaves do Switch (prod.keys)", ou coloque o prod.keys na pasta do Ryujinx, yuzu, Citron, Sudachi, Eden, suyu, torzu, na pasta bios do RetroBat ou na pasta de ROMs, e tente de novo.'
 import {
   acceptedExtensions,
   findBios,
@@ -145,6 +177,14 @@ interface StoredState {
   manualQueue?: Record<string, RecompManualItem>
   /** Marca a migração que desligou a atualização automática que vinha ligada por padrão. */
   autoUpdateDefaultOff?: boolean
+  /**
+   * Arquivos que não batem com o SHA-256 do catálogo mas batem com o GitHub e que o usuário mandou instalar
+   * ("Instalar mesmo assim"). Vale só para aquele arquivo exato (nome + SHA-256).
+   */
+  hashApprovals?: Record<
+    string,
+    HashApproval & { file?: string; approvedAt: string; catalogSha256?: string }
+  >
 }
 
 /** Código único de uma falha, para o usuário citar ao pedir ajuda (ex.: RCP-20261209-3F9A1C). */
@@ -1071,11 +1111,43 @@ export class RecompManager {
     }
   }
 
+  /**
+   * Pastas temporárias de instalação (`.ghost-recomp-<uuid>`, com o .zip baixado e a cópia extraída) que ficaram
+   * para trás quando o Ghost foi fechado ou travou no meio de uma instalação: o `finally` que as apaga não chegou
+   * a rodar. Na abertura nenhuma instalação está em andamento (cada uma cria uma pasta nova), então todas são
+   * sobra. `.ghost-recomp-pending` (arquivo guardado para "Instalar mesmo assim") não entra.
+   */
+  private async cleanLeftoverWork() {
+    const root = this.state.settings.installDirectory
+    if (!root || this.current || this.queue.length) return
+    for (const name of await readdir(root).catch((): string[] => [])) {
+      if (!/^\.ghost-recomp-[0-9a-f-]{36}$/i.test(name)) continue
+      const folder = join(root, name)
+      // Segurança extra: uma instalação que acabou de começar mexe na pasta; só some o que está parado há 1 h.
+      const changed = (await stat(folder).catch(() => undefined))?.mtimeMs
+      if (!changed || Date.now() - changed < 60 * 60 * 1000) continue
+      await rm(folder, { recursive: true, force: true })
+        .then(() =>
+          logInfo(
+            `[Recomp] Pasta temporária de instalação que sobrou removida: ${folder}`,
+            LogPrefix.Backend
+          )
+        )
+        .catch((error) =>
+          logWarning(
+            [`[Recomp] Não consegui remover ${folder}:`, error],
+            LogPrefix.Backend
+          )
+        )
+    }
+  }
+
   /** Remove instalações apagadas por fora (desinstaladas pela Biblioteca ou pasta removida). */
   private reconcile() {
     if (!this.repaired) {
       this.repaired = true
       this.repairLibrary()
+      void this.cleanLeftoverWork()
       void this.adoptAllUserData().then(() => this.syncSaves())
       // Ao fechar um recomp, a pasta de saves dele pode ter acabado de nascer: liga o backup e faz o primeiro.
       backendEvents.on('gameStatusUpdate', ({ runner, appName, status }) => {
@@ -1131,10 +1203,34 @@ export class RecompManager {
       throw new Error(
         'Use pastas diferentes para instalar os recomps e para as ROMs.'
       )
+    // Chaves e firmware do Switch são opcionais: vazio volta à detecção automática; escolhido tem de servir.
+    settings.prodKeys = settings.prodKeys?.trim() || undefined
+    settings.switchFirmware = settings.switchFirmware?.trim() || undefined
+    if (settings.prodKeys) {
+      const keys = await userProdKeys(settings.prodKeys)
+      if (!keys)
+        throw new Error(
+          'O prod.keys escolhido não serve: escolha o arquivo prod.keys do seu console (ou a pasta que tem ele).'
+        )
+      settings.prodKeys = keys
+    }
+    if (
+      settings.switchFirmware &&
+      !(await firmwareNcaCount(settings.switchFirmware))
+    )
+      throw new Error(
+        'A pasta de firmware escolhida não tem os arquivos .nca do sistema. Escolha a pasta registered do firmware (ex.: citron\\nand\\system\\Contents\\registered).'
+      )
     const romsChanged =
       settings.romsDirectory !== this.state.settings.romsDirectory
+    const switchFilesChanged =
+      (settings.prodKeys &&
+        settings.prodKeys !== this.state.settings.prodKeys) ||
+      (settings.switchFirmware &&
+        settings.switchFirmware !== this.state.settings.switchFirmware)
     this.state.settings = settings
     this.save()
+    if (switchFilesChanged) this.retrySwitchFileFailures()
     if (romsChanged) this.rescanRoms()
     this.watchRoms()
     if (romsChanged) void this.onRomsChanged()
@@ -1147,17 +1243,46 @@ export class RecompManager {
    * que existe. As duas pastas usam o seletor de pastas do Windows.
    */
   async pickFolder(
-    kind: 'install' | 'roms',
+    kind: 'install' | 'roms' | 'keys' | 'firmware' | 'ps4modules',
     current?: string
   ): Promise<string | undefined> {
     const saved =
       kind === 'install'
         ? this.state.settings.installDirectory
-        : this.state.settings.romsDirectory
+        : kind === 'roms'
+          ? this.state.settings.romsDirectory
+          : kind === 'keys'
+            ? this.state.settings.prodKeys
+            : kind === 'ps4modules'
+              ? this.state.settings.ps4Modules
+              : this.state.settings.switchFirmware
     let start = (current || saved || '').trim()
     while (start && !existsSync(start) && dirname(start) !== start)
       start = dirname(start)
     if (start && !existsSync(start)) start = ''
+    if (kind === 'keys') {
+      const result = await dialog.showOpenDialog({
+        title: 'Escolha o prod.keys do seu console',
+        defaultPath: start || undefined,
+        buttonLabel: 'Usar este prod.keys',
+        filters: [
+          { name: 'prod.keys', extensions: ['keys'] },
+          { name: 'Todos os arquivos', extensions: ['*'] }
+        ],
+        properties: ['openFile', 'dontAddToRecent']
+      })
+      return result.canceled ? undefined : result.filePaths[0]
+    }
+    if (kind === 'firmware') {
+      const result = await dialog.showOpenDialog({
+        title:
+          'Escolha a pasta do firmware do Switch (a pasta registered, com os .nca)',
+        defaultPath: start || undefined,
+        buttonLabel: 'Usar esta pasta de firmware',
+        properties: ['openDirectory', 'dontAddToRecent']
+      })
+      return result.canceled ? undefined : result.filePaths[0]
+    }
     if (kind === 'install') {
       const result = await dialog.showOpenDialog({
         title: 'Pasta onde os recomps serão instalados',
@@ -1176,6 +1301,79 @@ export class RecompManager {
       properties: ['openDirectory', 'dontAddToRecent']
     })
     return result.canceled ? undefined : result.filePaths[0]
+  }
+
+  /**
+   * Chaves ou firmware novos nas Pastas do Recomp: tenta de novo, uma vez, os recomps que pararam por falta deles.
+   * Só roda quando o caminho salvo muda; se falhar de novo, fica o aviso (sem loop).
+   */
+  private retrySwitchFileFailures() {
+    const failed = [
+      ...Object.values(this.jobs),
+      ...Object.values(this.state.failures || {})
+    ]
+    const seen = new Set<string>()
+    for (const job of failed) {
+      if (seen.has(job.id) || job.status !== 'error') continue
+      seen.add(job.id)
+      if (!isSwitchFilesError(job.error)) continue
+      const kind =
+        job.kind === 'install' || job.kind === 'update' ? job.kind : 'rom'
+      if (kind === 'rom' && !this.state.installed[job.id]) continue
+      logInfo(
+        `[Recomp] Chaves/firmware do Switch escolhidos: tentando de novo ${job.id}.`,
+        LogPrefix.Backend
+      )
+      this.enqueue(job.id, kind)
+    }
+  }
+
+  /**
+   * Chaves e firmware do Switch para as Pastas do Recomp: o que será usado e de onde veio. Recebe os caminhos
+   * ainda não salvos do formulário (vazio = detecção automática).
+   */
+  async switchFilesStatus(draft?: {
+    prodKeys?: string
+    switchFirmware?: string
+    romsDirectory?: string
+  }): Promise<RecompSwitchFilesStatus> {
+    const roms =
+      draft?.romsDirectory?.trim() || this.state.settings.romsDirectory
+    const chosenKeys = (draft?.prodKeys ?? this.state.settings.prodKeys)?.trim()
+    const chosenFirmware = (
+      draft?.switchFirmware ?? this.state.settings.switchFirmware
+    )?.trim()
+    const status: RecompSwitchFilesStatus = {
+      keysSource: 'none',
+      firmwareSource: 'none'
+    }
+    const validKeys = await userProdKeys(chosenKeys)
+    if (validKeys) {
+      status.keys = validKeys
+      status.keysSource = 'chosen'
+    } else {
+      if (chosenKeys) status.keysInvalid = true
+      const detected = await findProdKeys(roms || undefined)
+      if (detected) {
+        status.keys = detected
+        status.keysSource = 'detected'
+      }
+    }
+    const chosenCount = await firmwareNcaCount(chosenFirmware)
+    if (chosenFirmware && chosenCount) {
+      status.firmware = chosenFirmware
+      status.firmwareSource = 'chosen'
+      status.firmwareFiles = chosenCount
+    } else {
+      if (chosenFirmware) status.firmwareInvalid = true
+      const detected = await findSwitchFirmware(roms || undefined)
+      if (detected) {
+        status.firmware = detected
+        status.firmwareSource = 'detected'
+        status.firmwareFiles = await firmwareNcaCount(detected)
+      }
+    }
+    return status
   }
 
   rescanRoms() {
@@ -1422,6 +1620,8 @@ export class RecompManager {
         this.syncCatalogArtwork()
         this.emit()
       })
+    // Catálogo vago sobre a ROM ("Your own copy of X"): lê o README dos projetos em segundo plano.
+    this.refreshReadmes()
     const pageSize = Math.min(Math.max(query.pageSize || 60, 1), 200)
     const page = Math.max(query.page || 1, 1)
     const words = searchText(query.query || '')
@@ -1429,7 +1629,21 @@ export class RecompManager {
       .filter(Boolean)
     const all = this.catalog.entries().filter((entry) => {
       if (query.origin && entry.origin !== query.origin) return false
-      if (query.onlyInstalled && !this.state.installed[entry.id]) return false
+      const installed = this.state.installed[entry.id]
+      if (query.onlyInstalled && !installed) return false
+      if (query.hideInstalled && installed) return false
+      if (
+        query.onlyUpdates &&
+        !(installed && entry.tag && installed.tag !== entry.tag)
+      )
+        return false
+      if (
+        query.hideEnded &&
+        (entry.archived || entry.projectStatus === 'ended')
+      )
+        return false
+      if (query.onlyEasySetup && !entry.easySetup) return false
+      if (query.hideUnsupported && !entry.supported) return false
       return true
     })
     // Busca pelo jogo ou pelo projeto recomp (nome, repositório do GitHub, autor, etiquetas).
@@ -1449,8 +1663,13 @@ export class RecompManager {
         ].join(' ')
       )
       const compact = haystack.replace(/ /g, '')
-      return words.every(
-        (word) => haystack.includes(word) || compact.includes(word)
+      // Número buscado ("7" em "gran turismo 7") só vale como número inteiro (7, gt7), nunca dentro de outro
+      // ("stormy1701" trazia o GT Enhanced para a busca do Gran Turismo 7).
+      const numbers = new Set(haystack.match(/\d+/g) || [])
+      return words.every((word) =>
+        /^\d+$/.test(word)
+          ? numbers.has(word)
+          : haystack.includes(word) || compact.includes(word)
       )
     }
     let entries = words.length ? all.filter(matches) : all
@@ -1551,8 +1770,24 @@ export class RecompManager {
     return { items, total: entries.length, page, pageSize }
   }
 
+  /**
+   * Catálogo vago sobre a ROM ("Your own copy of X"): lê o README dos projetos em segundo plano (com o motor
+   * Obscura como plano B) e, com os dados novos (região, ID e hash da ROM certa), procura as ROMs de novo.
+   */
+  private refreshReadmes() {
+    this.catalog.enrichFromReadmes(
+      () => this.emit(),
+      (found) => {
+        if (!found) return
+        this.rescanRoms()
+        this.emit()
+      }
+    )
+  }
+
   async refreshCatalog(): Promise<RecompState> {
     await this.catalog.refresh(true)
+    this.refreshReadmes()
     this.syncCatalogArtwork()
     this.rescanRoms()
     this.emit()
@@ -1615,6 +1850,7 @@ export class RecompManager {
       const cache = await this.catalog.refresh(true)
       if (!cache || this.catalog.lastError)
         throw new Error(this.catalog.lastError || 'Catálogo indisponível.')
+      this.refreshReadmes()
       this.rescanRoms()
       const upstream = this.state.upstream
       if (upstream.latest && upstream.installed !== upstream.latest) {
@@ -1823,6 +2059,7 @@ export class RecompManager {
         .length
     }
     await this.catalog.refresh(force)
+    this.refreshReadmes()
     if (upstream.latest && !upstream.installed && this.catalog.current()) {
       upstream.installed = upstream.latest
       upstream.installedAt = new Date().toISOString()
@@ -1841,7 +2078,114 @@ export class RecompManager {
       throw new Error(
         entry.unsupportedReason || 'Este recomp ainda não é suportado.'
       )
+    this.assertManualInputs(entry)
     this.enqueue(id, this.state.installed[id] ? 'update' : 'install')
+    return this.getState()
+  }
+
+  /** Arquivos extras escolhidos pelo usuário para o recomp (só os que ainda existem no disco). */
+  manualInputValues(id: string): Record<string, string> {
+    const saved = this.state.settings.manualInputs?.[id] || {}
+    const values = Object.fromEntries(
+      Object.entries(saved).filter(([, path]) => !!path && existsSync(path))
+    )
+    // Módulos do sistema do PS4 que o usuário não escolheu: a pasta das Pastas do Recomp ou a do shadPS4.
+    const entry = this.catalog.entry(id)
+    for (const input of entry?.manualInputs || []) {
+      if (
+        values[input.id] ||
+        !input.acceptsFolder ||
+        !wantsPs4Modules(input.label)
+      )
+        continue
+      const found = findPs4Modules(
+        this.state.settings.ps4Modules,
+        this.state.settings.romsDirectory
+      )
+      if (found) values[input.id] = found
+    }
+    return values
+  }
+
+  /** Arquivos extras obrigatórios que o usuário ainda não escolheu. */
+  missingManualInputs(entry: RecompEntry) {
+    const values = this.manualInputValues(entry.id)
+    return (entry.manualInputs || []).filter(
+      (input) => !input.optional && !values[input.id]
+    )
+  }
+
+  private assertManualInputs(entry: RecompEntry) {
+    const missing = this.missingManualInputs(entry)
+    if (missing.length)
+      throw new Error(
+        `Escolha antes de instalar o que o recomp pede além da ROM: ${missing.map((input) => input.label).join('; ')}`
+      )
+  }
+
+  /**
+   * Escolhe (ou limpa, com path null) um arquivo extra do recomp: pasta de módulos do PS4, disco 2, atualização
+   * extraída... Sem path, abre o seletor de arquivo ou de pasta conforme o que o recomp aceita.
+   */
+  async setManualInput(
+    id: string,
+    inputId: string,
+    options: { path?: string | null; pick?: 'file' | 'folder' } = {}
+  ): Promise<RecompState> {
+    const entry = this.catalog.entry(id)
+    if (!entry) throw new Error('Recomp não encontrado no catálogo.')
+    const input = entry.manualInputs?.find((item) => item.id === inputId)
+    if (!input) throw new Error('Este recomp não pede esse arquivo.')
+    const all = { ...(this.state.settings.manualInputs || {}) }
+    const current = { ...(all[id] || {}) }
+    let chosen = options.path
+    if (chosen === undefined) {
+      const previous = current[inputId]
+      const start =
+        (previous && existsSync(dirname(previous)) ? dirname(previous) : '') ||
+        this.state.settings.romsDirectory ||
+        undefined
+      // No Windows/Linux, openFile + openDirectory vira seletor só de pasta: arquivo tem prioridade quando aceita os dois.
+      const folder =
+        options.pick === 'folder'
+          ? input.acceptsFolder
+          : options.pick === 'file'
+            ? !input.acceptsFile
+            : input.acceptsFolder && !input.acceptsFile
+      const result = await dialog.showOpenDialog({
+        title: `${entry.game || entry.name}: ${input.label}`,
+        defaultPath: start,
+        buttonLabel: folder ? 'Usar esta pasta' : 'Usar este arquivo',
+        properties:
+          !options.pick &&
+          input.acceptsFolder &&
+          input.acceptsFile &&
+          process.platform === 'darwin'
+            ? ['openFile', 'openDirectory', 'dontAddToRecent']
+            : folder
+              ? ['openDirectory', 'dontAddToRecent']
+              : ['openFile', 'dontAddToRecent'],
+        filters:
+          !folder && input.extensions.length
+            ? [
+                {
+                  name: input.extensions.map((ext) => `.${ext}`).join(', '),
+                  extensions: input.extensions
+                },
+                { name: 'Todos os arquivos', extensions: ['*'] }
+              ]
+            : undefined
+      })
+      if (result.canceled || !result.filePaths[0]) return this.getState()
+      chosen = result.filePaths[0]
+    }
+    if (chosen) current[inputId] = resolve(chosen)
+    else delete current[inputId]
+    if (Object.keys(current).length) all[id] = current
+    else delete all[id]
+    this.state.settings.manualInputs = all
+    this.save()
+    this.emit()
     return this.getState()
   }
 
@@ -1875,7 +2219,8 @@ export class RecompManager {
       romIds: entry.romIds,
       romNupBuildIds: entry.romNupBuildIds,
       romExtensions: entry.romExtensions,
-      romAcceptsFolder: entry.romAcceptsFolder
+      romAcceptsFolder: entry.romAcceptsFolder,
+      romFacts: entry.romFacts
     }
     this.state.manualQueue = {
       ...(this.state.manualQueue || {}),
@@ -1910,6 +2255,7 @@ export class RecompManager {
       throw new Error(
         entry.unsupportedReason || 'Este recomp ainda não é suportado.'
       )
+    this.assertManualInputs(entry)
     if (this.state.manualQueue?.[id]) {
       const next = { ...this.state.manualQueue }
       delete next[id]
@@ -1955,6 +2301,16 @@ export class RecompManager {
       `Ghost: ${app.getVersion()} · ${process.platform} ${process.arch} · Windows ${process.getSystemVersion?.() || ''}`,
       `Pasta de instalação: ${installed?.directory || this.state.settings.installDirectory || '?'}`,
       `ROM: ${installed?.rom || this.state.settings.manualRoms[id] || '(nenhuma)'}`,
+      ...(job.hashCheck
+        ? [
+            `Arquivo: ${job.hashCheck.assetName} · SHA-256 ${job.hashCheck.sha256} (igual ao GitHub) · catálogo ${job.hashCheck.catalogSha256 || '?'}`
+          ]
+        : []),
+      ...(this.state.hashApprovals?.[id]
+        ? [
+            `Instalar mesmo assim: confirmado pelo usuário em ${this.state.hashApprovals[id].approvedAt} para ${this.state.hashApprovals[id].assetName} (SHA-256 ${this.state.hashApprovals[id].sha256})`
+          ]
+        : []),
       '',
       'Erro:',
       job.error || '(nenhum)',
@@ -1985,6 +2341,13 @@ export class RecompManager {
   }
 
   dismissJob(id: string): RecompState {
+    // Arquivo guardado esperando "Instalar mesmo assim": dispensou, apaga.
+    const pending = (this.jobs[id] || this.state.failures?.[id])?.hashCheck
+      ?.file
+    if (pending)
+      void rm(dirname(pending), { recursive: true, force: true }).catch(
+        () => undefined
+      )
     if (this.jobs[id] && ['done', 'error'].includes(this.jobs[id].status))
       delete this.jobs[id]
     if (this.state.failures?.[id] || this.state.manualQueue?.[id]) {
@@ -2163,6 +2526,77 @@ export class RecompManager {
     if (log.length > JOB_LOG_LIMIT) log.splice(0, log.length - JOB_LOG_LIMIT)
   }
 
+  /**
+   * SHA-256 que o GitHub publica para o arquivo desta versão (digest do asset), para quando o do catálogo não bate.
+   * Só GitHub; qualquer falha devolve undefined (e o arquivo continua bloqueado).
+   */
+  private async githubDigest(
+    entry: RecompEntry,
+    assetName: string,
+    signal: AbortSignal
+  ): Promise<string | undefined> {
+    if ((entry.host || 'github') !== 'github' || !entry.repo || !entry.tag)
+      return undefined
+    const response = await fetch(
+      `https://api.github.com/repos/${entry.repo}/releases/tags/${encodeURIComponent(entry.tag)}`,
+      {
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'application/vnd.github+json'
+        },
+        signal
+      }
+    ).catch(() => undefined)
+    if (!response?.ok) return undefined
+    const release = (await response.json().catch(() => undefined)) as
+      | { assets?: Array<{ name: string; digest?: string | null }> }
+      | undefined
+    const asset = release?.assets?.find((item) => item.name === assetName)
+    return githubSha256(asset?.digest)
+  }
+
+  /**
+   * "Instalar mesmo assim": o arquivo não bateu com o catálogo, mas bateu com o GitHub. Só aqui, com o clique do
+   * usuário, o Ghost aceita aquele arquivo exato (nome + SHA-256) e instala, registrando a confirmação no log.
+   */
+  installAnyway(id: string): RecompState {
+    const failure = this.jobs[id]?.hashCheck
+      ? this.jobs[id]
+      : this.state.failures?.[id]
+    const check = failure?.hashCheck
+    if (!check)
+      throw new Error(
+        'Não há arquivo aguardando confirmação para este recomp. Tente instalar de novo.'
+      )
+    const approvedAt = new Date().toISOString()
+    this.state.hashApprovals = {
+      ...this.state.hashApprovals,
+      [id]: {
+        assetName: check.assetName,
+        sha256: check.sha256,
+        catalogSha256: check.catalogSha256,
+        file: check.file,
+        approvedAt
+      }
+    }
+    this.save()
+    logWarning(
+      `[Recomp] ${id}: o usuário mandou instalar mesmo assim ${check.assetName} (SHA-256 ${check.sha256}; catálogo ${check.catalogSha256 || '?'}).`,
+      LogPrefix.Backend
+    )
+    if (this.jobs[id] && ['done', 'error'].includes(this.jobs[id].status))
+      delete this.jobs[id]
+    this.enqueue(id, failure?.kind === 'update' ? 'update' : 'install')
+    const job = this.jobs[id]
+    if (job)
+      job.log?.push({
+        at: approvedAt,
+        status: job.status,
+        message: `Você confirmou "Instalar mesmo assim": arquivo ${check.assetName} igual ao do GitHub do projeto, diferente do catálogo do RecompLauncher.`
+      })
+    return this.getState()
+  }
+
   private async resolveAsset(
     entry: RecompEntry,
     signal: AbortSignal
@@ -2257,13 +2691,12 @@ export class RecompManager {
       throw new Error('A release do recomp não tem o arquivo para Windows.')
     // O SHA-256 do catálogo só vale para o arquivo que ele lista; para outro
     // arquivo, confere com o digest que o próprio GitHub publica no asset.
-    const digest = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || '')?.[1]
+    const digest = githubSha256(asset.digest)
     return {
       url: asset.browser_download_url,
       name: asset.name,
       size: asset.size,
-      sha256:
-        asset.name === entry.assetName ? entry.sha256 : digest?.toLowerCase()
+      sha256: asset.name === entry.assetName ? entry.sha256 : digest
     }
   }
 
@@ -2379,17 +2812,70 @@ export class RecompManager {
         message: 'Procurando o arquivo da versão…'
       })
       const asset = await this.resolveAsset(entry, signal)
-      const archive = join(work, basename(asset.name))
-      await this.download(asset.url, archive, job, signal)
+      const approval = this.state.hashApprovals?.[id]
+      // Arquivo que o usuário confirmou ("Instalar mesmo assim") e que ficou guardado: não baixa de novo.
+      const keptFile =
+        approval?.assetName === asset.name &&
+        approval.file &&
+        existsSync(approval.file)
+          ? approval.file
+          : undefined
+      const archive = keptFile || join(work, basename(asset.name))
+      if (!keptFile) await this.download(asset.url, archive, job, signal)
       if (asset.sha256) {
         this.setJob(job, {
           status: 'verifying',
           message: 'Conferindo o arquivo (SHA-256)…'
         })
-        if ((await this.sha256(archive)) !== asset.sha256)
-          throw new Error(
-            'O arquivo baixado não confere com o SHA-256 do catálogo. Nada foi instalado.'
+        const actual = await this.sha256(archive)
+        const verdict =
+          actual === asset.sha256
+            ? 'ok'
+            : hashVerdict({
+                actual,
+                catalog: asset.sha256,
+                github: await this.githubDigest(entry, asset.name, signal),
+                assetName: asset.name,
+                approved: approval
+              })
+        if (verdict === 'github-only') {
+          // Guarda o arquivo para o "Instalar mesmo assim" não baixar de novo; só instala com o clique do usuário.
+          const pendingDir = join(
+            settings.installDirectory,
+            '.ghost-recomp-pending',
+            id
           )
+          await rm(pendingDir, { recursive: true, force: true }).catch(
+            () => undefined
+          )
+          await mkdir(pendingDir, { recursive: true })
+          const file = join(pendingDir, basename(asset.name))
+          await rename(archive, file)
+          this.setJob(job, {
+            hashCheck: {
+              assetName: asset.name,
+              sha256: actual,
+              catalogSha256: asset.sha256,
+              file
+            }
+          })
+          logWarning(
+            `[Recomp] ${id}: ${asset.name} não confere com o SHA-256 do catálogo (${asset.sha256}), mas confere com o GitHub (${actual}). Aguardando a confirmação do usuário.`,
+            LogPrefix.Backend
+          )
+          throw new Error(HASH_GITHUB_ONLY)
+        }
+        if (verdict === 'mismatch') throw new Error(HASH_MISMATCH)
+        if (verdict === 'approved') {
+          logWarning(
+            `[Recomp] ${id}: instalando ${asset.name} (SHA-256 ${actual}, diferente do catálogo ${asset.sha256}) porque o usuário confirmou em ${approval?.approvedAt}. Confere com o GitHub do projeto.`,
+            LogPrefix.Backend
+          )
+          this.setJob(job, {
+            message:
+              'Arquivo diferente do catálogo, mas igual ao do GitHub do projeto: instalando porque você confirmou (Instalar mesmo assim).'
+          })
+        }
       }
       signal.throwIfAborted()
 
@@ -2453,6 +2939,11 @@ export class RecompManager {
         run.romHow === 'self' && !run.prepare
           ? `${baseMsg}. Este recomp configura a ROM no próprio launcher ao abrir.`
           : `${baseMsg}.`
+      // Instalou com o arquivo confirmado: apaga a cópia guardada (a confirmação continua valendo só para ele).
+      if (keptFile)
+        await rm(dirname(keptFile), { recursive: true, force: true }).catch(
+          () => undefined
+        )
     } finally {
       await rm(work, { recursive: true, force: true }).catch(() => undefined)
     }
@@ -2499,7 +2990,20 @@ export class RecompManager {
     // para avisar em português claro antes de invocar o builder externo.
     if (romPath && extname(romPath).slice(1).toLowerCase() === 'nup') {
       const check = await validateNupForRecomp(entry, romPath)
-      if (!check.ok) throw new Error(check.message)
+      if (!check.ok && !check.buildMismatch) throw new Error(check.message)
+      // Mesmo jogo, outro build: o recomp pode aceitar outras versões além da listada
+      // (ex.: Recompia 3.0.0 e 2.0.1a). Só avisa; a preparação do recomp confere.
+      if (!check.ok && check.buildMismatch) {
+        logWarning(
+          `[Recomp] ${entry.id}: build diferente do esperado; o recomp vai conferir. ${check.message}`,
+          LogPrefix.Backend
+        )
+        this.setJob(job, {
+          status: 'preparing',
+          message:
+            'Build do .nup diferente do esperado. O recomp vai conferir se aceita esta versão…'
+        })
+      }
     }
     if (romPath && entry.romHow === 'folder')
       await this.placeRom(entry, root, romPath)
@@ -2514,7 +3018,7 @@ export class RecompManager {
       } else {
         this.setJob(job, {
           status: 'preparing',
-          message: entry.prepare.label || 'Preparando o jogo…'
+          message: localizeRecompStep(entry.prepare.label)
         })
         const missing = [...(this.switchBuilds.get(installed.directory) || [])]
         let inputs: Record<string, string>
@@ -2530,12 +3034,14 @@ export class RecompManager {
           installed.missing = missing.length ? missing : undefined
           this.save()
         }
+        // Arquivos extras escolhidos pelo usuário (módulos do PS4, disco 2...): o que o Ghost achou sozinho vence.
+        inputs = { ...this.manualInputValues(entry.id), ...inputs }
         installed.inputs = Object.keys(inputs).length ? inputs : undefined
         installed.multiDlc =
           Object.keys(inputs).some((key) => key.includes('#')) || undefined
         this.setJob(job, {
           status: 'preparing',
-          message: entry.prepare.label || 'Preparando o jogo…'
+          message: localizeRecompStep(entry.prepare.label)
         })
         await this.adoptUserData(installed, catalogEntry)
         const before = await userFolders()
@@ -2656,7 +3162,7 @@ export class RecompManager {
           )
           this.setJob(job, {
             status: 'preparing',
-            message: entry.prepare.label || 'Preparando o jogo…'
+            message: localizeRecompStep(entry.prepare.label)
           })
           await this.runPrepare(
             entry,
@@ -2668,6 +3174,12 @@ export class RecompManager {
           )
         }
         installed.prepared = true
+        await this.applyDlss(installed, job).catch((error) =>
+          logWarning(
+            `[Recomp] ${entry.id}: não consegui colocar o NVIDIA DLSS na pasta do recomp: ${String(error)}`,
+            LogPrefix.Backend
+          )
+        )
         job.message = 'Pronto para jogar.'
         // O recomp gravou pastas fora da pasta dele (AppData no disco do sistema)? Avisa com o tamanho.
         const outside = await newUserFolders(before)
@@ -2705,16 +3217,21 @@ export class RecompManager {
     if (!entry.autoInputs?.length) return values
     const romsDirectory =
       this.state.settings.romsDirectory || (rom ? dirname(dirname(rom)) : '')
-    const keysFile = await findProdKeys(romsDirectory || undefined)
+    const keysFile = await findProdKeys(
+      romsDirectory || undefined,
+      this.state.settings.prodKeys
+    )
     // O jogo principal não pode ser escolhido de novo como disco 2 ou como o outro jogo da coletânea.
     const used = new Set<string>(rom ? [rom] : [])
     const missing: string[] = []
     for (const input of entry.autoInputs) {
+      if (input.kind === 'nvidia-dlss') {
+        const dlss = await this.dlssFile(job)
+        if (dlss) values[input.id] = dlss.file
+        continue
+      }
       if (input.kind === 'switch-keys') {
-        if (!keysFile)
-          throw new Error(
-            'Este recomp pede o prod.keys do seu console. O Ghost procura nas pastas do Ryujinx, yuzu, Citron, Sudachi, Eden, suyu, torzu e na pasta bios do RetroBat, e também na pasta de ROMs. Coloque o seu prod.keys em um desses lugares e tente de novo.'
-          )
+        if (!keysFile) throw new Error(MISSING_KEYS)
         values[input.id] = keysFile
       } else if (input.kind === 'switch-update') {
         if (!rom)
@@ -2728,7 +3245,10 @@ export class RecompManager {
           rom,
           romsDirectory,
           keysFile,
-          versions: input.versions || []
+          // Sem versão no rótulo da entrada: vale a que o texto do catálogo cita ("the 1.3.0 update").
+          versions: input.versions?.length
+            ? input.versions
+            : entry.contentFacts?.updateVersions || []
         }).catch((error: Error) => {
           missingContent?.push({
             kind: 'update',
@@ -2737,6 +3257,14 @@ export class RecompManager {
             versions: input.versions,
             optional: !!input.optional
           })
+          // "Opcional" só quando o jogo já vem atualizado (.nup). Se o próprio rótulo do jogo pede essa versão
+          // ("Scarlet or Violet 4.0.0 copy") e a ROM é o jogo base, o recomp recusa: avisa antes de preparar.
+          const required = updateRequiredByLabel(
+            entry.romLabel,
+            input.versions,
+            rom
+          )
+          if (required) throw new Error(required)
           if (input.optional) {
             logWarning(
               `[Recomp] ${entry.id}: atualização opcional${input.versions?.length ? ` ${input.versions.join(' ou ')}` : ''} não encontrada: ${error.message}`,
@@ -2823,6 +3351,14 @@ export class RecompManager {
           job
         )
         if (!found) {
+          // Opcional (ex.: firmware que o setup do recomp ainda tenta achar sozinho): o argumento só sai.
+          if (input.optional) {
+            logWarning(
+              `[Recomp] ${entry.id}: "${input.label || input.id}" não encontrado (opcional).`,
+              LogPrefix.Backend
+            )
+            continue
+          }
           missing.push(input.label || input.id)
           continue
         }
@@ -3113,7 +3649,8 @@ export class RecompManager {
     if (input.kind === 'switch-firmware')
       return findSwitchFirmware(
         romsDirectory || undefined,
-        (input.extensions || []).includes('zip')
+        (input.extensions || []).includes('zip'),
+        this.state.settings.switchFirmware
       )
     if (input.kind === 'bios')
       return findBios(
@@ -3144,6 +3681,35 @@ export class RecompManager {
     // Recomp que só aceita a pasta extraída (exefs/romfs): o Ghost monta essa pasta a partir do .nsp/.xci.
     if (entry.romSwitchFs && /^(nsp|xci|nsz|xcz)$/.test(ext))
       return this.switchGameFolder(entry, installDirectory, rom, job)
+    // Recomp que pede a pasta com os pacotes (jogo + atualização + prod.keys): o Ghost monta essa pasta na instalação.
+    if (entry.romSwitchBundle && /^(nsp|xci|nsz|xcz)$/.test(ext)) {
+      const romsDirectory =
+        this.state.settings.romsDirectory || dirname(dirname(rom))
+      const keysFile = await findProdKeys(
+        romsDirectory,
+        this.state.settings.prodKeys
+      )
+      if (!keysFile) throw new Error(MISSING_KEYS)
+      if (job)
+        this.setJob(job, {
+          status: 'preparing',
+          message: 'Juntando o jogo, a atualização e o prod.keys para o recomp…'
+        })
+      const bundle = await buildSwitchBundle({
+        rom,
+        romsDirectory,
+        keysFile,
+        target: join(installDirectory, 'recompdata', 'input'),
+        label: entry.romLabel,
+        progress: (message) =>
+          job && this.setJob(job, { status: 'preparing', message })
+      })
+      logInfo(
+        `[Recomp] ${entry.id}: pasta do jogo montada em ${bundle.folder} (${bundle.linked ? 'hard links' : 'cópias'}; jogo ${basename(rom)}${bundle.update ? `, atualização ${basename(bundle.update)}` : ''}${bundle.dlcs.length ? `, ${bundle.dlcs.length} DLC(s)` : ''}).`,
+        LogPrefix.Backend
+      )
+      return bundle.folder
+    }
     if (!isArchiveRom({ ext }) || entry.romExtensions.includes(ext)) return rom
     const folder = join(installDirectory, 'recompdata', 'rom')
     const info = await stat(rom)
@@ -3215,11 +3781,11 @@ export class RecompManager {
     }
     const romsDirectory =
       this.state.settings.romsDirectory || dirname(dirname(rom))
-    const keysFile = await findProdKeys(romsDirectory)
-    if (!keysFile)
-      throw new Error(
-        'Para montar o jogo de Switch é preciso o prod.keys do seu console. O Ghost procura nas pastas do Ryujinx, yuzu, Citron, Sudachi, Eden, suyu, torzu e na pasta bios do RetroBat, e também na pasta de ROMs. Coloque o seu prod.keys em um desses lugares e tente de novo.'
-      )
+    const keysFile = await findProdKeys(
+      romsDirectory,
+      this.state.settings.prodKeys
+    )
+    if (!keysFile) throw new Error(MISSING_KEYS)
     const report = (message: string, bytes?: number, total?: number) => {
       if (job)
         this.setJob(job, {
@@ -3323,6 +3889,8 @@ export class RecompManager {
     await mkdir(temp, { recursive: true })
     await mkdir(join(data, 'cache'), { recursive: true })
     const args = fillArgs(prepare.args, root, rom, data, inputs)
+    // Opções da preparação que baixam os arquivos da NVIDIA do GitHub da NVIDIA (DLSS, geração de quadros).
+    args.push(...(await this.nvidiaOptionArgs(installed.directory, job)))
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       ...this.baseEnv(installed.directory),
@@ -3339,7 +3907,10 @@ export class RecompManager {
     const lines: string[] = []
     try {
       await new Promise<void>((done, fail) => {
-        const child = spawnProgram(program, args, {
+        // .exe de janela que só abre o pythonw do pacote: roda o mesmo CLI pelo python.exe,
+        // para que os consoles dos filhos fiquem escondidos (hiddenConsole.ts).
+        const command = hiddenConsolePrepare(program, args)
+        const child = spawnProgram(command.program, command.args, {
           cwd: root,
           env,
           windowsHide: true
@@ -3369,7 +3940,9 @@ export class RecompManager {
               this.setJob(job, {
                 bytes: Math.round(value * 1000),
                 total: 1000,
-                message: progress[2] || job.message
+                message: progress[2]
+                  ? localizeRecompStep(progress[2], job.message)
+                  : job.message
               })
               continue
             }
@@ -3391,7 +3964,7 @@ export class RecompManager {
           else if (wrongInput)
             fail(
               new Error(
-                `A ROM associada não serve para este recomp: ${wrongInput}`
+                `A ROM associada não serve para este recomp: ${localizeRecompStep(wrongInput, wrongInput)}`
               )
             )
           else fail(new Error(friendlyPrepareError(code, lines, entry)))
@@ -3542,6 +4115,289 @@ export class RecompManager {
         )
       }
     }
+  }
+
+  private dlssGpu?: Promise<boolean>
+  /** NVIDIA DLSS conferido, quando a opção está ligada e o PC tem placa RTX; senão undefined (o recomp segue sem). */
+  private async dlssFile(job?: RecompJob): Promise<DlssFile | undefined> {
+    if (this.state.settings.dlssAuto === false) return undefined
+    this.dlssGpu ??= hasNvidiaRtx()
+    if (!(await this.dlssGpu)) return undefined
+    if (job)
+      this.setJob(job, {
+        status: 'preparing',
+        message: 'Conferindo o NVIDIA DLSS (GitHub oficial da NVIDIA)…'
+      })
+    try {
+      const dlss = await ensureDlss(join(this.root, 'runtimes'))
+      logInfo(
+        `[Recomp] NVIDIA DLSS ${dlss.version || ''} pronto: ${dlss.file} (SHA-256 ${dlss.sha256}, ${dlss.size} bytes, assinado por ${dlss.signer}, de ${dlss.source})`,
+        LogPrefix.Backend
+      )
+      return dlss
+    } catch (error) {
+      logWarning(
+        `[Recomp] NVIDIA DLSS não instalado: ${String(error)}`,
+        LogPrefix.Backend
+      )
+      return undefined
+    }
+  }
+
+  private async manifestJson(
+    directory: string
+  ): Promise<{ file: string; json: JsonObject } | undefined> {
+    const file = await this.launcherManifest(directory)
+    if (!file) return undefined
+    try {
+      return { file, json: asObject(JSON.parse(await readFile(file, 'utf8'))) }
+    } catch {
+      return undefined
+    }
+  }
+
+  /** Argumentos das opções de preparação da NVIDIA (só com DLSS ligado e placa RTX). */
+  private async nvidiaOptionArgs(
+    directory: string,
+    job?: RecompJob
+  ): Promise<string[]> {
+    const manifest = await this.manifestJson(directory)
+    const options = nvidiaPrepareOptions(asObject(manifest?.json.prepare))
+    if (!options.length || this.state.settings.dlssAuto === false) return []
+    this.dlssGpu ??= hasNvidiaRtx()
+    if (!(await this.dlssGpu)) return []
+    if (job)
+      logInfo(
+        `[Recomp] ${job.id}: opções da NVIDIA ligadas na preparação: ${options.map((option) => `${option.label} (licença ${option.license})`).join('; ')}`,
+        LogPrefix.Backend
+      )
+    return options.flatMap((option) => option.args)
+  }
+
+  /**
+   * Coloca o NVIDIA DLSS onde o recomp espera ("destination" do manifesto, ex.: nvngx_dlss.dll ao lado do jogo).
+   * Devolve true quando o arquivo certo está lá.
+   */
+  private async applyDlss(
+    installed: RecompInstalled,
+    job?: RecompJob
+  ): Promise<boolean> {
+    const manifest = await this.manifestJson(installed.directory)
+    const inputs = Array.isArray(manifest?.json.inputs)
+      ? (manifest.json.inputs as JsonObject[])
+      : []
+    const targets = inputs
+      .filter(
+        (input) => isDlssInput(input) && typeof input.destination === 'string'
+      )
+      .map((input) =>
+        resolve(dirname(manifest!.file), String(input.destination))
+      )
+      .filter((target) => inside(dirname(manifest!.file), target))
+    if (!targets.length) return false
+    const dlss = await this.dlssFile(job)
+    if (!dlss) return false
+    for (const target of targets) {
+      const same =
+        existsSync(target) &&
+        createHash('sha256')
+          .update(await readFile(target))
+          .digest('hex') === dlss.sha256
+      if (!same) {
+        await copyFile(dlss.file, target)
+        logInfo(
+          `[Recomp] ${installed.id}: NVIDIA DLSS copiado para ${target}`,
+          LogPrefix.Backend
+        )
+      }
+    }
+    return true
+  }
+
+  /** Painel "Extras e mods" de um recomp instalado. */
+  async extras(id: string): Promise<RecompExtras> {
+    const installed = this.state.installed[id]
+    if (!installed) throw new Error('Recomp não instalado.')
+    const manifest = await this.manifestJson(installed.directory)
+    const root = manifest ? dirname(manifest.file) : installed.directory
+    const fill = (value: string) =>
+      resolve(
+        fillPlaceholders(
+          value,
+          root,
+          installed.rom,
+          join(installed.directory, 'recompdata')
+        )
+      )
+    const launcher = manifest?.json
+    const inputs = Array.isArray(launcher?.inputs)
+      ? (launcher.inputs as JsonObject[])
+      : []
+    const wanted =
+      inputs.some((input) => isDlssInput(input)) ||
+      nvidiaPrepareOptions(asObject(launcher?.prepare)).length > 0
+    this.dlssGpu ??= hasNvidiaRtx()
+    const gpu = await this.dlssGpu
+    const enabled = this.state.settings.dlssAuto !== false
+    let dlss: RecompExtras['dlss'] = { wanted, gpu, enabled, applied: false }
+    const metaFile = join(
+      this.root,
+      'runtimes',
+      'nvidia-dlss',
+      'nvngx_dlss.json'
+    )
+    if (wanted && existsSync(metaFile)) {
+      try {
+        const meta = JSON.parse(await readFile(metaFile, 'utf8')) as DlssFile
+        dlss = {
+          ...dlss,
+          file: meta.file,
+          sha256: meta.sha256,
+          version: meta.version
+        }
+      } catch {
+        // sem cópia conferida ainda
+      }
+    }
+    if (wanted && dlss.file) {
+      const targets = inputs
+        .filter(
+          (input) => isDlssInput(input) && typeof input.destination === 'string'
+        )
+        .map((input) => resolve(root, String(input.destination)))
+      dlss.applied = targets.length
+        ? targets.every((target) => existsSync(target))
+        : !!installed.prepared
+    }
+    // README(s) do recomp: mods da comunidade e gerenciador próprio.
+    let readme = ''
+    for (const folder of [root, installed.directory])
+      for (const name of ['README.md', 'README.txt', 'readme.md', 'Readme.md'])
+        if (existsSync(join(folder, name)))
+          readme += `\n${await readFile(join(folder, name), 'utf8').catch(() => '')}`
+    const modsFolders = modsFoldersOf(launcher, fill)
+    for (const folder of [...modsFolders, join(root, 'mods')])
+      if (existsSync(join(folder, 'README.txt')))
+        readme += `\n${await readFile(join(folder, 'README.txt'), 'utf8').catch(() => '')}`
+    const community: RecompCommunityMod[] = communityModsFromReadme(readme).map(
+      (mod) => ({
+        ...mod,
+        installTo: modsFolders[0]
+      })
+    )
+    const thunderstore = asObject(launcher?.mods).thunderstore
+    if (typeof thunderstore === 'string' && /^[\w-]+$/.test(thunderstore))
+      community.unshift({
+        name: `Mods da comunidade ${thunderstore} no Thunderstore`,
+        url: `https://thunderstore.io/c/${thunderstore}/`,
+        site: 'Thunderstore',
+        installTo: modsFolders[0]
+      })
+    const gamebanana = asObject(launcher?.mods).gamebanana
+    if (typeof gamebanana === 'number' || typeof gamebanana === 'string')
+      community.unshift({
+        name: 'Mods do jogo no GameBanana',
+        url: `https://gamebanana.com/games/${gamebanana}`,
+        site: 'GameBanana'
+      })
+    return {
+      id,
+      dlss,
+      modsFolders,
+      community,
+      ownManager: ownModManagerHint(readme),
+      installed: installed.mods || []
+    }
+  }
+
+  /**
+   * Instala um mod que o usuário baixou: ele escolhe o arquivo (.zip/.7z/.rar), o Ghost anota SHA-256 e tamanho e
+   * extrai numa pasta própria dentro da pasta de mods do recomp. Nada do pacote é executado.
+   */
+  async installMod(
+    id: string,
+    source?: string,
+    folderIndex = 0
+  ): Promise<RecompInstalledMod | undefined> {
+    const installed = this.state.installed[id]
+    if (!installed) throw new Error('Recomp não instalado.')
+    const extras = await this.extras(id)
+    const modsFolder = extras.modsFolders[folderIndex] || extras.modsFolders[0]
+    if (!modsFolder)
+      throw new Error('Este recomp não tem pasta de mods declarada.')
+    const picked = await dialog.showOpenDialog({
+      title: 'Escolha o arquivo do mod que você baixou',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'Mod (.zip, .7z, .rar, .nrm)',
+          extensions: ['zip', '7z', 'rar', 'nrm']
+        }
+      ]
+    })
+    const file = picked.filePaths[0]
+    if (picked.canceled || !file) return undefined
+    const size = (await stat(file)).size
+    const sha256 = createHash('sha256')
+      .update(await readFile(file))
+      .digest('hex')
+    let folder = join(modsFolder, modFolderName(file))
+    if (!inside(modsFolder, folder)) throw new Error('Nome de mod inválido.')
+    await mkdir(modsFolder, { recursive: true })
+    let names: string[] = []
+    if (looseModFile(file)) {
+      // Mod do N64Recomp (.nrm): vai solto na pasta de mods.
+      folder = join(modsFolder, basename(file))
+      await copyFile(file, folder)
+      names = [basename(file)]
+    } else {
+      await mkdir(folder, { recursive: true })
+      names = (await extractGame(file, folder)) || []
+      // Pacote do Thunderstore com .nrm: os .nrm vão soltos na pasta de mods (é onde o recomp procura).
+      const nrms = names.filter((name) => looseModFile(name))
+      if (nrms.length) {
+        for (const name of nrms) {
+          const from = join(folder, name)
+          const to = join(modsFolder, basename(name))
+          if (existsSync(from) && inside(modsFolder, to)) await rename(from, to)
+        }
+        await rm(folder, { recursive: true, force: true })
+        folder = join(modsFolder, basename(nrms[0]))
+      }
+    }
+    // Pacote com uma pasta só dentro (o comum): sobe o conteúdo para não ficar mods/Mod/Mod/...
+    const entries =
+      existsSync(folder) && (await stat(folder)).isDirectory()
+        ? await readdir(folder, { withFileTypes: true })
+        : []
+    if (entries.length === 1 && entries[0].isDirectory()) {
+      const inner = join(folder, entries[0].name)
+      for (const item of await readdir(inner))
+        await rename(join(inner, item), join(folder, item))
+      await rm(inner, { recursive: true, force: true })
+    }
+    const programs = programsIn(names)
+    const record: RecompInstalledMod = {
+      name: modFolderName(file),
+      file: basename(file),
+      sha256,
+      size,
+      folder,
+      installedAt: new Date().toISOString(),
+      source,
+      programs: programs.length ? programs : undefined
+    }
+    installed.mods = [
+      ...(installed.mods || []).filter((mod) => mod.folder !== folder),
+      record
+    ]
+    this.save()
+    this.emit()
+    logInfo(
+      `[Recomp] ${id}: mod instalado de ${file} (SHA-256 ${sha256}, ${size} bytes) em ${folder}${source ? `; origem ${source}` : ''}${programs.length ? `; contém programas (não executados): ${programs.join(', ')}` : ''}`,
+      LogPrefix.Backend
+    )
+    return record
   }
 
   private async launcherManifest(
@@ -3868,6 +4724,8 @@ export class RecompManager {
       installed.inputs = inputs
       this.save()
     }
+    // Arquivos extras escolhidos pelo usuário (módulos do PS4, disco 2...): o que o Ghost achou sozinho vence.
+    inputs = { ...this.manualInputValues(entry.id), ...inputs }
     const args = fillArgs(
       entry.args,
       root,

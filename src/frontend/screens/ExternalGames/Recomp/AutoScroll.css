@@ -31,10 +31,10 @@
 /* Começa e termina parado um pouco, para ler o começo e o fim. */
 @keyframes autoScrollX {
   0%,
-  18% {
+  12% {
     transform: translateX(0);
   }
-  82%,
+  88%,
   100% {
     transform: translateX(var(--auto-scroll-distance, 0));
   }
@@ -42,10 +42,10 @@
 
 @keyframes autoScrollY {
   0%,
-  18% {
+  12% {
     transform: translateY(0);
   }
-  82%,
+  88%,
   100% {
     transform: translateY(var(--auto-scroll-distance, 0));
   }

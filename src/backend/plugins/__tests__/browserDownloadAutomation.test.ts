@@ -9,8 +9,9 @@ import {
   sourceDownloadScript,
   sourceDownloadStatusScript
 } from '../sourceDownloadScript'
-import { directHosterScript } from '../directHosters'
+import { directHosterScript, directNonDownloadUrl } from '../directHosters'
 import { DirectPageEngines } from '../directPageEngines'
+import { extractMirrorLinks, scopeSourceHtml } from '../pcTorboxLinks'
 
 jest.mock('../ankerNavigation', () => ({ evaluateAnkerPage: jest.fn() }))
 jest.mock('../sourceSettings', () => ({
@@ -664,3 +665,135 @@ it.each(['https://ankergames.net/', 'https://unlisted.test/game/keeper'])(
     expect(fail).toHaveBeenCalledTimes(1)
   }
 )
+
+it('ignores ZeiGames navbar Downloads (/files/) and Online Fix embeds, selecting the real ZeiLink inside the topic post', () => {
+  const anchor = (
+    href: string,
+    textContent: string,
+    ancestor?: 'nav' | 'embed' | 'post'
+  ) => ({
+    href,
+    textContent,
+    getAttribute: () => href,
+    closest: (selector: string) => {
+      if (ancestor === 'nav' && selector.includes('nav'))
+        return { tagName: 'NAV', matches: () => true }
+      if (ancestor === 'embed' && selector.includes('.ipsEmbeddedOther'))
+        return { tagName: 'DIV', matches: () => true }
+      if (ancestor === 'post' && selector.includes('commentContent'))
+        return { tagName: 'DIV', matches: () => true }
+      return null
+    }
+  })
+
+  const result: unknown = runInNewContext(
+    sourceDownloadScript(['zeigames.com', 'zeilink.net']),
+    {
+      URL,
+      location: {
+        href: 'https://zeigames.com/topic/12950-defilade-free-download-v01239-online/',
+        origin: 'https://zeigames.com'
+      },
+      document: {
+        querySelectorAll: (selector: string) =>
+          selector.startsWith('main')
+            ? [
+                anchor('https://zeigames.com/files/', 'Downloads', 'nav'),
+                anchor('https://zeigames.com/files/', 'Downloads'),
+                anchor(
+                  'https://zeigames.com/files/file/3019-defilade-online-fix/',
+                  'Download',
+                  'embed'
+                ),
+                anchor(
+                  'https://zeilink.net/c/corekeeperfix',
+                  'Download Online Fix',
+                  'post'
+                ),
+                anchor('https://zeigames.com/guide-download', 'Download'),
+                anchor('https://zeilink.net/c/ihq3pnin', 'Download', 'post')
+              ]
+            : []
+      }
+    }
+  )
+
+  expect(result).toEqual({
+    candidates: [
+      { url: 'https://zeilink.net/c/ihq3pnin', label: 'Download' },
+      { url: 'https://zeigames.com/guide-download', label: 'Download' }
+    ]
+  })
+  expect(directNonDownloadUrl('https://zeigames.com/files/')).toBe(true)
+  expect(
+    directNonDownloadUrl(
+      'https://zeigames.com/files/file/156-core-keeper-online-fix/'
+    )
+  ).toBe(true)
+  expect(directNonDownloadUrl('https://zeilink.net/c/ihq3pnin')).toBe(false)
+})
+
+it('scopes ZeiGames HTML to the opening topic post for TorBox mirror extraction', () => {
+  const html = `
+    <nav><a href="https://zeigames.com/files/">Downloads</a></nav>
+    <article>
+      <div data-role="commentContent">
+        <a href="https://zeilink.net/c/ihq3pnin">Download</a>
+      </div>
+    </article>
+    <article>
+      <div data-role="commentContent">
+        <a href="https://zeilink.net/c/unrelated-reply">Download</a>
+      </div>
+    </article>
+  `
+  const scoped = scopeSourceHtml(html, 'zeigames.com')
+  expect(
+    extractMirrorLinks(
+      scoped,
+      'https://zeigames.com/topic/12950-defilade-free-download-v01239-online/'
+    )
+  ).toEqual(['https://zeilink.net/c/ihq3pnin'])
+})
+
+it('clicks AstralGames Direct Download button and waits during the countdown instead of reopening or stalling', () => {
+  const click = jest.fn()
+  const directButton = {
+    textContent: 'Direct Download',
+    disabled: false,
+    dataset: {} as Record<string, string>,
+    click,
+    getClientRects: () => [{}],
+    getAttribute: () => null,
+    closest: () => null
+  }
+  const mirrorButton = {
+    textContent: 'Mirror',
+    disabled: false,
+    dataset: {} as Record<string, string>,
+    click: jest.fn(),
+    getClientRects: () => [{}],
+    getAttribute: () => null,
+    closest: () => null
+  }
+  const ctx = {
+    URL,
+    location: {
+      href: 'https://astralgames.net/game/cairn',
+      origin: 'https://astralgames.net'
+    },
+    document: {
+      title: 'AstralGames ~ Cairn',
+      readyState: 'complete',
+      body: { textContent: '' },
+      querySelectorAll: (selector: string) =>
+        selector.startsWith('button') ? [directButton, mirrorButton] : []
+    }
+  }
+  const script = sourceDownloadScript(['astralgames.net', 'zeppla.online'])
+  expect(runInNewContext(script, ctx)).toEqual({ clicked: true })
+  expect(click).toHaveBeenCalledTimes(1)
+  expect(mirrorButton.click).not.toHaveBeenCalled()
+  // Enquanto a contagem regressiva de 5s roda no modal, mantém status waiting.
+  expect(runInNewContext(script, ctx)).toEqual({ waiting: true })
+})

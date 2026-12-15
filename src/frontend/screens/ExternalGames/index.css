@@ -480,6 +480,12 @@
   box-sizing: border-box;
 }
 
+/* Buscar Jogos em todas as páginas (início, lojas, busca, detalhes e Recomp): usa a largura da janela, sem as faixas vazias nas bordas. */
+.externalGamesContainer.wide {
+  max-width: none;
+  padding: 0 24px;
+}
+
 /* Barra de Busca Unificada 100% de Largura */
 .externalUnifiedSearchRow {
   background: #0d131a;
@@ -3258,8 +3264,16 @@
 }
 
 .ghostSettingsModalExpandedCard {
-  max-width: 740px !important;
-  max-height: 85vh;
+  /* Usa a tela: até 1200 px de largura e 90% da altura, para as abas e listas caberem sem rolar à toa. */
+  width: 92vw;
+  max-width: 1200px !important;
+  max-height: 90vh;
+}
+
+/* Todas as abas visíveis: quebram em mais de uma linha em vez de rolar para o lado. */
+.ghostSettingsModalExpandedCard .ghostSettingsTabsNav {
+  flex-wrap: wrap;
+  overflow-x: visible;
 }
 
 .ghostSettingsTabsNav {
@@ -4066,4 +4080,87 @@
   padding: 60px 20px;
   color: #8a99ad;
   font-size: 14px;
+  text-align: center;
+}
+
+.catalogVerifyTitle {
+  color: #e2e8f0;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.catalogVerifySubtitle {
+  color: #94a3b8;
+  font-size: 13px;
+  max-width: 460px;
+  margin: 0;
+}
+
+.catalogVerifyBtn {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 255, 255, 0.45);
+  background: rgba(0, 255, 255, 0.12);
+  color: #e0ffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.catalogVerifyBtn:hover:not(:disabled) {
+  background: rgba(0, 255, 255, 0.22);
+  border-color: rgba(0, 255, 255, 0.8);
+  transform: translateY(-1px);
+}
+
+.catalogVerifyBtn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* Engrenagem de configurações dentro da barra de busca, no canto direito: separada do campo por um filete
+   discreto, mesmo tom dos outros ícones da barra; ao passar o mouse acende em ciano e gira de leve. */
+.externalSearchSettingsBtn {
+  position: relative;
+  margin-left: auto;
+  padding-left: 16px !important;
+}
+
+.externalSearchSettingsBtn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(148, 163, 184, 0.35),
+    transparent
+  );
+}
+
+.externalSearchSettingsBtn svg {
+  transition:
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s ease,
+    filter 0.2s ease;
+}
+
+.externalSearchSettingsBtn:hover svg,
+.externalSearchSettingsBtn:focus-visible svg {
+  color: #00ffff;
+  transform: rotate(90deg) scale(1.12);
+  filter: drop-shadow(0 0 8px rgba(0, 255, 255, 0.8));
 }

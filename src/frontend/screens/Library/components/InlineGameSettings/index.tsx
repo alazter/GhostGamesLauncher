@@ -66,8 +66,12 @@ import {
   Terminal as TerminalIcon,
   Title as TitleIcon,
   Security as SecurityIcon,
-  DriveFileMove as DriveFileMoveIcon
+  DriveFileMove as DriveFileMoveIcon,
+  LocalOffer as LocalOfferIcon
 } from '@mui/icons-material'
+import CoverTagDialog from 'frontend/components/UI/CoverTag/CoverTagDialog'
+import { useCoverTag } from 'frontend/helpers/coverTags'
+import { isGameNew } from 'frontend/helpers/newGamesTracker'
 
 // Componentes Globais do Heroic
 import ContextProvider from 'frontend/state/ContextProvider'
@@ -215,6 +219,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     'gameOverrides'
   )
   const gameOverride = gameOverrides[game.app_name]
+  const coverTag = useCoverTag(game.app_name)
   const isPirateGame = useMemo(() => isPirateOrNonOfficialGame(game), [game])
 
   const gameList = useMemo(() => {
@@ -704,6 +709,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       game.install?.recompRepoUrl ||
       recompLauncherUrl(recompId)
     : undefined
+  /** Página do jogo no site do RecompLauncher, aberta pelo botão da "Loja: Recomp". */
+  const recompStorePageUrl = recompId ? recompLauncherUrl(recompId) : undefined
 
   useEffect(() => {
     if (!isFocusedTitle.current) {
@@ -875,6 +882,32 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     setInlineSgdbTarget('square')
   }
 
+  const handleCoverTag = () => {
+    const hasUpdate = Boolean(gameUpdates?.includes(game.app_name))
+    const isNew = isGameNew(game.app_name, game.runner)
+    showDialogModal({
+      showDialog: true,
+      title: 'Tag na capa',
+      message: (
+        <CoverTagDialog
+          appName={game.app_name}
+          coverSrc={
+            gameOverride?.art_square ||
+            game.overrides?.art_square ||
+            game.art_square ||
+            game.art_cover ||
+            undefined
+          }
+          occupied={{
+            ...(hasUpdate ? { 'top-left': 'UPDATE' } : {}),
+            ...(isNew ? { 'top-right': 'NOVO' } : {})
+          }}
+          onClose={() => showDialogModal({ showDialog: false })}
+        />
+      )
+    })
+  }
+
   const handleDeleteCover = async () => {
     try {
       game.art_cover = ''
@@ -1025,6 +1058,19 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 : t('button.edit-cover', 'Editar capa do jogo')
             }
             onClick={handleEdit}
+          />
+        )
+      case 'cover-tag':
+        return (
+          <ActionButton
+            key="cover-tag"
+            icon={<LocalOfferIcon />}
+            label={
+              coverTag
+                ? `Tag na capa: ${coverTag.text}`
+                : 'Adicionar tag na capa'
+            }
+            onClick={handleCoverTag}
           />
         )
       case 'shortcut':
@@ -1330,8 +1376,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             <button
               type="button"
               onClick={() => {
-                if (recompProjectUrl) {
-                  window.api.openExternalUrl(recompProjectUrl)
+                // Loja Recomp: página do jogo no RecompLauncher (o GitHub fica no link "Recomp:").
+                if (recompStorePageUrl) {
+                  window.api.openExternalUrl(recompStorePageUrl)
                   return
                 }
                 navigate(
@@ -1339,13 +1386,13 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 )
               }}
               title={
-                recompProjectUrl
-                  ? `Abrir página oficial do projeto (${recompProjectUrl})`
+                recompStorePageUrl
+                  ? `Abrir a página do jogo no RecompLauncher (${recompStorePageUrl})`
                   : 'Procurar este jogo na busca de jogos do Ghost'
               }
               aria-label={
-                recompProjectUrl
-                  ? `Abrir página oficial do projeto ${recompMeta.name || game.install?.recompName || recompId}`
+                recompStorePageUrl
+                  ? `Abrir a página de ${recompMeta.name || game.install?.recompName || recompId} no RecompLauncher`
                   : 'Procurar este jogo na busca de jogos do Ghost'
               }
               style={roundButtonStyle(false)}

@@ -410,7 +410,7 @@ describe('normalizeCatalog', () => {
     ])
   })
 
-  it('marks recomps that need files the Ghost cannot pick as unsupported', () => {
+  it('asks the user for the files the Ghost cannot pick instead of blocking the install', () => {
     const { entries } = normalizeCatalog({
       apps: [
         {
@@ -469,8 +469,17 @@ describe('normalizeCatalog', () => {
         }
       ]
     }).entries[0]
-    expect(folder.supported).toBe(false)
-    expect(folder.unsupportedReason).toContain('1.29 update folder')
+    // Não bloqueia mais: o Ghost pede a pasta ao usuário antes de instalar.
+    expect(folder.supported).toBe(true)
+    expect(folder.manualInputs).toEqual([
+      {
+        id: 'update',
+        label: 'The 1.29 update folder',
+        extensions: [],
+        acceptsFile: false,
+        acceptsFolder: true
+      }
+    ])
   })
 
   it('blocks files flagged red by the RecompLauncher scan', () => {
@@ -1427,15 +1436,16 @@ describe('nenhum conteúdo extra ignorado', () => {
                 formats: [{ type: 'file', extensions: ['nup'] }]
               },
               {
-                id: 'dlss',
+                // DLSS agora é preenchido pelo Ghost (nvidia-dlss); o pacote HD continua sendo entrada que ele não preenche.
+                id: 'hd',
                 optional: true,
-                label: 'NVIDIA DLSS (nvngx_dlss.dll)',
-                formats: [{ type: 'file', extensions: ['dll'] }]
+                label: 'HD texture pack folder',
+                formats: [{ type: 'folder' }]
               }
             ],
             prepare: {
               program: ['aod.exe'],
-              args: ['{input:nup}', '--dlc={input:dlc}', '--dlss={input:dlss}']
+              args: ['{input:nup}', '--dlc={input:dlc}', '--hd={input:hd}']
             },
             start: { program: ['aod.exe'], args: [] }
           }
@@ -1448,7 +1458,7 @@ describe('nenhum conteúdo extra ignorado', () => {
       titleId: '04003F40232DF…',
       extensions: ['nup']
     })
-    expect(needs[2]).toMatchObject({ id: 'dlss', optional: true })
+    expect(needs[2]).toMatchObject({ id: 'hd', optional: true })
     // Entrada do jogo com id próprio ("nup"): a ROM associada entra no argumento (antes ficava vazio e o
     // Age of Decomp falhava com "cannot read this file as a .nup").
     expect(entries[0].romHow).toBe('args')

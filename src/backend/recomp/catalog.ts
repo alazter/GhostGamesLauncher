@@ -20,6 +20,13 @@ import { join } from 'path'
 import type { RecompEntry, RecompRomHow } from 'common/types/recomp'
 import { logWarning, LogPrefix } from 'backend/logger'
 import { applySm3dlRecipe, SM3DL_RECOMP_ID } from './sm3dl'
+import { wantsPackageFolder } from './switchBundle'
+import { isDlssInput } from './recompExtras'
+import {
+  contentFactsFromText,
+  hasContentFacts
+} from 'common/recompContentFacts'
+import { RecompReadmeFacts } from './romReadme'
 
 export const RECOMP_CATALOG_URL = 'https://recomplauncher.com/pc-catalog.json'
 export const RECOMP_CATALOG_TTL_MS = 6 * 60 * 60 * 1000
@@ -200,7 +207,7 @@ export function projectHost(
 }
 
 /** Sobe quando o formato normalizado muda: o cache antigo é baixado de novo, sem ETag. */
-const CACHE_SCHEMA = 16 // 16: entrada do jogo com id próprio (ex.: "nup") vira {input:game}
+const CACHE_SCHEMA = 22 // 22: atualização/DLC/addons citados no texto (contentFacts); 21: NVIDIA DLSS (nvidia-dlss) preenchido pelo Ghost; 20: arquivos extras escolhidos pelo usuário (manualInputs) em vez de bloquear o Instalar; 19: pasta com os pacotes do Switch (Age of Calamity, Cadence); 18: firmware do Switch opcional também é procurado (SMM2 DX); 17: bros35 (.nsp → pasta)
 
 interface CatalogCache {
   schema?: number
@@ -538,12 +545,36 @@ export function fromManifest(
     )
     if (nupBuildIds.length) entry.romNupBuildIds = nupBuildIds
     // Só pasta, e a pasta é a do jogo de Switch extraído (exefs/romfs): o Ghost extrai o .nsp/.xci numa cópia.
+    // "O .nup ou a pasta exefs + romfs" (bros35) conta igual: o .nsp/.xci não é aceito direto, então o
+    // Ghost extrai o jogo (com a atualização) na pasta; quem tem o .nup continua usando o .nup.
+    const isNupFile = (format: Record<string, any>) =>
+      format.type === 'file' &&
+      asArray(format.extensions).length > 0 &&
+      asArray(format.extensions).every((ext) => ext.toLowerCase() === 'nup')
+    // Só para jogos de Switch 1: os de Switch 2 só existem em .nup, não em .nsp/.xci.
     const onlyFolder =
-      formats.length > 0 && formats.every((format) => format.type === 'folder')
+      formats.length > 0 &&
+      formats.some((format) => format.type === 'folder') &&
+      formats.every(
+        (format) =>
+          format.type === 'folder' ||
+          (app.origin === 'switch' && isNupFile(format))
+      )
     const switchFs =
       /^(exefs|romfs)\//i.test(String(check.file || '')) ||
       nupBuildIds.length > 0 ||
       /\bexefs\b/i.test(String(game.label || ''))
+    // Só pasta, e a pasta é a dos PACOTES (.nsp do jogo + atualização + prod.keys, Age of Calamity e Cadence): o Ghost
+    // casa o .nsp do jogo (não uma pasta) e monta a pasta com os pacotes na instalação (switchBundle.ts).
+    if (
+      onlyFolder &&
+      !switchFs &&
+      app.origin === 'switch' &&
+      wantsPackageFolder(String(game.label || ''))
+    ) {
+      entry.romSwitchBundle = true
+      entry.romAcceptsFolder = false
+    }
     if (onlyFolder && switchFs)
       entry.romSwitchFs = {
         buildIds: nupBuildIds,
@@ -599,6 +630,20 @@ export function fromManifest(
     (input): NonNullable<RecompEntry['autoInputs']> => {
       if (input === game || typeof input.id !== 'string') return []
       const label = typeof input.label === 'string' ? input.label : undefined
+      // NVIDIA DLSS: o Ghost baixa do GitHub da NVIDIA (placa RTX, opção ligada) e passa o arquivo (recompExtras/dlss).
+      if (isDlssInput(input))
+        return [
+          {
+            id: input.id,
+            kind: 'nvidia-dlss' as const,
+            label,
+            destination:
+              typeof input.destination === 'string'
+                ? input.destination
+                : undefined,
+            optional: true
+          }
+        ]
       const keysFile = (Array.isArray(input.formats) ? input.formats : []).some(
         (format: any) => asArray(format.extensions).includes('keys')
       )
@@ -644,6 +689,32 @@ export function fromManifest(
           }
         ]
       }
+      // Firmware do Switch citado nos argumentos, mesmo opcional ("if setup can't find one from an emulator",
+      // SMM2 DX): o setup do recomp nem sempre acha o do citron/Ryujinx, e sem ele a preparação para. O Ghost
+      // procura (findSwitchFirmware); se não achar, o argumento sai como em qualquer entrada opcional.
+      if (
+        input.optional &&
+        cited.has(input.id) &&
+        /\bfirmware\b/i.test(label || '') &&
+        (switchGame || app.origin === 'switch')
+      )
+        return [
+          {
+            id: input.id,
+            kind: 'switch-firmware' as const,
+            label,
+            extensions: [
+              ...new Set(
+                (Array.isArray(input.formats) ? input.formats : [])
+                  .filter((format: any) => format.type !== 'folder')
+                  .flatMap((format: any) =>
+                    asArray(format.extensions).map((ext) => ext.toLowerCase())
+                  )
+              )
+            ],
+            optional: true
+          }
+        ]
       // Só o que trava a instalação: citado nos argumentos (ou disco), não opcional e não exigido só por um formato.
       if (
         input.optional ||
@@ -750,10 +821,50 @@ export function fromManifest(
     if (input.optional || requiredByFormat.has(input.id))
       referenced.delete(input.id)
   if (entry.extraInputs.length || referenced.size) {
-    entry.supported = false
-    entry.unsupportedReason = entry.extraInputs.length
-      ? `Pede arquivos extras além da ROM: ${entry.extraInputs.join('; ')}`
-      : 'Pede arquivos extras além da ROM.'
+    // Antes o recomp ficava sem "Instalar". Agora o Ghost pede cada arquivo extra (pasta de módulos do PS4, disco
+    // 2, atualização extraída...) antes de instalar e passa o caminho escolhido ao recomp (`{input:id}`).
+    const manualIds = [
+      ...new Set([
+        ...activeInputs
+          .filter(
+            (input) =>
+              typeof input.id === 'string' &&
+              entry.extraInputs.includes(String(input.label || input.id))
+          )
+          .map((input) => String(input.id)),
+        ...referenced
+      ])
+    ]
+    entry.manualInputs = manualIds.map((id) => {
+      const input = inputs.find((item) => item.id === id) || {}
+      const formats: Array<Record<string, any>> = Array.isArray(input.formats)
+        ? input.formats
+        : []
+      const extensions = [
+        ...new Set(
+          formats
+            .filter((format) => format.type !== 'folder')
+            .flatMap((format) =>
+              asArray(format.extensions).map((ext) =>
+                ext.toLowerCase().replace(/^\./, '')
+              )
+            )
+        )
+      ]
+      const acceptsFolder =
+        formats.some((format) => format.type === 'folder') ||
+        (!formats.length && /\bfolder\b/i.test(String(input.label || '')))
+      return {
+        id,
+        label: String(input.label || id),
+        extensions,
+        acceptsFolder,
+        acceptsFile: !formats.length
+          ? !acceptsFolder
+          : formats.some((format) => format.type !== 'folder'),
+        ...(input.optional ? { optional: true } : {})
+      }
+    })
   }
   // O que o recomp aceita ou pede além do jogo base: jogo (ID e versão), atualização, DLCs, chaves e qualquer outra
   // entrada do recomplauncher.json. Nada é descartado em silêncio: o que o Ghost não preenche vira "não conferido".
@@ -870,6 +981,21 @@ export function fromManifest(
         optional: true
       })
     if (needs.length) entry.contentNeeds = needs
+    // Atualização, DLCs e addons citados no texto do catálogo (needs + rótulos das entradas), só por regras de texto.
+    const facts = contentFactsFromText(
+      [
+        entry.needs,
+        ...inputs
+          .filter((input) => input !== game)
+          .map((input) => (typeof input.label === 'string' ? input.label : ''))
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      baseId,
+      [entry.version, entry.tag].filter((value): value is string => !!value)
+    )
+    if (hasContentFacts(facts)) entry.contentFacts = facts
+    else delete entry.contentFacts
   }
 }
 
@@ -1043,6 +1169,19 @@ export function normalizeCatalog(raw: RawCatalog): {
     : []
   const originName = new Map(origins.map((origin) => [origin.id, origin.name]))
   const developerName = buildDeveloperNameMap(raw)
+  const verifiedDevelopers = new Set(
+    (Array.isArray(raw.developers)
+      ? raw.developers
+      : Object.values(raw.developers || {})
+    )
+      .filter((dev: any) => dev && dev.verified === true)
+      .map((dev: any) =>
+        String(dev.slug || '')
+          .trim()
+          .toLowerCase()
+      )
+      .filter(Boolean)
+  )
   const entries: RecompEntry[] = []
   // Aprovação dos jogadores e destaques do RecompLauncher ("Easy Setup · Most downloaded · 94% from players").
   const verdicts = new Map<string, string>()
@@ -1168,6 +1307,9 @@ export function normalizeCatalog(raw: RawCatalog): {
         const subTitleId = optionalText(subGame.title_id)
         if (subTitleId) entry.romIds = [subTitleId]
       }
+      // Title ID do jogo no topo do catálogo (ex.: Battlefield 1943, 5841097E): ajuda a achar e a informar a ROM.
+      const appTitleId = optionalText(app.title_id)
+      if (appTitleId && !entry.romIds?.length) entry.romIds = [appTitleId]
       if (!entry.romExtensions.length)
         entry.romExtensions = ORIGIN_EXTENSIONS[entryOrigin] || []
       if (!entry.tag) {
@@ -1182,6 +1324,18 @@ export function normalizeCatalog(raw: RawCatalog): {
       }
       // Mesmos avisos do RecompLauncher: projeto parado, ainda não lançado, só código-fonte, não é um jogo.
       if (app.archived) entry.archived = true
+      if (['ended', 'paused', 'complete'].includes(app.status))
+        entry.projectStatus = app.status
+      if (typeof app.status_note === 'string' && app.status_note.trim())
+        entry.projectStatusNote = app.status_note.trim()
+      // Indicações do RecompLauncher: "Configuração fácil/necessária" e "Desenvolvedor verificado".
+      if (app.support?.easy_setup) entry.easySetup = true
+      else if (app.setup_required === true) entry.setupRequired = true
+      if (
+        typeof app.dev === 'string' &&
+        verifiedDevelopers.has(app.dev.trim().toLowerCase())
+      )
+        entry.developerVerified = true
       if (app.soon) {
         entry.supported = false
         entry.unsupportedReason =
@@ -1290,10 +1444,31 @@ export class RecompCatalog {
   lastError?: string
   lastCheckedAt?: string
 
-  constructor(private readonly directory: string) {}
+  /** Fatos da ROM lidos no README dos projetos com catálogo vago ("Your own copy of X"). */
+  readonly readme: RecompReadmeFacts
+  private readmeCheckedAt = 0
+
+  constructor(private readonly directory: string) {
+    this.readme = new RecompReadmeFacts(directory)
+  }
 
   private get file() {
     return join(this.directory, 'catalog.json')
+  }
+
+  /** Lê em segundo plano os READMEs que faltam (no máximo uma varredura por hora). */
+  enrichFromReadmes(
+    onChange?: () => void,
+    onDone?: (found: number) => void
+  ): void {
+    const entries = this.current()?.entries
+    if (!entries?.length || Date.now() - this.readmeCheckedAt < 60 * 60 * 1000)
+      return
+    this.readmeCheckedAt = Date.now()
+    void this.readme
+      .enrich(entries, onChange)
+      .then((found) => onDone?.(found))
+      .catch(() => undefined)
   }
 
   private readDisk(): CatalogCache | undefined {
@@ -1314,7 +1489,10 @@ export class RecompCatalog {
   }
 
   current(): CatalogCache | undefined {
-    if (!this.cache) this.cache = this.readDisk()
+    if (!this.cache) {
+      this.cache = this.readDisk()
+      if (this.cache) this.readme.apply(this.cache.entries)
+    }
     return this.cache
   }
 
@@ -1355,6 +1533,9 @@ export class RecompCatalog {
         )
       const raw = (await response.json()) as RawCatalog
       const { entries, origins } = normalizeCatalog(raw)
+      this.readme.apply(entries)
+      // Catálogo novo (projetos ou releases novas): a próxima varredura dos READMEs roda já, sem esperar 1 hora.
+      this.readmeCheckedAt = 0
       if (!entries.length)
         throw new Error('O catálogo do RecompLauncher veio vazio.')
       const next: CatalogCache = {

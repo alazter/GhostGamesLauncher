@@ -1,4 +1,4 @@
-import { catalogUrl } from '../catalog'
+import { catalogUrl, releaseSearchSlug } from '../catalog'
 
 jest.mock('electron', () => ({ BrowserWindow: jest.fn(), session: {} }))
 jest.mock('../engines', () => ({
@@ -85,4 +85,15 @@ it('generates the exact query with PC and PC Early Access platforms preserved', 
   expect(url.pathname).toBe('/calendar/games')
   expect(url.searchParams.getAll('f')).toEqual(['v:PC', 'v:PC (Early Access)'])
   expect(url.searchParams.get('at')).toBe('2026-oct-15')
+})
+
+it('derives the product page slug from a searched title', () => {
+  expect(releaseSearchSlug('Soldiers: Arena')).toBe('soldiers-arena')
+  expect(releaseSearchSlug('  Pokémon Legends: Z-A ')).toBe(
+    'pokemon-legends-z-a'
+  )
+  expect(releaseSearchSlug("Assassin's Creed Shadows")).toBe(
+    'assassins-creed-shadows'
+  )
+  expect(releaseSearchSlug('!!')).toBeUndefined()
 })

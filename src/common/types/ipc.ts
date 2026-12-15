@@ -13,6 +13,9 @@ import type {
   RecompListQuery,
   RecompListResult,
   RecompSettings,
+  RecompSwitchFilesStatus,
+  RecompExtras,
+  RecompInstalledMod,
   RecompState
 } from './recomp'
 import type {
@@ -292,9 +295,14 @@ interface AsyncIPCFunctions {
     settings: Partial<RecompSettings>
   ) => Promise<RecompState>
   recompPickFolder: (
-    kind: 'install' | 'roms',
+    kind: 'install' | 'roms' | 'keys' | 'firmware' | 'ps4modules',
     current?: string
   ) => Promise<string | undefined>
+  recompSwitchFilesStatus: (draft?: {
+    prodKeys?: string
+    switchFirmware?: string
+    romsDirectory?: string
+  }) => Promise<RecompSwitchFilesStatus>
   recompRefreshCatalog: () => Promise<RecompState>
   recompRescanRoms: () => RecompState
   recompCheckUpdates: (options?: { install?: boolean }) => Promise<RecompState>
@@ -308,9 +316,21 @@ interface AsyncIPCFunctions {
   recompReapply: (id: string) => RecompState
   recompCancel: (id: string) => RecompState
   recompDismissJob: (id: string) => RecompState
+  recompInstallAnyway: (id: string) => RecompState
+  recompExtras: (id: string) => Promise<RecompExtras>
+  recompInstallMod: (
+    id: string,
+    source?: string,
+    folderIndex?: number
+  ) => Promise<RecompInstalledMod | undefined>
   recompUninstall: (id: string) => Promise<RecompState>
   recompSetRom: (id: string, path?: string) => Promise<RecompState>
   recompClearRom: (id: string) => Promise<RecompState>
+  recompSetInput: (
+    id: string,
+    inputId: string,
+    options?: { path?: string | null; pick?: 'file' | 'folder' }
+  ) => Promise<RecompState>
   recompFeedback: (id: string) => Promise<RecompFeedback | null>
   recompJobReport: (id: string) => string
   recompVersionInfo: (id: string) => RecompVersionInfo | null
@@ -709,6 +729,16 @@ interface AsyncIPCFunctions {
     error?: string
     state: import('./ghostIptvUpdate').GhostIptvUpdateState
   }>
+  pluginsWiiuDownloaderAddonState: () => Promise<
+    import('./wiiuDownloaderAddon').WiiuDownloaderAddonState
+  >
+  pluginsWiiuDownloaderAddonAction: (
+    action: import('./wiiuDownloaderAddon').WiiuDownloaderAddonAction
+  ) => Promise<{
+    success: boolean
+    error?: string
+    state: import('./wiiuDownloaderAddon').WiiuDownloaderAddonState
+  }>
   externalGamesState: () => Promise<ExternalGamesState>
   downloadIntegrationsState: () => Promise<DownloadIntegrationsState>
   downloadIntegrationsAction: (
@@ -733,7 +763,10 @@ interface AsyncIPCFunctions {
     games: GhostSearchResult[]
     hasMore: boolean
     totalEstimated?: number
+    verificationRequired?: boolean
+    error?: string
   }>
+  externalGamesVerifySourceAccess: (providerId: string) => Promise<boolean>
   externalGamesGetHomeContent: (options?: {
     forceRefresh?: boolean
   }) => Promise<GhostHomeContent>

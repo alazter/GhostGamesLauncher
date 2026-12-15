@@ -1,0 +1,24 @@
+{
+  "id": "com.ghost.orbispatches-source",
+  "name": "ORBISPatches",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Biblioteca completa ORBISPatches de updates e patches oficiais para PlayStation 4 com busca e download.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "orbispatches.com",
+    "cdn.orbispatches.com",
+    "dl.playstation.net",
+    "gs2.ww.prod.dl.playstation.net",
+    "gst.prod.dl.playstation.net",
+    "gs2.sony.net"
+  ],
+  "homepage": "https://orbispatches.com",
+  "minGhostVersion": "0.2.7-beta"
+}

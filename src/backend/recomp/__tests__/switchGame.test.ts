@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { normalizeCatalog } from '../catalog'
+import { acceptedExtensions } from '../roms'
 import {
   baseTitleId,
   packageFiles,
@@ -70,6 +71,65 @@ describe('recomps que pedem o jogo de Switch extraído', () => {
     expect(byId['nsp-ok'].romSwitchFs).toBeUndefined()
     // Quer a pasta com os pacotes, não o jogo extraído.
     expect(byId['raw-folder'].romSwitchFs).toBeUndefined()
+  })
+
+  it('".nup ou a pasta exefs + romfs" (bros35) também monta a pasta a partir do .nsp', () => {
+    const { entries } = normalizeCatalog({
+      apps: [
+        {
+          ...switchApp({}),
+          id: 'bros35',
+          launcher: {
+            inputs: [
+              {
+                id: 'base',
+                role: 'game',
+                label:
+                  'Super Mario Bros. 35 v1.0.2 (with its 1.0.2 update): its .nup package, or the extracted exefs + romfs',
+                formats: [
+                  { type: 'file', extensions: ['nup'] },
+                  { type: 'folder' }
+                ],
+                check: { nup_build_id: 'ef1e5ea4171b94b0' }
+              }
+            ],
+            start: { program: ['bros35.exe'] },
+            prepare: {
+              program: ['bros35.exe'],
+              args: ['--prepare', '--game={input:base}']
+            }
+          }
+        },
+        {
+          ...switchApp({}),
+          id: 'nup-or-nsp',
+          launcher: {
+            inputs: [
+              {
+                id: 'game',
+                role: 'game',
+                label: 'The .nup or the .nsp',
+                formats: [
+                  { type: 'file', extensions: ['nup', 'nsp'] },
+                  { type: 'folder' }
+                ],
+                check: { nup_build_id: 'ef1e5ea4171b94b0' }
+              }
+            ],
+            start: { program: ['x.exe'] },
+            prepare: { program: ['x.exe'], args: ['--game={input:game}'] }
+          }
+        }
+      ]
+    })
+    const byId = Object.fromEntries(entries.map((entry) => [entry.id, entry]))
+    expect(byId.bros35.romSwitchFs).toEqual({ buildIds: ['ef1e5ea4171b94b0'] })
+    expect(byId.bros35.prepare?.args).toContain('--game={input:game}')
+    expect([...acceptedExtensions(byId.bros35)]).toEqual(
+      expect.arrayContaining(['nup', 'nsp', 'xci'])
+    )
+    // Aceita o .nsp direto: o Ghost não extrai.
+    expect(byId['nup-or-nsp'].romSwitchFs).toBeUndefined()
   })
 
   it('lê as versões pedidas no texto do recomp', () => {

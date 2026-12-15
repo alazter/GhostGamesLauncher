@@ -43,7 +43,7 @@ import {
   libraryStore as nileLibraryStore
 } from './storeManagers/nile/electronStores'
 import * as fileSize from 'filesize'
-import { Client as discordClient } from '@xhayper/discord-rpc'
+import type { Client as DiscordClient } from '@xhayper/discord-rpc'
 import { notify, showDialogBoxModalAuto } from './dialog/dialog'
 import { getMainWindow } from './main_window'
 import { sendFrontendMessage } from './ipc'
@@ -689,7 +689,17 @@ async function getSteamRuntime(
   return allAvailableRuntimes.pop()!
 }
 
+// Carregado só quando um jogo abre com o Discord ativo: o pacote custava
+// ~0,2 s na abertura do Ghost mesmo para quem nunca usa o Rich Presence.
+function loadDiscordClient(): typeof DiscordClient {
+  const discordRpc =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('@xhayper/discord-rpc') as typeof import('@xhayper/discord-rpc')
+  return discordRpc.Client
+}
+
 function constructAndUpdateRPC(gameInfo: GameInfo): RpcClient {
+  const discordClient = loadDiscordClient()
   const client = new discordClient({
     clientId: '852942976564723722'
   })

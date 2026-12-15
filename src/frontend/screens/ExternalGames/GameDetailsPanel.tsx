@@ -13,6 +13,11 @@ import {
   faUser
 } from '@fortawesome/free-solid-svg-icons'
 import { formatSourceReleaseDate } from 'common/externalReleaseInfo'
+import {
+  isConsolePlatform,
+  platformFullName,
+  platformLabel
+} from 'common/externalPlatform'
 import type { GhostSearchResult } from 'common/types/plugins'
 import CachedImage from 'frontend/components/UI/CachedImage'
 import { useExternalGameCover } from 'frontend/hooks/useExternalGameCover'
@@ -261,12 +266,12 @@ export default function GameDetailsPanel({
                   <dt>Plataforma</dt>
                   <dd>
                     <span className="gdpPlatformTag">
-                      {game.platform === 'switch' ? 'Switch' : 'PC'}
+                      {platformLabel(game.platform)}
                     </span>
-                    {game.platform === 'switch' ? (
+                    {isConsolePlatform(game.platform) ? (
                       <span
                         className="gdpRomBadge"
-                        title="ROM de Nintendo Switch: roda num emulador, não é um jogo de PC"
+                        title={`ROM / Pacote de ${platformFullName(game.platform)}: roda num emulador ou console, não é um jogo de PC`}
                       >
                         ROM
                       </span>
@@ -294,7 +299,7 @@ export default function GameDetailsPanel({
                     <strong>{value || 'Não informado'}</strong>
                   </span>
                 ))}
-                {game.platform !== 'switch' && (
+                {!isConsolePlatform(game.platform) && (
                   <>
                     <span
                       className={`gdpTag${/verified|verificado/i.test(game.deckCompatibility || '') ? ' supported' : ''}`}

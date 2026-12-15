@@ -1,4 +1,6 @@
+import i18next from 'i18next'
 import type { RecompEntry } from 'common/types/recomp'
+import { localizeRecompLabel } from 'common/recompLabel'
 
 export interface CompatibleRomInfo {
   /** Descrição principal da ROM compatível (do recomplauncher.json do projeto). */
@@ -19,7 +21,11 @@ type CompatibleRomSource = Pick<
   | 'romExtensions'
   | 'romAcceptsFolder'
   | 'originName'
->
+  | 'romFacts'
+> & { game?: string }
+
+export { romFactsFromText } from 'common/recompRomFacts'
+import { romFactLines, romFactsFromText } from 'common/recompRomFacts'
 
 function normalizeToken(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -31,7 +37,8 @@ function normalizeToken(value: string): string {
  * confere ou não foi encontrada.
  */
 export function buildCompatibleRomInfo(
-  item: CompatibleRomSource
+  item: CompatibleRomSource,
+  language: string = i18next.language || 'en'
 ): CompatibleRomInfo {
   const romLabel = item.romLabel?.trim() || ''
   const needs = item.needs?.trim() || ''
@@ -102,6 +109,35 @@ export function buildCompatibleRomInfo(
     details.push(`Build ID: ${missingBuildIds.slice(0, 3).join(', ')}`)
   }
 
+  // 3b. O que o texto do projeto diz com precisão (serial, versão, Build ID, região, hash), mesmo sem tradução,
+  // mais o que o Ghost leu no README do projeto (item.romFacts), quando o catálogo é vago.
+  const facts = romFactsFromText([romLabel, needs].filter(Boolean).join(' '))
+  const shownIds = new Set(
+    [...(item.romIds || []), ...(item.romNupBuildIds || [])].map(normalizeToken)
+  )
+  facts.serials = facts.serials.filter(
+    (id) => !shownIds.has(normalizeToken(id))
+  )
+  facts.titleIds = facts.titleIds.filter(
+    (id) => !shownIds.has(normalizeToken(id))
+  )
+  facts.buildIds = facts.buildIds.filter(
+    (id) => !shownIds.has(normalizeToken(id))
+  )
+  facts.formats = []
+  const seen = new Set(details.map((line) => line.split(':')[0]))
+  for (const line of [...romFactLines(facts), ...(item.romFacts || [])]) {
+    const key = line.split(':')[0]
+    if (seen.has(key)) continue
+    seen.add(key)
+    details.push(line)
+  }
+  if (
+    !item.romFacts?.length &&
+    /exact versions? (?:are |is )?in the readme/i.test(needs + romLabel)
+  )
+    details.push('Versões exatas: veja o README do projeto (GitHub)')
+
   // 4. Formatos / extensões aceitas (só quando alguma extensão ou pasta ainda não aparece no texto).
   const exts = [
     ...new Set(
@@ -129,10 +165,25 @@ export function buildCompatibleRomInfo(
     }
   }
 
+  // Nem o catálogo nem o README dizem a versão/região: avisa onde conferir, em vez de ficar só no "a sua cópia".
+  if (
+    !details.some((line) => !line.startsWith('Formato')) &&
+    !/\b(usa|europe|pal|japan|ntsc|v?\d+\.\d+)\b/i.test(description || '')
+  )
+    details.push(
+      'O projeto não informa região nem versão: confira o README do projeto antes de procurar a ROM'
+    )
+
+  // Ghost em português: a descrição em inglês do projeto vira português; o original fica só na dica (plainText).
+  const original = description
+  description = localizeRecompLabel(description, language, item.game)
   const parts = [description, ...details].filter(Boolean)
   return {
     description,
     details,
-    plainText: parts.join(' · ')
+    plainText:
+      original && original !== description
+        ? [...parts, `Texto original do projeto: ${original}`].join(' · ')
+        : parts.join(' · ')
   }
 }

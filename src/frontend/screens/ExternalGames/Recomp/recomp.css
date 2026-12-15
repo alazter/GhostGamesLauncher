@@ -17,7 +17,7 @@
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 
 .recompSetupHeader > svg {
@@ -40,8 +40,8 @@
 .recompSetupField {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
 .recompSetupLabel {
@@ -204,7 +204,8 @@
 
 .recompGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  /* 236 px: cabem o botão principal com texto ("Na Biblioteca", "Atualizar") e os ícones sem cortar. */
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
   gap: 16px;
 }
 
@@ -1355,4 +1356,418 @@
 
 .recompRomTip button:hover {
   background: rgba(0, 229, 255, 0.15);
+}
+
+/* Chaves e firmware do Switch: o que será usado (escolhido ou achado nos emuladores). */
+.recompSetupLabel em {
+  margin-left: 6px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 11px;
+  color: #7c8ba1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.recompSetupField small.recompSetupStatus {
+  overflow-wrap: anywhere;
+}
+
+.recompSetupField small.recompSetupStatus.isOk {
+  color: #5eead4;
+}
+
+.recompSetupField small.recompSetupStatus.isMissing {
+  color: #fbbf24;
+}
+
+/* Indicações do RecompLauncher no card (projeto encerrado, pacote, configuração). */
+.recompFlags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0;
+}
+
+.recompFlag {
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.recompFlag.danger {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.recompFlag.warn {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.recompFlag.ok {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.1);
+}
+
+.recompFlag.info {
+  color: #93c5fd;
+  background: rgba(147, 197, 253, 0.1);
+}
+
+.recompFlag.onSource {
+  align-self: flex-start;
+  font-weight: 600;
+}
+
+/* Arquivos extras do recomp (módulos do PS4, disco 2...): escolhidos pelo usuário antes de instalar. */
+.recompInputsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.recompInputRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(25, 39, 55, 0.6);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.recompInputRow.chosen {
+  border-color: rgba(0, 255, 255, 0.45);
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.12);
+}
+
+.recompInputText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recompInputText b {
+  color: #e2e8f0;
+  font-size: 13px;
+}
+
+.recompInputText em {
+  font-style: normal;
+  font-size: 12px;
+  color: #facc15;
+  overflow-wrap: anywhere;
+}
+
+.recompInputRow.chosen .recompInputText em {
+  color: #67e8f9;
+}
+
+.recompInputButtons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Botão de arquivos extras com algo pendente: brilho amarelo para chamar a atenção. */
+.recompIconBtn.attention {
+  border-color: rgba(250, 204, 21, 0.6);
+  color: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+}
+
+/* Instalar impossível: o próprio botão diz o motivo (a dica traz o texto completo). */
+.recompPrimaryBtn.unavailable:disabled {
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #fde68a;
+  cursor: help;
+  pointer-events: auto;
+  opacity: 1;
+}
+
+/* Card da busca: a linha de botões fica sempre numa linha só, dentro do card (sem invadir o vizinho e sem
+   criar segunda linha, que mudava a altura e o visual do card). O botão principal encolhe; num card estreito
+   com 4 ícones ou mais, ele fica só com o ícone (o texto vai para a dica ao passar o mouse). */
+.recompCard {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.recompCard .recompActions {
+  flex-wrap: nowrap;
+  gap: 5px;
+  /* Quando os botões não ocupam a linha toda (só ícones), ficam centralizados no card; se faltar espaço, nunca cortam à esquerda. */
+  justify-content: safe center;
+}
+
+.recompCard .recompActions > * {
+  flex-shrink: 0;
+}
+
+/* Os ícones também encolhem (até 24 px) quando o card tem muitos botões: a linha nunca passa da borda. */
+.recompCard .recompActions > .recompIconBtn {
+  flex: 0 1 32px;
+  min-width: 24px;
+}
+
+.recompCard .recompActions > .recompPrimaryBtn,
+.recompCard .recompActions > .recompGhostBtn,
+.recompCard .recompActions > .recompReady {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 250px) {
+  .recompCard .recompActions {
+    gap: 4px;
+  }
+}
+
+/* Com 4 ou mais ícones, o botão principal vira só ícone em qualquer largura de card: nada fica cortado. */
+.recompActions:has(
+    > .recompIconBtn ~ .recompIconBtn ~ .recompIconBtn ~ .recompIconBtn
+  )
+  > :is(.recompPrimaryBtn, .recompGhostBtn, .recompReady) {
+  /* Só o ícone: vira um botão quadrado igual aos outros ícones da linha (mesmo tamanho e alinhamento). */
+  font-size: 0;
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  flex: 0 1 32px;
+  width: 32px;
+  min-width: 24px;
+  height: 32px;
+  padding: 0;
+  border-radius: 9px;
+}
+
+.recompActions:has(
+    > .recompIconBtn ~ .recompIconBtn ~ .recompIconBtn ~ .recompIconBtn
+  )
+  > :is(.recompPrimaryBtn, .recompGhostBtn, .recompReady)
+  svg {
+  font-size: 14px;
+}
+
+/* Cabeçalho da aba Recomp: logo + nome, Atualizar catálogo e Pastas à esquerda; números à direita. */
+.recompPanel > .recompToolbar {
+  flex-direction: row-reverse;
+}
+
+.recompToolbarActions {
+  align-items: center;
+  margin-right: auto;
+}
+
+.recompPanel > .recompToolbar .recompInfo {
+  margin-left: auto;
+  text-align: right;
+}
+
+.recompBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-right: 4px;
+}
+
+/* Aviso passageiro (ex.: "adicionado à fila manual"): canto inferior, some em 6 s ou com um clique. */
+.recompToast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  max-width: 420px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  background: rgba(13, 19, 26, 0.96);
+  color: #e2e8f0;
+  font-size: 13px;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.25);
+  cursor: pointer;
+}
+
+/* Aba Recomp das configurações: usa a largura toda da janela, com os campos em duas colunas
+   (1 e 2 à esquerda/direita, depois 3 e 4); título, opções e botões ocupam a linha inteira. */
+.recompSettingsTab .recompSetup {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 14px;
+  align-items: start;
+}
+
+.recompSettingsTab .recompSetup > :not(.recompSetupField) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .recompSettingsTab .recompSetup {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Configurações do Recomp: cada item (1, 2, 3 e 4) num painel próprio, com a mesma altura na linha. */
+.recompSettingsTab .recompSetup {
+  align-items: stretch;
+  row-gap: 16px;
+  column-gap: 16px;
+}
+
+.recompSettingsTab .recompSetup > .recompSetupField {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(30, 41, 59, 0.55),
+    rgba(15, 23, 42, 0.55)
+  );
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.recompSettingsTab .recompSetup > .recompSetupField:hover,
+.recompSettingsTab .recompSetup > .recompSetupField:focus-within {
+  border-color: rgba(0, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 14px rgba(0, 255, 255, 0.08);
+}
+
+/* O card todo abre os detalhes do jogo. */
+.recompCard.clickable {
+  cursor: pointer;
+}
+
+/* Extras e mods (DLSS oficial, mods da comunidade com origem, mods instalados). Neon, sem filter: drop-shadow. */
+.recompExtras {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.55);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.12);
+}
+.recompExtras summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: #e2e8f0;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9);
+}
+.recompExtrasSummary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.recompExtrasMark {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.8);
+}
+.recompExtrasMark.ok {
+  border-color: rgba(52, 211, 153, 0.6);
+  color: #6ee7b7;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.25);
+}
+.recompExtrasMark.missing {
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fcd34d;
+}
+.recompExtrasBody {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.recompExtrasLine,
+.recompExtrasWarn,
+.recompExtrasError {
+  margin: 0;
+  line-height: 1.4;
+}
+.recompExtrasLine.ok {
+  color: #6ee7b7;
+}
+.recompExtrasWarn {
+  color: #fcd34d;
+}
+.recompExtrasError {
+  color: #fca5a5;
+}
+.recompExtrasList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.recompExtrasList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.75);
+}
+.recompExtrasName em {
+  color: #94a3b8;
+  font-style: normal;
+}
+.recompExtrasButtons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.recompExtrasBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-size: 11px;
+  color: #a5f3fc;
+  background: rgba(8, 47, 73, 0.75);
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.recompExtrasBtn:hover:not(:disabled) {
+  background: rgba(14, 116, 144, 0.8);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
+}
+.recompExtrasBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

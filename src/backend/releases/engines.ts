@@ -25,6 +25,60 @@ import type { PluginManifest } from 'common/types/plugins'
 
 const capabilities = new Map<string, boolean>()
 const pageCapabilities = new Map<string, boolean>()
+
+// Releases.com answers robots (Obscura, Scrapling) with the Cloudflare "Just a
+// moment" page. Once an engine is refused, keep it enabled for every other site
+// but skip it here for a while, so Lançamentos is not delayed by a refusal that
+// is certain to repeat. The integrated browser keeps working meanwhile.
+const ENGINE_BLOCK_COOLDOWN = 30 * 60 * 1000
+const engineBlockedUntil = new Map<string, { until: number; message: string }>()
+
+function engineRefusal(error: unknown): boolean {
+  return /verificação|verification|403|429|captcha/i.test(String(error))
+}
+
+async function guardedEngine(
+  name: 'obscura' | 'scrapling',
+  run: () => Promise<string | undefined>
+): Promise<string | undefined> {
+  const blocked = engineBlockedUntil.get(name)
+  if (blocked && blocked.until > Date.now()) throw new Error(blocked.message)
+  try {
+    return await run()
+  } catch (error) {
+    if (engineRefusal(error))
+      engineBlockedUntil.set(name, {
+        until: Date.now() + ENGINE_BLOCK_COOLDOWN,
+        message: error instanceof Error ? error.message : String(error)
+      })
+    throw error
+  }
+}
+
+/** Test hook: forget engine refusals. */
+export function resetReleaseEngineBlocks(): void {
+  engineBlockedUntil.clear()
+  learnedAt.clear()
+}
+
+// Learning selectors is a background chore: it must never hold up the page.
+const LEARN_INTERVAL = 6 * 60 * 60 * 1000
+const learnedAt = new Map<string, number>()
+let learning = false
+function learnInBackground(html: string, identity: string): void {
+  const last = learnedAt.get(identity)
+  if (learning || (last && Date.now() - last < LEARN_INTERVAL)) return
+  learning = true
+  learnedAt.set(identity, Date.now())
+  if (learnedAt.size > 500) learnedAt.delete(learnedAt.keys().next().value!)
+  void releaseSelectors(html, identity, 'learn')
+    .catch((error) =>
+      console.warn('[Releases] Falha ao salvar referências adaptativas:', error)
+    )
+    .finally(() => {
+      learning = false
+    })
+}
 const manifest: PluginManifest = {
   id: 'com.ghost.releases',
   name: 'Lançamentos',
@@ -97,12 +151,14 @@ export async function obscuraReleasePage(
   url: string
 ): Promise<string | undefined> {
   const target = releasePageUrl(url)
-  // Honors the existing disabled-by-default Obscura setting and domain-limited proxy.
-  const html = await experimentalPage(target.href, manifest)
-  if (html && isChallengeHtml(html)) {
-    throw new Error('A fonte exige verificação no navegador.')
-  }
-  return html
+  return guardedEngine('obscura', async () => {
+    // Honors the existing disabled-by-default Obscura setting and domain-limited proxy.
+    const html = await experimentalPage(target.href, manifest)
+    if (html && isChallengeHtml(html)) {
+      throw new Error('A fonte exige verificação no navegador.')
+    }
+    return html
+  })
 }
 
 function releasePageUrl(url: string): URL {
@@ -129,6 +185,10 @@ export async function scraplingReleasePage(
   url: string
 ): Promise<string | undefined> {
   const target = releasePageUrl(url)
+  return guardedEngine('scrapling', () => scraplingPage(target))
+}
+
+async function scraplingPage(target: URL): Promise<string | undefined> {
   return withSourceEngine('scrapling', async (executable) => {
     if (!pageCapabilities.has(executable)) {
       const info = JSON.parse(
@@ -198,11 +258,7 @@ export async function parseResilient<T>(
   let original: unknown
   try {
     const value = parse(html)
-    try {
-      await releaseSelectors(html, identity, 'learn')
-    } catch (error) {
-      console.warn('[Releases] Falha ao salvar referências adaptativas:', error)
-    }
+    learnInBackground(html, identity)
     return value
   } catch (error) {
     original = error

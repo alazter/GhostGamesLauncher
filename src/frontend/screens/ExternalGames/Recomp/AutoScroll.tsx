@@ -1,4 +1,5 @@
 import './AutoScroll.css'
+import { AUTO_SCROLL_SPEED } from 'frontend/hooks/useAutoScrollOverflow'
 import {
   type CSSProperties,
   type ReactNode,
@@ -47,10 +48,11 @@ export default function AutoScroll({
     return () => observer.disconnect()
   }, [vertical, children])
 
-  // Velocidade constante de leitura (~22 px/s), com um mínimo para textos quase cabendo.
+  // Mesma velocidade de leitura do resto do app (~12 px/s): o trajeto ocupa 76% de cada ida (o resto é pausa
+  // no começo e no fim), com mínimo de 5 s para texto quase cabendo não dar "tranco".
   const style = {
     '--auto-scroll-distance': `-${distance}px`,
-    '--auto-scroll-duration': `${Math.max(4, distance / 22 + 3)}s`
+    '--auto-scroll-duration': `${Math.max(5, distance / AUTO_SCROLL_SPEED / 0.76).toFixed(2)}s`
   } as CSSProperties
 
   return (

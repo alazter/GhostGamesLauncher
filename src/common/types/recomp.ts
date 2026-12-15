@@ -1,3 +1,4 @@
+import type { ContentFacts } from 'common/recompContentFacts'
 /**
  * Recomps (ports nativos de jogos de console) vindos do catálogo público do
  * RecompLauncher (https://github.com/elripalda/RecompLauncher, GPL-3.0).
@@ -66,6 +67,16 @@ export interface RecompEntry {
   tags?: string[]
   /** Projeto arquivado (sem novas versões), como o RecompLauncher marca. */
   archived?: boolean
+  /** Situação do projeto no RecompLauncher: encerrado (o desenvolvedor parou), pausado ou concluído. */
+  projectStatus?: 'ended' | 'paused' | 'complete'
+  /** Explicação do RecompLauncher para a situação (ex.: "Development moved to …"). */
+  projectStatusNote?: string
+  /** RecompLauncher: "Configuração necessária" (passos manuais antes de jogar). */
+  setupRequired?: boolean
+  /** RecompLauncher: "Configuração fácil" (o launcher do projeto prepara tudo). */
+  easySetup?: boolean
+  /** RecompLauncher: "Desenvolvedor verificado". */
+  developerVerified?: boolean
   /** Quando o recomp faz parte de um pacote multi-jogos (ex.: Country-Box), id do projeto-pai no catálogo. */
   packageId?: string
   /** Nome do pacote multi-jogos ao qual este jogo pertence (ex.: "Country-Box"). */
@@ -133,11 +144,24 @@ export interface RecompEntry {
   /** Build IDs de `exefs/main` exigidos pelo `check.nup_build_id` do recomplauncher.json (ex.: `ec47e6f8`). */
   romNupBuildIds?: string[]
   romDumps?: Array<{ name?: string; size?: number; crc32?: string }>
+  /** Fatos sobre a ROM lidos no README do projeto (região, versão, serial, hash...), já em português. */
+  romFacts?: string[]
+  /** Os mesmos fatos do README em forma de dado, para o detector escolher e conferir a ROM sozinho. */
+  romReadme?: RecompReadmeMatch
+  /** Atualização, DLCs e addons citados no catálogo (needs e rótulos das entradas), por regras de texto. */
+  contentFacts?: ContentFacts
+  /** O mesmo, lido no README do projeto (cache readme-facts.json). */
+  readmeContentFacts?: ContentFacts
   /**
    * O recomp só aceita a pasta do jogo de Switch já extraída (exefs/ e romfs/). O Ghost monta essa pasta a
    * partir do .nsp/.xci do usuário (cópia própria, o original não é tocado). `buildIds`: build ID do
    * exefs/main exigido pelo projeto (`check.nup_build_id`), para escolher entre o jogo base e o atualizado.
    */
+  /**
+   * Pede UMA pasta com os pacotes do jogo (.nsp/.xci do jogo base, .nsp da atualização, DLCs) e o prod.keys juntos
+   * (Age of Calamity, Cadence): o Ghost monta essa pasta em recompdata/input a partir dos arquivos da pasta de ROMs.
+   */
+  romSwitchBundle?: boolean
   romSwitchFs?: {
     buildIds: string[]
     /** O recomp lê as DLCs em pastas aoc1, aoc2… ao lado de exefs/romfs (Savage Wind): o Ghost monta essas pastas. */
@@ -173,7 +197,10 @@ export interface RecompEntry {
       | 'switch-firmware'
       | 'bios'
       | 'rom'
+      | 'nvidia-dlss'
     label?: string
+    /** nvidia-dlss: nome com que o arquivo vai para a pasta do recomp ("destination" do manifesto). */
+    destination?: string
     versions?: string[]
     extensions?: string[]
     acceptsFolder?: boolean
@@ -197,8 +224,25 @@ export interface RecompEntry {
   contentNeeds?: RecompContentNeed[]
   /** Outros arquivos obrigatórios (chaves, discos extras...) que o Ghost não preenche sozinho. */
   extraInputs: string[]
+  /**
+   * Arquivos extras que o próprio usuário escolhe no Ghost (pasta de módulos do PS4, disco 2, atualização extraída...).
+   * O recomp instala normalmente: o Ghost pede cada um antes de instalar e passa o caminho ao recomp.
+   */
+  manualInputs?: RecompManualInput[]
   supported: boolean
   unsupportedReason?: string
+}
+
+/** Entrada extra do recomplauncher.json que o usuário escolhe à mão (arquivo ou pasta). */
+export interface RecompManualInput {
+  id: string
+  /** Texto do recomp, em inglês, como veio no recomplauncher.json. */
+  label: string
+  /** Extensões aceitas quando é arquivo (sem ponto). Vazio: qualquer arquivo. */
+  extensions: string[]
+  acceptsFile: boolean
+  acceptsFolder: boolean
+  optional?: boolean
 }
 
 export interface RecompContentNeed {
@@ -260,6 +304,8 @@ export interface RecompRomMatch {
 
 export interface RecompInstalled {
   id: string
+  /** Mods que o usuário instalou pelo painel "Extras e mods" (com SHA-256 e tamanho do arquivo). */
+  mods?: RecompInstalledMod[]
   appName: string
   directory: string
   tag: string
@@ -362,6 +408,16 @@ export interface RecompJob {
   log?: Array<{ at: string; status: RecompJobStatus; message?: string }>
   /** Instalado, mas o próprio launcher do recomp ainda precisa montar o jogo (o que falta fazer, em PT-BR). */
   needsSetup?: string
+  /**
+   * O arquivo baixado não bateu com o SHA-256 do catálogo, mas bateu com o publicado no GitHub: fica guardado
+   * esperando o usuário clicar em "Instalar mesmo assim".
+   */
+  hashCheck?: {
+    assetName: string
+    sha256: string
+    catalogSha256?: string
+    file?: string
+  }
 }
 
 export interface RecompSettings {
@@ -372,8 +428,85 @@ export interface RecompSettings {
   autoUpdate: boolean
   /** Associações manuais de ROM por recomp. */
   manualRoms: Record<string, string>
+  /** Arquivos extras escolhidos pelo usuário por recomp: { [recomp]: { [entrada]: caminho } }. */
+  manualInputs?: Record<string, Record<string, string>>
   /** ROMs que o usuário recusou para cada recomp (a detecção automática não volta a escolhê-las). */
   ignoredRoms?: Record<string, string[]>
+  /** prod.keys escolhido pelo usuário (arquivo ou pasta com ele). Vazio: o Ghost procura nos emuladores. */
+  prodKeys?: string
+  /** Pasta de firmware do Switch escolhida pelo usuário (com os .nca). Vazio: o Ghost procura nos emuladores. */
+  switchFirmware?: string
+  /** Pasta com os módulos do sistema do PS4 (sys_modules). Vazio: o Ghost procura no shadPS4. */
+  ps4Modules?: string
+  /**
+   * NVIDIA DLSS do GitHub oficial da NVIDIA (licença NVIDIA RTX SDKs) para os recomps que pedem, em PCs com placa
+   * RTX. Padrão ligado (undefined = ligado); false desliga.
+   */
+  dlssAuto?: boolean
+}
+
+/** Mod ou pacote da comunidade citado pelo recomp: o Ghost só mostra; o usuário baixa no site e instala. */
+export interface RecompCommunityMod {
+  name: string
+  author?: string
+  url: string
+  /** Site de origem (gamebanana.com, nexusmods.com, moddb.com...). */
+  site: string
+  /** Trecho do README que cita o mod (em inglês). */
+  note?: string
+  /** Versão do recomp/jogo com que o mod funciona, quando o README diz ("for v1.2.0", "requires 1.4.1"). */
+  compatible?: string
+  /** Pasta onde o Ghost instala o arquivo baixado (pasta de mods do recomp). */
+  installTo?: string
+}
+
+/** Mod instalado pelo Ghost a partir de um arquivo que o usuário baixou. */
+export interface RecompInstalledMod {
+  name: string
+  file: string
+  sha256: string
+  size: number
+  folder: string
+  installedAt: string
+  source?: string
+  /** Programas/scripts que vieram no pacote (nunca executados pelo Ghost). */
+  programs?: string[]
+}
+
+/** Painel "Extras e mods" de um recomp instalado. */
+export interface RecompExtras {
+  id: string
+  dlss: {
+    /** O recomp usa DLSS (entrada do manifesto ou opção de preparação). */
+    wanted: boolean
+    /** PC com placa NVIDIA RTX. */
+    gpu: boolean
+    enabled: boolean
+    /** Arquivo baixado e conferido (assinatura da NVIDIA + SHA-256). */
+    file?: string
+    sha256?: string
+    version?: string
+    /** Já copiado para a pasta do recomp / passado na preparação. */
+    applied: boolean
+  }
+  modsFolders: string[]
+  community: RecompCommunityMod[]
+  /** O recomp tem gerenciador de mods próprio: texto do README que diz isso. */
+  ownManager?: string
+  installed: RecompInstalledMod[]
+}
+
+/** O que o Ghost acha sozinho de chaves e firmware do Switch, para mostrar nas Pastas do Recomp. */
+export interface RecompSwitchFilesStatus {
+  /** prod.keys que será usado (o escolhido, se válido, ou o achado nos emuladores). */
+  keys?: string
+  keysSource: 'chosen' | 'detected' | 'none'
+  /** Escolhido pelo usuário mas inválido (sem as chaves). */
+  keysInvalid?: boolean
+  firmware?: string
+  firmwareSource: 'chosen' | 'detected' | 'none'
+  firmwareInvalid?: boolean
+  firmwareFiles?: number
 }
 
 /** Versão do RecompLauncher (projeto original) em que o addon está sincronizado. */
@@ -408,6 +541,7 @@ export interface RecompManualItem {
   romNupBuildIds?: string[]
   romExtensions?: string[]
   romAcceptsFolder?: boolean
+  romFacts?: string[]
 }
 
 export interface RecompState {
@@ -437,6 +571,16 @@ export interface RecompListQuery {
   origin?: string
   onlyWithRom?: boolean
   onlyInstalled?: boolean
+  /** Esconde os recomps já instalados. */
+  hideInstalled?: boolean
+  /** Só os instalados que têm versão nova. */
+  onlyUpdates?: boolean
+  /** Esconde projetos encerrados (arquivados ou parados pelo desenvolvedor). */
+  hideEnded?: boolean
+  /** Só os que o RecompLauncher marca como "Configuração fácil". */
+  onlyEasySetup?: boolean
+  /** Esconde os que não dá para instalar (arquivo suspeito, ainda não lançado, só código-fonte…). */
+  hideUnsupported?: boolean
   /** Pula a varredura/associação de ROMs (ex.: autocomplete rápido ao digitar). */
   skipRomMatch?: boolean
   page?: number
@@ -448,4 +592,11 @@ export interface RecompListResult {
   total: number
   page: number
   pageSize: number
+}
+
+/** O que o README do projeto diz da ROM, usado pelo detector (IDs no cabeçalho, região e hash do arquivo). */
+export interface RecompReadmeMatch {
+  ids: string[]
+  regions: Array<'usa' | 'eur' | 'jpn'>
+  hashes: Array<{ algo: 'sha1' | 'sha256' | 'md5' | 'crc32'; value: string }>
 }

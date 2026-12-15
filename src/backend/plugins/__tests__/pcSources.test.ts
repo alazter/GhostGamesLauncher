@@ -100,6 +100,40 @@ describe('fontes Windows genéricas', () => {
     expect(
       NetworkGuard.validateUrl('https://zeilink.net/c/rrb5u3qc', gb).allowed
     ).toBe(false)
+    const astral = pcManifest('com.ghost.astralgames-source')
+    expect(
+      NetworkGuard.validateUrl(
+        'https://stor11.zeppla.online/abc/C%20B26753169~AG.zip?token=x',
+        astral
+      ).allowed
+    ).toBe(true)
+    expect(
+      NetworkGuard.validateUrl(
+        'https://pearcrypt.lol/container/ca886b85-4930-402a-96ca-dce8b6b22e50',
+        astral
+      ).allowed
+    ).toBe(true)
+    // Os servidores diretos do AstralGames ficam restritos à sessão AstralGames.
+    expect(
+      NetworkGuard.validateUrl(
+        'https://stor11.zeppla.online/abc/C%20B26753169~AG.zip',
+        gb
+      ).allowed
+    ).toBe(false)
+    // DataNodes no SteamUnderground redireciona para o relay observado tunnel5.dlproxy.uk.
+    const su = pcManifest('com.ghost.steamunderground-source')
+    expect(
+      NetworkGuard.validateUrl(
+        'https://tunnel5.dlproxy.uk/d/Quadrillion-Carrots.rar',
+        su
+      ).allowed
+    ).toBe(true)
+    expect(
+      NetworkGuard.validateUrl(
+        'https://unobserved.dlproxy.uk/d/Quadrillion-Carrots.rar',
+        su
+      ).allowed
+    ).toBe(false)
   })
 
   it('extrai jogos dos catálogos de GameBounty, ZeiGames e AstralGames', () => {

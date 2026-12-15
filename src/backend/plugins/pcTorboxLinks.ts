@@ -149,6 +149,19 @@ async function readPage(
   return text
 }
 
+/**
+ * No ZeiGames (fórum Invision), restringe a extração ao primeiro post do tópico
+ * (data-role="commentContent"), evitando links postados em comentários de usuários.
+ */
+export function scopeSourceHtml(html: string, siteDomain: string): string {
+  if (siteDomain !== 'zeigames.com') return html
+  const match = /data-role\s*=\s*["']commentContent["']/i.exec(html)
+  if (!match) return html
+  const start = match.index
+  const end = html.indexOf('</article>', start)
+  return end > start ? html.slice(start, end) : html.slice(start)
+}
+
 export async function pcMirrorLinks(
   sourceId: string,
   page: string,
@@ -158,7 +171,10 @@ export async function pcMirrorLinks(
   const source = pcSource(sourceId)
   if (!source) throw new Error('Fonte não reconhecida para o TorBox.')
   const manifest = pcManifest(sourceId)
-  const html = await readPage(page, manifest, signal)
+  const html = scopeSourceHtml(
+    await readPage(page, manifest, signal),
+    source.domain
+  )
   let links = extractMirrorLinks(html, page)
   // ZeiGames: os espelhos ficam no agregador ZeiLink (zeilink.net/c/<id>).
   const aggregators = links

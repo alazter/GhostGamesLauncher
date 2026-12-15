@@ -318,6 +318,41 @@ describe('NUP inspection and pre-validation', () => {
     if (!result.ok) {
       expect(result.message).toContain('deadbeef')
       expect(result.message).toContain('ec47e6f8')
+      // Mesmo jogo, só outro build: o Ghost avisa e deixa a preparação do recomp conferir.
+      expect(result.buildMismatch).toBe(true)
+    }
+  })
+
+  it('still blocks a .nup of a different game (title ID), not only a different build', async () => {
+    const file = join(dir, 'other-game.nup')
+    writeFileSync(
+      file,
+      buildSyntheticNup([
+        {
+          titleId: '0400a3a01ee4c000',
+          version: 655360,
+          hasExefs: true,
+          hasRomfs: true,
+          mainBuildId: '76a489f3bd3642fa'
+        }
+      ])
+    )
+
+    const result = await validateNupForRecomp(
+      {
+        origin: 'switch2',
+        game: 'Super Mario Bros. Wonder',
+        name: 'Wondershot',
+        romIds: ['040015100B514000'],
+        romNupBuildIds: ['ec47e6f8']
+      },
+      file
+    )
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.message).toContain('não corresponde ao jogo esperado')
+      expect(result.buildMismatch).toBeUndefined()
     }
   })
 
@@ -363,6 +398,15 @@ describe('NUP inspection and pre-validation', () => {
     expect(firstLine).toContain('não contém o título exigido')
     expect(firstLine).toContain('ec47e6f8')
     expect(formatted).toContain('title 0: 010015100b514000')
+  })
+
+  it('explains in PT-BR when another setup of the recomp is still running', () => {
+    const detail =
+      'Another setup is already using N:\\Recomps\\DKB-Setup\\temp\\dkb-game-2c1de5d05db5. Wait for it to finish or cancel it first.'
+    const formatted = friendlyPrepareError(1, [detail])
+    const [firstLine] = formatted.split('\n')
+    expect(firstLine).toContain('Já existe uma preparação deste recomp em andamento')
+    expect(formatted).toContain(detail)
   })
 
   it('prefers the valid Switch 2 .nup ([Base].nup) over a Switch 1 duplicate with the same name', async () => {

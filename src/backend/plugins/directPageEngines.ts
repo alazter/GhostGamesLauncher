@@ -35,15 +35,15 @@ const provenance = new WeakMap<
 const operation = 'direct-download-page-v1'
 const empty = (): DirectPageData => ({ links: [], entries: [] })
 const excluded =
-  /torrent|magnet|report|abuse|denunciar|donat|premium|download manager|soundtrack|update only|fix only|crack only|extension|install browser/i
+  /torrent|magnet|report|abuse|denunciar|donat|premium|download manager|soundtrack|update only|fix only|crack only|online[\s-]*fix|extension|install browser/i
 const downloadLabel =
-  /^(?:download|baixar|continue to|continuar para|direct\b|filekeeper|fileditch|pixeldrain|gofile|vikingfile|megadb|buzzheavier|datanodes)/i
+  /^(?:download\b|baixar\b|continue to\b|continuar para\b|direct\b|filekeeper|fileditch|pixeldrain|gofile|vikingfile|megadb|buzzheavier|datanodes)/i
 
 /** Data only. Form bodies, scripts, credentials and cookies stay in Electron. */
 function directPageSnapshotScript() {
   return `(() => {
     const copy = document.documentElement.cloneNode(true);
-    copy.querySelectorAll('script, style, iframe, input, textarea, meta, link, [contenteditable]').forEach(node => node.remove());
+    copy.querySelectorAll('script, style, iframe, input, textarea, meta, link, [contenteditable], nav, footer, [role="navigation"], [role="banner"], [role="contentinfo"], #ipsLayout_header, .ipsEmbeddedOther').forEach(node => node.remove());
     for (const node of [copy, ...copy.querySelectorAll('*')]) for (const attr of [...node.attributes])
       if (!['href','title','aria-label','aria-disabled','aria-hidden','alt','download','data-links','id','name','data-testid','type','disabled','hidden'].includes(attr.name)) node.removeAttribute(attr.name);
     const html = copy.outerHTML;

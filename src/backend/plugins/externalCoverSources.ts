@@ -1,3 +1,4 @@
+import { platformFullName } from 'common/externalPlatform'
 import { net } from 'electron'
 import { externalTitleGroupKey, externalTitleKey } from 'common/externalTitle'
 import {
@@ -90,7 +91,7 @@ async function fetchGameCoverCandidates(
       target.search = new URLSearchParams({
         udm: '2',
         hl: 'pt-BR',
-        q: `"${cleanTitle || request.title}" ${request.platform === 'switch' ? 'Nintendo Switch' : 'PC'} game cover 600x900`
+        q: `"${cleanTitle || request.title}" ${request.platform && request.platform !== 'windows' ? platformFullName(request.platform) : 'PC'} game cover 600x900`
       }).toString()
 
       const res = await net.fetch(target.toString(), {
