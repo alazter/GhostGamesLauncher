@@ -8,11 +8,32 @@
  */
 import { createHash } from 'crypto'
 import { createReadStream } from 'fs'
-import { open, readdir, stat } from 'fs/promises'
+import {
+  copyFile,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile
+} from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
-import { crc32 } from 'zlib'
+import { pipeline } from 'stream/promises'
+import {
+  constants as zlibConstants,
+  crc32,
+  createInflateRaw,
+  inflateRawSync
+} from 'zlib'
 import type { RecompEntry, RecompRomMatch } from 'common/types/recomp'
 import { readNupTitleIds, validateNupForRecomp } from './nup'
+import {
+  describeWuaTitle,
+  formatWiiuTitleId,
+  readWuaTitles,
+  wuaTitleId
+} from './wiiuArchive'
 
 export interface RomFile {
   path: string
@@ -542,17 +563,8 @@ export async function readRomIds(file: RomFile): Promise<string[]> {
     if (['z64', 'n64', 'v64'].includes(file.ext)) {
       const code = n64Code(await readBytes(file.path, 0, 0x40))
       if (code) ids.push(code)
-    } else if (
-      ['iso', 'gcm', 'ciso', 'rvz', 'wia', 'wbfs'].includes(file.ext)
-    ) {
-      const offset =
-        file.ext === 'rvz' || file.ext === 'wia'
-          ? 0x58
-          : file.ext === 'wbfs'
-            ? 0x200
-            : file.ext === 'ciso'
-              ? 0x8000
-              : 0
+    } else if (discHeaderOffset(file.ext) !== undefined) {
+      const offset = discHeaderOffset(file.ext)!
       const id = await readBytes(file.path, offset, 6)
       if (id.length === 6 && printable(id)) ids.push(id.toString('latin1'))
     } else if (file.ext === 'gba') {
@@ -563,10 +575,19 @@ export async function readRomIds(file: RomFile): Promise<string[]> {
       const code = await readBytes(file.path, 0x0c, 4)
       if (code.length === 4 && printable(code))
         ids.push(code.toString('latin1'))
+    } else if (file.ext === 'zip') {
+      // ROM compactada (.zip de DS, GBA, N64): o ID vem do cabeçalho da ROM de dentro, sem extrair.
+      for (const rom of await archiveRomInfo(file)) ids.push(...rom.ids)
     } else if (['3ds', 'cci', 'cxi'].includes(file.ext)) {
       const info = await read3dsHeader(file.path)
       if (info?.titleId) ids.push(info.titleId)
       if (info?.productCode) ids.push(info.productCode)
+    } else if (file.ext === 'wua') {
+      // Arquivo do Cemu: o title id vem do meta/meta.xml de cada pasta (e do nome da pasta, quando não há meta).
+      for (const title of await readWuaTitles(file.path, file.mtimeMs)) {
+        const id = wuaTitleId(title)
+        if (id) ids.push(id)
+      }
     } else if (file.ext === 'nup') {
       const nupIds = await readNupTitleIds(file.path, file.mtimeMs)
       ids.push(...nupIds)
@@ -606,6 +627,44 @@ export async function readRomIds(file: RomFile): Promise<string[]> {
   const unique = [...new Set(ids)]
   headerCache.set(cacheKey, unique)
   return unique
+}
+
+/** Onde começa o cabeçalho do disco de GameCube/Wii em cada formato (ID em +0, revisão em +7). */
+function discHeaderOffset(ext: string): number | undefined {
+  if (ext === 'rvz' || ext === 'wia') return 0x58
+  if (ext === 'wbfs') return 0x200
+  if (ext === 'ciso') return 0x8000
+  if (ext === 'iso' || ext === 'gcm') return 0
+  return undefined
+}
+
+const revisionCache = new Map<string, number | null>()
+
+/**
+ * Revisão gravada no cabeçalho da ROM: disco de GameCube/Wii (byte 7 do cabeçalho do disco, o "Rev" que o Dolphin
+ * mostra) e Nintendo DS (0x1E). Outros formatos: undefined.
+ */
+export async function readRomRevision(
+  file: Pick<RomFile, 'path' | 'ext' | 'mtimeMs'>
+): Promise<number | undefined> {
+  const cacheKey = `${file.path}|${file.mtimeMs}`
+  const cached = revisionCache.get(cacheKey)
+  if (cached !== undefined) return cached ?? undefined
+  let revision: number | undefined
+  try {
+    const disc = discHeaderOffset(file.ext)
+    if (disc !== undefined) {
+      const head = await readBytes(file.path, disc, 8)
+      if (head.length === 8 && printable(head.subarray(0, 6)))
+        revision = head[7]
+    } else if (file.ext === 'nds') {
+      revision = parseNdsHeader(await readBytes(file.path, 0, 0x20))?.version
+    }
+  } catch {
+    /* arquivo ilegível: sem revisão */
+  }
+  revisionCache.set(cacheKey, revision ?? null)
+  return revision
 }
 
 const SWITCH_TICKET_TITLE_ID = /^([0-9a-f]{16})[0-9a-f]{16}\.(?:tik|cert)$/i
@@ -882,9 +941,25 @@ export async function readmeHashMatches(
   if (!hashes.length) return undefined
   if (file.ext === 'zip') {
     const crcs = hashes.filter((hash) => hash.algo === 'crc32')
-    if (!crcs.length) return undefined
     const inside = await zipEntries(file.path, file.mtimeMs).catch(() => [])
-    return inside.some((rom) => crcs.some((hash) => hash.value === rom.crc32))
+    if (inside.some((rom) => crcs.some((hash) => hash.value === rom.crc32)))
+      return true
+    // SHA-1/SHA-256/MD5 da ROM de dentro: descompacta em fluxo (sem gravar nada), só ROMs de cartucho.
+    const roms = await archiveRomInfo(file)
+    const zipped = inside.filter(
+      (item) =>
+        item.size <= HASH_LIMIT && roms.some((rom) => rom.inner === item.name)
+    )
+    const others = hashes.filter((hash) => hash.algo !== 'crc32')
+    if (!zipped.length || !others.length) return crcs.length ? false : undefined
+    for (const item of zipped.slice(0, 2))
+      for (const hash of others) {
+        const value = await zipEntryDigest(file.path, item, hash.algo).catch(
+          () => ''
+        )
+        if (value && value.toLowerCase() === hash.value) return true
+      }
+    return false
   }
   if (isArchiveRom(file) || file.size > HASH_LIMIT) return undefined
   for (const hash of hashes) {
@@ -917,7 +992,20 @@ export async function fileCrc32(path: string, mtimeMs = 0): Promise<string> {
   return hex
 }
 
-const zipCache = new Map<string, Array<{ size: number; crc32: string }>>()
+/** Arquivo dentro de um .zip, como o diretório central descreve (sem descompactar). */
+export interface ZipEntry {
+  size: number
+  crc32: string
+  /** Caminho dentro do .zip ("pasta/Jogo (USA).nds"). */
+  name: string
+  /** 0 = guardado sem compressão, 8 = deflate. */
+  method: number
+  compressedSize: number
+  /** Posição do cabeçalho local da entrada no .zip. */
+  offset: number
+}
+
+const zipCache = new Map<string, ZipEntry[]>()
 
 /**
  * Tamanho e CRC32 de cada arquivo dentro de um .zip, lidos do diretório central (sem descompactar).
@@ -926,7 +1014,7 @@ const zipCache = new Map<string, Array<{ size: number; crc32: string }>>()
 export async function zipEntries(
   path: string,
   mtimeMs = 0
-): Promise<Array<{ size: number; crc32: string }>> {
+): Promise<ZipEntry[]> {
   const cacheKey = `${path}|${mtimeMs}`
   const cached = zipCache.get(cacheKey)
   if (cached) return cached
@@ -949,18 +1037,28 @@ export async function zipEntries(
     if (dirOffset === 0xffffffff || dirSize > 64 * 1024 * 1024) return [] // zip64: não confere
     const dir = Buffer.alloc(dirSize)
     await handle.read(dir, 0, dirSize, dirOffset)
-    const entries: Array<{ size: number; crc32: string }> = []
+    const entries: ZipEntry[] = []
     let pos = 0
     for (let n = 0; n < count && pos + 46 <= dir.length; n++) {
       if (dir.readUInt32LE(pos) !== 0x02014b50) break
+      const flags = dir.readUInt16LE(pos + 8)
+      const method = dir.readUInt16LE(pos + 10)
       const crc = dir.readUInt32LE(pos + 16)
+      const compressedSize = dir.readUInt32LE(pos + 20)
       const uncompressed = dir.readUInt32LE(pos + 24)
       const nameLength = dir.readUInt16LE(pos + 28)
       const extraLength = dir.readUInt16LE(pos + 30)
       const commentLength = dir.readUInt16LE(pos + 32)
+      const offset = dir.readUInt32LE(pos + 42)
+      const rawName = dir.subarray(pos + 46, pos + 46 + nameLength)
       entries.push({
         size: uncompressed,
-        crc32: (crc >>> 0).toString(16).padStart(8, '0')
+        crc32: (crc >>> 0).toString(16).padStart(8, '0'),
+        // Bit 11: nome em UTF-8; sem ele, CP437 (latin1 serve para os nomes de ROM).
+        name: rawName.toString(flags & 0x800 ? 'utf8' : 'latin1'),
+        method,
+        compressedSize,
+        offset
       })
       pos += 46 + nameLength + extraLength + commentLength
     }
@@ -971,6 +1069,429 @@ export async function zipEntries(
   } finally {
     await handle.close()
   }
+}
+
+/** Onde começam os dados da entrada (depois do cabeçalho local, que tem nome e extra próprios). */
+async function zipEntryDataStart(
+  handle: Awaited<ReturnType<typeof open>>,
+  entry: ZipEntry
+): Promise<number> {
+  const local = Buffer.alloc(30)
+  const { bytesRead } = await handle.read(local, 0, 30, entry.offset)
+  if (bytesRead < 30 || local.readUInt32LE(0) !== 0x04034b50)
+    throw new Error('cabeçalho local do .zip inválido')
+  return entry.offset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28)
+}
+
+/**
+ * Primeiros `length` bytes de um arquivo de dentro do .zip, descompactando só o começo (o cabeçalho da ROM),
+ * sem extrair o .zip. Vazio quando a compressão não é deflate/sem compressão.
+ */
+export async function readZipEntryHead(
+  path: string,
+  entry: ZipEntry,
+  length: number
+): Promise<Buffer> {
+  if (entry.method !== 0 && entry.method !== 8) return Buffer.alloc(0)
+  const handle = await open(path, 'r')
+  try {
+    const start = await zipEntryDataStart(handle, entry)
+    if (entry.method === 0) {
+      const size = Math.min(length, entry.size)
+      const buffer = Buffer.alloc(size)
+      const { bytesRead } = await handle.read(buffer, 0, size, start)
+      return buffer.subarray(0, bytesRead)
+    }
+    // Deflate: o começo comprimido basta para o cabeçalho; Z_SYNC_FLUSH devolve o que deu sem reclamar do fim.
+    const chunk = Math.min(entry.compressedSize, Math.max(64 * 1024, length))
+    const compressed = Buffer.alloc(chunk)
+    const { bytesRead } = await handle.read(compressed, 0, chunk, start)
+    const head = inflateRawSync(compressed.subarray(0, bytesRead), {
+      finishFlush: zlibConstants.Z_SYNC_FLUSH
+    })
+    return head.subarray(0, length)
+  } finally {
+    await handle.close()
+  }
+}
+
+/** Hash de um arquivo de dentro do .zip, descompactando em fluxo (nada é gravado no disco). */
+export async function zipEntryDigest(
+  path: string,
+  entry: ZipEntry,
+  algo: 'sha1' | 'sha256' | 'md5' | 'crc32'
+): Promise<string> {
+  if (algo === 'crc32') return entry.crc32
+  if (entry.method !== 0 && entry.method !== 8)
+    throw new Error('compressão do .zip não suportada')
+  const cacheKey = `${algo}|${path}#${entry.name}|${entry.size}|${entry.crc32}`
+  const cached = digestCache.get(cacheKey)
+  if (cached) return cached
+  const handle = await open(path, 'r')
+  let start: number
+  try {
+    start = await zipEntryDataStart(handle, entry)
+  } finally {
+    await handle.close()
+  }
+  const hash = createHash(algo)
+  const raw = createReadStream(path, {
+    start,
+    end: start + Math.max(entry.compressedSize, 1) - 1
+  })
+  const sink = async (source: AsyncIterable<Buffer>) => {
+    for await (const chunk of source) hash.update(chunk)
+  }
+  if (entry.method === 8) await pipeline(raw, createInflateRaw(), sink)
+  else await pipeline(raw, sink)
+  const hex = hash.digest('hex')
+  digestCache.set(cacheKey, hex)
+  return hex
+}
+
+/** Cabeçalho de ROM de Nintendo DS: título interno (0x00), game code (0x0C), fabricante (0x10) e versão (0x1E). */
+export interface NdsHeaderInfo {
+  title: string
+  gameCode: string
+  maker: string
+  version: number
+}
+
+export function parseNdsHeader(header: Buffer): NdsHeaderInfo | undefined {
+  if (header.length < 0x20) return undefined
+  const code = header.subarray(0x0c, 0x10)
+  if (!printable(code)) return undefined
+  return {
+    title: header
+      .subarray(0, 12)
+      .toString('latin1')
+      .replace(/\0[\s\S]*$/, '')
+      .trim(),
+    gameCode: code.toString('latin1'),
+    maker: header.subarray(0x10, 0x12).toString('latin1').replace(/\0/g, ''),
+    version: header[0x1e]
+  }
+}
+
+/** Região pela última letra do game code de DS/GBA ("AMCE" = USA, "AMCP" = Europa, "AMCJ" = Japão). */
+export function gameCodeRegion(code: string): string | undefined {
+  const regions: Record<string, string> = {
+    E: 'USA',
+    O: 'USA/Internacional',
+    P: 'Europa',
+    J: 'Japão',
+    F: 'França',
+    D: 'Alemanha',
+    I: 'Itália',
+    S: 'Espanha',
+    H: 'Holanda',
+    K: 'Coreia',
+    C: 'China',
+    U: 'Austrália',
+    X: 'Europa',
+    Y: 'Europa',
+    Z: 'Europa',
+    V: 'Europa',
+    A: 'Mundial'
+  }
+  return regions[code.charAt(3).toUpperCase()]
+}
+
+/** O que o Ghost leu da ROM de dentro de um .zip. */
+export interface ArchiveRomInfo {
+  /** Caminho da ROM dentro do .zip. */
+  inner: string
+  ext: string
+  size: number
+  crc32: string
+  ids: string[]
+  /** Só Nintendo DS: dados do cabeçalho. */
+  nds?: NdsHeaderInfo
+}
+
+/** Bytes do começo da ROM que bastam para o ID de cada formato de cartucho. */
+const HEADER_BYTES: Record<string, number> = {
+  nds: 0x200,
+  gba: 0xb0,
+  z64: 0x40,
+  n64: 0x40,
+  v64: 0x40
+}
+
+function idsFromHead(ext: string, head: Buffer): string[] {
+  if (ext === 'nds') {
+    const info = parseNdsHeader(head)
+    return info ? [info.gameCode] : []
+  }
+  if (ext === 'gba') {
+    const code = head.subarray(0xac, 0xb0)
+    return code.length === 4 && printable(code) ? [code.toString('latin1')] : []
+  }
+  if (['z64', 'n64', 'v64'].includes(ext)) {
+    const code = n64Code(head)
+    return code ? [code] : []
+  }
+  return []
+}
+
+const archiveInfoCache = new Map<string, ArchiveRomInfo[]>()
+
+/**
+ * As ROMs de dentro de um .zip (o que não é ROM, como .txt/.nfo, fica de fora), com o ID lido do cabeçalho de cada uma
+ * (DS, GBA, N64) sem extrair o .zip.
+ */
+export async function archiveRomInfo(file: {
+  path: string
+  ext: string
+  mtimeMs: number
+}): Promise<ArchiveRomInfo[]> {
+  if (file.ext !== 'zip') return []
+  const cacheKey = `${file.path}|${file.mtimeMs}`
+  const cached = archiveInfoCache.get(cacheKey)
+  if (cached) return cached
+  const result: ArchiveRomInfo[] = []
+  const entries = await zipEntries(file.path, file.mtimeMs).catch(() => [])
+  for (const entry of entries) {
+    if (entry.name.endsWith('/')) continue
+    const ext = extname(entry.name).slice(1).toLowerCase()
+    if (!ext || NON_ROM_EXTENSIONS.has(ext) || ARCHIVE_EXTENSIONS.has(ext))
+      continue
+    const info: ArchiveRomInfo = {
+      inner: entry.name,
+      ext,
+      size: entry.size,
+      crc32: entry.crc32,
+      ids: []
+    }
+    const length = HEADER_BYTES[ext]
+    if (length) {
+      const head = await readZipEntryHead(file.path, entry, length).catch(() =>
+        Buffer.alloc(0)
+      )
+      info.ids = idsFromHead(ext, head)
+      if (ext === 'nds') info.nds = parseNdsHeader(head)
+    }
+    result.push(info)
+  }
+  archiveInfoCache.set(cacheKey, result)
+  return result
+}
+
+/** Revisão exigida pelo texto do recomp ("revision 0", "rev 1", "Rev A"). */
+function requiredRevision(
+  entry: Pick<RecompEntry, 'romLabel' | 'needs'>
+): number | undefined {
+  const text = `${entry.romLabel || ''} ${entry.needs || ''}`
+  const match = /\brev(?:ision)?\.?\s*([0-9]|[a-c])\b/i.exec(text)
+  if (!match) return undefined
+  const value = match[1].toLowerCase()
+  return /\d/.test(value) ? Number(value) : value.charCodeAt(0) - 96
+}
+
+/** Resultado da conferência da ROM de dentro de um .zip com a ROM que o recomp pede. */
+export interface ArchiveRomCheck {
+  /**
+   * ok: confere (dump, ID ou hash); mismatch: a ROM de dentro não é a que o recomp aceita (não instala);
+   * warning: só o hash do README não conferiu (avisa, como numa ROM solta); unknown: não deu para conferir.
+   */
+  status: 'ok' | 'mismatch' | 'warning' | 'unknown'
+  /** A ROM de dentro do .zip que foi conferida. */
+  found?: ArchiveRomInfo
+  /** Aviso em PT-BR: o que tem no .zip e qual ROM é compatível. */
+  message?: string
+}
+
+function describeFound(found: ArchiveRomInfo): string {
+  const parts: string[] = []
+  if (found.nds?.title) parts.push(`"${found.nds.title}"`)
+  const code = found.nds?.gameCode || found.ids[0]
+  if (code) {
+    const region = gameCodeRegion(code)
+    parts.push(region ? `${code}, ${region}` : code)
+  }
+  if (found.nds) parts.push(`revisão ${found.nds.version}`)
+  parts.push(`CRC32 ${found.crc32}`)
+  return `${basename(found.inner)} (${parts.join(' · ')})`
+}
+
+function describeWanted(entry: RecompEntry, ids: string[]): string {
+  const parts: string[] = []
+  if (ids.length)
+    parts.push(
+      ids
+        .map((id) => {
+          // Title id de Wii U ("0005000010101d00") como o setup dos recomps escreve: 00050000-10101D00.
+          if (/^0005000[0-9a-e][0-9a-f]{8}$/i.test(id))
+            return formatWiiuTitleId(id)
+          const region = id.length === 4 ? gameCodeRegion(id) : undefined
+          return region ? `${id} (${region})` : id
+        })
+        .join(' ou ')
+    )
+  const region = requiredRomRegion(entry)
+  if (region && !ids.length) parts.push(REGION_LABEL[region])
+  const revision = requiredRevision(entry)
+  if (revision !== undefined) parts.push(`revisão ${revision}`)
+  const dumps = (entry.romDumps || []).filter((dump) => dump.crc32)
+  if (dumps.length)
+    parts.push(
+      dumps
+        .map(
+          (dump) =>
+            `${dump.name ? `${dump.name}: ` : ''}CRC32 ${dump.crc32}${dump.size ? `, ${dump.size} bytes` : ''}`
+        )
+        .join('; ')
+    )
+  const hashes = entry.romReadme?.hashes || []
+  if (!dumps.length && hashes.length)
+    parts.push(
+      hashes
+        .slice(0, 2)
+        .map((hash) => `${hash.algo.toUpperCase()} ${hash.value}`)
+        .join(' ou ')
+    )
+  return parts.join(' · ') || entry.romLabel || entry.game
+}
+
+/**
+ * Confere a ROM de dentro de um .zip com a ROM que o recomp pede, com as mesmas regras das ROMs soltas: dump conhecido
+ * (tamanho + CRC32), ID do cabeçalho (game code do DS), revisão e região pedidas no texto e hash do README.
+ */
+export async function checkArchiveRom(
+  entry: RecompEntry,
+  file: { path: string; ext: string; size: number; mtimeMs: number }
+): Promise<ArchiveRomCheck> {
+  if (file.ext !== 'zip') return { status: 'unknown' }
+  const all = await archiveRomInfo(file)
+  const entries = await zipEntries(file.path, file.mtimeMs).catch(() => [])
+  if (!entries.length) return { status: 'unknown' }
+  const accepted = new Set(
+    [...acceptedExtensions(entry)].filter((ext) => !ARCHIVE_EXTENSIONS.has(ext))
+  )
+  const roms = accepted.size ? all.filter((rom) => accepted.has(rom.ext)) : all
+  const wantedText = describeWanted(entry, wantedRomIds(entry))
+  if (!roms.length) {
+    const inside = entries
+      .map((item) => basename(item.name))
+      .filter(Boolean)
+      .slice(0, 4)
+      .join(', ')
+    return {
+      status: 'mismatch',
+      message: `O .zip não tem uma ROM ${[...accepted].map((ext) => `.${ext}`).join('/')} dentro${inside ? ` (tem: ${inside})` : ''}. Compatível: ${wantedText}.`
+    }
+  }
+
+  // 1. Dump conhecido.
+  const dumps = entry.romDumps || []
+  for (const rom of roms)
+    if (
+      dumps.some(
+        (dump) =>
+          dump.crc32 &&
+          dump.crc32.toLowerCase() === rom.crc32 &&
+          (!dump.size || dump.size === rom.size)
+      )
+    )
+      return { status: 'ok', found: rom }
+
+  const mismatch = (
+    found: ArchiveRomInfo,
+    reason: string
+  ): ArchiveRomCheck => ({
+    status: 'mismatch',
+    found,
+    message: `${reason} No .zip: ${describeFound(found)}. Compatível: ${wantedText}.`
+  })
+
+  // 2. ID do cabeçalho (com a revisão, quando o texto pede uma).
+  const wanted = wantedRomIds(entry).map(normalizeId)
+  const revision = requiredRevision(entry)
+  const identified = roms.filter((rom) => rom.ids.length)
+  const idOk = (rom: ArchiveRomInfo) =>
+    rom.ids.some((id) =>
+      wanted.some(
+        (want) =>
+          normalizeId(id).startsWith(want) || want.startsWith(normalizeId(id))
+      )
+    )
+  if (wanted.length && identified.length) {
+    const byId = identified.filter(idOk)
+    if (!byId.length)
+      return mismatch(
+        identified[0],
+        'A ROM dentro do .zip é de outro jogo ou de outra região.'
+      )
+    const rightRevision = byId.find(
+      (rom) =>
+        revision === undefined || !rom.nds || rom.nds.version === revision
+    )
+    if (!rightRevision)
+      return mismatch(byId[0], 'A ROM dentro do .zip é de outra revisão.')
+    return { status: 'ok', found: rightRevision }
+  }
+
+  const found = identified[0] || roms[0]
+
+  // 3. Sem ID no catálogo: todos os dumps têm CRC32 e nenhum conferiu.
+  if (!wanted.length && dumps.length && dumps.every((dump) => dump.crc32))
+    return mismatch(
+      found,
+      'A ROM dentro do .zip não confere com nenhum dump aceito por este recomp.'
+    )
+
+  // 4. Região pedida no texto × região do game code (ou do nome da ROM de dentro).
+  const wantedRegion = requiredRomRegion(entry)
+  if (wantedRegion) {
+    const code = found.nds?.gameCode || found.ids[0]
+    const codeRegion = code ? gameCodeRegion(code) : undefined
+    const actual: RomRegion | undefined =
+      codeRegion === 'USA'
+        ? 'usa'
+        : codeRegion === 'Japão'
+          ? 'jpn'
+          : codeRegion &&
+              codeRegion !== 'Mundial' &&
+              codeRegion !== 'Coreia' &&
+              codeRegion !== 'China'
+            ? 'eur'
+            : fileRomRegion(basename(found.inner))
+    if (actual && actual !== wantedRegion)
+      return mismatch(
+        found,
+        `Este recomp pede a ROM ${REGION_LABEL[wantedRegion]}, mas a de dentro do .zip é ${REGION_LABEL[actual]}.`
+      )
+  }
+
+  // 5. Revisão pedida no texto × versão do cabeçalho do DS.
+  if (revision !== undefined && found.nds && found.nds.version !== revision)
+    return mismatch(found, 'A ROM dentro do .zip é de outra revisão.')
+
+  // 6. Hash do README (SHA-1/SHA-256/MD5/CRC-32), calculado descompactando em fluxo.
+  const hashes = entry.romReadme?.hashes || []
+  if (hashes.length && found.size <= HASH_LIMIT) {
+    const zipEntry = entries.find((item) => item.name === found.inner)
+    if (zipEntry) {
+      let computed = false
+      for (const hash of hashes) {
+        const value = await zipEntryDigest(
+          file.path,
+          zipEntry,
+          hash.algo
+        ).catch(() => '')
+        if (!value) continue
+        computed = true
+        if (value.toLowerCase() === hash.value) return { status: 'ok', found }
+      }
+      if (computed)
+        return {
+          status: 'warning',
+          found,
+          message: `A ROM dentro do .zip não confere com o hash que o projeto indica: pode ser outra região ou versão. No .zip: ${describeFound(found)}.`
+        }
+    }
+  }
+  return { status: 'unknown', found }
 }
 
 const normalizeId = (id: string) => id.toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -1080,6 +1601,123 @@ export async function read3dsHeader(
   } catch {
     return undefined
   }
+}
+
+const MAX_NCCH_HASH_REGION_BYTES = 1024 * 1024
+
+/**
+ * Detecta ROMs 3DS (`.3ds`, `.cci` NCSD ou `.cxi` NCCH) já descriptografadas em disco
+ * cuja ferramenta de decrypt antiga esqueceu de ligar o bit `NoCrypto` (`0x04`) em `NCCH[0x18F]`.
+ * Só retorna positivo quando os 3 hashes SHA-256 (ExHeader, ExeFS e RomFS) batem 100% em texto claro,
+ * garantindo que ROMs realmente criptografadas jamais sejam marcadas erroneamente.
+ */
+export async function inspect3dsMissingNoCryptoFlag(
+  filePath: string
+): Promise<{ ncchOffset: number; flagOffset: number } | undefined> {
+  const ext = extname(filePath).slice(1).toLowerCase()
+  if (!['3ds', 'cci', 'cxi'].includes(ext)) return undefined
+  let handle: Awaited<ReturnType<typeof open>> | undefined
+  try {
+    handle = await open(filePath, 'r')
+    const fileStat = await handle.stat()
+    const readExact = async (offset: number, size: number) => {
+      if (offset < 0 || size <= 0 || offset + size > fileStat.size) return null
+      const buf = Buffer.allocUnsafe(size)
+      const { bytesRead } = await handle!.read(buf, 0, size, offset)
+      return bytesRead === size ? buf : null
+    }
+    const first = await readExact(0, 0x200)
+    if (!first) return undefined
+    const magic = first.toString('latin1', 0x100, 0x104)
+    let ncchOffset = 0
+    if (magic === 'NCSD') {
+      const ncsdUnitExp = first[0x18e]
+      if (ncsdUnitExp > 8) return undefined
+      const ncsdUnit = 512 << ncsdUnitExp
+      ncchOffset = first.readUInt32LE(0x120) * ncsdUnit
+    } else if (magic !== 'NCCH') {
+      return undefined
+    }
+    const header = ncchOffset === 0 ? first : await readExact(ncchOffset, 0x200)
+    if (!header || header.toString('latin1', 0x100, 0x104) !== 'NCCH')
+      return undefined
+    // Bit 2 (0x04) = NoCrypto: já está marcado corretamente.
+    if ((header[0x18f] & 0x04) !== 0) return undefined
+    const unitExp = header[0x18e]
+    if (unitExp > 8) return undefined
+    const unit = 512 << unitExp
+    const exheaderSize = header.readUInt32LE(0x180)
+    const exefsOff = header.readUInt32LE(0x1a0) * unit
+    const exefsHashSize = header.readUInt32LE(0x1a8) * unit
+    const romfsOff = header.readUInt32LE(0x1b0) * unit
+    const romfsHashSize = header.readUInt32LE(0x1b8) * unit
+    if (
+      !exheaderSize ||
+      !exefsHashSize ||
+      !romfsHashSize ||
+      exheaderSize > MAX_NCCH_HASH_REGION_BYTES ||
+      exefsHashSize > MAX_NCCH_HASH_REGION_BYTES ||
+      romfsHashSize > MAX_NCCH_HASH_REGION_BYTES
+    )
+      return undefined
+
+    const checks: Array<[number, number, number]> = [
+      [0x200, exheaderSize, 0x160],
+      [exefsOff, exefsHashSize, 0x1c0],
+      [romfsOff, romfsHashSize, 0x1e0]
+    ]
+    for (const [relOff, size, expectedHashOff] of checks) {
+      const data = await readExact(ncchOffset + relOff, size)
+      if (!data) return undefined
+      const actual = createHash('sha256').update(data).digest()
+      if (
+        !actual.equals(header.subarray(expectedHashOff, expectedHashOff + 32))
+      )
+        return undefined
+    }
+    return { ncchOffset, flagOffset: ncchOffset + 0x18f }
+  } catch {
+    return undefined
+  } finally {
+    await handle?.close().catch(() => undefined)
+  }
+}
+
+/**
+ * Se uma ROM 3DS (`.3ds`/`.cci`/`.cxi`) já estiver descriptografada mas sem a flag `NoCrypto` (`0x04`),
+ * cria uma cópia normalizada em `targetFolder` com o bit `0x04` ligado (sem alterar o arquivo original)
+ * e reutiliza a cópia em cache enquanto o arquivo de origem não mudar.
+ */
+export async function normalize3dsNoCryptoRom(
+  romPath: string,
+  targetFolder: string
+): Promise<{ path: string; fixed: boolean }> {
+  const issue = await inspect3dsMissingNoCryptoFlag(romPath)
+  if (!issue) return { path: romPath, fixed: false }
+  const info = await stat(romPath)
+  const stamp = `${romPath}|${info.size}|${info.mtimeMs}|nocrypto-v1`
+  const marker = join(targetFolder, '.ghost-source')
+  const dest = join(targetFolder, basename(romPath))
+  if ((await readFile(marker, 'utf8').catch(() => '')) === stamp) {
+    const destStat = await stat(dest).catch(() => undefined)
+    if (destStat?.isFile() && destStat.size === info.size) {
+      return { path: dest, fixed: true }
+    }
+  }
+  await rm(targetFolder, { recursive: true, force: true })
+  await mkdir(targetFolder, { recursive: true })
+  await copyFile(romPath, dest)
+  const handle = await open(dest, 'r+')
+  try {
+    const flagBuf = Buffer.allocUnsafe(1)
+    await handle.read(flagBuf, 0, 1, issue.flagOffset)
+    flagBuf[0] |= 0x04
+    await handle.write(flagBuf, 0, 1, issue.flagOffset)
+  } finally {
+    await handle.close()
+  }
+  await writeFile(marker, stamp, 'utf8')
+  return { path: dest, fixed: true }
 }
 
 export function romRegionWarning(
@@ -1214,6 +1852,80 @@ export function candidatesFor(entry: RecompEntry, files: RomFile[]): RomFile[] {
   })
 }
 
+/**
+ * Formatos de cada plataforma do RecompLauncher (soma do que os recomps de cada console aceitam). Um recomp pode citar
+ * só parte deles (Battlefield 1943 cita .iso/.xex, mas a cópia é o pacote XBLA sem extensão): os outros formatos da
+ * mesma plataforma também são procurados, mas só valem quando o conteúdo confirma o jogo (ID no cabeçalho ou dump).
+ * Pacote sem extensão ("") é o formato do Xbox 360 (Arcade/XBLA, Title Update, DLC).
+ */
+const PLATFORM_FORMATS: Record<string, string[]> = {
+  x360: ['iso', 'xex', 'god', ''],
+  xbox: ['iso', 'xiso'],
+  xseries: ['iso'],
+  xone: ['iso'],
+  ps1: ['chd', 'cue', 'bin', 'iso', 'pbp', 'img', 'm3u', 'ecm'],
+  ps2: ['iso', 'chd', 'bin', 'cue', 'img', 'cso', 'zso'],
+  ps3: ['iso', 'pkg'],
+  ps4: ['pkg'],
+  ps5: ['pkg'],
+  psp: ['iso', 'cso', 'chd', 'zso', 'pbp'],
+  vita: ['vpk', 'pkg'],
+  n64: ['z64', 'n64', 'v64'],
+  switch: ['nup', 'nsp', 'xci', 'xcz', 'nsz', 'nx'],
+  switch2: ['nup', 'nsp', 'xci', 'xcz', 'nsz', 'nx'],
+  snes: ['sfc', 'smc'],
+  nes: ['nes'],
+  gc: ['iso', 'rvz', 'gcm', 'ciso', 'gcz', 'wia', 'nfs', 'tgc'],
+  wii: ['iso', 'rvz', 'wbfs', 'wia', 'gcm', 'ciso', 'gcz', 'chd'],
+  wiiu: ['wud', 'wux', 'rpx', 'wua'],
+  gba: ['gba'],
+  gb: ['gb', 'gbc', 'sgb'],
+  gbc: ['gbc', 'gb'],
+  '3ds': ['3ds', 'cci', 'cxi', 'cia', 'zcci', 'zcxi', 'zcia'],
+  ds: ['nds'],
+  genesis: ['md', 'gen', 'bin', 'smd', '68k'],
+  sms: ['sms'],
+  s32x: ['32x'],
+  gg: ['gg'],
+  dc: ['gdi', 'cue', 'chd', 'cdi'],
+  saturn: ['cue', 'chd', 'iso'],
+  cdi: ['chd', 'cue', 'iso'],
+  pce: ['pce', 'cue', 'chd'],
+  amiga: ['adf', 'lha', 'ipf'],
+  vb: ['vb', 'vboy'],
+  atari2600: ['a26', 'bin', 'rom'],
+  arcade: ['zip', 'chd', '7z']
+}
+
+/**
+ * Arquivos da plataforma do recomp num formato que ele não cita (os citados já estão em `candidatesFor`). Ficam na
+ * pasta do console ou sem pasta de console conhecida (pacote do Xbox 360 sem extensão).
+ */
+export function platformCandidatesFor(
+  entry: RecompEntry,
+  files: RomFile[]
+): RomFile[] {
+  const formats = PLATFORM_FORMATS[entry.origin]
+  if (!formats) return []
+  const declared = acceptedExtensions(entry)
+  if (!declared.size) return []
+  const extra = new Set(formats.filter((ext) => !declared.has(ext)))
+  if (!extra.size) return []
+  const ownFolders = ORIGIN_FOLDERS[entry.origin]
+  const ownSystems = ownFolders
+    ? new Set(ownFolders.map((folder) => FOLDER_SYSTEM.get(folder) || folder))
+    : undefined
+  return files.filter((file) => {
+    if (!extra.has(file.ext)) return false
+    if (otherSystem(entry, file) || isSwitchAddon(file)) return false
+    const system = file.system ?? systemOfPath(file.path)
+    // Sem pasta de console, só o pacote sem extensão (o cabeçalho STFS diz o jogo); o resto precisa estar na pasta
+    // do console, para não abrir arquivos de outros sistemas com a mesma extensão (.bin, .iso…).
+    if (!system) return !file.ext
+    return Boolean(ownSystems?.has(system))
+  })
+}
+
 const FAST_SCAN_CAP = 32
 
 function entryTargetTokenSet(entry: RecompEntry): Set<string> {
@@ -1281,18 +1993,124 @@ export function preferredVariant(
   return paths[best]
 }
 
+/**
+ * Aplica a conferência da ROM de dentro do .zip a uma ROM achada: confere = continua (e sobe para "header" quando o
+ * .zip foi achado só pelo nome); não confere = aviso com o que tem no .zip e `incompatible` (o Ghost não instala).
+ */
+export async function applyArchiveCheck(
+  entry: RecompEntry,
+  match: RecompRomMatch,
+  file: { path: string; ext: string; size: number; mtimeMs: number }
+): Promise<RecompRomMatch> {
+  const check = await checkArchiveRom(entry, file).catch(
+    (): ArchiveRomCheck => ({ status: 'unknown' })
+  )
+  if (check.status === 'mismatch')
+    return {
+      ...match,
+      unverified: true,
+      incompatible: true,
+      warning: check.message
+    }
+  if (check.status === 'warning')
+    return { ...match, unverified: true, warning: check.message }
+  if (check.status === 'ok' && match.method === 'name')
+    return { ...match, method: 'header', confidence: 0.95 }
+  return match
+}
+
+/**
+ * .wua de Wii U: o título de dentro (meta/meta.xml) é um dos que o recomp aceita = continua (sobe para "header"
+ * quando foi achado só pelo nome); nenhum é = `incompatible`, com o que tem no .wua e qual título serve.
+ * .wua ilegível ou recomp sem title ids: fica como estava.
+ */
+export async function applyWuaCheck(
+  entry: RecompEntry,
+  match: RecompRomMatch,
+  file: { path: string; mtimeMs: number }
+): Promise<RecompRomMatch> {
+  const wanted = wantedRomIds(entry).map(normalizeId)
+  if (!wanted.length) return match
+  const titles = await readWuaTitles(file.path, file.mtimeMs).catch(() => [])
+  const known = titles.filter((title) => wuaTitleId(title))
+  if (!known.length) return match
+  const ok = known.some((title) =>
+    wanted.includes(normalizeId(wuaTitleId(title)!))
+  )
+  if (ok)
+    return match.method === 'name'
+      ? { ...match, method: 'header', confidence: 0.95 }
+      : match
+  return {
+    ...match,
+    unverified: true,
+    incompatible: true,
+    warning: `Este .wua tem ${known.map(describeWuaTitle).join('; ')}, que não é o jogo deste recomp. Compatível: ${describeWanted(entry, wantedRomIds(entry))}.`
+  }
+}
+
 export async function matchRom(
   entry: RecompEntry,
   files: RomFile[],
   thorough = false
 ): Promise<RecompRomMatch | undefined> {
-  const candidates = candidatesFor(entry, files)
+  const declared = await matchRomIn(
+    entry,
+    candidatesFor(entry, files),
+    thorough,
+    false
+  )
+  if (declared && !declared.warning) return declared
+  // Nos formatos que o recomp cita não achou (ou achou com problema): tenta os outros formatos da mesma plataforma,
+  // só com o conteúdo confirmando o jogo (ID no cabeçalho ou dump conhecido), nunca só pelo nome.
+  const extras = platformCandidatesFor(entry, files)
+  if (!extras.length) return declared
+  const other = await matchRomIn(entry, extras, thorough, true)
+  if (other && (!other.warning || !declared)) return other
+  return declared
+}
+
+async function matchRomIn(
+  entry: RecompEntry,
+  candidates: RomFile[],
+  thorough: boolean,
+  contentOnly: boolean
+): Promise<RecompRomMatch | undefined> {
   if (!candidates.length) return undefined
 
   const finalize = async (
     match: RecompRomMatch,
     file?: RomFile
   ): Promise<RecompRomMatch> => {
+    // ROM em .zip: confere a ROM de dentro (ID, revisão, região, hash); a que não é compatível não instala.
+    if (file?.ext === 'zip') return applyArchiveCheck(entry, match, file)
+    // Arquivo do Cemu (.wua): confere o título de dentro (meta.xml) com os title ids do recomp.
+    if (file?.ext === 'wua') return applyWuaCheck(entry, match, file)
+    // Disco de GameCube/Wii ou ROM de DS solta: o recomp pede uma revisão e o cabeçalho diz outra (ex.: NSMB Wii
+    // SMNE01 revisão 2 num recomp que só roda a revisão 1). Não instala com ela e segue procurando a certa.
+    // Dump conhecido conferido pelo CRC32 já é a ROM certa: não reprova pelo texto.
+    if (file && !(match.method === 'dump' && match.confidence >= 1)) {
+      const wantedRevision = requiredRevision(entry)
+      const actual =
+        wantedRevision === undefined ? undefined : await readRomRevision(file)
+      if (actual !== undefined && actual !== wantedRevision) {
+        const ids = await readRomIds(file)
+        const code = ids[0]
+        const region = code ? gameCodeRegion(code) : undefined
+        const what = [
+          code ? (region ? `${code}, ${region}` : code) : '',
+          `revisão ${actual}`
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        return {
+          ...match,
+          unverified: true,
+          incompatible: true,
+          warning: `Este arquivo é ${what}, mas este recomp roda só a revisão ${wantedRevision}. Compatível: ${describeWanted(entry, wantedRomIds(entry))}.`
+        }
+      }
+    }
     if ((file?.ext || extname(match.path).slice(1).toLowerCase()) !== 'nup')
       return match
     const check = await validateNupForRecomp(entry, match.path, file?.mtimeMs)
@@ -1369,10 +2187,13 @@ export async function matchRom(
     const headerCandidates =
       !thorough && candidates.length > FAST_SCAN_CAP
         ? candidates.filter((file) => {
-            const normName = normalizeId(file.name)
+            // O caminho inteiro: no Xbox 360 o title id está na pasta (5841097E\000D0000\<hash>), não no nome.
+            const normPath = normalizeId(file.path)
             return (
-              wanted.some((want) => normName.includes(want)) ||
-              sharesAnyToken(file, targetTokens)
+              wanted.some((want) => normPath.includes(want)) ||
+              sharesAnyToken(file, targetTokens) ||
+              // Pacote sem extensão: ler o cabeçalho STFS custa poucos bytes.
+              (contentOnly && !file.ext)
             )
           })
         : candidates
@@ -1412,6 +2233,9 @@ export async function matchRom(
     }
     if (fallbackInvalid) return fallbackInvalid
   }
+
+  // Formato que o recomp não cita: o nome do arquivo sozinho não basta.
+  if (contentOnly) return undefined
 
   // 3. Nome do arquivo (e validação de `.nup` para desempatar duplicatas Switch 1 × Switch 2).
   // No N64 o "64" do título quase nunca está no nome do arquivo ("Castlevania 64" = "Castlevania (USA).z64").
@@ -1523,6 +2347,22 @@ export async function matchRom(
         }
       }
       continue
+    }
+    if (file.ext === 'zip') {
+      const checked = await finalize(
+        {
+          path: file.path,
+          method: 'name',
+          confidence: Math.min(0.8, score)
+        },
+        file
+      )
+      // .zip com outra ROM dentro: guarda o aviso e tenta a próxima ROM parecida.
+      if (checked.incompatible) {
+        if (!fallbackInvalid) fallbackInvalid = checked
+        continue
+      }
+      if (checked.method !== 'name' || checked.warning) return checked
     }
     const hashWarn = readmeWarning(file)
     return {

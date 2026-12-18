@@ -23,6 +23,12 @@ import {
   syncPiratasStoreAssignments
 } from 'frontend/helpers/autoStoreAssignments'
 import {
+  OPEN_GAME_INLINE_SETTINGS_EVENT,
+  OpenGameInlineSettingsTarget,
+  consumePendingInlineSettingsTarget,
+  resolveLibraryGameForSettings
+} from 'frontend/helpers/openGameInlineSettings'
+import {
   syncNewGamesTracker,
   isGameRecentlyAdded,
   getNewGamesMap,
@@ -1465,10 +1471,14 @@ export default memo(function Library(): JSX.Element {
     null
   )
   const [showInlineSettings, setShowInlineSettings] = useState(false)
+  const [openedFromDownloads, setOpenedFromDownloads] = useState(false)
+  const transientInlineGameRef = useRef(false)
 
   useEffect(() => {
     const handleSelectInlineGame = (e: Event) => {
       const customEvent = e as CustomEvent<{ game: GameInfo | null }>
+      transientInlineGameRef.current = false
+      setOpenedFromDownloads(false)
       if (customEvent.detail?.game) {
         setSelectedInlineGame(customEvent.detail.game)
       } else {
@@ -1870,6 +1880,8 @@ export default memo(function Library(): JSX.Element {
     const handleSelectGame = (e: Event) => {
       const customEvent = e as CustomEvent<{ gameInfo: GameInfo | null }>
       const game = customEvent.detail?.gameInfo
+      transientInlineGameRef.current = false
+      setOpenedFromDownloads(false)
       if (!game) {
         setSelectedInlineGame(null)
         setShowInlineSettings(false)
@@ -2100,6 +2112,7 @@ export default memo(function Library(): JSX.Element {
       )
 
     if (latestGame && !isHidden) {
+      transientInlineGameRef.current = false
       if (
         latestGame.title !== selectedInlineGame.title ||
         latestGame.overrides?.title !== selectedInlineGame.overrides?.title ||
@@ -2115,7 +2128,7 @@ export default memo(function Library(): JSX.Element {
       ) {
         setSelectedInlineGame(latestGame)
       }
-    } else {
+    } else if (!transientInlineGameRef.current) {
       setSelectedInlineGame(null)
       setShowInlineSettings(false)
     }
@@ -2131,6 +2144,40 @@ export default memo(function Library(): JSX.Element {
     showHidden,
     hiddenGames
   ])
+
+  // Abre diretamente as Configurações inline de um jogo quando clicado em Downloads (ou outra tela)
+  useEffect(() => {
+    const openTarget = (target: OpenGameInlineSettingsTarget | null) => {
+      if (!target) return
+      const allGames = makeLibrary()
+      const resolved = resolveLibraryGameForSettings(allGames, target)
+      if (!resolved) return
+      const isHidden =
+        !showHidden &&
+        hiddenGames.list.some(
+          (h: HiddenGame) =>
+            String(h?.appName) === String(resolved.game.app_name)
+        )
+      transientInlineGameRef.current = !resolved.fromLibrary || isHidden
+      setOpenedFromDownloads(Boolean(target.fromDownloads))
+      ;(window as any).heroicKeepInlineSettingsOpen = true
+      setSelectedInlineGame(resolved.game)
+      setShowInlineSettings(true)
+    }
+
+    openTarget(consumePendingInlineSettingsTarget())
+
+    const handleOpenEvent = (e: Event) => {
+      const customEvent = e as CustomEvent<OpenGameInlineSettingsTarget>
+      openTarget(consumePendingInlineSettingsTarget() || customEvent.detail)
+    }
+    window.addEventListener(OPEN_GAME_INLINE_SETTINGS_EVENT, handleOpenEvent)
+    return () =>
+      window.removeEventListener(
+        OPEN_GAME_INLINE_SETTINGS_EVENT,
+        handleOpenEvent
+      )
+  }, [makeLibrary, showHidden, hiddenGames])
 
   useEffect(() => {
     const all = makeLibrary()
@@ -3037,7 +3084,12 @@ export default memo(function Library(): JSX.Element {
           {selectedInlineGame && (
             <HeroPanel
               game={selectedInlineGame}
-              onClose={() => setSelectedInlineGame(null)}
+              fromDownloads={openedFromDownloads}
+              onClose={() => {
+                transientInlineGameRef.current = false
+                setOpenedFromDownloads(false)
+                setSelectedInlineGame(null)
+              }}
               onSettingsClick={() => setShowInlineSettings(true)}
             />
           )}
@@ -3054,7 +3106,14 @@ export default memo(function Library(): JSX.Element {
             {showInlineSettings && selectedInlineGame && (
               <InlineGameSettings
                 game={selectedInlineGame}
-                onClose={() => setShowInlineSettings(false)}
+                onClose={() => {
+                  setShowInlineSettings(false)
+                  if (transientInlineGameRef.current) {
+                    transientInlineGameRef.current = false
+                    setOpenedFromDownloads(false)
+                    setSelectedInlineGame(null)
+                  }
+                }}
               />
             )}
 

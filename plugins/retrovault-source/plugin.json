@@ -1,0 +1,35 @@
+{
+  "id": "com.ghost.retrovault-source",
+  "name": "RetroVault",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo multi-plataforma RetroVault (PS5, PS4, PS3, PS2, PS1, PSP, PS Vita, Switch, Xbox, Nintendo e retro) com busca e download pelo Ghost.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "retrovault.ch",
+    "cdn.retrovault.ch",
+    "dl.retrovault.ch",
+    "akirabox.com",
+    "filecrypt.cc",
+    "filecrypt.co",
+    "megaup.net",
+    "mediafire.com",
+    "1fichier.com",
+    "mega.nz",
+    "gofile.io",
+    "pixeldrain.com",
+    "buzzheavier.com",
+    "bzzhr.to",
+    "datanodes.to",
+    "vikingfile.com",
+    "send.cm"
+  ],
+  "homepage": "https://retrovault.ch",
+  "minGhostVersion": "0.2.7-beta"
+}

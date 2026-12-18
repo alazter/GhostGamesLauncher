@@ -12,11 +12,11 @@ import {
   ScanBadge,
   type RecompAction
 } from './RecompPanel'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import AutoScroll from './AutoScroll'
 import RecompInfo, { useRecompFeedback } from './RecompInfo'
 import RecompExtrasPanel from './RecompExtrasPanel'
-import { contentStatus, needText } from './contentStatus'
+import { compatibilityTags, contentStatus, needText } from './contentStatus'
 import './recomp.css'
 import { recompProjectFlag } from './projectStatus'
 
@@ -113,6 +113,8 @@ export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
         ? `👍 ${item.playersApproval}% dos jogadores aprovam`
         : '',
       ...(item.highlights || []).map(highlight),
+      // Atualização, DLCs e addons que o recomp aceita: o usuário sabe antes de baixar.
+      ...compatibilityTags(item),
       // Etiquetas do projeto no RecompLauncher (Save States, Mods, Widescreen…).
       ...(item.tags || []).map((tag) => `🏷 ${tag}`),
       item.downloads !== undefined
@@ -179,6 +181,11 @@ type Props = {
   /** Fontes das lojas para o mesmo jogo: ficam lado a lado com as versões do recomp. */
   storeSources?: GhostSearchResult[]
   onSelectStoreSource?: (source: GhostSearchResult) => void
+  /** Seletor "Instalar em" (HD/pasta) para a primeira instalação; recebe se há outro projeto do mesmo console instalado. */ installDestination?: (
+    sameConsoleInstalled: boolean
+  ) => ReactNode
+  /** Botões de pastas (Gerenciar/Adicionar) no topo do card "Versão selecionada", do lado direito. */
+  folderActions?: ReactNode
 }
 
 /**
@@ -290,7 +297,9 @@ export default function RecompDetails({
   onAction,
   onGameplay,
   storeSources,
-  onSelectStoreSource
+  onSelectStoreSource,
+  installDestination,
+  folderActions
 }: Props) {
   // Número na fila de instalação no canto de cada card de versão.
   const withQueue = (version: RecompListItem): GhostSearchResult => ({
@@ -312,6 +321,25 @@ export default function RecompDetails({
       : {})
   }
   const list = versions.length ? versions : [item]
+  // Outros projetos do mesmo jogo e do mesmo console já instalados: ao instalar este, migrar ou manter os dois.
+  // Projeto de outro console (ex.: Wii U ao lado de Switch) instala normalmente, com o seu próprio card.
+  const sameConsoleInstalled = list
+    .filter(
+      (version) =>
+        version.id !== item.id &&
+        version.origin === item.origin &&
+        Boolean(state.installed[version.id] || version.installed)
+    )
+    .map((version) => ({
+      id: version.id,
+      name: version.name,
+      version: (state.installed[version.id] || version.installed)?.version
+    }))
+  const migratingFrom = state.migrations?.[item.id]
+  const migratingFromName = migratingFrom
+    ? list.find((version) => version.id === migratingFrom)?.name ||
+      migratingFrom
+    : undefined
   const otherSources = [
     ...list.filter((version) => version.id !== item.id).map(withQueue),
     ...(storeSources || [])
@@ -339,10 +367,15 @@ export default function RecompDetails({
       <div className="recompDetails">
         <div className="recompVersions">
           <div className="recompVersionsTitle">
-            <FontAwesomeIcon icon={faLayerGroup} /> Versão selecionada
+            <FontAwesomeIcon icon={faLayerGroup} /> Versão selecionada{' '}
             {list.length > 1
               ? ` · ${list.length} versões de ${item.game || item.name} nas fontes acima`
               : ''}
+            {folderActions && !(state.installed[item.id] || item.installed) && (
+              <span className="recompVersionsFolderActions">
+                {folderActions}
+              </span>
+            )}
           </div>
           {/* Só a versão do card escolhido em "Fontes disponíveis"; as outras ficam nos cards. */}
           {[item].map((version) => {
@@ -405,6 +438,14 @@ export default function RecompDetails({
                       {version.highlights.map(highlight).join(' · ')}
                     </AutoScroll>
                   ) : null}
+                  {migratingFromName && (
+                    <span
+                      className="recompVersionMigrating"
+                      title="Quando este projeto terminar de instalar, o antigo é removido (os saves dele ficam copiados em saves-migrados)"
+                    >
+                      Migrando de {migratingFromName}
+                    </span>
+                  )}
                   {/* Progresso e mensagens da instalação desta versão. */}
                   <RecompActions
                     item={version}
@@ -424,12 +465,20 @@ export default function RecompDetails({
                   onClick={(event) => event.stopPropagation()}
                   onKeyDown={(event) => event.stopPropagation()}
                 >
+                  {/* Escolher o HD na mesma linha do Instalar; só antes de instalar (depois a pasta é a do jogo). */}
+                  {installDestination &&
+                    !installed &&
+                    ['done', 'error', undefined].includes(
+                      state.jobs[version.id]?.status
+                    ) &&
+                    installDestination(sameConsoleInstalled.length > 0)}
                   <RecompActions
                     item={version}
                     state={state}
                     busy={busy}
                     onAction={onAction}
                     part="buttons"
+                    sameConsoleInstalled={sameConsoleInstalled}
                   />
                 </span>
               </div>

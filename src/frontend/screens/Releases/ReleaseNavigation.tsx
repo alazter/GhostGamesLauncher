@@ -85,6 +85,37 @@ interface Props {
   onSearch: () => void
   onTracking: (category?: string, platform?: string) => void
   onTag: (tag: string) => void
+  /** Sync light shown to the right of the "Lançamentos" name. */
+  sync?: ReleaseSyncLight
+}
+
+export interface ReleaseSyncLight {
+  state: 'synced' | 'syncing' | 'offline'
+  title: string
+  /** Only offered while offline: retry the source right now. */
+  onSync?: () => void
+}
+
+function SyncLight({ sync }: { sync: ReleaseSyncLight }) {
+  const className = `nr-sync-light nr-sync-${sync.state}`
+  if (sync.onSync)
+    return (
+      <button
+        type="button"
+        className={className}
+        title={sync.title}
+        aria-label={sync.title}
+        onClick={sync.onSync}
+      />
+    )
+  return (
+    <span
+      className={className}
+      role="status"
+      title={sync.title}
+      aria-label={sync.title}
+    />
+  )
 }
 
 export default function ReleaseNavigation(props: Props) {
@@ -120,7 +151,11 @@ export default function ReleaseNavigation(props: Props) {
           <rect x="15" y="23" width="12" height="6" rx="3" fill="#7632d6" />
         </svg>
         <div>
-          Lançamentos<small>GHOST</small>
+          <span className="nr-brand-name">
+            Lançamentos
+            {props.sync && <SyncLight sync={props.sync} />}
+          </span>
+          <small>GHOST</small>
         </div>
       </div>
       <nav

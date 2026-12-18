@@ -16,7 +16,13 @@ export function sourceAccessBlocked(error: unknown): boolean {
   )
 }
 
-/** Both the preferred page and a compatibility fallback must pass the same parser. */
+/**
+ * Lançamentos always starts with the integrated browser (Electron): Releases.com
+ * answers Obscura and Scrapling with the Cloudflare challenge, and trying them
+ * first only delayed the first load. The chosen motor stays enabled and is
+ * still used, but only after the integrated browser could not deliver valid
+ * data. Both documents must pass the same parser.
+ */
 export async function collectReleasePage<T>(
   url: string,
   query: Pick<ReleaseQuery, 'collector' | 'region' | 'search'>,
@@ -26,28 +32,27 @@ export async function collectReleasePage<T>(
   validateReleaseCollector(query.collector)
   if (!query.collector || query.collector === 'electron')
     return { value: await parse(await readDefault()) }
-  const name = query.collector === 'scrapling' ? 'Scrapling' : 'Obscura'
-  let reason = ''
+  let defaultError: unknown
   try {
-    // Search and region switching depend on the source's browser session.
-    // Do not label a default US response as UK or invent a search endpoint.
-    if (query.search || query.region === 'uk')
-      reason = 'Esta consulta usa a busca ou a seleção regional do site.'
-    else {
-      const html = await (query.collector === 'scrapling'
-        ? scraplingReleasePage(url)
-        : obscuraReleasePage(url))
-      if (html === undefined)
-        reason = 'Instale ou atualize e habilite o motor em Plugins.'
-      else return { value: await parse(html) }
-    }
+    return { value: await parse(await readDefault()) }
   } catch (error) {
-    if (sourceAccessBlocked(error)) throw error
-    reason = 'O motor não forneceu dados válidos nesta consulta.'
+    defaultError = error
+  }
+  // Search and region switching depend on the source's browser session.
+  // Do not label a default US response as UK or invent a search endpoint.
+  if (query.search || query.region === 'uk') throw defaultError
+  const name = query.collector === 'scrapling' ? 'Scrapling' : 'Obscura'
+  try {
+    const html = await (query.collector === 'scrapling'
+      ? scraplingReleasePage(url)
+      : obscuraReleasePage(url))
+    if (html !== undefined)
+      return {
+        value: await parse(html),
+        warning: `Navegador integrado indisponível nesta consulta. Dados obtidos via ${name}.`
+      }
+  } catch (error) {
     console.warn(`[Releases] ${name}:`, error)
   }
-  return {
-    value: await parse(await readDefault()),
-    warning: `${name} indisponível para esta consulta. Usando o coletor padrão. ${reason}`
-  }
+  throw defaultError
 }

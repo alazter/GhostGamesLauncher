@@ -39,6 +39,21 @@ export const logoutAmazon = makeHandlerInvoker('logoutAmazon')
 export const checkGameUpdates = makeHandlerInvoker('checkGameUpdates')
 export const refreshLibrary = makeHandlerInvoker('refreshLibrary')
 export const gamepadAction = makeHandlerInvoker('gamepadAction')
+export const startGamepadExitCapture = makeHandlerInvoker(
+  'startGamepadExitCapture'
+)
+export const stopGamepadExitCapture = makeHandlerInvoker(
+  'stopGamepadExitCapture'
+)
+export const triggerGamepadExitActiveGame = makeHandlerInvoker(
+  'triggerGamepadExitActiveGame'
+)
+export const handleGamepadExitCapture = frontendListenerSlot(
+  'gamepad-exit-capture'
+)
+export const handleGamepadExitWatchActive = frontendListenerSlot(
+  'gamepad-exit-watch-active'
+)
 export const logError = makeListenerCaller('logError')
 export const logInfo = makeListenerCaller('logInfo')
 export const showConfigFileInFolder = makeListenerCaller('showConfigFileInFolder')

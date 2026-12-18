@@ -131,7 +131,12 @@ export default function RecompVersionBadge({
         flexWrap: inline ? 'nowrap' : 'wrap'
       }}
     >
-      {!inline && <RecompOriginBadge recompId={recompId} />}
+      {!inline && (
+        <RecompOriginBadge
+          recompId={recompId}
+          title={info?.gameTitle || game.title}
+        />
+      )}
       <div
         title={title}
         style={{

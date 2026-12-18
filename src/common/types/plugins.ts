@@ -52,6 +52,11 @@ export type ExternalGamePlatform =
   | '3ds'
   | 'nds'
   | 'gc'
+  | 'n64'
+  | 'snes'
+  | 'nes'
+  | 'gba'
+  | 'gb'
   | 'ps5'
   | 'ps4'
   | 'ps3'
@@ -59,7 +64,11 @@ export type ExternalGamePlatform =
   | 'ps1'
   | 'psp'
   | 'psvita'
+  | 'dc'
+  | 'saturn'
+  | 'genesis'
   | 'xbox'
+  | 'x360'
   | 'retro'
 
 export interface GhostSearchResult {

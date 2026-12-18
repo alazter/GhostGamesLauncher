@@ -28,29 +28,47 @@ it('preserves the default collector and rejects invalid IPC options', async () =
   )
 })
 
+beforeEach(() => {
+  ;(scraplingReleasePage as jest.Mock).mockReset()
+  ;(obscuraReleasePage as jest.Mock).mockReset()
+})
+
 it.each(['scrapling', 'obscura'] as const)(
-  'prefers %s without opening an Electron source page',
+  'starts with the integrated browser and leaves %s for later',
   async (collector) => {
     ;(scraplingReleasePage as jest.Mock).mockResolvedValue('preferred')
     ;(obscuraReleasePage as jest.Mock).mockResolvedValue('preferred')
     expect(await collectReleasePage(url, { collector }, parse, native)).toEqual(
-      { value: ['preferred'] }
+      { value: ['native'] }
     )
-    expect(native).not.toHaveBeenCalled()
+    expect(scraplingReleasePage).not.toHaveBeenCalled()
+    expect(obscuraReleasePage).not.toHaveBeenCalled()
   }
 )
 
-it.each([undefined, 'broken'])(
-  'falls back with a notice when the motor is unavailable or invalid (%s)',
+it.each(['scrapling', 'obscura'] as const)(
+  'uses %s when the integrated browser cannot deliver valid data',
+  async (collector) => {
+    ;(scraplingReleasePage as jest.Mock).mockResolvedValue('preferred')
+    ;(obscuraReleasePage as jest.Mock).mockResolvedValue('preferred')
+    expect(
+      await collectReleasePage(url, { collector }, parse, async () => 'broken')
+    ).toEqual({
+      value: ['preferred'],
+      warning: expect.stringContaining('Navegador integrado indisponível')
+    })
+  }
+)
+
+it.each([undefined, 'broken', 'challenge'])(
+  'keeps the integrated browser failure when the motor has nothing valid (%s)',
   async (html) => {
     ;(scraplingReleasePage as jest.Mock).mockResolvedValue(html)
-    expect(
-      await collectReleasePage(url, { collector: 'scrapling' }, parse, native)
-    ).toEqual({
-      value: ['native'],
-      warning: expect.stringContaining('Usando o coletor padrão')
-    })
-    expect(native).toHaveBeenCalledTimes(1)
+    await expect(
+      collectReleasePage(url, { collector: 'scrapling' }, parse, () =>
+        Promise.reject(new Error('A fonte não respondeu a tempo.'))
+      )
+    ).rejects.toThrow('a tempo')
   }
 )
 
@@ -66,16 +84,16 @@ it('preserves the failure when both the preferred and default documents are inva
   ).rejects.toThrow('Invalid dates')
 })
 
-it('does not silently switch motors after an access challenge or HTTP refusal', async () => {
-  ;(scraplingReleasePage as jest.Mock).mockResolvedValue('challenge')
-  await expect(
-    collectReleasePage(url, { collector: 'scrapling' }, parse, native)
-  ).rejects.toThrow('verificação')
+it('keeps the access check from the integrated browser when the motor is refused too', async () => {
   ;(scraplingReleasePage as jest.Mock).mockRejectedValue(new Error('HTTP 429'))
   await expect(
-    collectReleasePage(url, { collector: 'scrapling' }, parse, native)
-  ).rejects.toThrow('429')
-  expect(native).not.toHaveBeenCalled()
+    collectReleasePage(
+      url,
+      { collector: 'scrapling' },
+      parse,
+      async () => 'challenge'
+    )
+  ).rejects.toThrow('verificação')
 })
 
 it.each([{ region: 'uk' as const }, { search: 'Game' }])(
@@ -91,6 +109,14 @@ it.each([{ region: 'uk' as const }, { search: 'Game' }])(
         )
       ).value
     ).toEqual(['native'])
+    await expect(
+      collectReleasePage(
+        url,
+        { ...query, collector: 'scrapling' },
+        parse,
+        async () => 'broken'
+      )
+    ).rejects.toThrow('Invalid dates')
     expect(scraplingReleasePage).not.toHaveBeenCalled()
   }
 )

@@ -402,6 +402,63 @@
   border-color: var(--gdp-accent);
   box-shadow: 0 0 16px #4ee9f114;
 }
+/* Cards de Recomp em "Detalhes do jogo": fundo azul suave e elegante. O tom de azul vem do console de origem
+   (--recomp-hue, no StoreSourceCards): projetos do mesmo jogo para consoles diferentes têm azuis diferentes. */
+.gameDetailsPanel .gdpSourceCard.recomp {
+  background: linear-gradient(
+    145deg,
+    hsla(var(--recomp-hue, 213), 63%, 23%, 0.78),
+    hsla(var(--recomp-hue, 213), 62%, 17%, 0.86)
+  );
+  border-color: hsla(var(--recomp-hue, 213), 93%, 60%, 0.36);
+}
+.gameDetailsPanel .gdpSourceCard.recomp:hover {
+  background: linear-gradient(
+    145deg,
+    hsla(var(--recomp-hue, 213), 62%, 29%, 0.86),
+    hsla(var(--recomp-hue, 213), 63%, 20%, 0.92)
+  );
+  border-color: hsla(var(--recomp-hue, 213), 100%, 69%, 0.62);
+}
+.gameDetailsPanel .gdpSourceCard.recomp[aria-pressed='true'] {
+  background: linear-gradient(
+    135deg,
+    hsla(var(--recomp-hue, 211), 70%, 31%, 0.9),
+    hsla(var(--recomp-hue, 213), 70%, 21%, 0.94)
+  );
+  border-color: hsl(var(--recomp-hue, 199), 93%, 60%);
+  box-shadow: 0 0 18px hsla(var(--recomp-hue, 199), 93%, 60%, 0.22);
+}
+/* Cards de ROMs de console em "Detalhes do jogo": fundo violeta suave e elegante */
+.gameDetailsPanel .gdpSourceCard.rom {
+  background: linear-gradient(
+    145deg,
+    rgba(62, 34, 96, 0.76),
+    rgba(38, 22, 66, 0.86)
+  );
+  border-color: rgba(167, 139, 250, 0.36);
+}
+.gameDetailsPanel .gdpSourceCard.rom:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(78, 44, 120, 0.85),
+    rgba(48, 28, 84, 0.92)
+  );
+  border-color: rgba(196, 165, 255, 0.62);
+}
+.gameDetailsPanel .gdpSourceCard.rom[aria-pressed='true'] {
+  background: linear-gradient(
+    135deg,
+    rgba(90, 48, 138, 0.9),
+    rgba(54, 30, 92, 0.94)
+  );
+  border-color: #c084fc;
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.24);
+}
+.gameDetailsPanel .gdpSourceCard.rom[aria-pressed='true'] .gdpSourceIndicator {
+  border-color: #c084fc;
+  color: #e9d5ff;
+}
 .gameDetailsPanel .gdpSourceHeading {
   display: flex;
   align-items: center;
@@ -901,4 +958,10 @@
   );
   border: 1px solid
     color-mix(in srgb, var(--recomp-origin-accent, #00e5ff) 62%, transparent);
+}
+/* Gerenciar pastas e Adicionar pasta lado a lado, à direita de "Instalar em". */
+.gameDetailsPanel .gdpInstallHeadingActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
 }

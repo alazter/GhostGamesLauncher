@@ -18,6 +18,7 @@ import { TitleBarOverlay } from 'electron'
 import { ChildProcess } from 'child_process'
 import type { HeroicHowLongToBeatEntry } from 'backend/wiki_game_info/howlongtobeat/utils'
 import type { Path } from 'backend/schemas'
+import type { GamepadExitShortcutConfig } from './gamepadExitCombo'
 import type LogWriter from 'backend/logger/log_writer'
 
 export type Runner =
@@ -140,6 +141,7 @@ export interface AppSettings extends GameSettings {
   exitToTray: boolean
   gamepadRepeatDelay: number
   gamepadInitialRepeatDelay: number
+  globalGamepadExitCombo?: string[]
   noTrayIcon: boolean
   experimentalFeatures?: ExperimentalFeatures
   framelessWindow: boolean
@@ -307,6 +309,7 @@ export interface GameSettings {
   waitBeforeLaunchScript?: boolean
   waitAfterLaunchScript?: boolean
   closeBeforeLaunchScriptOnExit?: boolean
+  gamepadExitShortcut?: GamepadExitShortcutConfig
   disableUMU: boolean
   verboseLogs: boolean
   advertiseAvxForRosetta: boolean

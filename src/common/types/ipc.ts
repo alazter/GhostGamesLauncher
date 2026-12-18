@@ -14,6 +14,7 @@ import type {
   RecompListResult,
   RecompSettings,
   RecompSwitchFilesStatus,
+  RecompContentPreview,
   RecompExtras,
   RecompInstalledMod,
   RecompState
@@ -78,6 +79,7 @@ import type {
 import type { GOGCloudSavesLocation, UserData } from './gog'
 import type { NileLoginData, NileRegisterData, NileUserData } from './nile'
 import type { GameOverride, SelectiveDownload } from './legendary'
+import type { GamepadExitCaptureState } from '../gamepadExitCombo'
 import type { GetLogFileArgs } from 'backend/logger/paths'
 import type {
   PluginInfo,
@@ -309,8 +311,11 @@ interface AsyncIPCFunctions {
   recompPendingUpdates: () => string[]
   recompCheckUpstream: () => Promise<RecompState>
   recompSyncUpstream: () => Promise<RecompState>
-  recompInstall: (id: string) => RecompState
-  recompQueueManual: (id: string) => RecompState
+  recompInstall: (id: string, chosenFolder?: string) => RecompState
+  recompInstallRoot: (chosenFolder?: string) => string
+  recompMoveRoot: (chosenFolder?: string) => string
+  recompMigrate: (toId: string, fromId: string) => RecompState
+  recompQueueManual: (id: string, chosenFolder?: string) => RecompState
   recompRemoveManual: (id: string) => RecompState
   recompStartManual: (id: string) => RecompState
   recompReapply: (id: string) => RecompState
@@ -318,12 +323,14 @@ interface AsyncIPCFunctions {
   recompDismissJob: (id: string) => RecompState
   recompInstallAnyway: (id: string) => RecompState
   recompExtras: (id: string) => Promise<RecompExtras>
+  recompContentPreview: (id: string) => Promise<RecompContentPreview>
   recompInstallMod: (
     id: string,
     source?: string,
     folderIndex?: number
   ) => Promise<RecompInstalledMod | undefined>
-  recompUninstall: (id: string) => Promise<RecompState>
+  recompUninstall: (id: string, confirmed?: boolean) => Promise<RecompState>
+  recompReinstall: (id: string) => RecompState
   recompSetRom: (id: string, path?: string) => Promise<RecompState>
   recompClearRom: (id: string) => Promise<RecompState>
   recompSetInput: (
@@ -339,6 +346,7 @@ interface AsyncIPCFunctions {
   recompExportJobReport: (id: string) => Promise<string | undefined>
   releasesCatalog: (query: ReleaseQuery) => Promise<ReleaseCatalog>
   releasesVerifyAccess: (region?: ReleaseRegion) => Promise<boolean>
+  releasesWarmSearch: (region?: ReleaseRegion) => Promise<boolean>
   releasesProduct: (
     id: string,
     region: ReleaseRegion,
@@ -458,6 +466,9 @@ interface AsyncIPCFunctions {
   ) => Promise<string>
   syncSaves: (args: SaveSyncArgs) => Promise<string>
   gamepadAction: (args: GamepadActionArgs) => Promise<void>
+  startGamepadExitCapture: () => Promise<void>
+  stopGamepadExitCapture: () => Promise<void>
+  triggerGamepadExitActiveGame: () => Promise<void>
   runWineCommandForGame: (args: RunWineCommandArgs) => Promise<ExecResult>
   getShellPath: (path: string) => Promise<string>
   getWebviewPreloadPath: () => string
@@ -1149,6 +1160,15 @@ interface FrontendMessages {
   }) => void
   'plugins-css-changed': (cssMap: Record<string, string>) => void
   gameStatusUpdate: (status: GameStatus) => void
+  'gamepad-exit-capture': (state: GamepadExitCaptureState) => void
+  'gamepad-exit-watch-active': (
+    config: {
+      appName: string
+      title: string
+      buttons: string[]
+      holdMs: number
+    } | null
+  ) => void
   wineVersionsUpdated: () => void
   showDialog: (
     title: string,

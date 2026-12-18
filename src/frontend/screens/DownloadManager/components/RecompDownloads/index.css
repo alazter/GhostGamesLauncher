@@ -14,6 +14,11 @@
 .recompDownloadCard .recompCoverBusy {
   filter: grayscale(100%);
 }
+/* Na página de Downloads, encosta a placa de aviso mais à direita no canto superior da capa sem cortar o pulso. */
+.recompDownloadCard .dmActiveCoverWrapper .recompNotesTag {
+  top: 4px;
+  right: 3px;
+}
 /* Status com prefixo: a classe solta "error" pegava o .error global das Configurações (max-width 513px). */
 .recompDownloadCard.recompStatus-error {
   border-color: rgba(248, 113, 113, 0.55);
@@ -360,15 +365,34 @@
   background: rgba(2, 6, 23, 0.72);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
-.recompDownloadCard .dmActiveSelectArchiveBtn:not(:hover) {
-  background: rgba(2, 6, 23, 0.72) !important;
+/* Botões no mesmo padrão dos cards das outras lojas (Anderson, 2026-12-17): Iniciar e X sem fundo escuro;
+   ícones (links, log, ROM…) no formato discreto de .ghostCardLinkRowBtn. O botão de mensagens mantém o vermelho. */
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn:not(.recompNotesBtn) {
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px !important;
+  justify-content: center;
+  border-radius: 9px !important;
+  background: rgba(25, 39, 55, 0.6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #cbd5e1 !important;
+  font-size: 13px !important;
+  box-shadow: none;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
-.recompDownloadCard .dmActiveSelectArchiveBtn {
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
-}
-.recompDownloadCard .dmNeonCircleBtn:not(:hover) {
-  background: rgba(2, 6, 23, 0.72) !important;
-  border-radius: 50%;
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn:not(.recompNotesBtn):hover,
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn:not(.recompNotesBtn):focus-visible {
+  border-color: rgba(0, 255, 255, 0.45) !important;
+  color: #fff !important;
+  box-shadow: none;
+  transform: none;
+  outline: none;
 }
 .recompDownloadCard .dmActiveSelectArchiveBtn,
 .recompDownloadCard .dmNeonCircleBtn {
@@ -417,4 +441,49 @@
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   margin: 0;
+}
+
+/* Sinal de vida do recomp trabalhando: bolinha neon que pulsa; amarela quando o trabalho para de responder. */
+.recompDownloadCard .recompLiveDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.9);
+  animation: recompLivePulse 1.2s ease-in-out infinite;
+}
+.recompDownloadCard .recompLiveDot.stalled {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+  animation-duration: 2.4s;
+}
+@keyframes recompLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recompDownloadCard .recompLiveDot {
+    animation: none;
+  }
+}
+
+/* Etiqueta "Instalação" do recomp: azul bem clarinho, neon (texto, ícone e contorno). */
+.recompDownloadCard .dmActiveOperationBadge.install {
+  color: #bff7ff;
+  background: rgba(125, 240, 255, 0.14);
+  border: 1px solid rgba(165, 243, 252, 0.7);
+  box-shadow:
+    0 0 10px rgba(125, 240, 255, 0.35),
+    inset 0 0 6px rgba(125, 240, 255, 0.15);
+  text-shadow: 0 0 6px rgba(165, 243, 252, 0.8);
+  -webkit-text-stroke: 0;
 }

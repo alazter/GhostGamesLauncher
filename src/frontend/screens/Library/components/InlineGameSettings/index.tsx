@@ -80,13 +80,21 @@ import UninstallModal from 'frontend/components/UI/UninstallModal'
 import GameVersionBadge, {
   useMatchedExternalInstallation
 } from './GameVersionBadge'
+import InlineExternalStoreLogo from './InlineExternalStoreLogo'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
 import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
-import { recompLauncherUrl } from 'frontend/screens/ExternalGames/Recomp/RecompOriginBadge'
+import {
+  buildRecompDetailsRoute,
+  recompLauncherUrl
+} from 'frontend/screens/ExternalGames/Recomp/RecompOriginBadge'
+import GitPlatformIcon, {
+  resolveGitPlatform
+} from 'frontend/screens/ExternalGames/Recomp/GitPlatformIcon'
 import RecompPlatformLogo, {
   resolveRecompOriginName
 } from 'frontend/screens/ExternalGames/Recomp/RecompPlatformLogo'
 import GameRomField from './GameRomField'
+import GamepadExitShortcutSection from 'frontend/components/UI/GamepadExitShortcutSection'
 import useGameDiskSize from 'frontend/hooks/useGameDiskSize'
 import NeonIcon from 'frontend/components/UI/NeonIcon'
 import SectionsOrganizer from './SectionsOrganizer'
@@ -596,9 +604,12 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       : undefined)
 
   const [recompMeta, setRecompMeta] = useState<{
+    gameTitle?: string
     name?: string
     origin?: string
     originName?: string
+    host?: 'github' | 'gitlab' | 'forgejo'
+    hostName?: string
     repoUrl?: string
   }>(() => ({
     name: game.install?.recompName,
@@ -656,15 +667,21 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         const info = await window.api.recompVersionInfo?.(recompId)
         if (!alive) return
         if (
+          info?.gameTitle ||
           info?.recompName ||
           info?.origin ||
           info?.originName ||
+          info?.host ||
+          info?.hostName ||
           info?.repoUrl
         ) {
           setRecompMeta({
+            gameTitle: info.gameTitle,
             name: info.recompName || game.install?.recompName,
             origin: info.origin || game.install?.recompOrigin,
             originName: info.originName || game.install?.recompOriginName,
+            host: info.host,
+            hostName: info.hostName,
             repoUrl: info.repoUrl || game.install?.recompRepoUrl
           })
           return
@@ -677,9 +694,12 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         const exact = list?.items?.find((item) => item.id === recompId)
         if (exact) {
           setRecompMeta({
+            gameTitle: exact.game,
             name: exact.name,
             origin: exact.origin,
             originName: exact.originName,
+            host: exact.host,
+            hostName: exact.hostName,
             repoUrl:
               exact.repoUrl ||
               (exact.repo ? `https://github.com/${exact.repo}` : undefined) ||
@@ -709,7 +729,13 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       game.install?.recompRepoUrl ||
       recompLauncherUrl(recompId)
     : undefined
-  /** Página do jogo no site do RecompLauncher, aberta pelo botão da "Loja: Recomp". */
+  /** Rota interna de "Detalhes do jogo" (Buscar Jogos) já abrindo este respectivo Recomp. */
+  const recompDetailsTitle =
+    recompMeta.gameTitle || currentTitle || game.title
+  const recompDetailsRoute = recompId
+    ? buildRecompDetailsRoute(recompId, recompDetailsTitle)
+    : undefined
+  /** Página oficial do jogo no site do RecompLauncher. */
   const recompStorePageUrl = recompId ? recompLauncherUrl(recompId) : undefined
 
   useEffect(() => {
@@ -1234,8 +1260,18 @@ export default function InlineGameSettings({ game, onClose }: Props) {
       case 'size':
         return (
           <div
-            style={infoCardStyle}
-            title="Espaço ocupado pela pasta do jogo no disco"
+            style={{
+              ...infoCardStyle,
+              cursor: game.is_installed ? 'pointer' : undefined
+            }}
+            title={
+              game.is_installed
+                ? 'Espaço ocupado pela pasta do jogo no disco (valor salvo). Clique para recalcular.'
+                : 'Espaço ocupado pela pasta do jogo no disco'
+            }
+            onClick={() => {
+              if (game.is_installed && !diskSize.measuring) diskSize.refresh()
+            }}
           >
             <div style={infoIconStyle}>
               <FontAwesomeIcon icon={faHdd} />
@@ -1248,6 +1284,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                   : game.is_installed
                     ? 'Desconhecido'
                     : 'Não instalado')}
+              {diskSize.text && diskSize.measuring && (
+                <span style={{ opacity: 0.6 }}> (atualizando...)</span>
+              )}
             </span>
           </div>
         )
@@ -1269,15 +1308,13 @@ export default function InlineGameSettings({ game, onClose }: Props) {
           storeIcon = <RecompLogo size={18} />
           storeName = 'Recomp'
         } else if (extInstallation) {
-          const icon = extInstallation.game.providerIcon
-          storeIcon = icon?.startsWith('https://') ? (
-            <img
-              src={icon}
-              alt=""
-              style={{ width: 18, height: 18, objectFit: 'contain' }}
+          storeIcon = (
+            <InlineExternalStoreLogo
+              providerId={extInstallation.game.providerId}
+              providerName={extInstallation.game.providerName}
+              iconUrl={extInstallation.game.providerIcon}
+              size={18}
             />
-          ) : (
-            <FontAwesomeIcon icon={faStore} />
           )
           storeName = extInstallation.game.providerName
         } else {
@@ -1362,7 +1399,7 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               <span
                 style={{
                   display: 'inline-flex',
-                  width: 18,
+                  minWidth: 18,
                   height: 18,
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1373,35 +1410,60 @@ export default function InlineGameSettings({ game, onClose }: Props) {
               </span>
               {storeName}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                // Loja Recomp: página do jogo no RecompLauncher (o GitHub fica no link "Recomp:").
-                if (recompStorePageUrl) {
-                  window.api.openExternalUrl(recompStorePageUrl)
-                  return
-                }
-                navigate(
-                  `/external-games?q=${encodeURIComponent(currentTitle || game.title)}`
-                )
-              }}
-              title={
-                recompStorePageUrl
-                  ? `Abrir a página do jogo no RecompLauncher (${recompStorePageUrl})`
-                  : 'Procurar este jogo na busca de jogos do Ghost'
-              }
-              aria-label={
-                recompStorePageUrl
-                  ? `Abrir a página de ${recompMeta.name || game.install?.recompName || recompId} no RecompLauncher`
-                  : 'Procurar este jogo na busca de jogos do Ghost'
-              }
-              style={roundButtonStyle(false)}
-            >
-              <FontAwesomeIcon
-                icon={faExternalLinkAlt}
-                style={{ fontSize: '12px' }}
-              />
-            </button>
+            {recompDetailsRoute && recompStorePageUrl ? (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  flexShrink: 0
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => navigate(recompDetailsRoute)}
+                  title={`Abrir detalhes de ${recompDetailsTitle} em Buscar Jogos`}
+                  aria-label={`Abrir detalhes de ${recompDetailsTitle} em Buscar Jogos`}
+                  style={roundButtonStyle(false)}
+                >
+                  <FontAwesomeIcon
+                    icon={faStore}
+                    style={{ fontSize: '12px' }}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.api.openExternalUrl(recompStorePageUrl)
+                  }
+                  title={`Abrir página de ${recompMeta.name || game.install?.recompName || recompId} no RecompLauncher (${recompStorePageUrl})`}
+                  aria-label={`Abrir página de ${recompMeta.name || game.install?.recompName || recompId} no RecompLauncher`}
+                  style={roundButtonStyle(false)}
+                >
+                  <FontAwesomeIcon
+                    icon={faExternalLinkAlt}
+                    style={{ fontSize: '12px' }}
+                  />
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  navigate(
+                    `/external-games?q=${encodeURIComponent(currentTitle || game.title)}`
+                  )
+                }}
+                title="Procurar este jogo na busca de jogos do Ghost"
+                aria-label="Procurar este jogo na busca de jogos do Ghost"
+                style={roundButtonStyle(false)}
+              >
+                <FontAwesomeIcon
+                  icon={faExternalLinkAlt}
+                  style={{ fontSize: '12px' }}
+                />
+              </button>
+            )}
           </div>
         )
 
@@ -1427,6 +1489,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         )
         const resolvedOfficialName =
           recompMeta.name || game.install?.recompName || recompId
+        const gitPlatform = resolveGitPlatform({
+          url: recompProjectUrl,
+          host: recompMeta.host,
+          hostName: recompMeta.hostName
+        })
 
         return (
           <div
@@ -1514,10 +1581,10 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 onMouseLeave={() => setRecompLinkHovered(false)}
                 title={
                   recompProjectUrl
-                    ? `Abrir página oficial do projeto: ${recompProjectUrl}`
+                    ? `Abrir página oficial do projeto no ${gitPlatform.label}: ${recompProjectUrl}`
                     : `Nome oficial do Recomp: ${resolvedOfficialName}`
                 }
-                aria-label={`Abrir página oficial do projeto ${resolvedOfficialName}`}
+                aria-label={`Abrir página oficial do projeto ${resolvedOfficialName} no ${gitPlatform.label}`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1552,9 +1619,11 @@ export default function InlineGameSettings({ game, onClose }: Props) {
                 </span>
                 {recompProjectUrl && (
                   <span style={roundButtonStyle(false)}>
-                    <FontAwesomeIcon
-                      icon={faExternalLinkAlt}
-                      style={{ fontSize: '12px' }}
+                    <GitPlatformIcon
+                      url={recompProjectUrl}
+                      host={recompMeta.host}
+                      hostName={recompMeta.hostName}
+                      size={14}
                     />
                   </span>
                 )}
@@ -1668,6 +1737,8 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             <GameRomField game={game} />
           </div>
         )
+      case 'gamepad-exit':
+        return <GamepadExitShortcutSection scope="game" />
       case 'launcher-args':
         return <LauncherArgs />
       case 'scripts':

@@ -2,6 +2,7 @@ import '../DownloadManagerItem/index.css'
 import '../ExternalActiveCard/index.css'
 import './index.css'
 import { useContext, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import ContextProvider from 'frontend/state/ContextProvider'
 import useGlobalState from 'frontend/state/GlobalStateV2'
 import { gameOverridesStore } from 'frontend/helpers/electronStores'
@@ -31,8 +32,10 @@ import CachedImage from 'frontend/components/UI/CachedImage'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import AutoScroll from 'frontend/screens/ExternalGames/Recomp/AutoScroll'
 import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
+import { recompLauncherUrl } from 'frontend/screens/ExternalGames/Recomp/recompLinks'
+import { CardLinkButtons } from 'frontend/components/UI/CardLinkButtons'
 import { resolveRecompOriginName } from 'frontend/screens/ExternalGames/Recomp/RecompPlatformLogo'
-import { recompLauncherUrl } from 'frontend/screens/ExternalGames/Recomp/RecompOriginBadge'
+import { buildRecompDetailsRoute } from 'frontend/screens/ExternalGames/Recomp/RecompOriginBadge'
 import { buildCompatibleRomInfo } from 'frontend/screens/ExternalGames/Recomp/romCompatibility'
 import {
   NotesWindow,
@@ -42,6 +45,18 @@ import {
   contentSummary,
   needsContentAttention
 } from 'frontend/screens/ExternalGames/Recomp/contentStatus'
+import {
+  recompJobBusy,
+  recompPercent,
+  recompProgressInfo,
+  recompStepLabel,
+  useTicker
+} from 'frontend/helpers/recompProgress'
+import {
+  buildRecompFallbackGame,
+  requestOpenGameInlineSettings,
+  shouldIgnoreCardNavigationClick
+} from 'frontend/helpers/openGameInlineSettings'
 
 const PHASES: Record<RecompJob['status'], string> = {
   queued: 'Na fila',
@@ -61,11 +76,6 @@ const KINDS: Record<NonNullable<RecompJob['kind']>, string> = {
 
 const time = (value?: string) =>
   value ? new Date(value).toLocaleString('pt-BR') : ''
-
-const bytes = (value: number) =>
-  value >= 1024 ** 3
-    ? `${(value / 1024 ** 3).toFixed(2)} GB`
-    : `${Math.round(value / 1024 ** 2)} MB`
 
 /**
  * Linha principal do erro no card (curta e legível desde o primeiro caractere).
@@ -117,6 +127,9 @@ function compatibleRomLine(
     romExtensions: source.romExtensions || [],
     romAcceptsFolder: Boolean(source.romAcceptsFolder),
     romFacts: source.romFacts,
+    romCheckFile: source.romCheckFile,
+    romVersions: source.romVersions,
+    origin: source.origin,
     originName
   })
   return [`ROM compatível: ${game}${originName ? ` (${originName})` : ''}`]
@@ -416,6 +429,59 @@ function useRecompDisplay(installedMap: RecompDownloadsModel['installed']) {
 }
 
 /** Card do recomp concluído na área de Concluídos, no mesmo formato dos outros concluídos. */
+// Repositório do recomp por id: o catálogo é consultado uma vez por id e fica em memória.
+const recompRepoCache = new Map<string, Promise<RecompListItem | undefined>>()
+function lookupRecompEntry(id: string, title: string) {
+  let pending = recompRepoCache.get(id)
+  if (!pending) {
+    pending = window.api
+      .recompList({ query: title || id, page: 1, pageSize: 20 })
+      .then((result) => result.items.find((entry) => entry.id === id))
+      .catch(() => undefined)
+    recompRepoCache.set(id, pending)
+  }
+  return pending
+}
+
+/** Canto inferior esquerdo dos cards de recomp: página no RecompLauncher, loja e repositório Git. */
+function RecompCardLinks({
+  id,
+  title,
+  entry,
+  buttonClassName = 'dmActiveSelectArchiveBtn recompIconBtn'
+}: {
+  id: string
+  title: string
+  entry?: RecompListItem
+  buttonClassName?: string
+}) {
+  const [found, setFound] = useState<RecompListItem | undefined>(entry)
+  useEffect(() => {
+    if (entry) {
+      setFound(entry)
+      return
+    }
+    let alive = true
+    void lookupRecompEntry(id, title).then((item) => alive && setFound(item))
+    return () => {
+      alive = false
+    }
+  }, [id, title, entry])
+  const repoUrl =
+    found?.repoUrl || (found?.repo ? `https://github.com/${found.repo}` : '')
+  return (
+    <CardLinkButtons
+      pageUrl={recompLauncherUrl(id)}
+      storeName="RecompLauncher"
+      storeUrl="https://recomplauncher.com/"
+      repoUrl={repoUrl}
+      repoHost={found?.host}
+      repoHostName={found?.hostName}
+      buttonClassName={buttonClassName}
+    />
+  )
+}
+
 export function RecompFinishedCard({
   job,
   model
@@ -423,13 +489,40 @@ export function RecompFinishedCard({
   job: RecompJob
   model: RecompDownloadsModel
 }) {
+  const navigate = useNavigate()
   const { nameOf, coverOf } = useRecompDisplay(model.installed)
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const title = nameOf(job.id, job.title)
   const cover = coverOf(job.id, job.cover) || fallbackImage
-  const appName = model.installed[job.id]?.appName
+  const installed = model.installed[job.id]
+  const appName = installed?.appName
   const kind = job.kind || (job.update ? 'update' : 'install')
+
+  const openSettings = (e: React.MouseEvent) => {
+    if (shouldIgnoreCardNavigationClick(e.target)) return
+    requestOpenGameInlineSettings(
+      {
+        appName: appName || `recomp-${job.id}`,
+        runner: 'sideload',
+        recompId: job.id,
+        title,
+        fallbackGame: buildRecompFallbackGame({
+          id: job.id,
+          title,
+          cover,
+          version: job.version || installed?.version,
+          appName,
+          directory: installed?.directory,
+          executable: installed?.executable,
+          installed: Boolean(installed)
+        }),
+        allowTransient: true,
+        fromDownloads: true
+      },
+      navigate
+    )
+  }
 
   const play = async () => {
     if (!appName) return setErrorMsg('Instalação não encontrada.')
@@ -447,7 +540,12 @@ export function RecompFinishedCard({
   }
 
   return (
-    <div className="dmFinishedCard dmExternalFinishedCard recompFinishedCard">
+    <div
+      className="dmFinishedCard dmExternalFinishedCard recompFinishedCard"
+      onClick={openSettings}
+      style={{ cursor: 'pointer' }}
+      title={`Abrir configurações de ${title}`}
+    >
       <div className="dmGlassBgContainer">
         <CachedImage
           src={cover}
@@ -474,13 +572,17 @@ export function RecompFinishedCard({
             role="button"
             tabIndex={0}
             className="dmExternalStoreLogoClickable"
-            title={`Abrir ${title} no RecompLauncher`}
-            onClick={() =>
-              window.api.openExternalUrl(recompLauncherUrl(job.id))
-            }
+            title={`Abrir detalhes de ${title} em Buscar Jogos`}
+            onClick={(event) => {
+              event.stopPropagation()
+              navigate(buildRecompDetailsRoute(job.id, title))
+            }}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ')
-                window.api.openExternalUrl(recompLauncherUrl(job.id))
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                event.stopPropagation()
+                navigate(buildRecompDetailsRoute(job.id, title))
+              }
             }}
             style={{ cursor: 'pointer', display: 'inline-flex' }}
           >
@@ -513,6 +615,11 @@ export function RecompFinishedCard({
             )}
           </div>
           <div className="dmFinishedActions">
+            <RecompCardLinks
+              id={job.id}
+              title={title}
+              buttonClassName="ghostCardLinkRowBtn"
+            />
             <button
               type="button"
               className="dmNeonCircleBtn dmNeonCancelBtn dmFinishedRemoveBtn"
@@ -554,6 +661,7 @@ export default function RecompDownloadCards({
 }: {
   model: RecompDownloadsModel
 }) {
+  const navigate = useNavigate()
   const {
     setState,
     prepareCards,
@@ -563,6 +671,46 @@ export default function RecompDownloadCards({
     installed: installedMap
   } = model
   const { nameOf, coverOf } = useRecompDisplay(installedMap)
+
+  const openRecompSettings = (
+    e: React.MouseEvent,
+    params: {
+      id: string
+      title: string
+      cover?: string
+      version?: string
+      origin?: string
+      originName?: string
+      repoUrl?: string
+    }
+  ) => {
+    if (shouldIgnoreCardNavigationClick(e.target)) return
+    const installed = installedMap[params.id]
+    requestOpenGameInlineSettings(
+      {
+        appName: installed?.appName || `recomp-${params.id}`,
+        runner: 'sideload',
+        recompId: params.id,
+        title: params.title,
+        fallbackGame: buildRecompFallbackGame({
+          id: params.id,
+          title: params.title,
+          cover: params.cover,
+          version: params.version || installed?.version,
+          appName: installed?.appName,
+          directory: installed?.directory,
+          executable: installed?.executable,
+          installed: Boolean(installed),
+          origin: params.origin,
+          originName: params.originName,
+          repoUrl: params.repoUrl
+        }),
+        allowTransient: true,
+        fromDownloads: true
+      },
+      navigate
+    )
+  }
   // Janela de mensagens (mesmo padrão dos cards da busca de recomps): qual card e quem abriu.
   const [notes, setNotes] = useState<{ key: string; anchor: HTMLElement }>()
   const notesAnchor = (key: string) =>
@@ -572,6 +720,8 @@ export default function RecompDownloadCards({
   const closeNotes = () => setNotes(undefined)
   const [notice, setNotice] = useState<string>()
   const [manualBusyId, setManualBusyId] = useState<string>()
+  // Relógio do card: tempo na etapa e sinal de vida contam a cada segundo enquanto algum recomp trabalha.
+  const now = useTicker(visibleJobs.some(recompJobBusy))
   if (!model.count) return null
 
   const cleanErr = (error: unknown) =>
@@ -682,6 +832,9 @@ export default function RecompDownloadCards({
           romExtensions: romSource.romExtensions || [],
           romAcceptsFolder: Boolean(romSource.romAcceptsFolder),
           romFacts: romSource.romFacts,
+          romCheckFile: romSource.romCheckFile,
+          romVersions: romSource.romVersions,
+          origin: romSource.origin,
           originName: resolveRecompOriginName(
             romSource.origin,
             romSource.originName
@@ -695,10 +848,28 @@ export default function RecompDownloadCards({
         const manualKey = `manual-${item.id}`
         // Pede ação: falta a ROM ou a ROM achada não conferiu.
         const manualAttention = !romMatch || Boolean(romMatch.unverified)
+        // Na fila esperando o projeto publicar a versão Windows (ex.: Tomodachi LTD Recomp).
+        const waitingWindows = Boolean(live?.noWindowsBuild && !live.supported)
         return (
           <div
             key={`manual-${item.id}`}
             className="dmActiveCard dmExternalActiveCard recompDownloadCard recompManualCard"
+            onClick={(event) =>
+              openRecompSettings(event, {
+                id: item.id,
+                title: displayTitle,
+                cover,
+                version: item.version,
+                origin: romSource.origin,
+                originName: resolveRecompOriginName(
+                  romSource.origin,
+                  romSource.originName
+                ),
+                repoUrl: live?.repoUrl
+              })
+            }
+            style={{ cursor: 'pointer' }}
+            title={`Abrir configurações de ${displayTitle}`}
           >
             <div className="dmGlassBgContainer">
               <CachedImage
@@ -733,13 +904,17 @@ export default function RecompDownloadCards({
                     role="button"
                     tabIndex={0}
                     className="dmExternalStoreLogoClickable"
-                    title={`Abrir ${displayTitle} no RecompLauncher`}
-                    onClick={() =>
-                      window.api.openExternalUrl(recompLauncherUrl(item.id))
-                    }
+                    title={`Abrir detalhes de ${displayTitle} em Buscar Jogos`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      navigate(buildRecompDetailsRoute(item.id, displayTitle))
+                    }}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ')
-                        window.api.openExternalUrl(recompLauncherUrl(item.id))
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        navigate(buildRecompDetailsRoute(item.id, displayTitle))
+                      }
                     }}
                     style={{
                       cursor: 'pointer',
@@ -788,9 +963,11 @@ export default function RecompDownloadCards({
                   />
                   <div className="dmActiveEtaRow">
                     <AutoScroll className="recompScrollLine">
-                      {romMatch
-                        ? `ROM detectada: ${romFileName}${romMatch.unverified ? ' (não conferida)' : ''} · clique em Confirmar para instalar.`
-                        : `Falta a ROM. ${compatibleRomLine(displayTitle, romSource)} · coloque-a na pasta de ROMs e clique em Verificar.`}
+                      {waitingWindows
+                        ? `Aguardando a versão para Windows: o projeto ainda não publicou um programa pronto. Quando sair, o botão Instalar libera aqui.${romMatch ? ` ROM detectada: ${romFileName}.` : ''}`
+                        : romMatch
+                          ? `ROM detectada: ${romFileName}${romMatch.unverified ? ' (não conferida)' : ''} · clique em Confirmar para instalar.`
+                          : `Falta a ROM. ${compatibleRomLine(displayTitle, romSource)} · coloque-a na pasta de ROMs e clique em Verificar.`}
                     </AutoScroll>
                   </div>
                 </div>
@@ -798,6 +975,11 @@ export default function RecompDownloadCards({
 
               <div className="dmActiveActionsRow">
                 <div className="dmActiveActionsLeft recompActionsLeft">
+                  <RecompCardLinks
+                    id={item.id}
+                    title={displayTitle}
+                    entry={live}
+                  />
                   <button
                     type="button"
                     className={`dmActiveSelectArchiveBtn recompIconBtn recompNotesBtn${notesAnchor(manualKey) ? ' open' : ''}${manualAttention ? ' alert' : ''}`}
@@ -871,9 +1053,13 @@ export default function RecompDownloadCards({
                   <button
                     type="button"
                     className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
-                    disabled={isBusy}
+                    disabled={isBusy || waitingWindows}
                     onClick={() => void startManual(item.id)}
-                    title="Confirmar que os arquivos necessários estão prontos e iniciar a instalação do recomp"
+                    title={
+                      waitingWindows
+                        ? 'Aguardando a versão para Windows do projeto'
+                        : 'Confirmar que os arquivos necessários estão prontos e iniciar a instalação do recomp'
+                    }
                   >
                     <FontAwesomeIcon
                       icon={faPlay}
@@ -911,6 +1097,22 @@ export default function RecompDownloadCards({
           <div
             key={`prepare-${installed.id}`}
             className="dmActiveCard dmExternalActiveCard recompDownloadCard needsPrepare"
+            onClick={(event) =>
+              openRecompSettings(event, {
+                id: installed.id,
+                title,
+                cover,
+                version: installed.version,
+                origin: catalogItem?.origin,
+                originName: resolveRecompOriginName(
+                  catalogItem?.origin,
+                  catalogItem?.originName
+                ),
+                repoUrl: catalogItem?.repoUrl
+              })
+            }
+            style={{ cursor: 'pointer' }}
+            title={`Abrir configurações de ${title}`}
           >
             <div className="dmGlassBgContainer">
               <CachedImage
@@ -940,17 +1142,17 @@ export default function RecompDownloadCards({
                     role="button"
                     tabIndex={0}
                     className="dmExternalStoreLogoClickable"
-                    title={`Abrir ${title} no RecompLauncher`}
-                    onClick={() =>
-                      window.api.openExternalUrl(
-                        recompLauncherUrl(installed.id)
-                      )
-                    }
+                    title={`Abrir detalhes de ${title} em Buscar Jogos`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      navigate(buildRecompDetailsRoute(installed.id, title))
+                    }}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ')
-                        window.api.openExternalUrl(
-                          recompLauncherUrl(installed.id)
-                        )
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        navigate(buildRecompDetailsRoute(installed.id, title))
+                      }
                     }}
                     style={{
                       cursor: 'pointer',
@@ -1003,6 +1205,11 @@ export default function RecompDownloadCards({
               </div>
               <div className="dmActiveActionsRow">
                 <div className="dmActiveActionsLeft recompActionsLeft">
+                  <RecompCardLinks
+                    id={installed.id}
+                    title={title}
+                    entry={catalogItem}
+                  />
                   <button
                     type="button"
                     className={`dmActiveSelectArchiveBtn recompIconBtn recompNotesBtn alert${notesAnchor(`prepare-${installed.id}`) ? ' open' : ''}`}
@@ -1047,11 +1254,9 @@ export default function RecompDownloadCards({
         ))}
       {visibleJobs.map((job) => {
         const jobTitle = nameOf(job.id, job.title)
-        const busy = !['done', 'error'].includes(job.status)
-        const percent =
-          job.total > 0
-            ? Math.min(100, Math.round((job.bytes / job.total) * 100))
-            : undefined
+        const busy = recompJobBusy(job)
+        const percent = busy ? recompPercent(job) : undefined
+        const info = recompProgressInfo(job, now)
         const kind = job.kind || (job.update ? 'update' : 'install')
         const operationClass = kind === 'install' ? 'install' : 'update'
         // Mesmo tamanho dos outros cards de "Baixando agora" (180px): erro e log abrem na janela de mensagens.
@@ -1062,6 +1267,16 @@ export default function RecompDownloadCards({
           <div
             key={job.id}
             className={`dmActiveCard dmExternalActiveCard recompDownloadCard recompStatus-${job.status}`}
+            onClick={(event) =>
+              openRecompSettings(event, {
+                id: job.id,
+                title: jobTitle,
+                cover,
+                version: job.version
+              })
+            }
+            style={{ cursor: 'pointer' }}
+            title={`Abrir configurações de ${jobTitle}`}
           >
             <div className="dmGlassBgContainer">
               <CachedImage
@@ -1097,13 +1312,17 @@ export default function RecompDownloadCards({
                     role="button"
                     tabIndex={0}
                     className="dmExternalStoreLogoClickable"
-                    title={`Abrir ${jobTitle} no RecompLauncher`}
-                    onClick={() =>
-                      window.api.openExternalUrl(recompLauncherUrl(job.id))
-                    }
+                    title={`Abrir detalhes de ${jobTitle} em Buscar Jogos`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      navigate(buildRecompDetailsRoute(job.id, jobTitle))
+                    }}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ')
-                        window.api.openExternalUrl(recompLauncherUrl(job.id))
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        navigate(buildRecompDetailsRoute(job.id, jobTitle))
+                      }
                     }}
                     style={{
                       cursor: 'pointer',
@@ -1139,7 +1358,7 @@ export default function RecompDownloadCards({
                         : ''}{' '}
                       ·{' '}
                       <span className="dmActiveStatusHighlight">
-                        {PHASES[job.status]}
+                        {recompStepLabel(job, PHASES)}
                       </span>
                       {job.position ? ` · #${job.position} na fila` : ''}
                       {job.status === 'error' && job.errorCode && (
@@ -1184,17 +1403,37 @@ export default function RecompDownloadCards({
                         {primaryErrorLine(job.error)}
                       </AutoScroll>
                     ) : (
-                      <AutoScroll className="recompScrollLine">
-                        {[
-                          job.status === 'downloading' && job.total > 0
-                            ? `${bytes(job.bytes)} / ${bytes(job.total)}`
-                            : '',
-                          job.message,
-                          time(job.finishedAt || job.startedAt)
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </AutoScroll>
+                      <>
+                        {busy && job.status !== 'queued' && (
+                          <span
+                            className={`recompLiveDot${info.stalled ? ' stalled' : ''}`}
+                            title={
+                              info.stalled
+                                ? `Sem sinal do trabalho ${info.stalled.replace(/^sem sinal /, '')}. Se continuar assim, confira o log.`
+                                : 'Trabalhando agora'
+                            }
+                            aria-hidden
+                          />
+                        )}
+                        <AutoScroll
+                          className="recompScrollLine"
+                          title={job.current}
+                        >
+                          {[
+                            busy ? info.size : '',
+                            busy ? info.speed : '',
+                            busy ? info.eta : '',
+                            job.message,
+                            busy && job.current ? job.current : '',
+                            busy
+                              ? info.elapsed
+                              : time(job.finishedAt || job.startedAt),
+                            busy ? info.stalled : ''
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </AutoScroll>
+                      </>
                     )}
                   </div>
                 </div>
@@ -1202,6 +1441,7 @@ export default function RecompDownloadCards({
 
               <div className="dmActiveActionsRow">
                 <div className="dmActiveActionsLeft recompActionsLeft">
+                  <RecompCardLinks id={job.id} title={jobTitle} />
                   {(jobAttention || (job.log?.length || 0) > 0) && (
                     <button
                       type="button"

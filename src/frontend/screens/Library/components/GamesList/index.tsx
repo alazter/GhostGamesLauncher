@@ -16,6 +16,7 @@ import CachedImage from 'frontend/components/UI/CachedImage'
 import fallBackImage from 'frontend/assets/heroic_card.jpg'
 import { getStoreName } from 'frontend/helpers'
 import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStores'
+import { syncLocalStorageToBackend } from 'frontend/utils/localStorageBackup'
 import BulkUninstallModal from 'frontend/components/UI/BulkUninstallModal'
 import useVirtualLibrary from './useVirtualLibrary'
 
@@ -69,7 +70,7 @@ const GamesList = ({
     () => localStorage.getItem('heroic_active_store_filter')
   )
 
-  const [customStores] = useState<CustomStore[]>(() => {
+  const [customStores, setCustomStores] = useState<CustomStore[]>(() => {
     const saved = localStorage.getItem('heroic_custom_stores')
     return saved
       ? (JSON.parse(saved) as CustomStore[])
@@ -176,6 +177,14 @@ const GamesList = ({
           localStorage.getItem('heroic_game_assignments') || '{}'
         ) as Record<string, string>
       )
+    const handleCustomStoresChange = () => {
+      const saved = localStorage.getItem('heroic_custom_stores')
+      setCustomStores(
+        saved
+          ? (JSON.parse(saved) as CustomStore[])
+          : DEFAULT_GHOST_CUSTOM_STORES
+      )
+    }
     const handleDupFilter = (e: Event) => {
       const customEvent = e as CustomEvent<{ active: boolean }>
       setIsDuplicatesMode(!!customEvent.detail?.active)
@@ -183,6 +192,7 @@ const GamesList = ({
 
     window.addEventListener('heroicFilterChanged', handleFilterChange)
     window.addEventListener('gameAssignmentsChanged', handleAssignmentsChange)
+    window.addEventListener('customStoresChanged', handleCustomStoresChange)
     window.addEventListener('heroicToggleDuplicatesFilter', handleDupFilter)
 
     return () => {
@@ -190,6 +200,10 @@ const GamesList = ({
       window.removeEventListener(
         'gameAssignmentsChanged',
         handleAssignmentsChange
+      )
+      window.removeEventListener(
+        'customStoresChanged',
+        handleCustomStoresChange
       )
       window.removeEventListener(
         'heroicToggleDuplicatesFilter',
@@ -255,13 +269,30 @@ const GamesList = ({
       return
     }
 
-    const newAssignments = { ...assignments }
+    let latestAssignments: Record<string, string> = { ...assignments }
+    try {
+      const raw = localStorage.getItem('heroic_game_assignments')
+      if (raw) {
+        latestAssignments = JSON.parse(raw) as Record<string, string>
+      }
+    } catch {
+      latestAssignments = { ...assignments }
+    }
+    const newAssignments = { ...latestAssignments }
     selectedGames.forEach((game) => {
       newAssignments[game.app_name] = selectedStore
     })
 
-    // If the game was hidden and is now assigned to a store, restore it
-    hiddenGames.removeMultiple(selectedGames.map((g) => g.app_name))
+    // If any selected game was hidden and is now assigned to a store, restore it
+    const hiddenAppNames = new Set(
+      hiddenGames.list.map((g) => String(g.appName))
+    )
+    const selectedHiddenIds = selectedGames
+      .map((g) => g.app_name)
+      .filter((id) => hiddenAppNames.has(String(id)))
+    if (selectedHiddenIds.length > 0) {
+      hiddenGames.removeMultiple(selectedHiddenIds)
+    }
 
     const existingHidden: string[] = JSON.parse(
       localStorage.getItem('heroic_hidden_duplicate_ids') || '[]'
@@ -286,6 +317,10 @@ const GamesList = ({
     )
     setAssignments(newAssignments)
     window.dispatchEvent(new Event('gameAssignmentsChanged'))
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'heroic_game_assignments' })
+    )
+    void syncLocalStorageToBackend()
 
     window.dispatchEvent(
       new CustomEvent('heroicToggleMassEdit', { detail: { active: false } })
@@ -1159,6 +1194,7 @@ const GamesList = ({
                       dataTour={index === 0 ? 'library-game-card' : undefined}
                       isSelectedInline={isSelectedInline}
                       assignedCategory={assignedCategory}
+                      assignedStoreId={assignments[app_name] || null}
                       shouldShowIcons={shouldShowIcons}
                       priority={
                         isFirstLane || isRecent || isFavourite || index < 20

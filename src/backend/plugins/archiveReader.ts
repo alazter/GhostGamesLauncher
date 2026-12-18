@@ -1,4 +1,4 @@
-import { execFile } from 'child_process'
+import { execFile, spawn } from 'child_process'
 import { resolve } from 'path'
 import { archivePathIsSafe } from './externalPolicy'
 import {
@@ -48,6 +48,62 @@ export async function archiveCommand(
       }
     )
     child.stdin?.end()
+  })
+}
+
+/**
+ * Mesmo `archiveCommand`, mas para extrações longas com o 7-Zip: lê o progresso que ele escreve (`-bsp1`) enquanto
+ * trabalha e chama `onPercent` com a porcentagem geral (0 a 100) e o arquivo da vez. A saída não é acumulada
+ * (pacotes de centenas de GB escrevem muito progresso), só as últimas linhas para a mensagem de erro.
+ */
+export async function archiveCommandWithProgress(
+  tool: ArchiveTool,
+  args: string[],
+  onPercent: (percent: number, file?: string) => void
+): Promise<void> {
+  if (tool.kind !== '7zip') {
+    await archiveCommand(tool, args)
+    return
+  }
+  return new Promise((done, fail) => {
+    const child = spawn(tool.path, ['-bsp1', '-bso0', '-bse1', ...args], {
+      windowsHide: true
+    })
+    let tail = ''
+    let last = -1
+    child.stdout.on('data', (chunk: Buffer) => {
+      // O 7-Zip redesenha a linha com backspaces: "  45% 12 - pasta\arquivo.vol".
+      const text = chunk.toString('utf8').replace(/[\b\r]+/g, '\n')
+      tail = (tail + text).slice(-4000)
+      const lines = text.split('\n').filter((line) => /\d+%/.test(line))
+      const line = lines[lines.length - 1]
+      if (!line) return
+      const match = line.match(/(\d{1,3})%(?:\s+\d+)?(?:\s+[-+U]\s+(.+))?/)
+      if (!match) return
+      const percent = Math.min(100, Number(match[1]))
+      const file = match[2]?.trim() || undefined
+      if (percent !== last || file) {
+        last = percent
+        onPercent(percent, file)
+      }
+    })
+    child.stdin?.end()
+    child.on('error', (error) =>
+      fail(
+        new Error(
+          `Não foi possível extrair o pacote com 7-Zip. ${'code' in error ? `Código: ${String(error.code)}.` : ''}`.trim()
+        )
+      )
+    )
+    child.on('close', (code) => {
+      if (code === 0) return done()
+      const reason = /there is not enough space|not enough space on the disk/i.test(
+        tail
+      )
+        ? 'Espaço insuficiente para extrair o pacote.'
+        : `Não foi possível extrair o pacote com 7-Zip. Confira se o arquivo está completo, se todas as partes estão juntas e se a senha está correta. Código: ${code}.`
+      fail(new Error(reason))
+    })
   })
 }
 

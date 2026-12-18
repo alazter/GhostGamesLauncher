@@ -1,23 +1,29 @@
+import { useNavigate } from 'react-router-dom'
 import RecompLogo from './RecompLogo'
+import { buildRecompDetailsRoute, recompLauncherUrl } from './recompLinks'
 
-/** Página do projeto no site do RecompLauncher (ex.: https://recomplauncher.com/game/mkw-recomp). */
-export const recompLauncherUrl = (recompId: string) =>
-  `https://recomplauncher.com/game/${encodeURIComponent(recompId)}`
+export { buildRecompDetailsRoute, recompLauncherUrl }
 
 /**
- * Origem de um jogo instalado pelo Recomp: loja "Recomps" com o logo do RecompLauncher. Clicar abre a página
- * do projeto daquele jogo no recomplauncher.com.
+ * Origem de um jogo instalado pelo Recomp: loja "Recomps" com o logo do RecompLauncher.
+ * Clicar leva diretamente para "Detalhes do jogo" daquele respectivo Recomp no Ghost.
  */
-export default function RecompOriginBadge({ recompId }: { recompId: string }) {
-  const url = recompLauncherUrl(recompId)
+export default function RecompOriginBadge({
+  recompId,
+  title
+}: {
+  recompId: string
+  title?: string
+}) {
+  const navigate = useNavigate()
   return (
     <button
       type="button"
       className="externalSourceBadge recompOriginBadge"
-      title={`Recomps · RecompLauncher\nAbrir o projeto no site: ${url}`}
+      title={`Abrir detalhes de ${title || recompId} em Buscar Jogos`}
       onClick={(event) => {
         event.stopPropagation()
-        window.api.openExternalUrl(url)
+        navigate(buildRecompDetailsRoute(recompId, title))
       }}
       style={{ cursor: 'pointer', font: 'inherit' }}
     >

@@ -38,6 +38,14 @@ import {
   killPattern
 } from './utils'
 import {
+  formatGamepadExitCombo,
+  resolveEffectiveGamepadExitCombo
+} from 'common/gamepadExitCombo'
+import {
+  registerActiveGamepadExitTrigger,
+  startGamepadExitWatcher
+} from './gamepadExitWatcher'
+import {
   createGameLogWriter,
   getRunnerLogWriter,
   logDebug,
@@ -259,25 +267,97 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
     status: 'launching'
   })
 
-  const command = game.launch(
-    logWriter,
-    launchArguments,
-    args,
-    skipVersionCheck
+  const effectiveGamepadExitCombo = resolveEffectiveGamepadExitCombo(
+    gameSettings.gamepadExitShortcut,
+    GlobalConfig.get().getSettings().globalGamepadExitCombo
   )
-
-  if (runner === 'gog') {
-    gogPresence.setCurrentGame(appName)
-    await gogPresence.setPresence()
+  const gamepadHoldMs = 120
+  let gamepadExitTriggered = false
+  const triggerGamepadExit = async (source: 'native' | 'renderer-wgi') => {
+    if (gamepadExitTriggered) return
+    gamepadExitTriggered = true
+    registerActiveGamepadExitTrigger(null)
+    sendFrontendMessage('gamepad-exit-watch-active', null)
+    logInfo(
+      `[GamepadExit] Atalho ${formatGamepadExitCombo(effectiveGamepadExitCombo)} acionado via ${source} — encerrando ${title} (${appName})`,
+      LogPrefix.Backend
+    )
+    await game.stop().catch((err) => {
+      logError(
+        ['[GamepadExit] Falha ao encerrar jogo via stop():', err],
+        LogPrefix.Backend
+      )
+    })
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.show()
+    }
   }
 
-  const launchResult = await command.catch(async (exception) => {
-    logError(exception, LogPrefix.Backend)
-    await logWriter.logError([`An exception occurred when launching the game:`])
-    await logWriter.logError(exception)
+  let disabledBgThrottling = false
+  const gamepadExitWatcher =
+    effectiveGamepadExitCombo.length >= 2
+      ? (() => {
+          registerActiveGamepadExitTrigger(() =>
+            triggerGamepadExit('renderer-wgi')
+          )
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            try {
+              mainWindow.webContents.setBackgroundThrottling(false)
+              disabledBgThrottling = true
+            } catch {
+              /* ignora se indisponível */
+            }
+          }
+          sendFrontendMessage('gamepad-exit-watch-active', {
+            appName,
+            title,
+            buttons: effectiveGamepadExitCombo,
+            holdMs: gamepadHoldMs
+          })
+          return startGamepadExitWatcher(
+            effectiveGamepadExitCombo,
+            () => triggerGamepadExit('native'),
+            { holdMs: gamepadHoldMs, gameLabel: title }
+          )
+        })()
+      : undefined
 
-    return false
-  })
+  let launchResult: boolean
+  try {
+    const command = game.launch(
+      logWriter,
+      launchArguments,
+      args,
+      skipVersionCheck
+    )
+
+    if (runner === 'gog') {
+      gogPresence.setCurrentGame(appName)
+      await gogPresence.setPresence()
+    }
+
+    launchResult = await command.catch(async (exception) => {
+      logError(exception, LogPrefix.Backend)
+      await logWriter.logError([`An exception occurred when launching the game:`])
+      await logWriter.logError(exception)
+
+      return false
+    })
+  } finally {
+    gamepadExitWatcher?.stop()
+    if (effectiveGamepadExitCombo.length >= 2) {
+      registerActiveGamepadExitTrigger(null)
+      sendFrontendMessage('gamepad-exit-watch-active', null)
+      if (disabledBgThrottling && mainWindow && !mainWindow.isDestroyed()) {
+        try {
+          mainWindow.webContents.setBackgroundThrottling(true)
+        } catch {
+          /* ignora se janela já fechou */
+        }
+      }
+    }
+  }
 
   try {
     const latestGameSettings = await game

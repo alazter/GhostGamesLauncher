@@ -28,6 +28,10 @@ interface SidebarItemProps {
   badgeCount?: number
   badgeText?: string
   badgeVariant?: 'default' | 'percent'
+  /** Dica do selo (ex.: a etapa, a velocidade e o tempo restante do recomp que está instalando). */
+  badgeTitle?: string
+  /** Selo pulsando: tem algo trabalhando agora. */
+  badgeLive?: boolean
   children?: React.ReactNode
 }
 
@@ -52,12 +56,14 @@ export default function SidebarItem({
   badgeCount,
   badgeText,
   badgeVariant,
+  badgeTitle,
+  badgeLive,
   children
 }: SidebarItemProps) {
   const itemContent = (
     <>
       {(icon || customIcon) && (
-        <div className="Sidebar__itemIcon">
+        <div className="Sidebar__itemIcon" title={badgeTitle}>
           {customIcon ? (
             customIcon
           ) : icon ? (
@@ -66,13 +72,20 @@ export default function SidebarItem({
           {badgeText !== undefined ? (
             <span
               className={classNames('Sidebar__badge', {
-                'Sidebar__badge--percent': badgeVariant === 'percent'
+                'Sidebar__badge--percent': badgeVariant === 'percent',
+                'Sidebar__badge--live': badgeLive
               })}
             >
               {badgeText}
             </span>
           ) : typeof badgeCount === 'number' && badgeCount > 0 ? (
-            <span className="Sidebar__badge">{badgeCount}</span>
+            <span
+              className={classNames('Sidebar__badge', {
+                'Sidebar__badge--live': badgeLive
+              })}
+            >
+              {badgeCount}
+            </span>
           ) : null}
         </div>
       )}

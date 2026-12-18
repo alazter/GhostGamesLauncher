@@ -107,5 +107,21 @@ export const builtinGameSources: Array<{
     name: 'WiiUDownloader',
     domain: 'github.com',
     config: { catalogPath: '/Xpl0itU/WiiUDownloader', platform: 'wiiu' }
+  },
+  {
+    id: 'com.ghost.retrovault-source',
+    name: 'RetroVault',
+    domain: 'retrovault.ch',
+    config: { catalogPath: '/roms', gamePathPrefix: '/rom/', platform: 'retro' }
+  },
+  {
+    id: 'com.ghost.vimm-source',
+    name: "Vimm's Lair",
+    domain: 'vimm.net',
+    config: {
+      catalogPath: '/vault',
+      gamePathPrefix: '/vault/',
+      platform: 'retro'
+    }
   }
 ]

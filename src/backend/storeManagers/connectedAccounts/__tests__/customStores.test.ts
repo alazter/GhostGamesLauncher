@@ -3,7 +3,13 @@ import {
   ensureConnectedAccountCustomStore
 } from 'frontend/helpers/connectedAccountStores'
 import { isGameAssignedToStore } from 'frontend/helpers/customStoreFiltering'
-import { syncAutoStoreAssignments } from 'frontend/helpers/autoStoreAssignments'
+import {
+  assignGameToPiratasStore,
+  isAssignedToNonRecompStore,
+  syncAutoStoreAssignments,
+  syncPiratasStoreAssignments
+} from 'frontend/helpers/autoStoreAssignments'
+import { isPiratasDefaultStoreSource } from 'common/piratasSources'
 import {
   clearUpdatesOnlyFromAllStoreFilters,
   loadStoreFilterSettings,
@@ -202,5 +208,175 @@ describe('Connected Account Custom Stores', () => {
     expect(loadStoreFilterSettings('store-piratas').showUpdatesOnly).toBe(false)
     expect(loadStoreFilterSettings('epic').showUpdatesOnly).toBe(false)
     expect(localStorageMock['show_updates_only']).toBe('false')
+  })
+
+  it('auto-assigns new Recomp games to Recomps store without overwriting manual store reassignments', () => {
+    const recompStore = {
+      id: 'store-recomp-1',
+      name: 'Recomps',
+      icon: null,
+      isVisible: true
+    }
+    const switchStore = {
+      id: 'store-switch-2',
+      name: 'Nintendo Switch',
+      icon: null,
+      isVisible: true
+    }
+    localStorageMock['heroic_custom_stores'] = JSON.stringify([
+      recompStore,
+      switchStore
+    ])
+
+    const recompGame: GameInfo = {
+      app_name: 'recomp-mario-wonder',
+      title: 'Super Mario Bros. Wonder',
+      runner: 'sideload',
+      install: {
+        recompId: 'mario-wonder',
+        platform: 'windows'
+      }
+    } as any
+
+    // 1. Primeira sincronização sem atribuição prévia: vai por padrão para Recomps
+    syncAutoStoreAssignments([], [], [], [], [], [recompGame])
+    let savedAssignments = JSON.parse(
+      localStorageMock['heroic_game_assignments']
+    )
+    expect(savedAssignments['recomp-mario-wonder']).toBe('store-recomp-1')
+    expect(isGameAssignedToStore(recompGame, recompStore, savedAssignments)).toBe(
+      true
+    )
+    expect(
+      isAssignedToNonRecompStore(
+        recompGame.app_name,
+        savedAssignments['recomp-mario-wonder']
+      )
+    ).toBe(false)
+
+    // 2. Usuário move o jogo para outra loja via Edição em Massa
+    localStorageMock['heroic_game_assignments'] = JSON.stringify({
+      'recomp-mario-wonder': 'store-switch-2'
+    })
+
+    // 3. Nova sincronização automática NÃO pode sobrescrever a loja escolhida pelo usuário
+    syncAutoStoreAssignments([], [], [], [], [], [recompGame])
+    savedAssignments = JSON.parse(localStorageMock['heroic_game_assignments'])
+    expect(savedAssignments['recomp-mario-wonder']).toBe('store-switch-2')
+    expect(isGameAssignedToStore(recompGame, recompStore, savedAssignments)).toBe(
+      false
+    )
+    expect(isGameAssignedToStore(recompGame, switchStore, savedAssignments)).toBe(
+      true
+    )
+    expect(
+      isAssignedToNonRecompStore(
+        recompGame.app_name,
+        savedAssignments['recomp-mario-wonder']
+      )
+    ).toBe(true)
+  })
+
+  it('assigns ZeiGames, Ziperto, WiiUDownloader and ORBISPatches games to Piratas by default while allowing manual reallocation', async () => {
+    expect(
+      isPiratasDefaultStoreSource('com.ghost.zeigames-source', 'ZeiGames')
+    ).toBe(true)
+    expect(
+      isPiratasDefaultStoreSource('com.ghost.ziperto-source', 'Ziperto')
+    ).toBe(true)
+    expect(
+      isPiratasDefaultStoreSource(
+        'com.ghost.wiiudownloader-source',
+        'WiiUDownloader'
+      )
+    ).toBe(true)
+    expect(
+      isPiratasDefaultStoreSource(
+        'com.ghost.orbispatches-source',
+        'ORBISPatches'
+      )
+    ).toBe(true)
+
+    const piratasStore = {
+      id: 'store-1781341526849',
+      name: 'Piratas',
+      icon: null,
+      isVisible: true
+    }
+    const wiiuStore = {
+      id: 'store-wiiu-custom',
+      name: 'Wii U',
+      icon: null,
+      isVisible: true
+    }
+    localStorageMock['heroic_custom_stores'] = JSON.stringify([
+      piratasStore,
+      wiiuStore
+    ])
+
+    ;(global as any).window.api = {
+      externalGamesState: jest.fn().mockResolvedValue({
+        installations: [
+          {
+            appName: 'ext-zeigames-1',
+            game: {
+              providerId: 'com.ghost.zeigames-source',
+              providerName: 'ZeiGames'
+            }
+          },
+          {
+            appName: 'ext-ziperto-1',
+            game: {
+              providerId: 'com.ghost.ziperto-source',
+              providerName: 'Ziperto'
+            }
+          },
+          {
+            appName: 'ext-wiiu-1',
+            game: {
+              providerId: 'com.ghost.wiiudownloader-source',
+              providerName: 'WiiUDownloader'
+            }
+          },
+          {
+            appName: 'ext-orbis-1',
+            game: {
+              providerId: 'com.ghost.orbispatches-source',
+              providerName: 'ORBISPatches'
+            }
+          }
+        ]
+      })
+    }
+
+    // 1. Primeira sincronização coloca os 4 jogos na loja Piratas por padrão
+    await syncPiratasStoreAssignments(true)
+    let savedAssignments = JSON.parse(
+      localStorageMock['heroic_game_assignments']
+    )
+    expect(savedAssignments['ext-zeigames-1']).toBe(piratasStore.id)
+    expect(savedAssignments['ext-ziperto-1']).toBe(piratasStore.id)
+    expect(savedAssignments['ext-wiiu-1']).toBe(piratasStore.id)
+    expect(savedAssignments['ext-orbis-1']).toBe(piratasStore.id)
+
+    // 2. Usuário realoca o jogo do WiiUDownloader para outra loja customizada
+    savedAssignments['ext-wiiu-1'] = wiiuStore.id
+    localStorageMock['heroic_game_assignments'] =
+      JSON.stringify(savedAssignments)
+
+    // 3. Nem assignGameToPiratasStore (evento de atualização/re-registro) nem syncPiratasStoreAssignments sobrescrevem
+    expect(assignGameToPiratasStore('ext-wiiu-1')).toBe(false)
+    await syncPiratasStoreAssignments(true)
+
+    savedAssignments = JSON.parse(localStorageMock['heroic_game_assignments'])
+    expect(savedAssignments['ext-wiiu-1']).toBe(wiiuStore.id)
+    expect(savedAssignments['ext-zeigames-1']).toBe(piratasStore.id)
+    expect(savedAssignments['ext-ziperto-1']).toBe(piratasStore.id)
+    expect(savedAssignments['ext-orbis-1']).toBe(piratasStore.id)
+
+    // 4. Novo jogo ainda sem atribuição recebe Piratas por padrão ao disparar o evento
+    expect(assignGameToPiratasStore('ext-orbis-novo')).toBe(true)
+    savedAssignments = JSON.parse(localStorageMock['heroic_game_assignments'])
+    expect(savedAssignments['ext-orbis-novo']).toBe(piratasStore.id)
   })
 })

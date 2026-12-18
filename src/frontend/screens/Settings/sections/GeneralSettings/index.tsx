@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import LanguageSelector from 'frontend/components/UI/LanguageSelector'
 import { ThemeSelector } from 'frontend/components/UI/ThemeSelector'
+import GamepadExitShortcutSection from 'frontend/components/UI/GamepadExitShortcutSection'
 import LocalPackageInstall from '../../components/LocalPackageInstall'
 import SwitchEmulator from '../../components/SwitchEmulator'
 import {
@@ -90,6 +91,8 @@ export default function GeneralSettings() {
       <DiscordRPC />
 
       <DisableController />
+
+      <GamepadExitShortcutSection scope="global" />
 
       <AnalyticsOptIn />
 

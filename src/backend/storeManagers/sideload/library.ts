@@ -11,6 +11,7 @@ import SideloadGame from './games'
 import { findManifestForExecutable } from 'backend/plugins/ghostManifest'
 import { ExternalGames } from 'backend/plugins/externalGames'
 import { sanitizeInstallPathString } from 'common/gameInstallDirectory'
+import { isPiratasDefaultStoreSource } from 'common/piratasSources'
 import { getUserAssignedTitle } from 'backend/game_overrides'
 
 export default class SideloadLibraryManager implements LibraryManager {
@@ -260,32 +261,16 @@ export default class SideloadLibraryManager implements LibraryManager {
         void ExternalGames.getInstance()
           .getOrCreateInstallation(game.app_name, game)
           .then(() => {
-            if (manifestData) {
-              const piratasSources = [
-                'anker',
-                'steamrip',
-                'online-fix',
-                'ankergames',
-                'gamebounty',
-                'zeigames',
-                'kryo',
-                'astralgames',
-                'steamunderground'
-              ]
-              const isPiratasEligible = piratasSources.some(
-                (s) =>
-                  (manifestData?.manifest.storeId || '')
-                    .toLowerCase()
-                    .includes(s) ||
-                  (manifestData?.manifest.storeName || '')
-                    .toLowerCase()
-                    .includes(s)
+            if (
+              manifestData &&
+              isPiratasDefaultStoreSource(
+                manifestData.manifest.storeId,
+                manifestData.manifest.storeName
               )
-              if (isPiratasEligible) {
-                sendFrontendMessage('external-games-assign-piratas', {
-                  appName: game.app_name
-                })
-              }
+            ) {
+              sendFrontendMessage('external-games-assign-piratas', {
+                appName: game.app_name
+              })
             }
           })
       } catch (err) {

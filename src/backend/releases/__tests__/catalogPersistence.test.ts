@@ -1,12 +1,21 @@
 import { mkdtemp, mkdir, rm } from 'fs/promises'
 import { resolve, join, sep } from 'path'
 import { ReleaseArchive } from '../archive'
-import { catalogUrl, getReleaseCatalog, getReleaseDetails } from '../catalog'
+import {
+  catalogUrl,
+  closeSearchWindows,
+  getReleaseCatalog,
+  getReleaseDetails,
+  rankSearchResults,
+  releaseSearchTerm
+} from '../catalog'
 import { parseReleaseCatalog } from '../parser'
 
 const mockFetch = jest.fn()
 const mockCatalogHtml = jest.fn<Promise<string>, []>()
 const mockScraplingPage = jest.fn<Promise<string | undefined>, [string]>()
+// Site search in the kept page: the HTML it renders and its XHR status
+const mockSearch = { html: '', status: 0, calls: 0 }
 let mockDirectory: string
 jest.mock('electron', () => ({
   BrowserWindow: class {
@@ -14,10 +23,17 @@ jest.mock('electron', () => ({
       setAudioMuted: jest.fn(),
       setWindowOpenHandler: jest.fn(),
       on: jest.fn(),
-      executeJavaScript: async (script: string) =>
-        script === 'document.documentElement.outerHTML'
+      executeJavaScript: async (script: string) => {
+        if (script.includes('__ghostSearchHook')) {
+          mockSearch.calls++
+          return true
+        }
+        if (script.includes('__ghostSearchDone'))
+          return { html: mockSearch.html, status: mockSearch.status }
+        return script === 'document.documentElement.outerHTML'
           ? mockCatalogHtml()
           : false
+      }
     }
     loadURL() {
       return Promise.resolve()
@@ -67,6 +83,8 @@ beforeEach(async () => {
   mockFetch.mockReset()
   mockCatalogHtml.mockReset()
   mockScraplingPage.mockReset()
+  Object.assign(mockSearch, { html: '', status: 0, calls: 0 })
+  closeSearchWindows()
 })
 
 it('revalidates a persisted 31-title quarter into one current estimate and retains its older revision', async () => {
@@ -107,6 +125,37 @@ it('revalidates a persisted 31-title quarter into one current estimate and retai
   expect(reopened.stale).toBe(false)
   expect(reopened.products).toHaveLength(1)
   expect(mockCatalogHtml).toHaveBeenCalledTimes(1)
+})
+it('opens an old saved catalogue at once as updating and reads the source only on refresh', async () => {
+  const query = {
+    category: 'games',
+    region: 'us' as const,
+    view: 'hot' as const
+  }
+  const sourceUrl = catalogUrl(query)
+  const key = JSON.stringify([sourceUrl, '', 'us'])
+  const saved = parseReleaseCatalog(
+    calendarGroup('saved-game', '2026-10-01'),
+    query,
+    sourceUrl
+  )
+  await new ReleaseArchive(mockDirectory).put('catalog', key, saved)
+  jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60 * 60 * 1000)
+  const shown = await getReleaseCatalog(query)
+  expect(shown.updating).toBe(true)
+  expect(shown.stale).toBeFalsy()
+  expect(shown.warning).toBeFalsy()
+  expect(shown.products.map((product) => product.id)).toEqual(
+    saved.products.map((product) => product.id)
+  )
+  expect(mockCatalogHtml).not.toHaveBeenCalled()
+  mockCatalogHtml.mockResolvedValueOnce(
+    calendarGroup('fresh-game', '2026-10-02')
+  )
+  const fresh = await getReleaseCatalog({ ...query, refresh: true })
+  expect(mockCatalogHtml).toHaveBeenCalledTimes(1)
+  expect(fresh.updating).toBeFalsy()
+  expect(fresh.products.map((product) => product.id)).toContain('fresh-game')
 })
 afterEach(async () => {
   jest.restoreAllMocks()
@@ -218,7 +267,7 @@ it('keeps previous years on the existing refresh policy', async () => {
   expect(mockCatalogHtml).toHaveBeenCalledTimes(2)
 })
 
-it('collects through the preferred engine, then shares frozen history across engine choices', async () => {
+it('uses the preferred engine after the integrated browser fails, then shares frozen history across engine choices', async () => {
   jest.spyOn(Date, 'now').mockReturnValue(annualNow)
   const query = {
     collector: 'scrapling' as const,
@@ -226,6 +275,9 @@ it('collects through the preferred engine, then shares frozen history across eng
     region: 'us' as const,
     refresh: true
   }
+  mockCatalogHtml.mockRejectedValueOnce(
+    new Error('A fonte não respondeu a tempo.')
+  )
   mockScraplingPage.mockResolvedValueOnce(
     calendarGroup('preferred-history', '2026-oct-14')
   )
@@ -234,16 +286,108 @@ it('collects through the preferred engine, then shares frozen history across eng
   const reopened = await getReleaseCatalog({ ...query, collector: 'obscura' })
   expect(reopened.products[0].id).toBe('preferred-history')
   expect(mockScraplingPage).toHaveBeenCalledTimes(1)
-  expect(mockCatalogHtml).not.toHaveBeenCalled()
+  expect(mockCatalogHtml).toHaveBeenCalledTimes(1)
 })
 
 it('validates preferred-engine product details using the explicit region in the URL', async () => {
+  mockFetch.mockRejectedValueOnce(new Error('offline'))
+  mockCatalogHtml.mockRejectedValueOnce(new Error('offline'))
   mockScraplingPage.mockResolvedValueOnce(
     '<h1 class="RWP-Product-MainInfoView-Name">Example</h1><div class="RWP-Product-ReleaseInfoView-DateListItem" data-regionid="uk"><b class="RWP-Product-ReleaseInfoView-Item">PC</b><span class="RWP-Product-ReleaseInfoView-ItemReleaseDate">Oct 3, 2026</span></div>'
   )
   const result = await getReleaseDetails('example', 'uk', 'scrapling')
   expect(result.region).toBe('uk')
   expect(result.releases[0].region).toBe('uk')
-  expect(mockFetch).not.toHaveBeenCalled()
+  expect(mockFetch).toHaveBeenCalledTimes(1)
   expect(mockScraplingPage.mock.calls[0][0]).toContain('RegionId=uk')
 })
+
+const searchItem = (id: string, title: string, icon: string, version: string) =>
+  `<div class="RWP-Search-SearchResultView-Item"><a class="RWP-Search-SearchResultView-ItemName" href="/p/${id}">${title}</a><i class="${icon}"></i><span class="RWP-Search-SearchResultView-ItemVersion">${version}</span></div>`
+const searchView = (...items: string[]) =>
+  `<div class="RWP-Search-SearchResultView">${items.join('')}</div>`
+const gamesOnPc = {
+  category: 'games',
+  platforms: ['PC'],
+  region: 'us' as const
+}
+
+it('reads a year in parentheses as part of the title, not of the site search', () => {
+  expect(releaseSearchTerm(' Testament (1983) ')).toEqual({
+    term: 'Testament',
+    year: '1983'
+  })
+  expect(releaseSearchTerm('GTA 6')).toEqual({ term: 'GTA 6' })
+})
+
+it('keeps a film found while the filter is Games / PC, after the matching titles and with a note', () => {
+  const query = { ...gamesOnPc, search: 'testament (1983)' }
+  const parsed = parseReleaseCatalog(
+    searchView(
+      searchItem('testament-game', 'Testament', 'icon-game', 'PC'),
+      searchItem('testament-2', 'Testament 2', 'icon-movies', 'Blu-ray'),
+      searchItem('testament-1983', 'Testament (1983)', 'icon-movies', 'Blu-ray')
+    ),
+    query,
+    'https://www.releases.com/'
+  )
+  const ranked = rankSearchResults(parsed, query)
+  expect(ranked.products.map((product) => product.id)).toEqual([
+    'testament-game',
+    'testament-1983',
+    'testament-2'
+  ])
+  expect(ranked.searchNote).toMatch(/outras categorias/)
+  const onlyFilms = rankSearchResults(
+    { ...parsed, products: parsed.products.slice(1) },
+    query
+  )
+  expect(onlyFilms.products[0].id).toBe('testament-1983')
+  expect(onlyFilms.searchNote).toMatch(/Nada no filtro atual/)
+})
+
+it('answers a search at once from saved titles, then the site search replaces it', async () => {
+  mockFetch.mockRejectedValue(new Error('offline'))
+  const saved = parseReleaseCatalog(
+    searchView(
+      searchItem('testament-1983', 'Testament (1983)', 'icon-movies', 'Blu-ray')
+    ),
+    { search: 'testament', region: 'us' },
+    'https://www.releases.com/'
+  )
+  await new ReleaseArchive(mockDirectory).put('catalog', 'old search', saved)
+  const query = { ...gamesOnPc, search: 'testament (1983)' }
+  const local = await getReleaseCatalog(query)
+  expect(local.updating).toBe(true)
+  expect(local.products[0].title).toBe('Testament (1983)')
+  expect(mockSearch.calls).toBe(0)
+
+  mockSearch.html = searchView(
+    searchItem('testament-1983', 'Testament (1983)', 'icon-movies', 'Blu-ray')
+  )
+  mockSearch.status = 200
+  const fresh = await getReleaseCatalog({ ...query, refresh: true })
+  expect(mockSearch.calls).toBe(1)
+  expect(fresh.updating).toBeFalsy()
+  expect(fresh.stale).toBe(false)
+  expect(fresh.products[0].id).toBe('testament-1983')
+})
+
+it('reports "no results" only when the site answered, and a site failure as a failure', async () => {
+  mockFetch.mockRejectedValue(new Error('offline'))
+  mockSearch.status = 200
+  const empty = await getReleaseCatalog({
+    search: 'no such title',
+    region: 'us',
+    refresh: true
+  })
+  expect(empty.products).toEqual([])
+  expect(empty.stale).toBe(false)
+
+  mockSearch.status = 500
+  await expect(
+    getReleaseCatalog({ search: 'gta', region: 'us', refresh: true })
+  ).rejects.toThrow(/HTTP 500/)
+  // A retry is made once before giving up
+  expect(mockSearch.calls).toBe(3)
+}, 20_000)

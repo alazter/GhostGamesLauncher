@@ -49,6 +49,47 @@ export function resolveRecompOriginName(
   return RECOMP_ORIGIN_NAMES[key] || (origin ? origin.toUpperCase() : 'Console')
 }
 
+/**
+ * Tom de azul (matiz HSL) do card de fonte de um recomp, por console de origem: projetos do mesmo jogo para
+ * consoles diferentes (ex.: BotW de Switch e de Wii U) ficam com azuis diferentes, e o mesmo console tem sempre o
+ * mesmo azul em qualquer jogo. 213 é o azul padrão de antes (Switch).
+ */
+const RECOMP_ORIGIN_HUES: Record<string, number> = {
+  switch: 213,
+  switch2: 222,
+  wiiu: 192,
+  wii: 200,
+  gc: 234,
+  n64: 186,
+  '3ds': 206,
+  ds: 198,
+  snes: 228,
+  nes: 218,
+  gba: 238,
+  gbc: 236,
+  gb: 240,
+  ps1: 224,
+  ps2: 226,
+  ps3: 204,
+  ps4: 216,
+  psp: 208,
+  vita: 210,
+  xbox: 190,
+  x360: 194,
+  dc: 196,
+  saturn: 230,
+  genesis: 220
+}
+
+export function resolveRecompOriginHue(origin?: string): number {
+  const key = (origin || '').trim().toLowerCase()
+  if (key in RECOMP_ORIGIN_HUES) return RECOMP_ORIGIN_HUES[key]
+  // Console sem tom fixo: um azul estável derivado do nome (entre 186 e 240).
+  let hash = 0
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return key ? 186 + (hash % 55) : 213
+}
+
 /** Cor de destaque oficial da plataforma de origem para selos/tags de Recomp. */
 export function resolveRecompOriginAccent(origin?: string): string {
   const key = (origin || '').trim().toLowerCase()

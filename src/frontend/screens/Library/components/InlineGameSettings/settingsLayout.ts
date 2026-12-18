@@ -60,6 +60,11 @@ export const SECTION_DEFS: SectionDef[] = [
     name: 'Selecionar executável (sideload)',
     defaultWidth: 'full'
   },
+  {
+    id: 'gamepad-exit',
+    name: 'Atalho do Gamepad para Fechar Jogo',
+    defaultWidth: 'full'
+  },
   { id: 'launcher-args', name: 'Argumentos do jogo', defaultWidth: 'full' },
   { id: 'scripts', name: 'Scripts e Softwares', defaultWidth: 'full' },
   { id: 'env-vars', name: 'Variáveis de ambiente', defaultWidth: 'full' }
@@ -85,7 +90,8 @@ const GENERAL_IDS = [
   'categories',
   'saves',
   'alt-exe',
-  'sideload-exe'
+  'sideload-exe',
+  'gamepad-exit'
 ]
 
 const ADVANCED_IDS = [
@@ -183,6 +189,21 @@ export function normalizeLayout(raw: unknown): SettingsLayout {
       )
       if (coverIdx !== -1) {
         targetTab.sections.splice(coverIdx + 1, 0, makeSection(def.id))
+      } else {
+        targetTab.sections.push(makeSection(def.id))
+      }
+      continue
+    }
+    // Atalho do Gamepad para fechar jogo: entra logo depois de "Selecionar executável (sideload)".
+    if (def.id === 'gamepad-exit') {
+      const targetTab =
+        tabs.find((tab) => tab.sections.some((s) => s.id === 'sideload-exe')) ||
+        tabs[0]
+      const exeIdx = targetTab.sections.findIndex(
+        (s) => s.id === 'sideload-exe'
+      )
+      if (exeIdx !== -1) {
+        targetTab.sections.splice(exeIdx + 1, 0, makeSection(def.id))
       } else {
         targetTab.sections.push(makeSection(def.id))
       }

@@ -97,12 +97,12 @@
   border-color: #00ffff;
 }
 
-/* Tag de aviso na capa (canto inferior direito): placa amarela com "!" quando o card tem mensagens.
+/* Tag de aviso na capa (canto superior direito): placa amarela com "!" quando o card tem mensagens.
    Pulsa quando é aviso importante (erro, não dá para instalar). */
 .recompNotesTag {
   position: absolute;
+  top: 6px;
   right: 8px;
-  bottom: 6px;
   z-index: 2;
   display: inline-flex;
   line-height: 0;

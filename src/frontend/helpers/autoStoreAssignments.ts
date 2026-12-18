@@ -1,5 +1,6 @@
 import { GameInfo } from 'common/types'
 import { AccountProvider } from 'common/types/connectedAccounts'
+import { isPiratasDefaultStoreSource } from 'common/piratasSources'
 import { ensureConnectedAccountCustomStore } from 'frontend/helpers/connectedAccountStores'
 
 export function syncAutoStoreAssignments(
@@ -78,7 +79,8 @@ export function syncAutoStoreAssignments(
       }
     }
 
-    // Recomps instalados pelo Ghost vão sempre para a página "Recomps" (se ela existir).
+    // Recomps instalados pelo Ghost vão por padrão para a página "Recomps" (se ela existir),
+    // preservando qualquer loja definida manualmente pelo usuário (ex.: Edição em Massa).
     const recompStoreId = findStoreId(
       (n, id) => n.includes('recomp') || id.includes('recomp'),
       ''
@@ -86,7 +88,7 @@ export function syncAutoStoreAssignments(
     if (recompStoreId) {
       for (const game of accountGames) {
         if (!game.install?.recompId) continue
-        if (currentAssignments[game.app_name] !== recompStoreId) {
+        if (!currentAssignments[game.app_name]) {
           currentAssignments[game.app_name] = recompStoreId
           hasChanges = true
         }
@@ -153,6 +155,43 @@ export function syncAutoStoreAssignments(
     void syncPiratasStoreAssignments()
   } catch (e) {
     console.error('Error syncing auto store assignments:', e)
+  }
+}
+
+/**
+ * Indica se o jogo possui atribuição explícita para uma loja diferente de "Recomp".
+ * Permite exibir o ícone da loja definida pelo usuário em vez de forçar o logo Recomp.
+ */
+export function isAssignedToNonRecompStore(
+  appName?: string | null,
+  explicitStoreId?: string | null
+): boolean {
+  try {
+    let storeId = explicitStoreId ?? ''
+    if (!storeId && appName) {
+      const raw = localStorage.getItem('heroic_game_assignments')
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, string>
+        storeId = parsed[appName] || ''
+      }
+    }
+    if (!storeId) return false
+    const idLower = storeId.toLowerCase()
+    if (idLower.includes('recomp')) return false
+    const rawStores = localStorage.getItem('heroic_custom_stores')
+    if (rawStores) {
+      const stores = JSON.parse(rawStores) as Array<{
+        id?: string
+        name?: string
+      }>
+      const match = stores.find((s) => (s.id || '').toLowerCase() === idLower)
+      if (match && (match.name || '').toLowerCase().includes('recomp')) {
+        return false
+      }
+    }
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -372,13 +411,18 @@ function assignGameToDefaultStore(appName: string): boolean {
       currentAssignments = {}
     }
 
-    if (currentAssignments[appName] !== targetStoreId) {
+    // Atribui à loja padrão (Piratas) apenas se o jogo ainda não possuir loja definida,
+    // permitindo que o usuário realoque o jogo livremente depois sem sobrescrita.
+    if (!currentAssignments[appName]) {
       currentAssignments[appName] = targetStoreId
       localStorage.setItem(
         'heroic_game_assignments',
         JSON.stringify(currentAssignments)
       )
       window.dispatchEvent(new Event('gameAssignmentsChanged'))
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'heroic_game_assignments' })
+      )
       return true
     }
   } catch (e) {
@@ -406,24 +450,15 @@ export async function syncPiratasStoreAssignments(
     return activePiratasSyncPromise
   }
 
-  activePiratasSyncPromise = (async () => {
+  if (!window.api?.externalGamesState) {
+    return
+  }
+
+  const run = (async () => {
     try {
-      if (!window.api?.externalGamesState) return
       const state = await window.api.externalGamesState()
       if (!state?.installations?.length) return
 
-      // Exclusive sources allowed for default external games store
-      const piratasSources = [
-        'anker',
-        'steamrip',
-        'online-fix',
-        'ankergames',
-        'gamebounty',
-        'zeigames',
-        'kryo',
-        'astralgames',
-        'steamunderground'
-      ]
       const targetStoreId = getDefaultDownloadStoreId()
       const rawAssignments =
         localStorage.getItem('heroic_game_assignments') || '{}'
@@ -436,10 +471,9 @@ export async function syncPiratasStoreAssignments(
 
       let hasChanges = false
       for (const inst of state.installations) {
-        const isEligible = piratasSources.some(
-          (s) =>
-            (inst.game?.providerId || '').toLowerCase().includes(s) ||
-            (inst.game?.providerName || '').toLowerCase().includes(s)
+        const isEligible = isPiratasDefaultStoreSource(
+          inst.game?.providerId,
+          inst.game?.providerName
         )
         if (isEligible && inst.appName && !currentAssignments[inst.appName]) {
           currentAssignments[inst.appName] = targetStoreId
@@ -455,13 +489,21 @@ export async function syncPiratasStoreAssignments(
           JSON.stringify(currentAssignments)
         )
         window.dispatchEvent(new Event('gameAssignmentsChanged'))
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'heroic_game_assignments' })
+        )
       }
     } catch (e) {
       console.error('Error syncing default store assignments:', e)
-    } finally {
-      activePiratasSyncPromise = null
     }
   })()
 
-  return activePiratasSyncPromise
+  const tracked = run.finally(() => {
+    if (activePiratasSyncPromise === tracked) {
+      activePiratasSyncPromise = null
+    }
+  })
+  activePiratasSyncPromise = tracked
+
+  return tracked
 }

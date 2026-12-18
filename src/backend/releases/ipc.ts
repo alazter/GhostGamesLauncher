@@ -6,7 +6,8 @@ import {
   getReleaseCatalog,
   getReleaseDetails,
   syncReleaseCookiesToDefaultSession,
-  verifyReleaseSourceAccess
+  verifyReleaseSourceAccess,
+  warmReleaseSearch
 } from './catalog'
 import { getReleaseDrm, setReleaseDrmManual, openReleaseDrmSource } from './drm'
 
@@ -16,6 +17,9 @@ export function registerReleasesIPC() {
   addHandler('releasesCatalog', (_event, query) => getReleaseCatalog(query))
   addHandler('releasesVerifyAccess', (_event, region) =>
     verifyReleaseSourceAccess(region === 'uk' ? 'uk' : 'us')
+  )
+  addHandler('releasesWarmSearch', (_event, region) =>
+    warmReleaseSearch(region === 'uk' ? 'uk' : 'us')
   )
   addHandler('releasesDrm', (_event, query) => getReleaseDrm(query))
   addHandler('releasesDrmOpenSource', (_event, query) =>

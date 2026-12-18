@@ -22,7 +22,10 @@ type CompatibleRomSource = Pick<
   | 'romAcceptsFolder'
   | 'originName'
   | 'romFacts'
-> & { game?: string }
+> &
+  Partial<Pick<RecompEntry, 'romCheckFile' | 'romVersions' | 'origin'>> & {
+    game?: string
+  }
 
 export { romFactsFromText } from 'common/recompRomFacts'
 import { romFactLines, romFactsFromText } from 'common/recompRomFacts'
@@ -125,6 +128,10 @@ export function buildCompatibleRomInfo(
     (id) => !shownIds.has(normalizeToken(id))
   )
   facts.formats = []
+  // Versão exigida pela atualização do recomplauncher.json (GT7: 1.71), mesmo quando o texto do jogo não diz.
+  facts.versions = [
+    ...new Set([...facts.versions, ...(item.romVersions || [])])
+  ]
   const seen = new Set(details.map((line) => line.split(':')[0]))
   for (const line of [...romFactLines(facts), ...(item.romFacts || [])]) {
     const key = line.split(':')[0]
@@ -132,8 +139,18 @@ export function buildCompatibleRomInfo(
     seen.add(key)
     details.push(line)
   }
+  // Pasta do jogo extraído (PS4: eboot.bin + sce_sys): diz o que tem dentro, e que o .zip/.7z serve.
+  if (item.romCheckFile && item.romAcceptsFolder) {
+    const ps =
+      /^ps[45]$/i.test(item.origin || '') ||
+      /eboot\.bin/i.test(item.romCheckFile)
+    details.push(
+      `Pasta do jogo: a que tem ${item.romCheckFile}${ps ? ' e sce_sys' : ''}${item.romVersions?.length ? ` (já na versão ${item.romVersions[0]}, ou a atualização em pasta separada)` : ''}; .zip/.7z com ela dentro também serve, o Ghost extrai e acha sozinho`
+    )
+  }
   if (
     !item.romFacts?.length &&
+    !item.romVersions?.length &&
     /exact versions? (?:are |is )?in the readme/i.test(needs + romLabel)
   )
     details.push('Versões exatas: veja o README do projeto (GitHub)')

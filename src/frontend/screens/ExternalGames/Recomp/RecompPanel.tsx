@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  recompProgressInfo,
+  recompStepLabel
+} from 'frontend/helpers/recompProgress'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faListUl,
   faCheckCircle,
   faClock,
-  faCodeBranch,
   faCog,
   faDownload,
   faExclamationTriangle,
   faFileImport,
   faFolderOpen,
+  faRedo,
   faSearch,
   faShieldAlt,
   faSpinner,
@@ -18,8 +22,8 @@ import {
   faTrashAlt,
   faWrench
 } from '@fortawesome/free-solid-svg-icons'
-import { faGithub, faGitlab } from '@fortawesome/free-brands-svg-icons'
 import type {
+  RecompContentPreview,
   RecompListItem,
   RecompState,
   RecompSwitchFilesStatus
@@ -32,11 +36,13 @@ import {
   DialogHeader
 } from 'frontend/components/UI/Dialog'
 import AutoScroll from './AutoScroll'
+import GitPlatformIcon, { resolveGitPlatform } from './GitPlatformIcon'
 import RecompLogo from './RecompLogo'
 import { buildCompatibleRomInfo } from './romCompatibility'
 import './recomp.css'
 import { recompProjectFlag } from './projectStatus'
 import { NotesWindow, WarningSign } from './NotesWindow'
+import { resolveRecompOriginName } from './RecompPlatformLogo'
 
 const PAGE_SIZE = 60
 
@@ -48,18 +54,6 @@ const ROM_METHOD: Record<string, string> = {
 }
 
 const fileName = (path?: string) => (path ? path.split(/[\\/]/).pop() : '')
-
-const formatBytes = (bytes: number) => {
-  if (!bytes) return '0 MB'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit++
-  }
-  return `${value.toFixed(unit > 1 ? 1 : 0)} ${units[unit]}`
-}
 
 const formatDate = (value?: string) => {
   if (!value) return ''
@@ -641,6 +635,7 @@ export function recompUnavailableLabel(reason?: string): string {
   if (/em breve|não lançado/i.test(text)) return 'Ainda não lançado'
   if (/código-fonte/i.test(text)) return 'Só código-fonte'
   if (/não é um jogo/i.test(text)) return 'Não é um jogo'
+  if (/sem versão para windows/i.test(text)) return 'Sem versão Windows'
   if (/instalador/i.test(text)) return 'Use o instalador'
   if (/release/i.test(text)) return 'Sem release'
   if (/formato/i.test(text)) return 'Formato não suportado'
@@ -653,6 +648,7 @@ export type RecompAction =
   | 'removeManual'
   | 'reapply'
   | 'uninstall'
+  | 'reinstall'
   | 'rom'
   | 'clearRom'
   | 'cancel'
@@ -772,11 +768,17 @@ export function RecompActions({
   onAction,
   part = 'all',
   notes,
-  onInstall
+  onInstall,
+  sameConsoleInstalled
 }: {
   item: RecompListItem
   state: RecompState
   busy: boolean
+  /**
+   * Outros projetos do mesmo jogo e do mesmo console já instalados (ex.: dois recomps de BotW de Switch). Ao
+   * instalar este, o Ghost pergunta se migra (substitui o antigo) ou se mantém os dois.
+   */
+  sameConsoleInstalled?: Array<{ id: string; name: string; version?: string }>
   onAction: (action: RecompAction, id: string) => void
   /** 'status': só progresso e mensagens; 'buttons': só os botões (linha de versão nos detalhes). */
   part?: 'all' | 'status' | 'buttons'
@@ -809,7 +811,32 @@ export function RecompActions({
   const showStatus = part !== 'buttons'
   const showButtons = part !== 'status'
   // Avisos antes de trocar uma ROM já detectada ou de instalar sem a ROM.
-  const [confirm, setConfirm] = useState<'rom' | 'install' | 'inputs'>()
+  const [confirm, setConfirm] = useState<
+    | 'rom'
+    | 'install'
+    | 'inputs'
+    | 'content'
+    | 'migrate'
+    | 'uninstall'
+    | 'reinstall'
+  >()
+  // Projeto (mesmo console) que esta instalação substitui, escolhido na pergunta "Migrar ou manter os dois".
+  const migrateFrom = useRef<string>()
+  const [migrateError, setMigrateError] = useState('')
+  /** Último passo da instalação: instala, ou migra se o usuário escolheu substituir o outro projeto. */
+  const startInstall = () => {
+    const from = migrateFrom.current
+    migrateFrom.current = undefined
+    if (!from) return onAction('install', item.id)
+    setMigrateError('')
+    window.api.recompMigrate(item.id, from).catch((error: unknown) => {
+      setMigrateError(error instanceof Error ? error.message : String(error))
+    })
+  }
+  // Atualização/DLC/addon que o recomp aceita e não está na pasta de ROMs (pergunta antes de instalar).
+  const [contentMissing, setContentMissing] = useState<RecompContentPreview>()
+  // Retorno na hora do clique em Instalar: botão travado com "Iniciando…" enquanto o Ghost confere a pasta de ROMs.
+  const [starting, setStarting] = useState(false)
   const needsRom = item.romHow !== 'none'
   const chooseRom = () =>
     item.rom && item.rom.method !== 'manual'
@@ -838,14 +865,37 @@ export function RecompActions({
       setInputError(error instanceof Error ? error.message : String(error))
     }
   }
+  /**
+   * Instala depois de conferir o conteúdo extra: faltando atualização, DLC ou addon, pergunta se continua sem
+   * ou se o usuário vai providenciar, com o nome de cada item. Atualizar uma versão instalada não pergunta.
+   */
+  // Regra do Anderson: clicou em Instalar, o card aparece em Downloads na hora. A conferência de
+  // atualização/DLC roda depois, com o recomp já na fila; se faltar algo, o aviso pergunta se continua.
+  const installChecked = async () => {
+    if (installed) return onAction('install', item.id)
+    if (starting) return
+    setStarting(true)
+    startInstall()
+    const preview = await window.api
+      .recompContentPreview(item.id)
+      .catch(() => undefined)
+      .finally(() => setStarting(false))
+    if (preview?.items.length) {
+      setContentMissing(preview)
+      setConfirm('content')
+    }
+  }
   const installAfterInputs = () =>
-    needsRom && !item.rom ? setConfirm('install') : onAction('install', item.id)
-  const install = () =>
-    onInstall
-      ? onInstall()
-      : missingInputs.length
-        ? setConfirm('inputs')
-        : installAfterInputs()
+    needsRom && !item.rom ? setConfirm('install') : void installChecked()
+  const continueInstall = () =>
+    missingInputs.length ? setConfirm('inputs') : installAfterInputs()
+  const install = () => {
+    if (onInstall) return onInstall()
+    migrateFrom.current = undefined
+    // Já há outro projeto deste jogo para o mesmo console: migrar para este ou manter os dois.
+    if (!installed && sameConsoleInstalled?.length) return setConfirm('migrate')
+    continueInstall()
+  }
   const unavailableReason = item.supported
     ? undefined
     : item.unsupportedReason || 'Este recomp ainda não pode ser instalado.'
@@ -997,41 +1047,313 @@ export function RecompActions({
           </DialogFooter>
         </Dialog>
       )}
-      {confirm && confirm !== 'inputs' && (
+      {confirm === 'content' && contentMissing && (
         <Dialog
           showCloseButton
           onClose={() => setConfirm(undefined)}
           className="recompConfirmDialog"
         >
           <DialogHeader>
-            {confirm === 'rom'
-              ? 'A ROM deste jogo já foi detectada'
-              : 'Baixe a ROM antes de instalar'}
+            Falta conteúdo extra para a instalação completa
           </DialogHeader>
           <DialogContent>
-            {confirm === 'rom' && item.rom
-              ? (() => {
-                  const compat = buildCompatibleRomInfo(item)
-                  const isIncompatible = Boolean(
-                    item.rom.unverified || item.rom.warning
-                  )
-                  return (
-                    <>
-                      <p>
-                        O Ghost já detectou a ROM de{' '}
-                        <b>{item.game || item.name}</b> no seu sistema:
-                      </p>
-                      <p className="recompConfirmFile">
-                        {fileName(item.rom.path)}
-                        <em>
-                          {item.rom.warning ||
-                            (item.rom.unverified
-                              ? 'achada pelo nome, mas não confere com a ROM do RecompLauncher'
-                              : ROM_METHOD[item.rom.method])}
-                        </em>
-                      </p>
-                      {isIncompatible &&
-                        (compat.description || compat.details.length > 0) && (
+            <p>
+              <b>{item.game || item.name}</b> aceita conteúdo que o Ghost não
+              encontrou na sua pasta de ROMs
+              {contentMissing.romsDirectory
+                ? ` (${contentMissing.romsDirectory})`
+                : ''}
+              :
+            </p>
+            <ul className="recompContentPreview">
+              {contentMissing.items.map((need) => (
+                <li key={`${need.kind}-${need.name}`} title={need.detail}>
+                  <b>{need.name}</b>
+                  <em>
+                    {need.kind === 'update'
+                      ? ' · atualização'
+                      : need.kind === 'dlc'
+                        ? ' · DLC'
+                        : ' · addon'}
+                    {need.optional ? ' · opcional' : ' · obrigatória'}
+                    {need.state === 'unchecked'
+                      ? ' · o Ghost não consegue conferir sozinho'
+                      : ' · não encontrada'}
+                    {need.detail ? ` · ${need.detail}` : ''}
+                  </em>
+                </li>
+              ))}
+            </ul>
+            <p>
+              A instalação já está em Downloads. Você pode continuar sem isso (o
+              jogo fica incompleto e o Ghost avisa nos detalhes e em Downloads)
+              ou cancelar e providenciar os arquivos: coloque-os em qualquer
+              lugar da pasta de ROMs e instale de novo, o Ghost acha sozinho.
+            </p>
+          </DialogContent>
+          <DialogFooter>
+            <button
+              type="button"
+              className="recompPrimaryBtn"
+              title="Cancela a instalação que já começou e abre a pasta de ROMs"
+              onClick={() => {
+                setConfirm(undefined)
+                onAction('cancel', item.id)
+                if (contentMissing.romsDirectory)
+                  window.api.openFolder(contentMissing.romsDirectory)
+              }}
+            >
+              <FontAwesomeIcon icon={faFolderOpen} /> Cancelar e providenciar
+            </button>
+            <button
+              type="button"
+              className="recompGhostBtn"
+              title="Deixa a instalação seguir em Downloads sem esse conteúdo"
+              onClick={() => setConfirm(undefined)}
+            >
+              Continuar sem isso
+            </button>
+          </DialogFooter>
+        </Dialog>
+      )}
+      {migrateError && (
+        <div
+          className="recompError small"
+          onClick={() => setMigrateError('')}
+          title="Clique para fechar"
+        >
+          {migrateError}
+        </div>
+      )}
+      {confirm === 'migrate' &&
+        sameConsoleInstalled &&
+        sameConsoleInstalled.length > 0 && (
+          <Dialog
+            showCloseButton
+            onClose={() => setConfirm(undefined)}
+            className="recompConfirmDialog"
+          >
+            <DialogHeader>
+              Você já tem outro projeto de {item.game || item.name}
+            </DialogHeader>
+            <DialogContent>
+              <p>
+                Já está instalado para o mesmo console (
+                {resolveRecompOriginName(item.origin, item.originName)}):
+              </p>
+              <ul className="recompContentPreview">
+                {sameConsoleInstalled.map((other) => (
+                  <li key={other.id}>
+                    <b>{other.name}</b>
+                    {other.version ? <em> · v{other.version}</em> : null}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                <b>Migrar</b>: instala <b>{item.name}</b> e, só depois que ele
+                terminar, remove o projeto antigo (uma cópia dos saves dele fica
+                na pasta do novo, em saves-migrados). Se a instalação falhar, o
+                antigo continua como está.
+              </p>
+              <p>
+                <b>Manter os dois</b>: instala <b>{item.name}</b> como um card
+                separado na Biblioteca e o antigo fica.
+              </p>
+            </DialogContent>
+            <DialogFooter>
+              {sameConsoleInstalled.map((other) => (
+                <button
+                  key={other.id}
+                  type="button"
+                  className="recompPrimaryBtn"
+                  title={`Instalar ${item.name} e remover ${other.name} depois que terminar`}
+                  onClick={() => {
+                    setConfirm(undefined)
+                    migrateFrom.current = other.id
+                    continueInstall()
+                  }}
+                >
+                  <FontAwesomeIcon icon={faSyncAlt} />{' '}
+                  {sameConsoleInstalled.length > 1
+                    ? `Migrar de ${other.name}`
+                    : 'Migrar para este projeto'}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="recompGhostBtn"
+                title={`Instalar ${item.name} sem tocar nos projetos já instalados`}
+                onClick={() => {
+                  setConfirm(undefined)
+                  migrateFrom.current = undefined
+                  continueInstall()
+                }}
+              >
+                <FontAwesomeIcon icon={faDownload} /> Instalar e manter os dois
+              </button>
+            </DialogFooter>
+          </Dialog>
+        )}
+      {confirm === 'uninstall' && installed && (
+        <Dialog
+          showCloseButton
+          onClose={() => setConfirm(undefined)}
+          className="recompConfirmDialog"
+        >
+          <DialogHeader>Remover {item.name}?</DialogHeader>
+          <DialogContent>
+            <p>Esta pasta será apagada:</p>
+            <p className="recompConfirmFile">
+              {installed.directory}
+              <em>inclui os saves guardados dentro dela (recompdata)</em>
+            </p>
+            <p>
+              A sua ROM original não é tocada. Se o recomp só está com problema,
+              use <b>Reinstalar</b>: ele refaz a instalação e mantém os saves.
+            </p>
+          </DialogContent>
+          <DialogFooter>
+            <button
+              type="button"
+              className="recompGhostBtn"
+              title="Não remover"
+              onClick={() => setConfirm(undefined)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="recompPrimaryBtn danger"
+              title={`Apagar a pasta de ${item.name} e tirar o jogo da Biblioteca`}
+              onClick={() => {
+                setConfirm(undefined)
+                onAction('uninstall', item.id)
+              }}
+            >
+              <FontAwesomeIcon icon={faTrashAlt} /> Desinstalar
+            </button>
+          </DialogFooter>
+        </Dialog>
+      )}
+      {confirm === 'reinstall' && installed && (
+        <Dialog
+          showCloseButton
+          onClose={() => setConfirm(undefined)}
+          className="recompConfirmDialog"
+        >
+          <DialogHeader>Reinstalar {item.name}?</DialogHeader>
+          <DialogContent>
+            <p>
+              O Ghost baixa a versão
+              {item.version ? ` v${item.version.replace(/^v/i, '')}` : ''} de
+              novo e, só depois que o download terminar, troca os arquivos do
+              jogo nesta pasta:
+            </p>
+            <p className="recompConfirmFile">
+              {installed.directory}
+              <em>
+                saves (recompdata e pastas de save) ficam; antes uma cópia vai
+                para .ghost-save-backups
+              </em>
+            </p>
+            <p>
+              A sua ROM original não é tocada. O jogo é preparado de novo com
+              ela. Se o download falhar, nada na pasta é alterado.
+            </p>
+          </DialogContent>
+          <DialogFooter>
+            <button
+              type="button"
+              className="recompGhostBtn"
+              title="Não reinstalar"
+              onClick={() => setConfirm(undefined)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="recompPrimaryBtn"
+              title={`Baixar e instalar ${item.name} de novo, mantendo os saves`}
+              onClick={() => {
+                setConfirm(undefined)
+                onAction('reinstall', item.id)
+              }}
+            >
+              <FontAwesomeIcon icon={faRedo} /> Reinstalar
+            </button>
+          </DialogFooter>
+        </Dialog>
+      )}
+      {confirm &&
+        !['inputs', 'content', 'migrate', 'uninstall', 'reinstall'].includes(
+          confirm
+        ) && (
+          <Dialog
+            showCloseButton
+            onClose={() => setConfirm(undefined)}
+            className="recompConfirmDialog"
+          >
+            <DialogHeader>
+              {confirm === 'rom'
+                ? 'A ROM deste jogo já foi detectada'
+                : 'Baixe a ROM antes de instalar'}
+            </DialogHeader>
+            <DialogContent>
+              {confirm === 'rom' && item.rom
+                ? (() => {
+                    const compat = buildCompatibleRomInfo(item)
+                    const isIncompatible = Boolean(
+                      item.rom.unverified || item.rom.warning
+                    )
+                    return (
+                      <>
+                        <p>
+                          O Ghost já detectou a ROM de{' '}
+                          <b>{item.game || item.name}</b> no seu sistema:
+                        </p>
+                        <p className="recompConfirmFile">
+                          {fileName(item.rom.path)}
+                          <em>
+                            {item.rom.warning ||
+                              (item.rom.unverified
+                                ? 'achada pelo nome, mas não confere com a ROM do RecompLauncher'
+                                : ROM_METHOD[item.rom.method])}
+                          </em>
+                        </p>
+                        {isIncompatible &&
+                          (compat.description || compat.details.length > 0) && (
+                            <p className="recompConfirmFile">
+                              <b>ROM compatível:</b>{' '}
+                              {compat.description || compat.details.join(' · ')}
+                              {compat.description &&
+                                compat.details.length > 0 && (
+                                  <em>{compat.details.join(' · ')}</em>
+                                )}
+                            </p>
+                          )}
+                        <p>
+                          {isIncompatible
+                            ? 'Esta ROM não conferiu com a esperada pelo projeto. Se quiser, escolha abaixo a ROM compatível indicada acima.'
+                            : 'Não é recomendado trocar a ROM, a não ser que você seja um usuário experiente: uma ROM de outra versão ou região pode fazer o recomp não abrir.'}
+                        </p>
+                      </>
+                    )
+                  })()
+                : (() => {
+                    const compat = buildCompatibleRomInfo(item)
+                    return (
+                      <>
+                        <p>
+                          A ROM de <b>{item.game || item.name}</b> ainda não foi
+                          encontrada na sua pasta de ROMs. Sem ela o recomp não
+                          abre.
+                        </p>
+                        <p>
+                          Recomendamos baixar a ROM do seu jogo original e
+                          colocá-la na pasta de ROMs antes de instalar: o Ghost
+                          reconhece e prepara sozinho.
+                        </p>
+                        {(compat.description || compat.details.length > 0) && (
                           <p className="recompConfirmFile">
                             <b>ROM compatível:</b>{' '}
                             {compat.description || compat.details.join(' · ')}
@@ -1041,90 +1363,59 @@ export function RecompActions({
                               )}
                           </p>
                         )}
-                      <p>
-                        {isIncompatible
-                          ? 'Esta ROM não conferiu com a esperada pelo projeto. Se quiser, escolha abaixo a ROM compatível indicada acima.'
-                          : 'Não é recomendado trocar a ROM, a não ser que você seja um usuário experiente: uma ROM de outra versão ou região pode fazer o recomp não abrir.'}
-                      </p>
-                    </>
-                  )
-                })()
-              : (() => {
-                  const compat = buildCompatibleRomInfo(item)
-                  return (
-                    <>
-                      <p>
-                        A ROM de <b>{item.game || item.name}</b> ainda não foi
-                        encontrada na sua pasta de ROMs. Sem ela o recomp não
-                        abre.
-                      </p>
-                      <p>
-                        Recomendamos baixar a ROM do seu jogo original e
-                        colocá-la na pasta de ROMs antes de instalar: o Ghost
-                        reconhece e prepara sozinho.
-                      </p>
-                      {(compat.description || compat.details.length > 0) && (
-                        <p className="recompConfirmFile">
-                          <b>ROM compatível:</b>{' '}
-                          {compat.description || compat.details.join(' · ')}
-                          {compat.description && compat.details.length > 0 && (
-                            <em>{compat.details.join(' · ')}</em>
-                          )}
-                        </p>
-                      )}
-                    </>
-                  )
-                })()}
-          </DialogContent>
-          <DialogFooter>
-            {confirm === 'rom' ? (
-              <>
-                <button
-                  type="button"
-                  className="recompPrimaryBtn"
-                  onClick={() => setConfirm(undefined)}
-                >
-                  Manter a ROM detectada
-                </button>
-                <button
-                  type="button"
-                  className="recompGhostBtn"
-                  onClick={() => {
-                    setConfirm(undefined)
-                    onAction('rom', item.id)
-                  }}
-                >
-                  Escolher outra mesmo assim
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="recompPrimaryBtn"
-                  onClick={() => {
-                    setConfirm(undefined)
-                    onAction('rom', item.id)
-                  }}
-                >
-                  <FontAwesomeIcon icon={faFolderOpen} /> Já tenho: escolher a
-                  ROM
-                </button>
-                <button
-                  type="button"
-                  className="recompGhostBtn"
-                  onClick={() => {
-                    setConfirm(undefined)
-                    onAction('install', item.id)
-                  }}
-                >
-                  Instalar mesmo assim
-                </button>
-              </>
-            )}
-          </DialogFooter>
-        </Dialog>
-      )}
+                      </>
+                    )
+                  })()}
+            </DialogContent>
+            <DialogFooter>
+              {confirm === 'rom' ? (
+                <>
+                  <button
+                    type="button"
+                    className="recompPrimaryBtn"
+                    onClick={() => setConfirm(undefined)}
+                  >
+                    Manter a ROM detectada
+                  </button>
+                  <button
+                    type="button"
+                    className="recompGhostBtn"
+                    onClick={() => {
+                      setConfirm(undefined)
+                      onAction('rom', item.id)
+                    }}
+                  >
+                    Escolher outra mesmo assim
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="recompPrimaryBtn"
+                    onClick={() => {
+                      setConfirm(undefined)
+                      onAction('rom', item.id)
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faFolderOpen} /> Já tenho: escolher a
+                    ROM
+                  </button>
+                  <button
+                    type="button"
+                    className="recompGhostBtn"
+                    onClick={() => {
+                      setConfirm(undefined)
+                      void installChecked()
+                    }}
+                  >
+                    Instalar mesmo assim
+                  </button>
+                </>
+              )}
+            </DialogFooter>
+          </Dialog>
+        )}
       {showStatus && running && (
         <div className="recompProgress">
           <div className="recompProgressBar">
@@ -1136,10 +1427,21 @@ export function RecompActions({
           <span>
             {job.status === 'queued' && job.position
               ? `Na fila: ${job.position}º (instala quando os anteriores terminarem)`
-              : job.message || job.status}
-            {job.status === 'downloading' &&
-              job.total > 0 &&
-              ` · ${formatBytes(job.bytes)} de ${formatBytes(job.total)}`}
+              : job.message || recompStepLabel(job)}
+            {job.status !== 'queued' &&
+              (() => {
+                // Etapa, %, tamanho, velocidade e tempo restante (o backend manda sinal a cada 2 s).
+                const info = recompProgressInfo(job)
+                return ` · ${[
+                  `${info.step}${info.percent !== undefined ? ` ${info.percent}%` : ''}`,
+                  info.size,
+                  info.speed,
+                  info.eta,
+                  info.stalled
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}`
+              })()}
           </span>
         </div>
       )}
@@ -1165,6 +1467,7 @@ export function RecompActions({
             <button
               type="button"
               className="recompGhostBtn"
+              title={`Cancelar a instalação de ${item.game || item.name}`}
               onClick={() => onAction('cancel', item.id)}
             >
               <FontAwesomeIcon icon={faTimes} /> Cancelar
@@ -1173,27 +1476,39 @@ export function RecompActions({
             <button
               type="button"
               className={`recompPrimaryBtn${unavailableReason ? ' unavailable' : ''}`}
-              disabled={!!unavailableReason || busy}
+              disabled={!!unavailableReason || busy || starting}
+              aria-busy={starting}
               title={
                 unavailableReason
                   ? `Não dá para instalar pelo Ghost: ${unavailableReason}`
                   : missingInputs.length
                     ? `Este recomp pede arquivos extras além da ROM: ${missingInputs.map((input) => input.label).join('; ')}. Clique para escolhê-los e instalar.`
-                    : undefined
+                    : `Instalar ${item.name}${item.version ? ` v${item.version.replace(/^v/i, '')}` : ''}${item.size ? ` (${item.size})` : ''}`
               }
               onClick={install}
             >
               <FontAwesomeIcon
-                icon={unavailableReason ? faExclamationTriangle : faDownload}
+                icon={
+                  unavailableReason
+                    ? faExclamationTriangle
+                    : starting
+                      ? faSpinner
+                      : faDownload
+                }
+                spin={starting && !unavailableReason}
               />{' '}
               {unavailableReason
                 ? recompUnavailableLabel(unavailableReason)
-                : 'Instalar'}
+                : starting
+                  ? 'Iniciando…'
+                  : 'Instalar'}
             </button>
           ) : updateAvailable ? (
             <button
               type="button"
               className="recompPrimaryBtn"
+              title={`Atualizar ${item.name}${installed?.version ? ` da v${installed.version.replace(/^v/i, '')}` : ''}${item.version ? ` para a v${item.version.replace(/^v/i, '')}` : ' para a versão nova'}`}
+              aria-label={`Atualizar ${item.name}`}
               disabled={busy}
               onClick={() => onAction('install', item.id)}
             >
@@ -1203,13 +1518,22 @@ export function RecompActions({
             <button
               type="button"
               className="recompPrimaryBtn"
+              title={
+                item.rom
+                  ? 'Preparar o jogo com a sua ROM (passo que falta para jogar)'
+                  : 'Preparar o jogo: escolha a ROM primeiro'
+              }
+              aria-label="Preparar o jogo com a ROM"
               disabled={busy || !item.rom}
               onClick={() => onAction('reapply', item.id)}
             >
               <FontAwesomeIcon icon={faWrench} /> Preparar
             </button>
           ) : (
-            <span className="recompReady">
+            <span
+              className="recompReady"
+              title="Instalado: o jogo já está na sua Biblioteca"
+            >
               <FontAwesomeIcon icon={faCheckCircle} /> Na Biblioteca
             </span>
           )}
@@ -1218,18 +1542,25 @@ export function RecompActions({
               type="button"
               className={`recompIconBtn${inManualQueue ? ' activeManual' : ''}`}
               title={
-                unavailableReason && !inManualQueue
+                unavailableReason && !inManualQueue && !item.noWindowsBuild
                   ? `Não dá para pôr na fila: ${unavailableReason}`
                   : inManualQueue
-                    ? 'Na fila manual em Downloads (Baixando agora) · clique para remover'
-                    : 'Adicionar à fila manual em Downloads (aguardar ROM compatível sem baixar agora)'
+                    ? item.noWindowsBuild && !item.supported
+                      ? 'Na fila manual em Downloads, aguardando a versão para Windows · clique para remover'
+                      : 'Na fila manual em Downloads (Baixando agora) · clique para remover'
+                    : item.noWindowsBuild && !item.supported
+                      ? 'Pôr na fila manual em Downloads: quando sair a versão para Windows, é só confirmar e instalar'
+                      : 'Adicionar à fila manual em Downloads (aguardar ROM compatível sem baixar agora)'
               }
               aria-label={
                 inManualQueue
                   ? `Remover ${item.game || item.name} da fila manual`
                   : `Adicionar ${item.game || item.name} à fila manual em Downloads`
               }
-              disabled={busy || (!!unavailableReason && !inManualQueue)}
+              disabled={
+                busy ||
+                (!!unavailableReason && !inManualQueue && !item.noWindowsBuild)
+              }
               onClick={() =>
                 onAction(
                   inManualQueue ? 'removeManual' : 'queueManual',
@@ -1264,6 +1595,7 @@ export function RecompActions({
                 ? 'Escolher a ROM manualmente (a ROM já foi detectada)'
                 : 'Escolher a ROM manualmente'
             }
+            aria-label="Escolher a ROM manualmente"
             disabled={!!running}
             onClick={chooseRom}
           >
@@ -1272,21 +1604,19 @@ export function RecompActions({
           <button
             type="button"
             className="recompIconBtn"
-            title={`Abrir ${item.repo} no ${item.hostName || 'GitHub'}`}
+            title={`Abrir ${item.repo} no ${resolveGitPlatform({ url: item.repoUrl, host: item.host, hostName: item.hostName }).label}`}
+            aria-label={`Abrir a página do projeto ${item.repo}`}
             onClick={() =>
               window.api.openExternalUrl(
                 item.repoUrl || `https://github.com/${item.repo}`
               )
             }
           >
-            <FontAwesomeIcon
-              icon={
-                item.host === 'gitlab'
-                  ? faGitlab
-                  : item.host === 'forgejo'
-                    ? faCodeBranch
-                    : faGithub
-              }
+            <GitPlatformIcon
+              url={item.repoUrl || `https://github.com/${item.repo}`}
+              host={item.host}
+              hostName={item.hostName}
+              size={14}
             />
           </button>
           {notes &&
@@ -1315,9 +1645,22 @@ export function RecompActions({
           {installed && !running && (
             <button
               type="button"
+              className="recompIconBtn"
+              title={`Reinstalar ${item.name} (baixa de novo e troca os arquivos do jogo; os saves e a ROM ficam)`}
+              aria-label={`Reinstalar ${item.name}`}
+              disabled={busy}
+              onClick={() => setConfirm('reinstall')}
+            >
+              <FontAwesomeIcon icon={faRedo} />
+            </button>
+          )}
+          {installed && !running && (
+            <button
+              type="button"
               className="recompIconBtn danger"
-              title="Desinstalar"
-              onClick={() => onAction('uninstall', item.id)}
+              title={`Desinstalar ${item.name} (apaga a pasta do recomp; a ROM não é tocada)`}
+              aria-label={`Desinstalar ${item.name}`}
+              onClick={() => setConfirm('uninstall')}
             >
               <FontAwesomeIcon icon={faTrashAlt} />
             </button>
@@ -1589,8 +1932,10 @@ export default function RecompPanel({
           return window.api.recompRemoveManual(id)
         case 'reapply':
           return window.api.recompReapply(id)
+        case 'reinstall':
+          return window.api.recompReinstall(id)
         case 'uninstall': {
-          const next = await window.api.recompUninstall(id)
+          const next = await window.api.recompUninstall(id, true)
           void load(1, false)
           return next
         }

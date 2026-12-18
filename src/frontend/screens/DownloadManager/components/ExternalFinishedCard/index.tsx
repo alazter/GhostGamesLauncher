@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlay } from '@fortawesome/free-solid-svg-icons'
 import type {
@@ -7,9 +7,18 @@ import type {
   ExternalInstallation
 } from 'common/types/plugins'
 import ExternalStoreLogo from '../ExternalStoreLogo'
+import {
+  CardLinkButtons,
+  gameSiteUrl
+} from 'frontend/components/UI/CardLinkButtons'
 import { useExternalGameCover } from '../../hooks/useExternalGameCover'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import CachedImage from 'frontend/components/UI/CachedImage'
+import {
+  buildExternalFallbackGame,
+  requestOpenGameInlineSettings,
+  shouldIgnoreCardNavigationClick
+} from 'frontend/helpers/openGameInlineSettings'
 import '../DownloadManagerItem/index.css'
 import './index.css'
 
@@ -24,6 +33,7 @@ export default function ExternalFinishedCard({
   installations,
   onDismiss
 }: ExternalFinishedCardProps) {
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -65,8 +75,31 @@ export default function ExternalFinishedCard({
     }
   }
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (shouldIgnoreCardNavigationClick(e.target)) return
+    requestOpenGameInlineSettings(
+      {
+        appName:
+          installation?.appName ||
+          job.old?.appName ||
+          (job.installationId ? `external-${job.installationId}` : undefined),
+        runner: 'sideload',
+        title: job.game.title,
+        fallbackGame: buildExternalFallbackGame(job, coverUrl, installation),
+        allowTransient: true,
+        fromDownloads: true
+      },
+      navigate
+    )
+  }
+
   return (
-    <div className="dmFinishedCard dmExternalFinishedCard">
+    <div
+      className="dmFinishedCard dmExternalFinishedCard"
+      onClick={handleCardClick}
+      style={{ cursor: 'pointer' }}
+      title={`Abrir configurações de ${job.game.title}`}
+    >
       {/* Background artwork blur */}
       <div className="dmGlassBgContainer">
         <CachedImage
@@ -116,6 +149,10 @@ export default function ExternalFinishedCard({
           </div>
 
           <div className="dmFinishedActions">
+            <CardLinkButtons
+              pageUrl={gameSiteUrl(job.game)}
+              storeName={job.game.providerName}
+            />
             {/* Link to Source / Updates / Saves */}
             <Link
               to={`/external-games?installation=${job.installationId}`}

@@ -23,10 +23,19 @@ import type {
 } from 'common/types/plugins'
 import { bytes } from 'frontend/screens/ExternalGames/shared'
 import ExternalStoreLogo from '../ExternalStoreLogo'
+import {
+  CardLinkButtons,
+  gameSiteUrl
+} from 'frontend/components/UI/CardLinkButtons'
 import { useExternalGameCover } from '../../hooks/useExternalGameCover'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import CachedImage from 'frontend/components/UI/CachedImage'
 import DirectDownloadWait from 'frontend/components/DirectDownloadWait'
+import {
+  buildExternalFallbackGame,
+  requestOpenGameInlineSettings,
+  shouldIgnoreCardNavigationClick
+} from 'frontend/helpers/openGameInlineSettings'
 import '../DownloadManagerItem/index.css'
 import './index.css'
 
@@ -339,9 +348,29 @@ export default function ExternalActiveCard({
           job.status
         )))
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (shouldIgnoreCardNavigationClick(e.target)) return
+    requestOpenGameInlineSettings(
+      {
+        appName:
+          job.old?.appName ||
+          (job.installationId ? `external-${job.installationId}` : undefined),
+        runner: 'sideload',
+        title: job.game.title,
+        fallbackGame: buildExternalFallbackGame(job, coverUrl),
+        allowTransient: true,
+        fromDownloads: true
+      },
+      navigate
+    )
+  }
+
   return (
     <div
       className={`dmActiveCard dmExternalActiveCard${isManualWait ? ' dmManualWaitCard' : ''}${job.error || job.spacePlan || job.oldRemoved || isManualWait ? ' dmExternalExpanded' : ''}`}
+      onClick={handleCardClick}
+      style={{ cursor: 'pointer' }}
+      title={`Abrir configurações de ${job.game.title}`}
     >
       {/* Background blur artwork */}
       <div className="dmGlassBgContainer">
@@ -452,6 +481,10 @@ export default function ExternalActiveCard({
             </div>
             <div className="dmActiveActionsRow">
               <div className="dmActiveActionsLeft">
+                <CardLinkButtons
+                  pageUrl={gameSiteUrl(job.game)}
+                  storeName={job.game.providerName}
+                />
                 <button
                   type="button"
                   className="dmActiveSelectArchiveBtn dmResumeDownloadBtn"
@@ -646,6 +679,10 @@ export default function ExternalActiveCard({
             {/* Unified Bottom Actions Row */}
             <div className="dmActiveActionsRow">
               <div className="dmActiveActionsLeft">
+                <CardLinkButtons
+                  pageUrl={gameSiteUrl(job.game)}
+                  storeName={job.game.providerName}
+                />
                 {!isTorboxTransport(job.transport) && (
                   <button
                     type="button"

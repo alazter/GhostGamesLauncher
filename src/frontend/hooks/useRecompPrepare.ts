@@ -1,6 +1,11 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import ContextProvider from 'frontend/state/ContextProvider'
 import type { RecompState } from 'common/types/recomp'
+import {
+  recompProgressInfo,
+  recompStepLabel,
+  useTicker
+} from 'frontend/helpers/recompProgress'
 
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).replace(
@@ -77,31 +82,37 @@ export default function useRecompPrepare(recompId?: string) {
     }
   }
 
-  const progress =
-    job && job.total > 0 ? Math.round((job.bytes / job.total) * 100) : undefined
+  // O relógio anda sozinho enquanto trabalha: tempo na etapa e o aviso de "sem sinal" se o backend parar.
+  const now = useTicker(preparing)
+  const info = job && preparing ? recompProgressInfo(job, now) : undefined
+  const progress = info?.percent
   const label = preparing
-    ? `Preparando${progress !== undefined ? ` ${progress}%` : ''}${job?.message ? ` · ${job.message}` : '…'}`
+    ? `${info?.line || 'Preparando…'}${job?.message ? ` · ${job.message}` : ''}${job?.current ? ` · ${job.current}` : ''}`
     : 'Preparar o recomp (montar o jogo a partir da sua ROM)'
 
   // Tag do card na Biblioteca: o que está acontecendo agora, como no card de download.
   const phase = !job
     ? undefined
-    : job.status === 'queued'
-      ? 'Na fila'
-      : job.status === 'downloading'
-        ? job.update
-          ? 'Atualizando'
-          : 'Baixando'
-        : job.status === 'verifying' || job.status === 'extracting'
-          ? 'Instalando'
-          : job.status === 'preparing'
-            ? 'Recompilando'
-            : undefined
+    : recompStepLabel(job, {
+        queued: 'Na fila',
+        downloading: 'Baixando',
+        verifying: 'Conferindo',
+        extracting: 'Instalando',
+        preparing: 'Recompilando',
+        done: '',
+        error: ''
+      }) || undefined
   const badge = preparing
     ? `${phase || 'Recompilando'}${progress !== undefined ? ` ${progress}%` : ''}`
     : needsPrepare
       ? 'Precisa preparar'
       : undefined
+  // Segunda linha da tag: velocidade e tempo restante (ou o tempo na etapa), e o aviso se parou de responder.
+  const badgeDetail = info
+    ? info.stalled ||
+      [info.speed, info.eta || info.elapsed].filter(Boolean).join(' · ') ||
+      undefined
+    : undefined
 
   return {
     needsPrepare,
@@ -111,6 +122,9 @@ export default function useRecompPrepare(recompId?: string) {
     /** Recomp ainda não pronto para jogar: a capa fica cinza até o fim. */
     busy: preparing || needsPrepare,
     progress: preparing ? progress : undefined,
-    badge
+    badge,
+    badgeDetail,
+    /** Sem sinal do trabalho há muito tempo: a tag fica amarela. */
+    stalled: Boolean(info?.stalled)
   }
 }

@@ -62,6 +62,10 @@ export interface ReleaseQuery {
 
 export interface ReleaseCatalog {
   collectionWarning?: string
+  /** Saved data shown at once while a background refresh of the source runs. */
+  updating?: boolean
+  /** Search only: results outside the active filter are listed after the rest. */
+  searchNote?: string
   products: ReleaseProduct[]
   filters: ReleaseCategory[]
   hasMore: boolean

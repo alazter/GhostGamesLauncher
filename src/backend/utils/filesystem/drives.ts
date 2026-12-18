@@ -1,7 +1,7 @@
 import { exec } from 'child_process'
 import { promisify } from 'util'
 import { existsSync, statfsSync } from 'graceful-fs'
-import { readdir, stat } from 'fs/promises'
+import { access, readdir, stat, statfs } from 'fs/promises'
 import { join } from 'path'
 import type { StorageDrive } from 'common/types/ipc'
 import type { Runner } from 'common/types'
@@ -163,19 +163,26 @@ export async function getAvailableStorageDrives(
       'Y',
       'Z'
     ]
-    for (const char of letters) {
-      const letter = `${char}:`
-      if (seenLetters.has(letter)) continue
-      const root = `${letter}\\`
-      if (existsSync(root)) {
+    // Sondagem assíncrona e em paralelo: existsSync/statfsSync travavam o processo principal (e qualquer
+    // clique, como o Instalar do recomp) enquanto um HD parado acordava.
+    const exists = async (target: string) =>
+      access(target).then(
+        () => true,
+        () => false
+      )
+    const probes = await Promise.all(
+      letters.map(async (char) => {
+        const letter = `${char}:`
+        if (seenLetters.has(letter)) return undefined
+        const root = `${letter}\\`
+        if (!(await exists(root))) return undefined
         let freeSpace = 0
         let totalSpace = 0
         try {
-          const stats = statfsSync(root)
+          const stats = await statfs(root)
           freeSpace = stats.bfree * stats.bsize
           totalSpace = stats.blocks * stats.bsize
         } catch {}
-
         const label = labels[letter] || 'Disco Local'
         const userCustomPath = userConfiguredPaths[letter]?.trim()
         let targetPath =
@@ -184,23 +191,27 @@ export async function getAvailableStorageDrives(
             ? join(letter, 'SteamLibrary', 'steamapps', 'common')
             : join(letter, 'Games', 'Ghost'))
         if (!userCustomPath) {
-          if (existsSync(join(letter, 'SteamLibrary', 'steamapps', 'common'))) {
+          if (
+            await exists(join(letter, 'SteamLibrary', 'steamapps', 'common'))
+          ) {
             targetPath = join(letter, 'SteamLibrary', 'steamapps', 'common')
-          } else if (existsSync(join(letter, 'Steam', 'steamapps', 'common'))) {
+          } else if (
+            await exists(join(letter, 'Steam', 'steamapps', 'common'))
+          ) {
             targetPath = join(letter, 'Steam', 'steamapps', 'common')
           }
         }
-
-        drives.push({
+        return {
           letter,
           label,
           name: `${label} (${letter})`,
           freeSpace,
           totalSpace,
           path: targetPath
-        })
-      }
-    }
+        }
+      })
+    )
+    for (const drive of probes) if (drive) drives.push(drive)
   } else {
     const userHome = process.env.USERPROFILE || process.env.HOME || ''
     drives.push({

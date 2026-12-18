@@ -112,3 +112,46 @@ it('compares numeric versions without treating unknown formats as new releases',
   expect(isNewerRelease('1.0', 'Build 124')).toBe(false)
   expect(isNewerRelease('unknown', '2026-09-15')).toBe(false)
 })
+
+// Só 7z aqui: o extract-zip não termina arquivos grandes no Node 26 do Jest (no Node 24 do Electron termina;
+// o progresso do .zip foi conferido com 1,5 GB rodando no Node do Electron).
+it.each(['7z'])(
+  'reports extraction progress (done/total and the file) for a %s',
+  async (format) => {
+    const sevenZip = await resolve7zPath()
+    if (!sevenZip)
+      throw new Error('Install 7-Zip to run archive progress integration tests.')
+    const source = join(root, 'src')
+    await mkdir(join(source, 'Gran Turismo 7'), { recursive: true })
+    // Dados aleatórios (não comprimem) para o pacote ter tamanho de verdade.
+    const { randomBytes } = await import('crypto')
+    await writeFile(
+      join(source, 'Gran Turismo 7', 'gt.vol'),
+      randomBytes(6 * 1024 * 1024)
+    )
+    await writeFile(join(source, 'Gran Turismo 7', 'eboot.bin'), 'eboot')
+    const archive = join(root, `rom.${format}`)
+    await promisify(execFile)(sevenZip, [
+      'a',
+      `-t${format}`,
+      '-mx=1',
+      archive,
+      join(source, 'Gran Turismo 7')
+    ])
+    const calls: Array<{ done: number; total: number; file?: string }> = []
+    const output = join(root, 'out')
+    await extractGame(archive, output, undefined, 'windows', (done, total, file) =>
+      calls.push({ done, total, file })
+    )
+    expect(calls.length).toBeGreaterThanOrEqual(2)
+    const last = calls[calls.length - 1]
+    expect(last.total).toBeGreaterThan(5 * 1024 * 1024)
+    expect(last.done).toBe(last.total)
+    for (let i = 1; i < calls.length; i++)
+      expect(calls[i].done).toBeGreaterThanOrEqual(calls[i - 1].done)
+    expect(
+      await readFile(join(output, 'Gran Turismo 7', 'eboot.bin'), 'utf8')
+    ).toBe('eboot')
+  },
+  30000
+)

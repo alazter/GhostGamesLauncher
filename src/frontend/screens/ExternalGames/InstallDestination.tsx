@@ -6,6 +6,7 @@ import {
   faClock,
   faFolder,
   faFolderOpen,
+  faHardDrive,
   faPlus,
   faShieldAlt
 } from '@fortawesome/free-solid-svg-icons'
@@ -30,6 +31,21 @@ type Props = {
   /** Adiciona o jogo à fila manual em Downloads ("Baixar mais tarde") sem iniciar o download. */
   onQueueLater?: () => void
   isQueuedLater?: boolean
+  /** false esconde o botão principal (a ação fica em outro lugar, ex.: Instalar da versão do recomp). */
+  showAction?: boolean
+  /** Linha extra abaixo do seletor (ex.: pasta final do recomp). */
+  hint?: string
+  /** Nome de cada pasta na lista (ex.: rótulo do HD detectado: "Jogos (T:)"). */ pathLabels?: Record<
+    string,
+    string
+  >
+  /** Espaço livre já conhecido por pasta (ex.: lido do HD na detecção); evita abrir o PowerShell para cada uma. */
+  knownFree?: Record<string, number>
+
+  /**
+   * "inline": seletor compacto para ficar na mesma linha dos botões (ex.: Instalar/histórico/pasta/GitHub do recomp).   * Gerenciar/Adicionar pasta ficam no topo do card (quem usa o seletor mostra); dica e GhostShield ficam no tooltip.
+   */
+  variant?: 'inline'
 }
 
 export default function InstallDestination(props: Props) {
@@ -37,6 +53,7 @@ export default function InstallDestination(props: Props) {
   const pathsKey = JSON.stringify([
     ...new Set([...props.paths, props.value].filter(Boolean))
   ])
+  const knownFreeKey = JSON.stringify(props.knownFree || {})
   const [space, setSpace] = useState<{
     key: string
     values: Record<string, number | undefined>
@@ -49,8 +66,11 @@ export default function InstallDestination(props: Props) {
       const generation = ++request
       setSpace({ key: pathsKey, values: {}, loading: true })
       const paths = JSON.parse(pathsKey) as string[]
+      const known = JSON.parse(knownFreeKey) as Record<string, number>
       const entries = await Promise.all(
         paths.map(async (path) => {
+          if (Number.isFinite(known[path]) && known[path] > 0)
+            return [path, known[path]] as const
           try {
             const data = await window.api.checkDiskSpace(path)
             return [
@@ -77,7 +97,7 @@ export default function InstallDestination(props: Props) {
       current = false
       window.removeEventListener('focus', refresh)
     }
-  }, [pathsKey])
+  }, [pathsKey, knownFreeKey])
   const free = space.key === pathsKey ? space.values[props.value] : undefined
   const loading = space.key !== pathsKey || space.loading
   const required = installedSizeBytes(props.installedSize)
@@ -88,18 +108,96 @@ export default function InstallDestination(props: Props) {
     required !== undefined &&
     free < required
   const paths = JSON.parse(pathsKey) as string[]
+  const optionText = (path: string) =>
+    `${props.pathLabels?.[path] ? `${props.pathLabels[path]} · ` : ''}${path}${
+      path === props.installedDirectory ? ' (Pasta atual do jogo)' : ''
+    }${
+      space.values[path] !== undefined && space.key === pathsKey
+        ? ` — ${freeSpaceLabel(space.values[path])}`
+        : ''
+    }`
+
+  if (props.variant === 'inline') {
+    const warning = insufficient
+      ? `Espaço insuficiente para o jogo instalado (${props.installedSize}). Escolha outro HD ou libere espaço no disco.`
+      : ''
+    const tooltip = [
+      `Instalar em: ${props.value || 'selecione um HD'}`,
+      'O HD escolhido vira o padrão dos próximos recomps até você trocar aqui',
+      loading ? 'Consultando espaço…' : freeSpaceLabel(free),
+      props.hint,
+      warning,
+      'Instalação automatizada · GhostShield'
+    ]
+      .filter(Boolean)
+      .join('\n')
+    return (
+      <span className="gdpInlineDestination">
+        <span
+          className={`gdpDestination gdpDestinationInline${insufficient ? ' insufficient' : ''}`}
+          title={tooltip}
+        >
+          <FontAwesomeIcon icon={faHardDrive} aria-hidden="true" />
+          <select
+            id={id}
+            value={props.value}
+            aria-label="Instalar em (HD/pasta)"
+            aria-describedby={`${id}-free`}
+            onChange={(e) => props.onChange(e.target.value)}
+          >
+            {paths.map((path) => (
+              <option key={path} value={path}>
+                {optionText(path)}
+              </option>
+            ))}
+          </select>
+          <span className="gdpSelectedPath" aria-hidden="true">
+            {props.value || 'Selecione um HD'}
+          </span>
+          <span className="gdpFreeSpace" id={`${id}-free`} role="status">
+            {loading
+              ? 'Consultando…'
+              : insufficient
+                ? `${freeSpaceLabel(free)} · sem espaço`
+                : freeSpaceLabel(free)}
+          </span>
+          <FontAwesomeIcon
+            className="gdpDestinationChevron"
+            icon={faChevronDown}
+            aria-hidden="true"
+          />
+        </span>
+        {warning && (
+          <span className="gdpInlineWarning" role="alert">
+            {warning}
+          </span>
+        )}
+      </span>
+    )
+  }
 
   return (
     <>
       <div className="gdpInstallHeading">
         <label htmlFor={id}>Instalar em</label>
-        <button
-          type="button"
-          className="gdpButton gdpTextButton"
-          onClick={props.onManage}
-        >
-          <FontAwesomeIcon icon={faFolderOpen} /> Gerenciar pastas
-        </button>
+        <span className="gdpInstallHeadingActions">
+          <button
+            type="button"
+            className="gdpButton gdpTextButton"
+            title="Gerenciar as pastas de instalação"
+            onClick={props.onManage}
+          >
+            <FontAwesomeIcon icon={faFolderOpen} /> Gerenciar pastas
+          </button>
+          <button
+            type="button"
+            className="gdpButton gdpTextButton"
+            title="Adicionar uma pasta/HD de instalação"
+            onClick={props.onAdd}
+          >
+            <FontAwesomeIcon icon={faPlus} /> Adicionar pasta
+          </button>
+        </span>
       </div>
       {props.status && (
         <p className="gdpInstallStatus" role="status">
@@ -117,13 +215,7 @@ export default function InstallDestination(props: Props) {
           >
             {paths.map((path) => (
               <option key={path} value={path}>
-                {path}
-                {path === props.installedDirectory
-                  ? ' (Pasta atual do jogo)'
-                  : ''}
-                {space.values[path] !== undefined && space.key === pathsKey
-                  ? ` — ${freeSpaceLabel(space.values[path])}`
-                  : ''}
+                {optionText(path)}
               </option>
             ))}
           </select>
@@ -140,16 +232,18 @@ export default function InstallDestination(props: Props) {
           />
         </div>
         <div className="gdpInstallActionGroup">
-          <button
-            type="button"
-            className={`gdpButton gdpPrimary${props.isPlaying ? ' play' : ''}`}
-            onClick={props.onAction}
-            disabled={props.busy || insufficient}
-            aria-describedby={insufficient ? `${id}-warning` : undefined}
-          >
-            <FontAwesomeIcon icon={props.actionIcon} />{' '}
-            {props.busy ? 'Preparando…' : props.actionLabel}
-          </button>
+          {props.showAction !== false && (
+            <button
+              type="button"
+              className={`gdpButton gdpPrimary${props.isPlaying ? ' play' : ''}`}
+              onClick={props.onAction}
+              disabled={props.busy || insufficient}
+              aria-describedby={insufficient ? `${id}-warning` : undefined}
+            >
+              <FontAwesomeIcon icon={props.actionIcon} />{' '}
+              {props.busy ? 'Preparando…' : props.actionLabel}
+            </button>
+          )}
           {!props.isPlaying && props.onQueueLater && (
             <button
               type="button"
@@ -174,6 +268,7 @@ export default function InstallDestination(props: Props) {
           )}
         </div>
       </div>
+      {props.hint && <p className="gdpInstallStatus">{props.hint}</p>}
       {insufficient && (
         <p className="gdpSpaceWarning" role="alert" id={`${id}-warning`}>
           Espaço insuficiente para o jogo instalado ({props.installedSize}).
@@ -185,13 +280,6 @@ export default function InstallDestination(props: Props) {
           <FontAwesomeIcon icon={faShieldAlt} /> Instalação automatizada ·
           GhostShield
         </span>
-        <button
-          type="button"
-          className="gdpButton gdpTextButton"
-          onClick={props.onAdd}
-        >
-          <FontAwesomeIcon icon={faPlus} /> Adicionar pasta
-        </button>
       </div>
     </>
   )

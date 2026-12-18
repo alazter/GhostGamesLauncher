@@ -5,7 +5,7 @@ import { UNVERIFIED_PACKAGE_SUFFIX } from './externalFiles'
 type ArchiveKind = 'zip' | 'rar' | '7z' | 'tar'
 const ARCHIVES = /\.(zip|rar|7z|tar)$/i
 const ROMS =
-  /\.(zip|rar|7z|tar|nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue)$/i
+  /\.(zip|rar|7z|tar|nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue|gba|gbc|gb|sfc|smc|nes|z64|n64|v64|md|gen|sms|gg|pce|gdi|cdi|xiso)$/i
 
 /** Extensão de pacote pelo nome do arquivo (ROMs aceitam também NSP/XCI/NSZ/XCZ). */
 function archiveExtensionFromName(

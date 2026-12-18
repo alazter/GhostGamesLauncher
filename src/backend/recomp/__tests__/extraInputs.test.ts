@@ -173,6 +173,74 @@ describe('arquivos extras que o recomp pede', () => {
     )
   })
 
+  it('acha o pacote XBLA sem extensão mesmo quando o recomp cita .iso/.xex (Battlefield 1943)', async () => {
+    const entry = entryOf(
+      app(
+        'bf1943',
+        'x360',
+        [
+          {
+            id: 'game',
+            label:
+              'Your Battlefield 1943 (Xbox 360) package: the single file in 5841097E\\000D0000.',
+            formats: [{ type: 'file', extensions: ['iso', 'xex'] }],
+            check: { ids: ['5841097E'] }
+          }
+        ],
+        ['--install_game={input:game}']
+      )
+    )
+    const head = Buffer.alloc(0x10000)
+    head.write('LIVE', 0, 'latin1')
+    head.writeUInt32BE(0x000d0000, 0x344)
+    head.writeUInt32BE(0x5841097e, 0x360)
+    const rel =
+      'xbox360/Battlefield 1943 (World) (XBLA)/5841097E/000D0000/945CD965D6B2B2584A9C06CE16F38A075A6D390558'
+    put(rel, head)
+    const match = await matchRom(entry, await scanRomFolder(folder))
+    expect(match?.path).toBe(join(folder, rel))
+  })
+
+  it('em formato da plataforma que o recomp não cita, só aceita com o conteúdo confirmando (dump), nunca só pelo nome', async () => {
+    const withDump = entryOf(
+      app(
+        'supergame',
+        'snes',
+        [
+          {
+            id: 'game',
+            label: 'Your Super Game (USA) ROM.',
+            formats: [{ type: 'file', extensions: ['sfc'] }],
+            dumps: [{ name: 'Super Game (USA)', size: 4096, crc32: '02fb8d56' }]
+          }
+        ],
+        ['--rom={input:game}']
+      )
+    )
+    put('snes/qualquer nome.smc', 'S'.repeat(4096))
+    const files = await scanRomFolder(folder)
+    expect((await matchRom(withDump, files))?.path).toBe(
+      join(folder, 'snes', 'qualquer nome.smc')
+    )
+
+    const nameOnly = entryOf(
+      app(
+        'othergame',
+        'snes',
+        [
+          {
+            id: 'game',
+            label: 'Your Other Game (USA) ROM.',
+            formats: [{ type: 'file', extensions: ['sfc'] }]
+          }
+        ],
+        ['--rom={input:game}']
+      )
+    )
+    put('snes/Other Game (USA).smc', 'O'.repeat(4096))
+    expect(await matchRom(nameOnly, await scanRomFolder(folder))).toBeUndefined()
+  })
+
   it('acha o arquivo citado pelo nome exato e a BIOS do Saturn na pasta bios', async () => {
     const entry = entryOf(
       app(

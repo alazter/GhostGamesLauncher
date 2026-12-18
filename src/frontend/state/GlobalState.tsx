@@ -156,6 +156,11 @@ const loadCurrentCategories = () => {
 }
 
 import { attachGameOverrides } from '../helpers/gameOverrides'
+import {
+  GAME_DISK_SIZE_CHANGING_STATUSES,
+  gameDiskSizeKey,
+  invalidateGameDiskSize
+} from '../helpers/gameDiskSizeCache'
 
 type GameOverride = NonNullable<GameInfo['overrides']>
 
@@ -1300,6 +1305,12 @@ export class GlobalState extends PureComponent<Props> {
   }: GameStatus) => {
     const { libraryStatus } = this.state
     const currentApp = libraryStatus.find((game) => game.appName === appName)
+
+    // Instalar/atualizar/mover/reparar muda o tamanho em disco: invalida o
+    // valor salvo para o card "Tamanho" remedir na próxima abertura.
+    if (GAME_DISK_SIZE_CHANGING_STATUSES.includes(status)) {
+      invalidateGameDiskSize(gameDiskSizeKey(runner, appName))
+    }
 
     if (['error', 'done'].includes(status)) {
       this.setState((previous: StateProps) => ({

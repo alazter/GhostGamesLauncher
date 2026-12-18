@@ -61,6 +61,31 @@ export const ROM_SOURCES = [
       'gst.prod.dl.playstation.net',
       'gs2.sony.net'
     ] as readonly string[]
+  },
+  {
+    id: 'com.ghost.retrovault-source',
+    name: 'RetroVault',
+    domain: 'retrovault.ch',
+    hosts: [
+      'cdn.retrovault.ch',
+      'dl.retrovault.ch',
+      'akirabox.com',
+      'filecrypt.cc',
+      'filecrypt.co',
+      'megaup.net'
+    ] as readonly string[]
+  },
+  {
+    id: 'com.ghost.vimm-source',
+    name: "Vimm's Lair",
+    domain: 'vimm.net',
+    hosts: [
+      'dl.vimm.net',
+      'dl2.vimm.net',
+      'dl3.vimm.net',
+      'download2.vimm.net',
+      'download3.vimm.net'
+    ] as readonly string[]
   }
 ] as const
 export const ROM_DIRECT_ID = 'rom-browser-direct'

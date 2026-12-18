@@ -1,11 +1,14 @@
 import './index.css'
 
-type Kind = 'left' | 'right' | 'close'
+type Kind = 'left' | 'right' | 'close' | 'external'
 
 const PATHS: Record<Kind, string> = {
   left: 'M15 4 L7 12 L15 20',
   right: 'M9 4 L17 12 L9 20',
-  close: 'M6 6 L18 18 M18 6 L6 18'
+  close: 'M6 6 L18 18 M18 6 L6 18',
+  // Quadrado com seta saindo (abrir link externo no navegador).
+  external:
+    'M14 4 H20 V10 M20 4 L11 13 M18 14 V18 A2 2 0 0 1 16 20 H6 A2 2 0 0 1 4 18 V8 A2 2 0 0 1 6 6 H10'
 }
 
 /**

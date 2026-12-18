@@ -52,7 +52,7 @@ import { syncLocalStorageToBackend } from 'frontend/utils/localStorageBackup'
 import { checkTodayReleases } from 'frontend/helpers/releasesScanner'
 import './native.css'
 import './catalog.css'
-import ReleaseNavigation from './ReleaseNavigation'
+import ReleaseNavigation, { ReleaseSyncLight } from './ReleaseNavigation'
 import ReleaseDetails from './ReleaseDetails'
 import ReleaseCollectorPicker from './ReleaseCollectorPicker'
 import { ReleaseDrmBadge } from './ReleaseDrm'
@@ -288,6 +288,7 @@ export default function NativeReleases() {
     'forward' | 'backward' | null
   >(null)
   const [reload, setReload] = useState(0)
+  const [syncing, setSyncing] = useState(false)
   const [tracked, setTracked] = useState(getTrackedReleases)
   const [selected, setSelected] = useState<ReleaseProduct | null>(null)
   const [detailBusy, setDetailBusy] = useState(false)
@@ -327,6 +328,7 @@ export default function NativeReleases() {
   const loadedCursors = useRef(new Set<string>())
   const dialog = useRef<HTMLDialogElement>(null)
   const generation = useRef(0)
+  const activeQuery = useRef<ReleaseQuery | null>(null)
   const detailGeneration = useRef(0)
   const playRequested = useRef<string | null>(null)
   const selectedId = selected?.id
@@ -457,8 +459,70 @@ export default function NativeReleases() {
     }
   }
 
+  // Opens the site's search page in the background so the first search of
+  // the session answers in about a second; the calendar is not held up.
+  const warmSearch = useCallback(() => {
+    void window.api.releasesWarmSearch?.(prefs.region)?.catch(() => undefined)
+  }, [prefs.region])
+  useEffect(() => {
+    warmSearch()
+  }, [warmSearch])
+
   const isSourceVerificationNotice = (message?: string) =>
     /verificação|verification|captcha/i.test(message || '')
+
+  /** Reads the source again without clearing the list. A fresh answer
+   * replaces it; a failure only changes what is shown when the list on
+   * screen was saved data waiting for this read (wasUpdating). */
+  const silentRefresh = useCallback(
+    (query: ReleaseQuery, current: number, wasUpdating: boolean) => {
+      if (generation.current !== current) return
+      setSyncing(true)
+      // Pages the user already appended must not be thrown away by the swap
+      const keepPages = () => loadedCursors.current.size > 0
+      void window.api
+        .releasesCatalog({ ...query, refresh: true })
+        .then((fresh) => {
+          if (generation.current !== current) return
+          if (!fresh.stale || wasUpdating) {
+            if (keepPages())
+              setCatalog((shown) =>
+                shown
+                  ? {
+                      ...shown,
+                      updating: false,
+                      stale: fresh.stale,
+                      warning: fresh.warning,
+                      fetchedAt: fresh.fetchedAt
+                    }
+                  : fresh
+              )
+            else {
+              setCatalog(fresh)
+              setError('')
+            }
+          }
+        })
+        .catch(() => {
+          if (generation.current !== current || !wasUpdating) return
+          setCatalog((shown) =>
+            shown
+              ? {
+                  ...shown,
+                  updating: false,
+                  stale: true,
+                  warning:
+                    'Não foi possível atualizar agora. Exibindo lançamentos salvos.'
+                }
+              : shown
+          )
+        })
+        .finally(() => {
+          if (generation.current === current) setSyncing(false)
+        })
+    },
+    []
+  )
 
   const verifySourceAccess = useCallback(async () => {
     if (sourceVerifyingRef.current) return
@@ -574,6 +638,8 @@ export default function NativeReleases() {
     setError('')
     setFailedPageDirection(null)
     if (view === 'tracking') {
+      activeQuery.current = null
+      setSyncing(false)
       setBusy(false)
       return
     }
@@ -591,12 +657,26 @@ export default function NativeReleases() {
       tag: appliedTag,
       refresh: reload > 0
     }
+    activeQuery.current = query
+    setSyncing(false)
     void window.api
       .releasesCatalog(query)
       .then((result) => {
         if (generation.current !== current) return
         if (view === 'calendar' && !term) initialCalendarAnchor.current = date
         setCatalog(result)
+        // Saved data is shown at once (updating) while the slow source is read
+        // in the background; a cold read that missed the source is retried
+        // once quietly. A real failure is only reported after that read.
+        if (result.updating) silentRefresh(query, current, true)
+        else if (
+          result.stale &&
+          result.warning &&
+          !isSourceVerificationNotice(result.warning)
+        ) {
+          setSyncing(true)
+          setTimeout(() => silentRefresh(query, current, false), 2500)
+        }
       })
       .catch((error) => {
         if (generation.current === current) {
@@ -623,7 +703,8 @@ export default function NativeReleases() {
     date,
     term,
     appliedTag,
-    reload
+    reload,
+    silentRefresh
   ])
 
   useEffect(() => {
@@ -814,7 +895,8 @@ export default function NativeReleases() {
           ).values()
         ]
       : catalog?.products || [],
-    platformNames
+    // Search results are ordered by the filter in the backend, never hidden by it
+    view !== 'tracking' && term ? [] : platformNames
   )
   const sections = useMemo(() => {
     if (view === 'hot' || term)
@@ -1089,11 +1171,65 @@ export default function NativeReleases() {
     }
   }, [catalog, view, term, prefs.layout])
 
+  // Sync light next to the "Lançamentos" name: green = fresh from the
+  // source, yellow = reading it, red = saved data or no answer (click retries).
+  const sourceOffline =
+    view !== 'tracking' && (Boolean(error) || Boolean(catalog?.stale))
+  const sourceSyncing =
+    view !== 'tracking' && (busy || syncing || Boolean(catalog?.updating))
+  const syncedAt = catalog?.fetchedAt ? new Date(catalog.fetchedAt) : null
+  // Clicking the light reads the source in the background: the list stays
+  const syncNow = () => {
+    const query = activeQuery.current
+    if (query) silentRefresh(query, generation.current, false)
+    else setReload((value) => value + 1)
+  }
+  const syncLight: ReleaseSyncLight | undefined =
+    view === 'tracking'
+      ? undefined
+      : sourceSyncing
+        ? { state: 'syncing', title: 'Sincronizando com o Releases.com…' }
+        : sourceOffline
+          ? {
+              state: 'offline',
+              title:
+                'Exibindo dados salvos. O Ghost vai tentar de novo; clique para sincronizar agora.',
+              onSync: syncNow
+            }
+          : catalog
+            ? {
+                state: 'synced',
+                title:
+                  syncedAt && !Number.isNaN(syncedAt.getTime())
+                    ? `Sincronizado com o Releases.com às ${syncedAt.toLocaleTimeString(
+                        'pt-BR',
+                        { hour: '2-digit', minute: '2-digit' }
+                      )}. Clique para sincronizar agora.`
+                    : 'Sincronizado com o Releases.com. Clique para sincronizar agora.',
+                onSync: syncNow
+              }
+            : undefined
+  const autoRetry =
+    sourceOffline &&
+    !sourceSyncing &&
+    !isSourceVerificationNotice(catalog?.warning) &&
+    !isSourceVerificationNotice(error)
+  // While red, try the source again quietly every 2 minutes
+  useEffect(() => {
+    if (!autoRetry) return
+    const timer = window.setInterval(() => {
+      const query = activeQuery.current
+      if (query) silentRefresh(query, generation.current, false)
+    }, 2 * 60_000)
+    return () => window.clearInterval(timer)
+  }, [autoRetry, silentRefresh])
+
   return (
     <main
       className={`NativeReleases NativeReleases--${prefs.theme}${calendarExpanded ? ' NativeReleases--expanded' : ''}`}
     >
       <ReleaseNavigation
+        sync={syncLight}
         categories={categories}
         category={prefs.category}
         platforms={prefs.platforms}
@@ -1159,6 +1295,7 @@ export default function NativeReleases() {
               aria-label="Buscar lançamentos"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
+              onFocus={warmSearch}
               placeholder="Buscar jogos, filmes, séries e muito mais…"
             />
             {search && (
@@ -1230,6 +1367,16 @@ export default function NativeReleases() {
               <Icon icon={faXmark} />
             </button>
           </div>
+        )}
+        {catalog?.updating && (
+          <p className="nr-notice" role="status">
+            Atualizando lançamentos…
+          </p>
+        )}
+        {term && catalog?.searchNote && (
+          <p className="nr-notice" role="status">
+            {catalog.searchNote}
+          </p>
         )}
         {catalog?.collectionWarning && (
           <p className="nr-notice" role="status">

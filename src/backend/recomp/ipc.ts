@@ -35,8 +35,21 @@ export function registerRecompIPC() {
   addHandler('recompPendingUpdates', () => manager.pendingUpdates())
   addHandler('recompCheckUpstream', () => manager.checkUpstream())
   addHandler('recompSyncUpstream', () => manager.syncUpstream())
-  addHandler('recompInstall', (_event, id) => manager.install(id))
-  addHandler('recompQueueManual', (_event, id) => manager.queueManual(id))
+  addHandler('recompInstall', (_event, id, chosenFolder) =>
+    manager.install(id, chosenFolder)
+  )
+  addHandler('recompInstallRoot', (_event, chosenFolder) =>
+    manager.installRootFor(chosenFolder)
+  )
+  addHandler('recompMoveRoot', (_event, chosenFolder) =>
+    manager.moveRootFor(chosenFolder)
+  )
+  addHandler('recompMigrate', (_event, toId, fromId) =>
+    manager.migrate(toId, fromId)
+  )
+  addHandler('recompQueueManual', (_event, id, chosenFolder) =>
+    manager.queueManual(id, chosenFolder)
+  )
   addHandler('recompRemoveManual', (_event, id) => manager.removeManual(id))
   addHandler('recompStartManual', (_event, id) => manager.startManual(id))
   addHandler('recompReapply', (_event, id) => manager.reapply(id))
@@ -44,10 +57,14 @@ export function registerRecompIPC() {
   addHandler('recompDismissJob', (_event, id) => manager.dismissJob(id))
   addHandler('recompInstallAnyway', (_event, id) => manager.installAnyway(id))
   addHandler('recompExtras', (_event, id) => manager.extras(id))
+  addHandler('recompContentPreview', (_event, id) => manager.contentPreview(id))
   addHandler('recompInstallMod', (_event, id, source, folderIndex) =>
     manager.installMod(id, source, folderIndex)
   )
-  addHandler('recompUninstall', (_event, id) => manager.uninstall(id))
+  addHandler('recompUninstall', (_event, id, confirmed) =>
+    manager.uninstall(id, confirmed === true)
+  )
+  addHandler('recompReinstall', (_event, id) => manager.reinstall(id))
   addHandler('recompSetRom', (_event, id, path) =>
     manager.setManualRom(id, path)
   )

@@ -375,7 +375,11 @@ export class PluginManager {
             ? 'Biblioteca completa ORBISPatches de updates e patches oficiais para PlayStation 4 com busca e download.'
             : id === WIIU_DOWNLOADER_SOURCE_ID
               ? 'Biblioteca completa de jogos, updates, DLCs e demos de Nintendo Wii U via WiiUDownloader / Nintendo NUS com busca e download direto.'
-              : 'Catálogo público experimental e download nativo pelo Ghost. Suporte a ZIP, RAR e 7Z para Windows.'
+              : id === 'com.ghost.retrovault-source'
+                ? 'Catálogo multi-plataforma RetroVault (PS5, PS4, PS3, PS2, PS1, PSP, PS Vita, Switch, Xbox, Nintendo e retro) com busca e download pelo Ghost.'
+                : id === 'com.ghost.vimm-source'
+                  ? "Catálogo preservado Vimm's Lair (PS3, PS2, PS1, PSP, GameCube, Wii, Wii U, N64, SNES, NES, GBA, DS, Dreamcast, Xbox e mais) com busca e download pelo Ghost."
+                  : 'Catálogo público experimental e download nativo pelo Ghost. Suporte a ZIP, RAR e 7Z para Windows.'
     const homepage =
       id === WIIU_DOWNLOADER_SOURCE_ID
         ? WIIU_DOWNLOADER_REPO_URL
@@ -519,11 +523,15 @@ export class PluginManager {
     const check = NetworkGuard.validateUrl(pageUrl, plugin)
     if (!check.allowed || !title.trim())
       throw new Error(check.reason || 'Informe o nome do jogo.')
-    const platform = /dlpsgame|ziperto/i.test(providerId)
+    const platform = /dlpsgame|ziperto|retrovault|vimm/i.test(providerId)
       ? detectPlatformFromTitleOrUrl(
           title,
           pageUrl,
-          /dlpsgame/i.test(providerId) ? 'ps4' : '3ds'
+          /dlpsgame/i.test(providerId)
+            ? 'ps4'
+            : /ziperto/i.test(providerId)
+              ? '3ds'
+              : 'retro'
         )
       : /orbispatches/i.test(providerId)
         ? 'ps4'

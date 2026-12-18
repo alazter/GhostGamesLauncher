@@ -19,7 +19,7 @@ import { sendFrontendMessage } from '../../ipc'
 import { logError, logInfo, LogPrefix, logWarning } from 'backend/logger'
 import { dirname, basename, join, relative, resolve, isAbsolute } from 'path'
 import { homedir } from 'os'
-import { existsSync, rmSync } from 'graceful-fs'
+import { existsSync, mkdirSync, rmSync } from 'graceful-fs'
 import i18next from 'i18next'
 import {
   addShortcuts as addShortcutsUtil,
@@ -365,15 +365,26 @@ export default class SideloadGame implements Game {
         }
       }
 
+      // Recomp instalado pelo Ghost: o RecompManager também guarda a pasta (state.json) e precisa acompanhar.
+      const recomp = gameInfo.install?.recompId
+        ? (await import('backend/recomp/manager')).RecompManager.get()
+        : undefined
+
+      // Regra do Anderson: recomp movido vai para `<HD>\Alazter Games\Recomps\<jogo>`
+      // (reaproveita a pasta Recomps que existir; cria "Alazter Games" e "Recomps" se faltarem).
+      if (recomp) {
+        const recompParent = recomp.moveRootFor(newInstallPath)
+        if (recompParent) {
+          newInstallPath = recompParent
+          mkdirSync(newInstallPath, { recursive: true })
+        }
+      }
+
       logInfo(
         `[SideloadGame] Moving ${gameInfo.title} from ${sourceDir} to ${newInstallPath}`,
         LogPrefix.Backend
       )
 
-      // Recomp instalado pelo Ghost: o RecompManager também guarda a pasta (state.json) e precisa acompanhar.
-      const recomp = gameInfo.install?.recompId
-        ? (await import('backend/recomp/manager')).RecompManager.get()
-        : undefined
       recomp?.beginMove(this.id)
       const moveImpl = isWindows ? moveOnWindows : moveOnUnix
       const moveResult = await moveImpl(newInstallPath, {

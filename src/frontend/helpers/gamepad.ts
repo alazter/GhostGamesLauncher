@@ -12,6 +12,10 @@ import {
   checkNintendo
 } from './gamepad_layouts'
 import { VirtualKeyboardController } from './virtualKeyboard'
+import {
+  normalizeGamepadExitCombo,
+  STANDARD_GAMEPAD_INDEX_TO_BUTTON
+} from 'common/gamepadExitCombo'
 
 const SCROLL_REPEAT_DELAY = 50
 
@@ -20,6 +24,7 @@ const SCROLL_REPEAT_DELAY = 50
  */
 
 let controllerIsDisabled = false
+let controllerRecordingPaused = false
 let currentController = -1
 let webviewHasFocus = false
 
@@ -240,7 +245,7 @@ export const initGamepad = () => {
     pressed: boolean,
     controllerIndex: number
   ) {
-    if (controllerIsDisabled) return
+    if (controllerIsDisabled || controllerRecordingPaused) return
 
     if (!isFocused) {
       // ignore gamepad events if Heroic is not the focused app
@@ -856,10 +861,81 @@ export const initGamepad = () => {
   window.addEventListener('gamepaddisconnected', disconnecthandler)
 }
 
+// Motor auxiliar WGI (navigator.getGamepads) registrado no nível do módulo para
+// funcionar mesmo após recargas HMR e garantir detecção em segundo plano.
+let exitWatchInterval: ReturnType<typeof setInterval> | null = null
+let exitWatchListenerRegistered = false
+
+function stopExitWatch() {
+  if (exitWatchInterval !== null) {
+    clearInterval(exitWatchInterval)
+    exitWatchInterval = null
+  }
+}
+
+function ensureExitWatchListener() {
+  if (exitWatchListenerRegistered || typeof window === 'undefined') return
+  const register = window.api?.handleGamepadExitWatchActive
+  if (typeof register !== 'function') return
+  exitWatchListenerRegistered = true
+  register((_event, config) => {
+    stopExitWatch()
+    const target = normalizeGamepadExitCombo(config?.buttons)
+    if (!config || target.length < 2) return
+    const holdMs = Math.max(40, Math.min(5000, config.holdMs || 120))
+    let armed = false
+    let heldSince = 0
+    let fired = false
+
+    exitWatchInterval = setInterval(() => {
+      if (fired || controllerRecordingPaused) return
+      const pads = navigator.getGamepads?.() || []
+      let comboHeld = false
+      for (const pad of pads) {
+        if (!pad) continue
+        const pressed = new Set<string>()
+        pad.buttons.forEach((btn, idx) => {
+          if (btn?.pressed || (btn && btn.value > 0.5)) {
+            const name = STANDARD_GAMEPAD_INDEX_TO_BUTTON[idx]
+            if (name) pressed.add(name)
+          }
+        })
+        if (target.every((btn) => pressed.has(btn))) {
+          comboHeld = true
+          break
+        }
+      }
+      if (!armed) {
+        if (!comboHeld) armed = true
+        return
+      }
+      if (comboHeld) {
+        if (!heldSince) heldSince = Date.now()
+        if (Date.now() - heldSince >= holdMs) {
+          fired = true
+          stopExitWatch()
+          void window.api
+            .triggerGamepadExitActiveGame?.()
+            .catch(() => undefined)
+        }
+      } else {
+        heldSince = 0
+      }
+    }, 40)
+  })
+}
+
+ensureExitWatchListener()
+
 export const toggleControllerIsDisabled = (value: boolean | undefined) => {
   if (value !== undefined) {
     controllerIsDisabled = value
   } else {
     controllerIsDisabled = !controllerIsDisabled
   }
+}
+
+/** Pausa temporariamente a navegação de UI pelo controle durante a gravação de atalhos. */
+export const setGamepadNavigationPaused = (paused: boolean) => {
+  controllerRecordingPaused = paused
 }

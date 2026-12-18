@@ -1,4 +1,5 @@
 import { externalErrorMessage } from 'common/externalErrors'
+import { isPiratasDefaultStoreSource } from 'common/piratasSources'
 import {
   collectCandidateInstallDirectories,
   isProtectedSystemOrContainerDir,
@@ -2884,12 +2885,219 @@ export class ExternalGames {
     job.bytes = result.totalBytes
     job.total = result.totalBytes
     job.packageDownloaded = true
-    job.status = 'completed'
     job.error = undefined
     job.speed = 0
     report(result.totalBytes, true)
+    await this.registerDirectDirectoryInstallation(
+      job,
+      result.directory,
+      result.tmdPath
+    )
     await this.cleanupJob(job).catch(() => {})
     this.save()
+  }
+
+  private async registerDirectDirectoryInstallation(
+    job: StoredJob,
+    directory: string,
+    entryFile: string
+  ) {
+    const old = job.oldRemoved
+      ? job.old
+      : job.old
+        ? this.installation(job.installationId)
+        : undefined
+    try {
+      await writeFile(
+        join(directory, '.ghost-install.json'),
+        JSON.stringify({ id: job.installationId })
+      )
+    } catch {}
+
+    const library = libraryStore.get('games', [])
+    const previous = findMatchingLibraryGame(library, {
+      appName: old?.appName,
+      oldAppName: job.old?.appName,
+      installationId: job.installationId,
+      directory,
+      executable: entryFile,
+      title: job.game.title
+    })
+    if (previous && previous.runner !== 'sideload') {
+      job.status = 'completed'
+      return
+    }
+
+    const targetAppName =
+      previous?.app_name ||
+      old?.appName ||
+      (job.installationId
+        ? `external-${job.installationId}`
+        : `external-${randomUUID()}`)
+
+    const installed: ExternalInstallation = {
+      packageRootLayout: job.old ? Boolean(job.old.packageRootLayout) : true,
+      id: old?.id || job.installationId,
+      appName: targetAppName,
+      game: {
+        ...job.game,
+        sourceDate: job.game.sourceDate || parseDateToIso(job.game.uploadDate)
+      },
+      directory,
+      executable: entryFile,
+      installedAt: new Date().toISOString(),
+      savePath: old?.savePath,
+      autoBackup: old?.autoBackup ?? true,
+      autoUpdate: old?.autoUpdate ?? true,
+      linkedExisting: old?.linkedExisting,
+      history: [
+        ...(old?.history || []),
+        ...(old
+          ? [
+              {
+                game: old.game,
+                changedAt: new Date().toISOString(),
+                backupId: job.backupId
+              }
+            ]
+          : [])
+      ]
+    }
+
+    const overridesRecord =
+      (gameOverridesStore.get('overrides', {}) as Record<string, any>) || {}
+    const userOverride =
+      overridesRecord[targetAppName] ||
+      (previous ? overridesRecord[previous.app_name] : undefined) ||
+      {}
+
+    const preservedTitle =
+      userOverride.title ||
+      previous?.overrides?.title ||
+      previous?.title ||
+      job.game.title
+    const preservedCover =
+      userOverride.art_cover ||
+      previous?.overrides?.art_cover ||
+      previous?.art_cover ||
+      job.game.coverUrl ||
+      ''
+    const preservedSquare =
+      userOverride.art_square ||
+      previous?.overrides?.art_square ||
+      previous?.art_square ||
+      preservedCover ||
+      ''
+
+    const updatedGame: GameInfo = {
+      ...previous,
+      app_name: targetAppName,
+      title: preservedTitle,
+      runner: 'sideload',
+      art_cover: preservedCover,
+      art_square: preservedSquare,
+      install: {
+        executable: installed.executable,
+        install_path: installed.directory,
+        platform: 'Windows',
+        is_dlc: false
+      },
+      folder_name: installed.directory,
+      is_installed: true,
+      canRunOffline: true,
+      version: job.game.version
+    }
+    if (previous?.overrides || Object.keys(userOverride).length > 0) {
+      updatedGame.overrides = {
+        ...previous?.overrides,
+        ...userOverride
+      }
+    }
+
+    const targetDirNorm = resolve(installed.directory).toLowerCase()
+    const cleanTargetTitle = cleanGameTitle(preservedTitle)
+    const dupTargetTitle = normalizeTitleForDuplicate(preservedTitle)
+    const remainingGames = library.filter((g) => {
+      if (g.app_name === targetAppName) return false
+      if (previous && g.app_name === previous.app_name) return false
+      if (job.old?.appName && g.app_name === job.old.appName) return false
+      if (
+        job.installationId &&
+        g.app_name === `external-${job.installationId}`
+      )
+        return false
+      if (g.runner === 'sideload') {
+        if (
+          g.folder_name &&
+          resolve(g.folder_name).toLowerCase() === targetDirNorm
+        )
+          return false
+        if (
+          g.install?.install_path &&
+          resolve(g.install.install_path).toLowerCase() === targetDirNorm
+        )
+          return false
+        if (
+          cleanTargetTitle &&
+          cleanGameTitle(g.title || '') === cleanTargetTitle
+        )
+          return false
+        if (
+          dupTargetTitle &&
+          normalizeTitleForDuplicate(g.title || '') === dupTargetTitle
+        )
+          return false
+      }
+      return true
+    })
+
+    libraryStore.set('games', [...remainingGames, updatedGame])
+
+    try {
+      writeGhostManifest(installed.directory, {
+        ghostAppId: targetAppName,
+        title: preservedTitle,
+        version: job.game.version,
+        sourceDate:
+          job.game.sourceDate || parseDateToIso(job.game.uploadDate),
+        storeId: job.game.providerId,
+        storeName: job.game.providerName,
+        storePageUrl: job.game.pageUrl,
+        executableRelPath: relative(installed.directory, installed.executable),
+        installedAt: installed.installedAt,
+        downloadSource:
+          job.source?.name || job.manifest?.name || job.game.providerName,
+        transport: job.source?.type || 'direct',
+        coverUrl: preservedCover,
+        saveBackupId: job.backupId
+      })
+    } catch (err) {
+      console.warn(
+        '[Ghost]: Falha não impeditiva ao gravar manifesto oficial:',
+        err
+      )
+    }
+
+    this.state.installations = [
+      ...this.state.installations.filter(
+        (item) => item.id !== installed.id && item.appName !== targetAppName
+      ),
+      installed
+    ]
+    synchronizeExternalVersion(installed.appName, installed.game.version)
+    job.status = 'completed'
+    job.commitStarted = false
+    this.lastHealTime = 0
+    this.save()
+    sendFrontendMessage('refreshLibrary', 'sideload')
+
+    if (
+      isPiratasDefaultStoreSource(job.game.providerId, job.game.providerName)
+    ) {
+      sendFrontendMessage('external-games-assign-piratas', {
+        appName: installed.appName
+      })
+    }
   }
 
   private torrentProvider(providerId: string, sourceId: string, url: string) {
@@ -4228,24 +4436,11 @@ export class ExternalGames {
       this.save()
       sendFrontendMessage('refreshLibrary', 'sideload')
 
-      // Atribuição seletiva à loja "Piratas" exclusivamente para SteamRIP, AnkerGames e Online-Fix
-      const piratasSources = [
-        'anker',
-        'steamrip',
-        'online-fix',
-        'ankergames',
-        'gamebounty',
-        'zeigames',
-        'kryo',
-        'astralgames',
-        'steamunderground'
-      ]
-      const isPiratasEligible = piratasSources.some(
-        (s) =>
-          (job.game.providerId || '').toLowerCase().includes(s) ||
-          (job.game.providerName || '').toLowerCase().includes(s)
-      )
-      if (isPiratasEligible) {
+      // Atribuição padrão à loja "Piratas" para fontes comunitárias/consoles elegíveis
+      // (sem sobrescrever caso o usuário já tenha realocado o jogo para outra loja).
+      if (
+        isPiratasDefaultStoreSource(job.game.providerId, job.game.providerName)
+      ) {
         sendFrontendMessage('external-games-assign-piratas', {
           appName: installed.appName
         })

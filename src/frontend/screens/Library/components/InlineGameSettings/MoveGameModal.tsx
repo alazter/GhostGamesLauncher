@@ -77,6 +77,26 @@ export function getDriveLetter(pathStr: string): string {
   return match ? match[1].toUpperCase() : ''
 }
 
+/** Jogo colocado na página/loja "Recomps" (Edição em Massa ou automático). */
+export function isAssignedToRecompStore(appName: string): boolean {
+  if (!appName || typeof localStorage === 'undefined') return false
+  try {
+    const stores: Array<{ id: string; name: string }> = JSON.parse(
+      localStorage.getItem('heroic_custom_stores') || '[]'
+    )
+    const assignments: Record<string, string> = JSON.parse(
+      localStorage.getItem('heroic_game_assignments') || '{}'
+    )
+    const storeId = assignments[appName]
+    if (!storeId) return false
+    const store = stores.find((s) => s.id === storeId)
+    const text = `${store?.name || ''} ${store?.id || storeId}`.toLowerCase()
+    return text.includes('recomp')
+  } catch {
+    return false
+  }
+}
+
 export function buildDestinationPreview(
   parentPath: string,
   sourceFolder: string
@@ -237,6 +257,35 @@ export default function MoveGameModal({
     [currentInstallDir]
   )
 
+  // Jogo da loja de Recomps: o move vai para `<HD>\Alazter Games\Recomps\<jogo>`.
+  const isRecompGame = useMemo(
+    () =>
+      Boolean(game.install?.recompId) ||
+      (game.app_name || '').startsWith('recomp-') ||
+      isAssignedToRecompStore(game.app_name),
+    [game.install?.recompId, game.app_name]
+  )
+  const [recompParent, setRecompParent] = useState<string>('')
+  useEffect(() => {
+    if (!isRecompGame || !selectedPath) {
+      setRecompParent('')
+      return
+    }
+    let cancelled = false
+    Promise.resolve(window.api.recompMoveRoot?.(selectedPath))
+      .then((root) => {
+        if (!cancelled) setRecompParent(typeof root === 'string' ? root : '')
+      })
+      .catch(() => {
+        if (!cancelled) setRecompParent('')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isRecompGame, selectedPath])
+  // Pasta-mãe real do move (recomp: pasta Recomps do HD; demais jogos: a pasta escolhida).
+  const moveParentPath = isRecompGame ? recompParent : selectedPath
+
   // Apenas os HDs/NVMes cujo caminho foi pré-definido pelo usuário
   const configuredDrives = useMemo(
     () => filterConfiguredDrives(drives, configuredPaths),
@@ -396,7 +445,7 @@ export default function MoveGameModal({
     fallbackImage
 
   const destinationFullPreview = buildDestinationPreview(
-    selectedPath,
+    moveParentPath,
     currentInstallDir
   )
 
@@ -512,7 +561,7 @@ export default function MoveGameModal({
     try {
       const res = await window.api.moveInstall({
         appName: game.app_name,
-        path: selectedPath,
+        path: moveParentPath || selectedPath,
         runner: game.runner
       })
 

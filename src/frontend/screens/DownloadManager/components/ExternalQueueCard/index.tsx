@@ -1,9 +1,19 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import ExternalStoreLogo from '../ExternalStoreLogo'
+import {
+  CardLinkButtons,
+  gameSiteUrl
+} from 'frontend/components/UI/CardLinkButtons'
 import { useExternalGameCover } from '../../hooks/useExternalGameCover'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import CachedImage from 'frontend/components/UI/CachedImage'
+import {
+  buildExternalFallbackGame,
+  requestOpenGameInlineSettings,
+  shouldIgnoreCardNavigationClick
+} from 'frontend/helpers/openGameInlineSettings'
 import '../DownloadManagerItem/index.css'
 
 interface ExternalQueueCardProps {
@@ -15,6 +25,7 @@ export default function ExternalQueueCard({
   job,
   onCancel
 }: ExternalQueueCardProps) {
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
 
   const { coverUrl } = useExternalGameCover(
@@ -32,8 +43,30 @@ export default function ExternalQueueCard({
     }
   }
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (shouldIgnoreCardNavigationClick(e.target)) return
+    requestOpenGameInlineSettings(
+      {
+        appName:
+          job.old?.appName ||
+          (job.installationId ? `external-${job.installationId}` : undefined),
+        runner: 'sideload',
+        title: job.game.title,
+        fallbackGame: buildExternalFallbackGame(job, coverUrl),
+        allowTransient: true,
+        fromDownloads: true
+      },
+      navigate
+    )
+  }
+
   return (
-    <div className="dmQueueCard dmExternalQueueCard">
+    <div
+      className="dmQueueCard dmExternalQueueCard"
+      onClick={handleCardClick}
+      style={{ cursor: 'pointer' }}
+      title={`Abrir configurações de ${job.game.title}`}
+    >
       {/* Background blur artwork */}
       <div className="dmGlassBgContainer">
         <CachedImage
@@ -65,6 +98,10 @@ export default function ExternalQueueCard({
       </div>
 
       <div className="dmQueueRight">
+        <CardLinkButtons
+          pageUrl={gameSiteUrl(job.game)}
+          storeName={job.game.providerName}
+        />
         <ExternalStoreLogo
           icon={job.game.providerIcon}
           name={job.game.providerName}

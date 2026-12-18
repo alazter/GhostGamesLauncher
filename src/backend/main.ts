@@ -2793,6 +2793,25 @@ addHandler(
     getDefaultSavePath(appName, runner, alreadyDefinedGogSaves)
 )
 
+addHandler('startGamepadExitCapture', async () => {
+  const { startGamepadExitCapture } = await import('./gamepadExitWatcher')
+  await startGamepadExitCapture((state) => {
+    sendFrontendMessage('gamepad-exit-capture', state)
+  })
+})
+
+addHandler('stopGamepadExitCapture', async () => {
+  const { stopGamepadExitCapture } = await import('./gamepadExitWatcher')
+  stopGamepadExitCapture()
+})
+
+addHandler('triggerGamepadExitActiveGame', async () => {
+  const { triggerActiveGamepadExitFromRenderer } = await import(
+    './gamepadExitWatcher'
+  )
+  await triggerActiveGamepadExitFromRenderer()
+})
+
 // Simulate keyboard and mouse actions as if the real input device is used
 addHandler('gamepadAction', async (event, args) => {
   // we can only receive gamepad events if the main window exists

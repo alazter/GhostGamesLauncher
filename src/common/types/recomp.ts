@@ -140,6 +140,10 @@ export interface RecompEntry {
   romTitles?: string[]
   romExtensions: string[]
   romAcceptsFolder: boolean
+  /** Arquivo que marca a pasta do jogo (`check.file`, ex.: eboot.bin do PS4): o Ghost acha essa pasta no .zip/.7z. */
+  romCheckFile?: string
+  /** Versão do jogo exigida, tirada da entrada da atualização do recomplauncher.json (ex.: 1.71 do GT7). */
+  romVersions?: string[]
   romIds?: string[]
   /** Build IDs de `exefs/main` exigidos pelo `check.nup_build_id` do recomplauncher.json (ex.: `ec47e6f8`). */
   romNupBuildIds?: string[]
@@ -231,6 +235,11 @@ export interface RecompEntry {
   manualInputs?: RecompManualInput[]
   supported: boolean
   unsupportedReason?: string
+  /**
+   * O projeto ainda não publica um build para Windows (só Linux/macOS/Android ou só código). Aparece na loja como
+   * não suportado, mas pode ir para a fila manual: quando o catálogo trouxer a versão Windows, é só instalar.
+   */
+  noWindowsBuild?: boolean
 }
 
 /** Entrada extra do recomplauncher.json que o usuário escolhe à mão (arquivo ou pasta). */
@@ -300,6 +309,11 @@ export interface RecompRomMatch {
   unverified?: boolean
   /** Aviso específico em PT-BR quando a pré-validação da ROM detecta incompatibilidade (ex.: .nup de Switch 1 ou build errado). */
   warning?: string
+  /**
+   * A ROM de dentro do .zip foi lida e não é a que o recomp aceita (outro jogo, região ou revisão): o Ghost não instala
+   * nem prepara com ela; o aviso diz o que tem no .zip e qual é a compatível.
+   */
+  incompatible?: boolean
 }
 
 export interface RecompInstalled {
@@ -352,12 +366,18 @@ export interface RecompInstalled {
 /** Versão instalada × mais recente do catálogo do RecompLauncher, para o selo de versão da Biblioteca. */
 export interface RecompVersionInfo {
   id: string
+  /** Nome oficial do jogo original no catálogo do RecompLauncher (ex.: "New Super Mario Bros."). */
+  gameTitle?: string
   /** Nome oficial do projeto no catálogo do RecompLauncher (ex.: "Savage Wind Recomp", "Longshot"). */
   recompName?: string
   /** ID da plataforma original do jogo (ex.: "switch", "switch2", "3ds", "n64", "x360", "ps2"). */
   origin?: string
   /** Nome oficial da plataforma original (ex.: "Nintendo Switch", "Nintendo Switch 2", "Nintendo 3DS"). */
   originName?: string
+  /** Plataforma Git do projeto ("github", "gitlab" ou "forgejo"). */
+  host?: 'github' | 'gitlab' | 'forgejo'
+  /** Nome legível do host Git do projeto ("GitHub", "GitLab", "git.magicbean.dev"). */
+  hostName?: string
   /** URL do projeto no GitHub/GitLab/RecompLauncher. */
   repoUrl?: string
   installedTag: string
@@ -393,6 +413,21 @@ export interface RecompJob {
   total: number
   message?: string
   error?: string
+  /**
+   * Etapa da vez em palavras curtas, quando diz mais que o status (ex.: "Extraindo a ROM" durante o preparo).
+   * Some quando a etapa termina.
+   */
+  step?: string
+  /** Quando a etapa (status ou `step`) atual começou: base do tempo decorrido mostrado no card. */
+  stepStartedAt?: string
+  /** Velocidade da etapa em bytes por segundo (média dos últimos segundos), quando há bytes para contar. */
+  rate?: number
+  /** Tempo restante estimado da etapa, em segundos. */
+  eta?: number
+  /** Arquivo sendo extraído/conferido agora. */
+  current?: string
+  /** Último sinal de vida do trabalho (atualizado a cada poucos segundos, mesmo sem progresso novo). */
+  aliveAt?: string
   /** Ordem na fila de instalação: 1 = instalando agora, 2 = o próximo, e assim por diante. */
   position?: number
   /** install (novo), update (nova versão) ou rom (reconfigurar com a ROM). */
@@ -542,6 +577,8 @@ export interface RecompManualItem {
   romExtensions?: string[]
   romAcceptsFolder?: boolean
   romFacts?: string[]
+  romCheckFile?: string
+  romVersions?: string[]
 }
 
 export interface RecompState {
@@ -557,6 +594,8 @@ export interface RecompState {
   jobs: Record<string, RecompJob>
   /** Fila manual: recomps aguardando o usuário preparar/colocar a ROM compatível antes de iniciar a instalação. */
   manualQueue?: Record<string, RecompManualItem>
+  /** Migrações em andamento: id do projeto sendo instalado → id do projeto (mesmo console) que ele substitui. */
+  migrations?: Record<string, string>
   origins: Array<{ id: string; name: string; count: number }>
 }
 
@@ -599,4 +638,22 @@ export interface RecompReadmeMatch {
   ids: string[]
   regions: Array<'usa' | 'eur' | 'jpn'>
   hashes: Array<{ algo: 'sha1' | 'sha256' | 'md5' | 'crc32'; value: string }>
+}
+
+/** Conteúdo extra (atualização, DLC, addon) que o recomp aceita e não está na pasta de ROMs, conferido antes de instalar. */
+export interface RecompContentPreviewItem {
+  kind: 'update' | 'dlc' | 'addon'
+  /** Nome exato em português: "DLC Happy Home Paradise [01006F80023273E8]", "Atualização 2.3.0 [0100…800]". */
+  name: string
+  /** Texto do recomp (em inglês), quando houver. */
+  detail?: string
+  optional: boolean
+  /** missing: o Ghost procurou na pasta de ROMs e não achou. unchecked: o Ghost não consegue conferir sozinho. */
+  state: 'missing' | 'unchecked'
+}
+
+export interface RecompContentPreview {
+  items: RecompContentPreviewItem[]
+  /** Pasta de ROMs onde o Ghost procurou. */
+  romsDirectory?: string
 }

@@ -2388,6 +2388,24 @@
   text-overflow: ellipsis;
 }
 
+/* Com o ícone "abrir no navegador" à esquerda: o brilho neon não pode ser cortado pela linha,
+   então o corte com "…" fica só no texto. */
+.modernStoreCardCracker:has(> .ghostCardLinkBtn) {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.modernStoreCardCracker:has(> .ghostCardLinkBtn) > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.catalogCardSub > .ghostCardLinkBtn + .catalogCardGenre {
+  margin-inline-end: auto;
+}
+
 /* Seletor de Pastas de Instalação e Detecção Automática (Layout em 2 Linhas) */
 .installPathSelectorBox {
   display: flex;

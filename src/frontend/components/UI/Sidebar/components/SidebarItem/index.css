@@ -88,6 +88,17 @@
         padding: 0 5px;
         min-width: 24px;
       }
+
+      /* Algo trabalhando agora (ex.: recomp extraindo): o selo respira em neon. */
+      .Sidebar__badge--live {
+        animation: sidebarBadgeLive 1.4s ease-in-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .Sidebar__badge--live {
+          animation: none;
+        }
+      }
     }
 
     &:focus-visible {
@@ -272,4 +283,16 @@
    helpers/neonIcons somadas a ele deixavam o ícone embaçado. */
 .Sidebar .Sidebar__itemIcon .neonGlowLayer {
   display: none !important;
+}
+
+@keyframes sidebarBadgeLive {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow: 0 0 4px rgba(56, 189, 248, 0.5);
+  }
+  50% {
+    filter: brightness(1.35);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.95);
+  }
 }

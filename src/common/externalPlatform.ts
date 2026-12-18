@@ -20,6 +20,16 @@ export function platformLabel(platform?: ExternalGamePlatform): string {
       return 'NDS'
     case 'gc':
       return 'GameCube'
+    case 'n64':
+      return 'N64'
+    case 'snes':
+      return 'SNES'
+    case 'nes':
+      return 'NES'
+    case 'gba':
+      return 'GBA'
+    case 'gb':
+      return 'Game Boy'
     case 'ps5':
       return 'PS5'
     case 'ps4':
@@ -34,8 +44,16 @@ export function platformLabel(platform?: ExternalGamePlatform): string {
       return 'PSP'
     case 'psvita':
       return 'PS Vita'
+    case 'dc':
+      return 'Dreamcast'
+    case 'saturn':
+      return 'Saturn'
+    case 'genesis':
+      return 'Mega Drive'
     case 'xbox':
       return 'Xbox'
+    case 'x360':
+      return 'Xbox 360'
     case 'retro':
       return 'Console'
     default:
@@ -59,6 +77,16 @@ export function platformFullName(platform?: ExternalGamePlatform): string {
       return 'Nintendo DS'
     case 'gc':
       return 'Nintendo GameCube'
+    case 'n64':
+      return 'Nintendo 64'
+    case 'snes':
+      return 'Super Nintendo'
+    case 'nes':
+      return 'Nintendo (NES)'
+    case 'gba':
+      return 'Game Boy Advance'
+    case 'gb':
+      return 'Game Boy'
     case 'ps5':
       return 'PlayStation 5'
     case 'ps4':
@@ -73,8 +101,16 @@ export function platformFullName(platform?: ExternalGamePlatform): string {
       return 'PlayStation Portable'
     case 'psvita':
       return 'PlayStation Vita'
+    case 'dc':
+      return 'Sega Dreamcast'
+    case 'saturn':
+      return 'Sega Saturn'
+    case 'genesis':
+      return 'Sega Genesis / Mega Drive'
     case 'xbox':
       return 'Xbox'
+    case 'x360':
+      return 'Xbox 360'
     case 'retro':
       return 'Console'
     default:
@@ -110,8 +146,18 @@ export function detectPlatformFromTitleOrUrl(
   if (/\b3ds\b|\bcia\b|\bcci\b|\bcitra\b/i.test(hay)) return '3ds'
   if (/\bnds\b|\bnintendo[\s-]*ds\b|\bdsi\b/i.test(hay)) return 'nds'
   if (/\bgamecube\b|\bgcn\b|\bngc\b/i.test(hay)) return 'gc'
+  if (/\bn64\b|\bnintendo[\s-]*64\b/i.test(hay)) return 'n64'
+  if (/\bsnes\b|\bsuper[\s-]*nintendo\b|\bsuper[\s-]*famicom\b/i.test(hay))
+    return 'snes'
+  if (/\bgba\b|\bgame[\s-]*boy[\s-]*advance\b/i.test(hay)) return 'gba'
+  if (/\bgbc\b|\bgame[\s-]*boy\b/i.test(hay)) return 'gb'
+  if (/\bnes\b|\bfamicom\b/i.test(hay)) return 'nes'
+  if (/\bdreamcast\b/i.test(hay)) return 'dc'
+  if (/\bsaturn\b/i.test(hay)) return 'saturn'
+  if (/\bgenesis\b|\bmega[\s-]*drive\b/i.test(hay)) return 'genesis'
   if (/\bwii\b|\bwbfs\b|\brvz\b/i.test(hay)) return 'wii'
-  if (/\bxbox\b|\bx360\b|\bxbla\b/i.test(hay)) return 'xbox'
+  if (/\bxbox[\s-]*360\b|\bx360\b|\bxbla\b/i.test(hay)) return 'x360'
+  if (/\bxbox\b/i.test(hay)) return 'xbox'
   if (/\bpc[\s-]*(?:game|iso|repack)\b|\/pc-games?\//i.test(hay))
     return 'windows'
   return fallback

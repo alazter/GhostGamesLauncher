@@ -13,7 +13,8 @@ import {
   faUsers,
   faUser,
   faExclamationTriangle,
-  faWrench
+  faWrench,
+  faArrowLeft
 } from '@fortawesome/free-solid-svg-icons'
 import useRecompPrepare from 'frontend/hooks/useRecompPrepare'
 import { GameInfo, Runner } from 'common/types'
@@ -27,6 +28,7 @@ import { openInstallGameModal } from 'frontend/state/InstallGameModal'
 import { timestampStore } from 'frontend/helpers/electronStores'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
 import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
+import { buildRecompDetailsRoute } from 'frontend/screens/ExternalGames/Recomp/recompLinks'
 import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/ExternalStoreLogo'
 import ankerLogo from 'frontend/assets/ankergames-logo.png'
 import steamripLogo from 'frontend/assets/steamrip-logo.png'
@@ -45,16 +47,24 @@ import useGlobalState from 'frontend/state/GlobalStateV2'
 import { isPirateOrNonOfficialGame } from 'frontend/helpers/customStoreFiltering'
 import {
   getDefaultDownloadStoreId,
-  findPiratasStoreId
+  findPiratasStoreId,
+  isAssignedToNonRecompStore
 } from 'frontend/helpers/autoStoreAssignments'
+import { isGameReadyToPlayFromDownloads } from 'frontend/helpers/openGameInlineSettings'
 
 interface Props {
   game: GameInfo
   onClose: () => void
   onSettingsClick?: () => void
+  fromDownloads?: boolean
 }
 
-export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
+export default function HeroPanel({
+  game,
+  onClose,
+  onSettingsClick,
+  fromDownloads = false
+}: Props) {
   const navigate = useNavigate()
   const { t } = useTranslation('gamepage')
   const { showDialogModal, connectivity, gameUpdates } =
@@ -82,6 +92,17 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
   const [panelTitle, setPanelTitle] = useState<string>(
     () => gameOverride?.title || game.overrides?.title || game.title
   )
+  const [, setAssignmentsTick] = useState(0)
+
+  useEffect(() => {
+    const bump = () => setAssignmentsTick((n) => n + 1)
+    window.addEventListener('gameAssignmentsChanged', bump)
+    window.addEventListener('customStoresChanged', bump)
+    return () => {
+      window.removeEventListener('gameAssignmentsChanged', bump)
+      window.removeEventListener('customStoresChanged', bump)
+    }
+  }, [])
 
   const { state: extState } = useExternalGames()
 
@@ -524,6 +545,20 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
       void handlePlay()
       return
     }
+    const recompId =
+      game.install?.recompId ||
+      (game.app_name.startsWith('recomp-')
+        ? game.app_name.slice('recomp-'.length)
+        : undefined)
+    if (recompId) {
+      const targetTitle =
+        game.title ||
+        gameOverride?.title ||
+        game.overrides?.title ||
+        game.app_name
+      navigate(buildRecompDetailsRoute(recompId, targetTitle))
+      return
+    }
     if (isPiratasOrExternalStore) {
       const targetTitle =
         matchedInstallation?.game?.title ||
@@ -615,6 +650,54 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
         style={{ fontSize: '16px', marginLeft: '2px' }}
       />
     )
+  }
+
+  const hasIncompleteExternalJob = useMemo(() => {
+    const jobs = extState?.jobs || []
+    if (!jobs.length) return false
+    const appLower = String(game.app_name || '').toLowerCase()
+    const titleLower = String(game.title || '')
+      .trim()
+      .toLowerCase()
+    return jobs.some((job) => {
+      if (job.status === 'completed' || job.status === 'cancelled') return false
+      const jobOldApp = String(job.old?.appName || '').toLowerCase()
+      const jobExtApp = job.installationId
+        ? `external-${job.installationId}`.toLowerCase()
+        : ''
+      if (appLower && (jobOldApp === appLower || jobExtApp === appLower)) {
+        return true
+      }
+      if (
+        matchedInstallation &&
+        job.installationId &&
+        job.installationId === matchedInstallation.id
+      ) {
+        return true
+      }
+      const jobTitle = String(job.game?.title || '')
+        .trim()
+        .toLowerCase()
+      return Boolean(titleLower && jobTitle && jobTitle === titleLower)
+    })
+  }, [extState?.jobs, game.app_name, game.title, matchedInstallation])
+
+  const hasLaunchTarget =
+    game.runner !== 'sideload' ||
+    Boolean(game.install?.executable?.trim() || game.browserUrl)
+
+  const canPlayFromDownloads = isGameReadyToPlayFromDownloads({
+    isInstalled: isInstalled && hasLaunchTarget,
+    status,
+    recompNeedsPrepare: recomp.needsPrepare,
+    recompPreparing: recomp.preparing,
+    hasIncompleteExternalJob
+  })
+  const replacePlayWithBackToDownloads = fromDownloads && !canPlayFromDownloads
+  const showBackBesidePlay = fromDownloads && canPlayFromDownloads
+
+  const handleBackToDownloads = () => {
+    navigate('/download-manager')
   }
 
   return (
@@ -805,7 +888,8 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
               justifyContent: 'center'
             }}
           >
-            {game.install?.recompId ? (
+            {game.install?.recompId &&
+            !isAssignedToNonRecompStore(game.app_name) ? (
               <RecompLogo size={38} />
             ) : (
               <StoreLogos runner={game.runner} appName={game.app_name} />
@@ -938,65 +1022,139 @@ export default function HeroPanel({ game, onClose, onSettingsClick }: Props) {
           </button>
         )}
 
-        {/* 4. Botão de Play */}
-        <button
-          onClick={handlePlay}
-          disabled={status !== 'playing' && isLaunching}
-          style={{
-            background:
-              status === 'playing'
-                ? '#ff4d4f'
-                : status === 'notAvailable'
-                  ? '#f59e0b'
-                  : '#00ffff',
-            border: 'none',
-            borderRadius: '50%',
-            width: '44px',
-            height: '44px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#000',
-            cursor: status !== 'playing' && isLaunching ? 'default' : 'pointer',
-            opacity: status !== 'playing' && isLaunching ? 0.7 : 1,
-            transition: 'all 0.2s ease',
-            boxShadow:
-              status === 'playing'
-                ? '0 0 12px rgba(255, 77, 79, 0.6)'
-                : status === 'notAvailable'
-                  ? '0 0 12px rgba(245, 158, 11, 0.6)'
-                  : '0 0 10px rgba(0, 255, 255, 0.4)'
-          }}
-          onMouseOver={(e) => {
-            if (status === 'playing' || !isLaunching) {
+        {/* 4. Botão de Voltar para Downloads (ao lado do Play quando instalado e pronto para jogar) */}
+        {showBackBesidePlay && (
+          <button
+            type="button"
+            onClick={handleBackToDownloads}
+            style={{
+              background: 'rgba(0, 229, 255, 0.14)',
+              border: '1.5px solid rgba(0, 229, 255, 0.55)',
+              borderRadius: '50%',
+              width: '40px',
+              height: '40px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#00e5ff',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              boxShadow: '0 0 10px rgba(0, 229, 255, 0.25)'
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.transform = 'scale(1.08)'
+              e.currentTarget.style.background = 'rgba(0, 229, 255, 0.26)'
+              e.currentTarget.style.boxShadow =
+                '0 0 16px rgba(0, 229, 255, 0.55)'
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.transform = 'scale(1)'
+              e.currentTarget.style.background = 'rgba(0, 229, 255, 0.14)'
+              e.currentTarget.style.boxShadow =
+                '0 0 10px rgba(0, 229, 255, 0.25)'
+            }}
+            title="Voltar para Downloads"
+            aria-label="Voltar para Downloads"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} style={{ fontSize: '16px' }} />
+          </button>
+        )}
+
+        {/* 5. Botão de Play (ou Voltar para Downloads no lugar do Play quando o jogo não estiver baixado/instalado completamente) */}
+        {replacePlayWithBackToDownloads ? (
+          <button
+            type="button"
+            onClick={handleBackToDownloads}
+            style={{
+              background: '#00ffff',
+              border: 'none',
+              borderRadius: '50%',
+              width: '44px',
+              height: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#000',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              boxShadow: '0 0 12px rgba(0, 255, 255, 0.5)'
+            }}
+            onMouseOver={(e) => {
               e.currentTarget.style.transform = 'scale(1.05)'
               e.currentTarget.style.boxShadow =
-                status === 'playing'
-                  ? '0 0 18px rgba(255, 77, 79, 0.8)'
-                  : status === 'notAvailable'
-                    ? '0 0 18px rgba(245, 158, 11, 0.8)'
-                    : '0 0 15px rgba(0, 255, 255, 0.6)'
-            }
-          }}
-          onMouseOut={(e) => {
-            if (status === 'playing' || !isLaunching) {
+                '0 0 18px rgba(0, 255, 255, 0.75)'
+            }}
+            onMouseOut={(e) => {
               e.currentTarget.style.transform = 'scale(1)'
               e.currentTarget.style.boxShadow =
+                '0 0 12px rgba(0, 255, 255, 0.5)'
+            }}
+            title="Voltar para Downloads"
+            aria-label="Voltar para Downloads"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} style={{ fontSize: '17px' }} />
+          </button>
+        ) : (
+          <button
+            onClick={handlePlay}
+            disabled={status !== 'playing' && isLaunching}
+            style={{
+              background:
+                status === 'playing'
+                  ? '#ff4d4f'
+                  : status === 'notAvailable'
+                    ? '#f59e0b'
+                    : '#00ffff',
+              border: 'none',
+              borderRadius: '50%',
+              width: '44px',
+              height: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#000',
+              cursor:
+                status !== 'playing' && isLaunching ? 'default' : 'pointer',
+              opacity: status !== 'playing' && isLaunching ? 0.7 : 1,
+              transition: 'all 0.2s ease',
+              boxShadow:
                 status === 'playing'
                   ? '0 0 12px rgba(255, 77, 79, 0.6)'
                   : status === 'notAvailable'
                     ? '0 0 12px rgba(245, 158, 11, 0.6)'
                     : '0 0 10px rgba(0, 255, 255, 0.4)'
+            }}
+            onMouseOver={(e) => {
+              if (status === 'playing' || !isLaunching) {
+                e.currentTarget.style.transform = 'scale(1.05)'
+                e.currentTarget.style.boxShadow =
+                  status === 'playing'
+                    ? '0 0 18px rgba(255, 77, 79, 0.8)'
+                    : status === 'notAvailable'
+                      ? '0 0 18px rgba(245, 158, 11, 0.8)'
+                      : '0 0 15px rgba(0, 255, 255, 0.6)'
+              }
+            }}
+            onMouseOut={(e) => {
+              if (status === 'playing' || !isLaunching) {
+                e.currentTarget.style.transform = 'scale(1)'
+                e.currentTarget.style.boxShadow =
+                  status === 'playing'
+                    ? '0 0 12px rgba(255, 77, 79, 0.6)'
+                    : status === 'notAvailable'
+                      ? '0 0 12px rgba(245, 158, 11, 0.6)'
+                      : '0 0 10px rgba(0, 255, 255, 0.4)'
+              }
+            }}
+            title={
+              isInstalled && (recomp.needsPrepare || recomp.preparing)
+                ? recomp.label
+                : playButtonTitle
             }
-          }}
-          title={
-            isInstalled && (recomp.needsPrepare || recomp.preparing)
-              ? recomp.label
-              : playButtonTitle
-          }
-        >
-          {renderPlayIcon()}
-        </button>
+          >
+            {renderPlayIcon()}
+          </button>
+        )}
       </div>
 
       {/* Infos de tempo */}

@@ -96,7 +96,7 @@ export function isCloudflareChallengeHtml(html: string): boolean {
     return true
   }
   const hasChallengeMarkers =
-    /cf-chl-|_cf_chl_opt|challenges\.cloudflare\.com\/turnstile|Checking your browser/i.test(
+    /cf-chl-|_cf_chl_opt|challenges\.cloudflare\.com\/turnstile|Checking your browser|\/jsc-token/i.test(
       sample
     )
   if (!hasChallengeMarkers) return false

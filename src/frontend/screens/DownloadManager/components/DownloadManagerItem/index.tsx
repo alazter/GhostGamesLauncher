@@ -10,8 +10,13 @@ import {
 } from 'common/types'
 import { CachedImage } from 'frontend/components/UI'
 import StoreLogos from 'frontend/components/UI/StoreLogos'
+import { CardLinkButtons } from 'frontend/components/UI/CardLinkButtons'
 import { handleStopInstallation } from 'frontend/helpers/library'
 import { getGameInfo, getStoreName } from 'frontend/helpers'
+import {
+  requestOpenGameInlineSettings,
+  shouldIgnoreCardNavigationClick
+} from 'frontend/helpers/openGameInlineSettings'
 import { useTranslation } from 'react-i18next'
 import { hasProgress } from 'frontend/hooks/hasProgress'
 import ContextProvider from 'frontend/state/ContextProvider'
@@ -332,13 +337,23 @@ const DownloadManagerItem = ({
     install: activeApp?.install || gameInfo?.install
   }
 
-  const handleCoverClick = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (onOpenCoverPicker) {
-      onOpenCoverPicker(activeGameInfo)
-    } else {
-      goToGamePage()
-    }
+  const _onOpenCoverPicker = onOpenCoverPicker
+  void _onOpenCoverPicker
+
+  const openGameSettings = (e?: React.MouseEvent) => {
+    if (is_dlc) return
+    if (e && shouldIgnoreCardNavigationClick(e.target)) return
+    requestOpenGameInlineSettings(
+      {
+        appName,
+        runner,
+        title,
+        fallbackGame: activeGameInfo,
+        allowTransient: true,
+        fromDownloads: true
+      },
+      navigate
+    )
   }
 
   const _translatedTypes = {
@@ -356,7 +371,12 @@ const DownloadManagerItem = ({
   // 1. Caso Ativo: Card de destaque com background desfocado do jogo, capa vertical e controles integrados
   if (current) {
     return (
-      <div className="dmActiveCard">
+      <div
+        className="dmActiveCard"
+        onClick={openGameSettings}
+        style={{ cursor: is_dlc ? 'default' : 'pointer' }}
+        title={is_dlc ? title : `Abrir configurações de ${title}`}
+      >
         {heroBgImage ? (
           <div className="dmGlassBgContainer">
             <CachedImage
@@ -374,12 +394,7 @@ const DownloadManagerItem = ({
           </div>
         ) : null}
 
-        <div
-          className="dmActiveCoverWrapper"
-          onClick={handleCoverClick}
-          title="Clique para trocar a capa no SteamGridDB"
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="dmActiveCoverWrapper">
           {cover ? (
             <CachedImage
               key={`${cover}_${coverVersion}`}
@@ -399,12 +414,7 @@ const DownloadManagerItem = ({
 
         <div className="dmActiveContent">
           <div className="dmActiveTopRow">
-            <h4
-              className="dmActiveTitle"
-              onClick={() => goToGamePage()}
-              style={{ cursor: is_dlc ? 'default' : 'pointer' }}
-              title={title}
-            >
+            <h4 className="dmActiveTitle" title={title}>
               {title}
             </h4>
             <div
@@ -446,6 +456,10 @@ const DownloadManagerItem = ({
             </div>
 
             <div className="dmActiveActions">
+              <CardLinkButtons
+                pageUrl={activeApp?.store_url}
+                storeName={getStoreName(runner, t2('Other'))}
+              />
               <button
                 type="button"
                 className="dmNeonCircleBtn dmNeonPauseBtn"
@@ -546,7 +560,12 @@ const DownloadManagerItem = ({
   // 2. Caso Concluído: Card com Capa, Info, Logo da Loja + Tag Concluído ao lado e Botões [X] [Jogar]
   if (finished) {
     return (
-      <div className="dmFinishedCard">
+      <div
+        className="dmFinishedCard"
+        onClick={openGameSettings}
+        style={{ cursor: is_dlc ? 'default' : 'pointer' }}
+        title={is_dlc ? title : `Abrir configurações de ${title}`}
+      >
         {heroBgImage ? (
           <div className="dmGlassBgContainer">
             <CachedImage
@@ -563,12 +582,7 @@ const DownloadManagerItem = ({
             <div className="dmGlassOverlay" />
           </div>
         ) : null}
-        <div
-          className="dmFinishedCoverWrapper"
-          onClick={handleCoverClick}
-          title="Clique para trocar a capa no SteamGridDB"
-          style={{ cursor: 'pointer' }}
-        >
+        <div className="dmFinishedCoverWrapper">
           {cover ? (
             <CachedImage
               key={`${cover}_${coverVersion}`}
@@ -587,12 +601,7 @@ const DownloadManagerItem = ({
         </div>
         <div className="dmFinishedContent">
           <div className="dmFinishedTopRow">
-            <span
-              className="dmFinishedTitle"
-              onClick={() => goToGamePage()}
-              style={{ cursor: is_dlc ? 'default' : 'pointer' }}
-              title={title}
-            >
+            <span className="dmFinishedTitle" title={title}>
               {title}
             </span>
             <div
@@ -616,6 +625,10 @@ const DownloadManagerItem = ({
               </span>
             </div>
             <div className="dmFinishedActions">
+              <CardLinkButtons
+                pageUrl={activeApp?.store_url}
+                storeName={getStoreName(runner, t2('Other'))}
+              />
               {handleClearItem && (
                 <button
                   type="button"
@@ -670,7 +683,12 @@ const DownloadManagerItem = ({
 
   // 3. Caso Na Fila: Card em Vidro Fosco Translúcido com Capa, Info, Logo da Loja flutuante e Cancelar
   return (
-    <div className="dmQueueCard">
+    <div
+      className="dmQueueCard"
+      onClick={openGameSettings}
+      style={{ cursor: is_dlc ? 'default' : 'pointer' }}
+      title={is_dlc ? title : `Abrir configurações de ${title}`}
+    >
       {heroBgImage ? (
         <div className="dmGlassBgContainer">
           <CachedImage
@@ -687,17 +705,8 @@ const DownloadManagerItem = ({
           <div className="dmGlassOverlay" />
         </div>
       ) : null}
-      <div
-        className="dmQueueLeft"
-        onClick={() => goToGamePage()}
-        style={{ cursor: is_dlc ? 'default' : 'pointer' }}
-      >
-        <div
-          className="dmQueueCoverWrapper"
-          onClick={handleCoverClick}
-          title="Clique para trocar a capa no SteamGridDB"
-          style={{ cursor: 'pointer' }}
-        >
+      <div className="dmQueueLeft">
+        <div className="dmQueueCoverWrapper">
           {cover ? (
             <CachedImage
               key={`${cover}_${coverVersion}`}
@@ -721,6 +730,10 @@ const DownloadManagerItem = ({
         </div>
       </div>
       <div className="dmQueueRight">
+        <CardLinkButtons
+          pageUrl={activeApp?.store_url}
+          storeName={getStoreName(runner, t2('Other'))}
+        />
         <div
           className="dmStoreLogoFloating"
           title={getStoreName(runner, t2('Other'))}

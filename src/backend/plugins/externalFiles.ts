@@ -7,6 +7,7 @@ import {
   readdir,
   readFile,
   realpath,
+  stat,
   statfs,
   writeFile
 } from 'fs/promises'
@@ -14,7 +15,11 @@ import { createHash } from 'crypto'
 import { basename, dirname, join, resolve, sep } from 'path'
 import type { ExternalGamePlatform } from 'common/types/plugins'
 import { isConsolePlatform } from 'common/externalPlatform'
-import { listArchive, archiveCommand } from './archiveReader'
+import {
+  listArchive,
+  archiveCommand,
+  archiveCommandWithProgress
+} from './archiveReader'
 export { resolve7zPath } from './archiveTools'
 import { resolve7zPath } from './archiveTools'
 import { archivePathIsSafe, inside } from './externalPolicy'
@@ -28,6 +33,13 @@ type ExtractZipType = (
     onEntry?: (entry: any) => void
   }
 ) => Promise<void>
+
+/**
+ * Progresso de uma extração: quanto já foi (`done`) de quanto (`total`), na mesma unidade (bytes), e o arquivo da
+ * vez. Num .zip a conta é sobre o próprio pacote (bytes comprimidos lidos), o que vale também para arquivos
+ * gigantes (.vol de dezenas de GB): o tamanho que já foi escrito no disco entra na conta a cada segundo.
+ */
+export type ExtractProgress = (done: number, total: number, file?: string) => void
 
 let cachedExtractZip: ExtractZipType | null = null
 
@@ -52,7 +64,8 @@ async function getExtractZip(): Promise<ExtractZipType | null> {
 async function extractWithArchiveTool(
   file: string,
   destination: string,
-  password?: string
+  password?: string,
+  onProgress?: ExtractProgress
 ): Promise<void> {
   const { tool, entries, bytes } = await listArchive(file, password)
   const disk = await statfs(dirname(destination))
@@ -66,8 +79,7 @@ async function extractWithArchiveTool(
         'O pacote contém caminho inseguro. Extração interrompida.'
       )
   const passwordArg = password ? `-p${password}` : '-p-'
-  await archiveCommand(
-    tool,
+  const args =
     tool.kind === '7zip'
       ? [
           'x',
@@ -90,7 +102,16 @@ async function extractWithArchiveTool(
           resolve(file),
           resolve(destination) + sep
         ]
+  if (!onProgress) {
+    await archiveCommand(tool, args)
+    return
+  }
+  const total = bytes || 0
+  onProgress(0, total)
+  await archiveCommandWithProgress(tool, args, (percent, current) =>
+    onProgress(Math.round((percent / 100) * total), total, current)
   )
+  onProgress(total, total)
 }
 
 export async function hashFile(file: string): Promise<string> {
@@ -157,11 +178,12 @@ export async function extractGame(
   file: string,
   destination: string,
   password?: string,
-  platform: ExternalGamePlatform = 'windows'
+  platform: ExternalGamePlatform = 'windows',
+  onProgress?: ExtractProgress
 ): Promise<string[]> {
   const isDirectConsoleRom =
     isConsolePlatform(platform) &&
-    /\.(nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue)$/i.test(
+    /\.(nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue|gba|gbc|gb|sfc|smc|nes|z64|n64|v64|md|gen|sms|gg|pce|gdi|cdi|xiso)$/i.test(
       file
     )
   if (isDirectConsoleRom) {
@@ -174,7 +196,7 @@ export async function extractGame(
   const isRarOr7z = /\.(rar|7z|tar|gz|bz2|xz|iso)$/i.test(file)
 
   if (isRarOr7z) {
-    await extractWithArchiveTool(file, destination, password)
+    await extractWithArchiveTool(file, destination, password, onProgress)
   } else {
     // Para .zip, tenta o motor extract-zip com validação atômica; caso indisponível, usa 7-Zip
     const extract = await getExtractZip()
@@ -184,9 +206,43 @@ export async function extractGame(
         const disk = await statfs(dirname(destination))
         const available = disk.bavail * disk.bsize
         const seen = new Set<string>()
+        // Progresso sobre o pacote: bytes comprimidos dos arquivos já extraídos, mais a parte do arquivo da vez
+        // que já está no disco (conferida a cada segundo, para arquivos gigantes não parecerem travados).
+        const archiveSize = onProgress
+          ? await stat(file)
+              .then((info) => info.size)
+              .catch(() => 0)
+          : 0
+        let packedDone = 0
+        let current:
+          | { path: string; name: string; packed: number; size: number }
+          | undefined
+        const report = async () => {
+          if (!onProgress || !archiveSize) return
+          let partial = 0
+          if (current && current.size > 0) {
+            const written = await stat(current.path)
+              .then((info) => info.size)
+              .catch(() => 0)
+            partial = current.packed * Math.min(1, written / current.size)
+          }
+          onProgress(
+            Math.min(archiveSize, Math.round(packedDone + partial)),
+            archiveSize,
+            current?.name
+          )
+        }
+        const ticker = onProgress
+          ? setInterval(() => void report(), 1000)
+          : undefined
+        ticker?.unref?.()
+        onProgress?.(0, archiveSize)
+        try {
         await extract(file, {
           dir: resolve(destination),
           onEntry: (entry) => {
+            if (current) packedDone += current.packed
+            current = undefined
             const name = entry.fileName
             const type = (entry.externalFileAttributes >>> 16) & 0o170000
             if (
@@ -210,8 +266,20 @@ export async function extractGame(
               )
             if (bytes > 1024 ** 4 || seen.size > 200000)
               throw new Error('Limite de extração excedido.')
+            if (onProgress && !name.endsWith('/'))
+              current = {
+                path: join(destination, name),
+                name,
+                packed: entry.compressedSize || 0,
+                size: entry.uncompressedSize || 0
+              }
+            else if (onProgress) packedDone += entry.compressedSize || 0
           }
         })
+        } finally {
+          if (ticker) clearInterval(ticker)
+        }
+        if (archiveSize) onProgress?.(archiveSize, archiveSize)
       } catch (zipErr) {
         // Fallback para 7z se o zip tiver compressão estendida, criptografia ou recurso não suportado pelo extract-zip
         const errMsg = String(zipErr).toLowerCase()
@@ -230,23 +298,23 @@ export async function extractGame(
           password &&
           (errMsg.includes('encrypted') || errMsg.includes('criptografado'))
         ) {
-          await extractWithArchiveTool(file, destination, password)
+          await extractWithArchiveTool(file, destination, password, onProgress)
         } else if (sevenZip && !isSecurityOrSpaceErr) {
-          await extractWithArchiveTool(file, destination, password)
+          await extractWithArchiveTool(file, destination, password, onProgress)
         } else {
           throw zipErr
         }
       }
     } else {
       // Se extract-zip não estiver disponível no runtime, utiliza o 7-Zip diretamente
-      await extractWithArchiveTool(file, destination, password)
+      await extractWithArchiveTool(file, destination, password, onProgress)
     }
   }
 
   const files = await regularFiles(destination)
   if (isConsolePlatform(platform)) {
     const roms = files.filter((item) =>
-      /\.(nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue|tmd)$/i.test(
+      /\.(nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|bin|cue|tmd|gba|gbc|gb|sfc|smc|nes|z64|n64|v64|md|gen|sms|gg|pce|gdi|cdi|xiso)$/i.test(
         item
       )
     )

@@ -11,6 +11,7 @@ import {
   faWrench
 } from '@fortawesome/free-solid-svg-icons'
 import useRecompPrepare from 'frontend/hooks/useRecompPrepare'
+import AutoScroll from 'frontend/screens/ExternalGames/Recomp/AutoScroll'
 import { useRemovingGamesStore } from 'frontend/state/removingGamesStore'
 
 import DownIcon from 'frontend/assets/down-icon.svg?react'
@@ -66,6 +67,7 @@ import {
 import EditGameDialog from 'frontend/components/UI/EditGameDialog'
 import { openInstallGameModal } from 'frontend/state/InstallGameModal'
 import { useCoverTag } from 'frontend/helpers/coverTags'
+import { isAssignedToNonRecompStore } from 'frontend/helpers/autoStoreAssignments'
 import CoverTagRibbon from 'frontend/components/UI/CoverTag/CoverTagRibbon'
 import CoverTagChip from 'frontend/components/UI/CoverTag/CoverTagChip'
 import CoverTagDialog from 'frontend/components/UI/CoverTag/CoverTagDialog'
@@ -85,6 +87,7 @@ interface Card {
   dataTour?: string
   isSelectedInline?: boolean
   assignedCategory?: string | null
+  assignedStoreId?: string | null
   shouldShowIcons?: boolean
   priority?: boolean
 }
@@ -141,6 +144,7 @@ const GameCard = ({
   dataTour,
   isSelectedInline = false,
   assignedCategory = null,
+  assignedStoreId = null,
   shouldShowIcons = true,
   priority = false
 }: Card) => {
@@ -742,13 +746,35 @@ const GameCard = ({
           {recompBusy && recomp.badge && (
             <div
               className={classNames('gameCardRecompBadge', {
-                waiting: !recomp.preparing
+                waiting: !recomp.preparing || recomp.stalled,
+                live: recomp.preparing
               })}
               title={recomp.label}
+              role="status"
+              aria-live="polite"
             >
-              <span>{recomp.badge}</span>
-              {recomp.progress !== undefined && (
-                <i style={{ width: `${recomp.progress}%` }} />
+              <span className="gameCardRecompBadgeMain">
+                {recomp.preparing && (
+                  <b className="gameCardRecompPulse" aria-hidden />
+                )}
+                <AutoScroll>{recomp.badge}</AutoScroll>
+              </span>
+              {recomp.badgeDetail && (
+                <span className="gameCardRecompBadgeDetail">
+                  <AutoScroll>{recomp.badgeDetail}</AutoScroll>
+                </span>
+              )}
+              {recomp.preparing && (
+                <i
+                  className={classNames({
+                    indeterminate: recomp.progress === undefined
+                  })}
+                  style={
+                    recomp.progress === undefined
+                      ? undefined
+                      : { width: `${recomp.progress}%` }
+                  }
+                />
               )}
             </div>
           )}
@@ -913,8 +939,9 @@ const GameCard = ({
                   justifyContent: 'flex-start'
                 }}
               >
-                {/* Jogos instalados pelo Recomp: ícone da loja Recomps no lugar do genérico. */}
-                {gameInstallInfo?.recompId ? (
+                {/* Jogos instalados pelo Recomp: ícone da loja Recomps quando não movidos para outra loja. */}
+                {gameInstallInfo?.recompId &&
+                !isAssignedToNonRecompStore(appName, assignedStoreId) ? (
                   <RecompLogo size={45} className="store-icon" />
                 ) : (
                   renderCustomStoreLogo(effectiveStore)

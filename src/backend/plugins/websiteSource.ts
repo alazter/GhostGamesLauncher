@@ -2,6 +2,7 @@ import { sourceRuleConfig } from './sourceRules'
 import { pcSource } from './pcSources'
 import {
   enrichPostedDates,
+  kryoCatalog,
   pcApiSearch,
   pcRenderedSearchUrl,
   parseZeiTopics
@@ -42,6 +43,18 @@ import {
   wiiuDownloaderDetails,
   wiiuDownloaderSearch
 } from './wiiuDownloaderApi'
+import {
+  RETROVAULT_SOURCE_ID,
+  retroVaultCatalog,
+  retroVaultDetails,
+  retroVaultSearch
+} from './retroVaultApi'
+import {
+  VIMM_SOURCE_ID,
+  vimmCatalog,
+  vimmDetails,
+  vimmSearch
+} from './vimmApi'
 
 export { isNonGameCard }
 
@@ -1333,6 +1346,12 @@ export function websiteSource(
       if (manifest.id === WIIU_DOWNLOADER_SOURCE_ID) {
         return wiiuDownloaderSearch(manifest, query, signal)
       }
+      if (manifest.id === RETROVAULT_SOURCE_ID) {
+        return retroVaultSearch(manifest, base, query, signal)
+      }
+      if (manifest.id === VIMM_SOURCE_ID) {
+        return vimmSearch(manifest, base, query, signal)
+      }
       config = sourceRuleConfig(manifest.id, config)
       // 1. Gera variantes inteligentes da consulta (máx. 2 para não multiplicar latência)
       const variants = generateSearchQueryVariants(query).slice(0, 2)
@@ -1550,6 +1569,15 @@ export function websiteSource(
       }
       if (manifest.id === WIIU_DOWNLOADER_SOURCE_ID) {
         return wiiuDownloaderCatalog(manifest, options, signal)
+      }
+      if (manifest.id === RETROVAULT_SOURCE_ID) {
+        return retroVaultCatalog(manifest, base, options, signal)
+      }
+      if (manifest.id === VIMM_SOURCE_ID) {
+        return vimmCatalog(manifest, base, options, signal)
+      }
+      if (/kryo\.to/i.test(base)) {
+        return kryoCatalog(manifest, base, options, signal)
       }
       config = sourceRuleConfig(manifest.id, config)
       const pageNum = options?.page || 1
@@ -1863,6 +1891,12 @@ export function websiteSource(
       }
       if (manifest.id === WIIU_DOWNLOADER_SOURCE_ID) {
         return wiiuDownloaderDetails(manifest, id, AbortSignal.timeout(20000))
+      }
+      if (manifest.id === RETROVAULT_SOURCE_ID) {
+        return retroVaultDetails(manifest, base, id, AbortSignal.timeout(20000))
+      }
+      if (manifest.id === VIMM_SOURCE_ID) {
+        return vimmDetails(manifest, base, id, AbortSignal.timeout(20000))
       }
       const html = await page(id, false)
       const pc = pcSource(manifest.id)

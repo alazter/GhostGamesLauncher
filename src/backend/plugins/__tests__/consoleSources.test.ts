@@ -24,6 +24,20 @@ import {
 } from '../wiiuDownloaderAddon'
 import * as wiiuDownloaderApi from '../wiiuDownloaderApi'
 import {
+  RETROVAULT_SOURCE_ID,
+  parseRetroVaultHtml,
+  retroVaultSearch
+} from '../retroVaultApi'
+import {
+  VIMM_SOURCE_ID,
+  parseVimmListHtml,
+  vimmBoxArtUrl,
+  vimmCatalog,
+  vimmSearch
+} from '../vimmApi'
+import * as sourceBrowserSession from '../sourceBrowserSession'
+import { isPiratasDefaultStoreSource } from 'common/piratasSources'
+import {
   WIIU_DOWNLOADER_SOURCE_ID,
   extractWiiuTitleId,
   parseWiiuBrewTitleDb,
@@ -472,6 +486,193 @@ describe('New console & multi-platform plugins (DLPSGame, Ziperto, ORBISPatches,
     } finally {
       fetchSpy.mockRestore()
       dbSpy.mockRestore()
+    }
+  })
+
+  it("registers RetroVault and Vimm's Lair in builtinGameSources, bundled plugins/, ROM_SOURCES, and Piratas defaults", () => {
+    const ids = builtinGameSources.map((s) => s.id)
+    expect(ids).toContain(RETROVAULT_SOURCE_ID)
+    expect(ids).toContain(VIMM_SOURCE_ID)
+    expect(romSource(RETROVAULT_SOURCE_ID)).toBeDefined()
+    expect(romSource(VIMM_SOURCE_ID)).toBeDefined()
+    expect(isPiratasDefaultStoreSource(RETROVAULT_SOURCE_ID, 'RetroVault')).toBe(
+      true
+    )
+    expect(isPiratasDefaultStoreSource(VIMM_SOURCE_ID, "Vimm's Lair")).toBe(true)
+
+    for (const [folder, expectedId] of [
+      ['retrovault-source', RETROVAULT_SOURCE_ID],
+      ['vimm-source', VIMM_SOURCE_ID]
+    ]) {
+      const dir = join(process.cwd(), 'plugins', folder)
+      expect(existsSync(join(dir, 'plugin.json'))).toBe(true)
+      expect(existsSync(join(dir, 'index.js'))).toBe(true)
+      const manifest = PluginPacker.validateManifest(
+        JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'))
+      )
+      expect(manifest.id).toBe(expectedId)
+      expect(manifest.type).toBe('game-source')
+    }
+
+    expect(
+      NetworkGuard.validateUrl(
+        'https://dl3.vimm.net/download/?mediaId=1234',
+        romManifest(VIMM_SOURCE_ID)
+      ).allowed
+    ).toBe(true)
+    expect(
+      NetworkGuard.validateUrl(
+        'https://dl.retrovault.ch/files/game.7z',
+        romManifest(RETROVAULT_SOURCE_ID)
+      ).allowed
+    ).toBe(true)
+  })
+
+  it("Vimm's Lair searches, parses console/region/version/boxart, and browses catalog", async () => {
+    const vimmManifest = {
+      id: VIMM_SOURCE_ID,
+      name: "Vimm's Lair",
+      homepage: 'https://vimm.net',
+      permissions: ['network', 'game-sources'],
+      allowedDomains: ['vimm.net', 'dl.vimm.net']
+    } as PluginManifest
+
+    const searchHtml = `
+      <table>
+        <tr>
+          <td>PS2</td>
+          <td><a href="/vault/8415">God of War II</a></td>
+          <td><img class="flag" title="USA"></td>
+          <td>1.0</td>
+        </tr>
+        <tr>
+          <td>GameCube</td>
+          <td><a href="/vault/7560">Super Mario Sunshine</a></td>
+          <td><img class="flag" title="Europe"></td>
+          <td>1.1</td>
+        </tr>
+      </table>
+    `
+    const parsed = parseVimmListHtml(
+      searchHtml,
+      'https://vimm.net',
+      vimmManifest
+    )
+    expect(parsed).toHaveLength(2)
+    expect(parsed[0]).toMatchObject({
+      title: 'God of War II',
+      platform: 'ps2',
+      version: 'v1.0',
+      edition: 'USA',
+      coverUrl: vimmBoxArtUrl('8415')
+    })
+    expect(parsed[1]).toMatchObject({
+      title: 'Super Mario Sunshine',
+      platform: 'gc',
+      version: 'v1.1',
+      edition: 'Europe'
+    })
+
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(() => Promise.resolve(new Response(searchHtml)))
+
+    try {
+      const searchRes = await vimmSearch(
+        vimmManifest,
+        'https://vimm.net',
+        'God of War',
+        AbortSignal.timeout(5000)
+      )
+      expect(searchRes).toHaveLength(2)
+
+      const catalogRes = await vimmCatalog(
+        vimmManifest,
+        'https://vimm.net',
+        { letter: 'G', page: 1 },
+        AbortSignal.timeout(5000)
+      )
+      expect(catalogRes.games.length).toBeGreaterThan(0)
+    } finally {
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it('RetroVault parses ROM cards with platform detection and reads search via Electron session fallback', async () => {
+    const rvManifest = {
+      id: RETROVAULT_SOURCE_ID,
+      name: 'RetroVault',
+      homepage: 'https://retrovault.ch',
+      permissions: ['network', 'game-sources'],
+      allowedDomains: ['retrovault.ch', 'cdn.retrovault.ch']
+    } as PluginManifest
+
+    const html = `
+      <main>
+        <div class="rom-card">
+          <span class="badge">PS3</span>
+          <a href="/rom/gta-iv-c33">
+            <img src="/uploads/gta4.jpg" />
+            <h3>Grand Theft Auto IV</h3>
+          </a>
+          <span>10.5 GB</span>
+        </div>
+        <div class="rom-card">
+          <a href="/console/xbox360">Xbox 360</a>
+          <a href="/rom/forza-horizon-c33">
+            <img src="/uploads/forza.jpg" />
+            <h3>Forza Horizon</h3>
+          </a>
+        </div>
+      </main>
+    `
+    const parsed = parseRetroVaultHtml(
+      html,
+      'https://retrovault.ch',
+      rvManifest
+    )
+    expect(parsed).toHaveLength(2)
+    expect(parsed[0]).toMatchObject({
+      title: 'Grand Theft Auto IV',
+      platform: 'ps3',
+      size: '10.5 GB',
+      coverUrl: 'https://retrovault.ch/uploads/gta4.jpg'
+    })
+    expect(parsed[1].platform).toBe('x360')
+
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockResolvedValue(
+        new Response('<html><script>fetch("/jsc-token")</script></html>', {
+          status: 403
+        })
+      )
+    const sessionSpy = jest
+      .spyOn(sourceBrowserSession, 'readSourcePageInSession')
+      .mockResolvedValue({ html })
+
+    try {
+      const results = await retroVaultSearch(
+        rvManifest,
+        'https://retrovault.ch',
+        'gta',
+        AbortSignal.timeout(5000)
+      )
+      expect(results).toHaveLength(2)
+      expect(sessionSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      fetchSpy.mockRestore()
+      sessionSpy.mockRestore()
+    }
+
+    for (const file of ['SuperMarioWorld.sfc', 'PokemonEmerald.gba', 'Ocarina.z64', 'SonicAdventure.gdi']) {
+      const classified = classifyIncomingDownload(
+        file,
+        'application/octet-stream',
+        4 * 1024 * 1024,
+        true
+      )
+      expect('extension' in classified).toBe(true)
     }
   })
 })

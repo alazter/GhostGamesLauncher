@@ -1,0 +1,24 @@
+{
+  "id": "com.ghost.vimm-source",
+  "name": "Vimm's Lair",
+  "version": "1.2.0",
+  "author": "Ghost Community",
+  "description": "Catálogo preservado Vimm's Lair (PS3, PS2, PS1, PSP, GameCube, Wii, Wii U, N64, SNES, NES, GBA, DS, Dreamcast, Xbox e mais) com busca e download pelo Ghost.",
+  "type": "game-source",
+  "entrypoint": "index.js",
+  "permissions": [
+    "network",
+    "game-sources"
+  ],
+  "tier": 2,
+  "allowedDomains": [
+    "vimm.net",
+    "dl.vimm.net",
+    "dl2.vimm.net",
+    "dl3.vimm.net",
+    "download2.vimm.net",
+    "download3.vimm.net"
+  ],
+  "homepage": "https://vimm.net",
+  "minGhostVersion": "0.2.7-beta"
+}

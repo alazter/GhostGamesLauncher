@@ -145,6 +145,15 @@ describe('recomps que pedem o jogo de Switch extraído', () => {
       )
     ).toEqual(['1.0.0', '1.2.2'])
     expect(versionsInLabel(undefined)).toEqual([])
+    // SuperNova1: versão com "v" colado.
+    expect(
+      versionsInLabel(
+        'Super Mario Galaxy v1.2.0: a folder with its extracted exefs + romfs'
+      )
+    ).toEqual(['1.2.0'])
+    expect(
+      versionsInLabel('Super Mario Galaxy v1.2.0 or v1.3.1: a folder')
+    ).toEqual(['1.2.0', '1.3.1'])
   })
 
   it('acha o ID do jogo base a partir do update ou da DLC', () => {

@@ -39,6 +39,7 @@ import {
   faFolder,
   faCog,
   faTrashAlt,
+  faHardDrive,
   faBroom,
   faStore,
   faEye,
@@ -92,6 +93,11 @@ import useAutoScrollOverflow from 'frontend/hooks/useAutoScrollOverflow'
 import SpotlightArtwork, { spotlightDescription } from './SpotlightArtwork'
 import type { RecompListItem, RecompState } from 'common/types/recomp'
 import type { RecompAction } from './Recomp/RecompPanel'
+import { recompLauncherUrl } from './Recomp/recompLinks'
+import {
+  CardExternalLink,
+  gameSiteUrl
+} from 'frontend/components/UI/CardLinkButtons'
 import RecompDetails, {
   recompGameKey,
   recompMatchesTitle,
@@ -533,6 +539,22 @@ export function renderProviderIcon(
       />
     )
   }
+  if (id.includes('retrovault')) {
+    return (
+      <FontAwesomeIcon
+        icon={faGamepad}
+        style={{ color: '#818cf8', fontSize: `${size}px` }}
+      />
+    )
+  }
+  if (id.includes('vimm')) {
+    return (
+      <FontAwesomeIcon
+        icon={faGamepad}
+        style={{ color: '#22c55e', fontSize: `${size}px` }}
+      />
+    )
+  }
   if (iconUrl) {
     return (
       <img
@@ -961,6 +983,8 @@ export function resolveCanonicalPluginId(
   if (clean.includes('ziperto')) return 'com.ghost.ziperto-source'
   if (clean.includes('orbispatches')) return 'com.ghost.orbispatches-source'
   if (clean.includes('wiiudownloader')) return 'com.ghost.wiiudownloader-source'
+  if (clean.includes('retrovault')) return 'com.ghost.retrovault-source'
+  if (clean.includes('vimm')) return 'com.ghost.vimm-source'
   return providerId
 }
 
@@ -1078,9 +1102,18 @@ export default function ExternalGamesScreen() {
     []
   )
   const [recompInstallId, setRecompInstallId] = useState('')
+  // Pasta/HD escolhido em "Instalar em" nos detalhes do recomp ('' = pasta de recomps configurada).
+  const [recompTargetPath, setRecompTargetPath] = useState(
+    () => localStorage.getItem('ghost_recomp_selected_install_path') || ''
+  )
+  const [recompTargetRoot, setRecompTargetRoot] = useState('')
   const [recompBusy, setRecompBusy] = useState(false)
   const [gameplayTitle, setGameplayTitle] = useState('')
-  const searchRecomps = (term: string, keep = false) => {
+  const searchRecomps = (
+    term: string,
+    keep = false,
+    pinnedItem?: RecompListItem
+  ) => {
     const id = ++recompSearchId.current
     if (!keep) {
       setRecompResults([])
@@ -1090,7 +1123,15 @@ export default function ExternalGamesScreen() {
     window.api
       .recompList({ query: term.trim(), page: 1, pageSize: 24 })
       .then((result) => {
-        if (id === recompSearchId.current) setRecompResults(result.items)
+        if (id !== recompSearchId.current) return
+        if (
+          pinnedItem &&
+          !result.items.some((entry) => entry.id === pinnedItem.id)
+        ) {
+          setRecompResults([pinnedItem, ...result.items])
+        } else {
+          setRecompResults(result.items)
+        }
       })
       .catch(() => undefined)
   }
@@ -1108,10 +1149,16 @@ export default function ExternalGamesScreen() {
               setRecompMode(true)
               return
             }
-            next = await window.api.recompInstall(id)
+            next = await window.api.recompInstall(
+              id,
+              recompTargetPath || undefined
+            )
             break
           case 'queueManual':
-            next = await window.api.recompQueueManual(id)
+            next = await window.api.recompQueueManual(
+              id,
+              recompTargetPath || undefined
+            )
             setMessage(
               'Adicionado à fila manual em Downloads (Baixando agora). Quando a ROM compatível estiver pronta, confirme em Downloads para iniciar.'
             )
@@ -1122,8 +1169,11 @@ export default function ExternalGamesScreen() {
           case 'reapply':
             next = await window.api.recompReapply(id)
             break
+          case 'reinstall':
+            next = await window.api.recompReinstall(id)
+            break
           case 'uninstall':
-            next = await window.api.recompUninstall(id)
+            next = await window.api.recompUninstall(id, true)
             break
           case 'rom':
             next = await window.api.recompSetRom(id)
@@ -1547,7 +1597,8 @@ export default function ExternalGamesScreen() {
     if (!provider || catalogVerifying) return
     setCatalogVerifying(true)
     try {
-      const verified = await window.api.externalGamesVerifySourceAccess(provider)
+      const verified =
+        await window.api.externalGamesVerifySourceAccess(provider)
       if (verified) {
         setCatalogVerificationRequired(false)
         setCatalogPage(1)
@@ -1582,6 +1633,9 @@ export default function ExternalGamesScreen() {
   const handleResetToHome = () => {
     setRecompMode(false)
     setRecompDetailId('')
+    setRecompOpened(undefined)
+    lastProcessedUrlQueryRef.current = null
+    recompRouteTokenRef.current++
     searchRequest.current = ''
     requestNumber.current++
     setSearchLoading(false)
@@ -1596,7 +1650,12 @@ export default function ExternalGamesScreen() {
     setCatalogLetter('All')
     setCatalogTheme('all')
     setCatalogPage(1)
-    if (params.get('q') || params.get('search') || params.get('installation')) {
+    if (
+      params.get('q') ||
+      params.get('search') ||
+      params.get('installation') ||
+      params.get('recomp')
+    ) {
       navigate('/external-games', { replace: true })
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -1755,6 +1814,10 @@ export default function ExternalGamesScreen() {
                 )}
               </div>
               <div className="modernStoreCardCracker">
+                <CardExternalLink
+                  url={recompLauncherUrl(item.id)}
+                  siteName="RecompLauncher"
+                />
                 <span>
                   {item.installed
                     ? 'Instalado'
@@ -2076,6 +2139,166 @@ export default function ExternalGamesScreen() {
       // ignore
     }
   }
+
+  // Recomps: a pasta configurada vem primeiro; escolher outro HD instala em <HD>\Alazter Games\Recomps.
+  const recompConfiguredRoot = recompState?.settings.installDirectory || ''
+  // Todos os HDs montados (C:..Z:), como o instalador de jogos da Biblioteca (getAvailableStorageDrives).
+  const [recompDrives, setRecompDrives] = useState<
+    Array<{ root: string; label: string; free: number }>
+  >([])
+  // Pastas de recomp salvas pelo usuário (separadas das pastas de jogos) e HDs detectados que ele escondeu.
+  const readStoredList = (key: string): string[] => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]')
+      return Array.isArray(parsed)
+        ? parsed.filter((item) => typeof item === 'string')
+        : []
+    } catch {
+      return []
+    }
+  }
+  const [recompPaths, setRecompPaths] = useState<string[]>(() =>
+    readStoredList('ghost_recomp_install_paths')
+  )
+  const [recompHiddenDrives, setRecompHiddenDrives] = useState<string[]>(() =>
+    readStoredList('ghost_recomp_hidden_drives')
+  )
+  const saveRecompPaths = (next: string[]) => {
+    setRecompPaths(next)
+    localStorage.setItem('ghost_recomp_install_paths', JSON.stringify(next))
+  }
+  const saveRecompHiddenDrives = (next: string[]) => {
+    setRecompHiddenDrives(next)
+    localStorage.setItem('ghost_recomp_hidden_drives', JSON.stringify(next))
+  }
+  const recompDetailOpen =
+    Boolean(recompDetailId) ||
+    (showSettingsModal && settingsActiveTab === 'recomp')
+  useEffect(() => {
+    if (!recompDetailOpen || !window.api?.getAvailableStorageDrives) return
+    let current = true
+    const load = () =>
+      window.api
+        .getAvailableStorageDrives()
+        .then(async (drives) => {
+          // Mostra a pasta real de cada HD: reaproveita <HD>\Alazter Games\Recomps (ou Recomp) se já existir.
+          const list = await Promise.all(
+            drives
+              .filter((drive) => /^[A-Z]:$/i.test(drive.letter))
+              .map(async (drive) => {
+                const root = `${drive.letter.toUpperCase()}\\`
+                const folder = await window.api
+                  .recompInstallRoot(root)
+                  .catch(() => root)
+                return {
+                  root: folder || root,
+                  label: drive.name || drive.letter,
+                  free: drive.freeSpace
+                }
+              })
+          )
+          if (current) setRecompDrives(list)
+        })
+        .catch(() => undefined)
+    // Uma leitura por abertura (sem recarregar a cada foco da janela, que acordava HDs parados).
+    void load()
+    return () => {
+      current = false
+    }
+  }, [recompDetailOpen])
+  const recompDestinationPaths = useMemo(() => {
+    const saved = [
+      ...new Map(
+        [recompConfiguredRoot, ...recompPaths]
+          .filter((path) => path && path.trim())
+          .map((path) => [path.trim().toLowerCase(), path.trim()])
+      ).values()
+    ]
+    // No recomp, qualquer pasta de um HD vira <HD>\Alazter Games\Recomps: só falta listar os HDs sem pasta salva.
+    const usedDrives = new Set(
+      saved.map((path) => path.slice(0, 2).toUpperCase())
+    )
+    return [
+      ...saved,
+      ...recompDrives
+        .filter(
+          (drive) =>
+            !usedDrives.has(drive.root.slice(0, 2)) &&
+            !recompHiddenDrives.includes(drive.root.slice(0, 2))
+        )
+        .map((drive) => drive.root)
+    ]
+  }, [recompConfiguredRoot, recompPaths, recompDrives, recompHiddenDrives])
+  const recompDriveLabels = useMemo(() => {
+    const byLetter = new Map(
+      recompDrives.map((drive) => [drive.root.slice(0, 2), drive.label])
+    )
+    return Object.fromEntries(
+      recompDestinationPaths
+        .map((path) => [path, byLetter.get(path.slice(0, 2).toUpperCase())])
+        .filter((entry): entry is [string, string] => Boolean(entry[1]))
+    )
+  }, [recompDestinationPaths, recompDrives])
+  const recompDriveFree = useMemo(() => {
+    const byLetter = new Map(
+      recompDrives.map((drive) => [drive.root.slice(0, 2), drive.free])
+    )
+    return Object.fromEntries(
+      recompDestinationPaths
+        .map((path) => [path, byLetter.get(path.slice(0, 2).toUpperCase())])
+        .filter((entry): entry is [string, number] => Number(entry[1]) > 0)
+    )
+  }, [recompDestinationPaths, recompDrives])
+  const handleSelectRecompTarget = (path: string) => {
+    const value =
+      path.trim().toLowerCase() === recompConfiguredRoot.trim().toLowerCase()
+        ? ''
+        : path
+    setRecompTargetPath(value)
+    if (value) localStorage.setItem('ghost_recomp_selected_install_path', value)
+    else localStorage.removeItem('ghost_recomp_selected_install_path')
+  }
+  const handleAddRecompTarget = async () => {
+    try {
+      const result = await window.api.openDialog({
+        buttonLabel: 'Selecionar Pasta',
+        properties: ['openDirectory'],
+        title: 'Escolha o HD/pasta para instalar o recomp'
+      })
+      if (result && typeof result === 'string' && result.trim()) {
+        const trimmed = result.trim()
+        if (
+          !recompPaths.some(
+            (path) => path.toLowerCase() === trimmed.toLowerCase()
+          )
+        )
+          saveRecompPaths([...recompPaths, trimmed])
+        // Um HD escondido volta a aparecer quando o usuário escolhe uma pasta nele.
+        const letter = trimmed.slice(0, 2).toUpperCase()
+        if (recompHiddenDrives.includes(letter))
+          saveRecompHiddenDrives(
+            recompHiddenDrives.filter((item) => item !== letter)
+          )
+        handleSelectRecompTarget(trimmed)
+      }
+    } catch {
+      // seletor fechado
+    }
+  }
+  useEffect(() => {
+    let current = true
+    window.api
+      .recompInstallRoot(recompTargetPath || undefined)
+      .then((root) => {
+        if (current) setRecompTargetRoot(root)
+      })
+      .catch(() => {
+        if (current) setRecompTargetRoot('')
+      })
+    return () => {
+      current = false
+    }
+  }, [recompTargetPath, recompConfiguredRoot])
 
   const handleSelectInstallPath = (path: string) => {
     setSelectedInstallPath(path)
@@ -2409,10 +2632,15 @@ export default function ExternalGamesScreen() {
   }
 
   // A pílula marcada limita a busca: só aquela loja (e sem recomps misturados).
-  const executeSearch = (term: string, onlyProvider = provider) => {
+  const executeSearch = (
+    term: string,
+    onlyProvider = provider,
+    options?: { keepRecompDetailId?: string; pinnedRecomp?: RecompListItem }
+  ) => {
     const trimmed = term.trim()
     if (!trimmed) return
     if (
+      !options?.keepRecompDetailId &&
       searchRequest.current &&
       pendingSearchTerm.current === trimmed &&
       searchScope.current === onlyProvider
@@ -2426,7 +2654,12 @@ export default function ExternalGamesScreen() {
     setSearchTerm(trimmed)
     setDismissedSearchErrors([])
     if (onlyProvider) setRecompResults([])
-    else searchRecomps(trimmed)
+    else
+      searchRecomps(
+        trimmed,
+        Boolean(options?.keepRecompDetailId),
+        options?.pinnedRecomp
+      )
     setSearchLoading(true)
     setBusy(false)
     setDetailsLoading(false)
@@ -2498,15 +2731,120 @@ export default function ExternalGamesScreen() {
   }
 
   const lastProcessedUrlQueryRef = useRef<string | null>(null)
+  const recompRouteTokenRef = useRef(0)
 
   useEffect(() => {
-    const qParam = params.get('q') || params.get('search')
-    if (qParam && qParam.trim()) {
-      const term = qParam.trim()
-      if (term !== lastProcessedUrlQueryRef.current) {
-        lastProcessedUrlQueryRef.current = term
-        setQuery(term)
-        executeSearch(term)
+    const recompParam = (params.get('recomp') || '').trim()
+    const qParam = (params.get('q') || params.get('search') || '').trim()
+
+    if (recompParam) {
+      const urlKey = `recomp:${recompParam}:${qParam}`
+      if (urlKey === lastProcessedUrlQueryRef.current) return
+      lastProcessedUrlQueryRef.current = urlKey
+      const token = ++recompRouteTokenRef.current
+
+      setRecompMode(false)
+      setProvider('')
+      setRecompDetailId(recompParam)
+      if (qParam) setQuery(qParam)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+
+      void (async () => {
+        try {
+          const [byId, versionInfo] = await Promise.all([
+            window.api
+              .recompList({ query: recompParam, page: 1, pageSize: 24 })
+              .catch(() => ({
+                items: [] as RecompListItem[],
+                total: 0,
+                page: 1,
+                pageSize: 24
+              })),
+            window.api.recompVersionInfo?.(recompParam).catch(() => null)
+          ])
+          if (token !== recompRouteTokenRef.current) return
+
+          const resolvedId = versionInfo?.id || recompParam
+          const exact =
+            byId.items.find((item) => item.id === resolvedId) ||
+            byId.items.find((item) => item.id === recompParam) ||
+            (byId.items.length === 1 ? byId.items[0] : undefined)
+
+          if (exact) {
+            setRecompOpened(exact)
+            setRecompDetailId(exact.id)
+            setRecompResults(byId.items)
+            const searchTitle = (
+              exact.game ||
+              versionInfo?.gameTitle ||
+              qParam ||
+              exact.name ||
+              ''
+            ).trim()
+            if (searchTitle) {
+              setQuery(searchTitle)
+              executeSearch(searchTitle, '', {
+                keepRecompDetailId: exact.id,
+                pinnedRecomp: exact
+              })
+            }
+            return
+          }
+
+          if (qParam) {
+            const byTitle = await window.api
+              .recompList({ query: qParam, page: 1, pageSize: 24 })
+              .catch(() => ({
+                items: [] as RecompListItem[],
+                total: 0,
+                page: 1,
+                pageSize: 24
+              }))
+            if (token !== recompRouteTokenRef.current) return
+            const byTitleMatch =
+              byTitle.items.find((item) => item.id === resolvedId) ||
+              byTitle.items.find((item) => item.id === recompParam)
+            if (byTitleMatch) {
+              setRecompOpened(byTitleMatch)
+              setRecompDetailId(byTitleMatch.id)
+              setRecompResults(byTitle.items)
+              const searchTitle = (
+                byTitleMatch.game ||
+                qParam ||
+                byTitleMatch.name ||
+                ''
+              ).trim()
+              setQuery(searchTitle)
+              executeSearch(searchTitle, '', {
+                keepRecompDetailId: byTitleMatch.id,
+                pinnedRecomp: byTitleMatch
+              })
+              return
+            }
+          }
+
+          setRecompDetailId('')
+          if (qParam) {
+            setQuery(qParam)
+            executeSearch(qParam, '')
+          }
+        } catch {
+          if (token !== recompRouteTokenRef.current) return
+          setRecompDetailId('')
+          if (qParam) {
+            setQuery(qParam)
+            executeSearch(qParam, '')
+          }
+        }
+      })()
+      return
+    }
+
+    if (qParam) {
+      if (qParam !== lastProcessedUrlQueryRef.current) {
+        lastProcessedUrlQueryRef.current = qParam
+        setQuery(qParam)
+        executeSearch(qParam)
         return
       }
     }
@@ -3652,6 +3990,10 @@ export default function ExternalGamesScreen() {
                                 </span>
                               </div>
                               <div className="modernStoreCardCracker">
+                                <CardExternalLink
+                                  url={gameSiteUrl(g)}
+                                  siteName={g.providerName}
+                                />
                                 <span>{g.cracker || 'Ghost Verificado'}</span>
                               </div>
                             </div>
@@ -3843,6 +4185,10 @@ export default function ExternalGamesScreen() {
                                 {game.title}
                               </span>
                               <div className="catalogCardSub">
+                                <CardExternalLink
+                                  url={gameSiteUrl(game)}
+                                  siteName={game.providerName}
+                                />
                                 <span className="catalogCardGenre">
                                   {game.genre?.split(',')[0] ||
                                     game.mode ||
@@ -3915,101 +4261,156 @@ export default function ExternalGamesScreen() {
                 }
                 storeSources={storeGroupForRecomp?.allSources}
                 onSelectStoreSource={selectStoreSourceFromRecomp}
+                folderActions={
+                  <>
+                    <button
+                      type="button"
+                      className="gdpButton gdpTextButton"
+                      title="Gerenciar as pastas/HDs de instalação dos recomps"
+                      onClick={() => handleOpenSettingsModal('recomp')}
+                    >
+                      <FontAwesomeIcon icon={faFolderOpen} /> Gerenciar pastas
+                    </button>
+                    <button
+                      type="button"
+                      className="gdpButton gdpTextButton"
+                      title="Adicionar uma pasta/HD para instalar recomps"
+                      onClick={() => void handleAddRecompTarget()}
+                    >
+                      <FontAwesomeIcon icon={faPlus} /> Adicionar pasta
+                    </button>
+                  </>
+                }
+                installDestination={(sameConsoleInstalled) => (
+                  <InstallDestination
+                    variant="inline"
+                    pathLabels={recompDriveLabels}
+                    knownFree={recompDriveFree}
+                    paths={recompDestinationPaths}
+                    value={recompTargetPath || recompConfiguredRoot}
+                    installedSize={recompDetail.size}
+                    busy={recompBusy}
+                    isPlaying={false}
+                    isReplacement={false}
+                    actionLabel="Baixar e instalar"
+                    actionIcon={faDownload}
+                    // Com outro projeto do mesmo console instalado, o Instalar da versão pergunta migrar/manter.
+                    showAction={!sameConsoleInstalled}
+                    hint={
+                      recompTargetRoot
+                        ? `Pasta dos recomps neste HD: ${recompTargetRoot} (criada se faltar)`
+                        : undefined
+                    }
+                    onChange={handleSelectRecompTarget}
+                    onAdd={() => void handleAddRecompTarget()}
+                    onManage={() => handleOpenSettingsModal('recomp')}
+                    onAction={() => onRecompAction('install', recompDetail.id)}
+                    onQueueLater={() =>
+                      onRecompAction('queueManual', recompDetail.id)
+                    }
+                    isQueuedLater={Boolean(
+                      recompState.manualQueue?.[recompDetail.id]
+                    )}
+                  />
+                )}
               />
             )}
 
-            {!recompDetail && activeGroup && activeSource && (
-              <GameDetailsPanel
-                game={activeSource}
-                title={activeGroup.canonicalTitle}
-                sources={detailsCoverSources}
-                extraSources={recompSourcesForActiveGame}
-                sourcesLoading={storesLoading}
-                sourcesFailed={storesFailed}
-                description={
-                  portugueseDescriptions[activeGroup.key] ||
-                  activeSource.description ||
-                  activeGroup.description ||
-                  ''
-                }
-                onGameplay={handleOpenYoutubeModal}
-                onSelectSource={(source) => {
-                  if (source.providerId === 'recomp') {
-                    openRecompDetail(source.id.replace(/^recomp:/, ''))
-                    return
+            {!recompDetail &&
+              !recompDetailId &&
+              activeGroup &&
+              activeSource && (
+                <GameDetailsPanel
+                  game={activeSource}
+                  title={activeGroup.canonicalTitle}
+                  sources={detailsCoverSources}
+                  extraSources={recompSourcesForActiveGame}
+                  sourcesLoading={storesLoading}
+                  sourcesFailed={storesFailed}
+                  description={
+                    portugueseDescriptions[activeGroup.key] ||
+                    activeSource.description ||
+                    activeGroup.description ||
+                    ''
                   }
-                  // Escolher uma fonte não troca a pílula: as outras lojas continuam nos cards.
-                  setSelectedGroupKey(
-                    externalTitleGroupKey(
-                      source.title,
-                      source.platform || 'windows'
+                  onGameplay={handleOpenYoutubeModal}
+                  onSelectSource={(source) => {
+                    if (source.providerId === 'recomp') {
+                      openRecompDetail(source.id.replace(/^recomp:/, ''))
+                      return
+                    }
+                    // Escolher uma fonte não troca a pílula: as outras lojas continuam nos cards.
+                    setSelectedGroupKey(
+                      externalTitleGroupKey(
+                        source.title,
+                        source.platform || 'windows'
+                      )
                     )
-                  )
-                  void details(source)
-                }}
-              >
-                <InstallDestination
-                  paths={effectiveInstallPaths}
-                  value={selectedInstallPath}
-                  installedDirectory={installedDirectory}
-                  installedSize={activeSource.installedSize}
-                  busy={busy}
-                  isPlaying={
-                    currentInstStatus.status === 'installed_up_to_date'
-                  }
-                  isReplacement={Boolean(currentInstStatus.installedGame)}
-                  actionLabel={detailsAction.label}
-                  actionIcon={detailsAction.icon}
-                  status={detailsAction.status}
-                  onChange={handleSelectInstallPath}
-                  onAdd={handleAddInstallPath}
-                  onManage={() => handleOpenSettingsModal('pastas')}
-                  onAction={() => void handlePrimaryAction()}
-                  onQueueLater={() => void handleQueueLater()}
-                  isQueuedLater={Boolean(activeManualQueueJob)}
-                />
-                {installedDirectory &&
-                  selectedInstallPath.trim().toLowerCase() !==
-                    installedDirectory.trim().toLowerCase() && (
-                    <p className="gdpInstallStatus">
-                      Nova pasta selecionada. A nova versão será instalada no
-                      diretório escolhido.
-                    </p>
-                  )}
-                <details
-                  className="gdpOptions"
-                  key={`${activeSource.providerId}:${activeSource.id}`}
+                    void details(source)
+                  }}
                 >
-                  <summary>
-                    Opções de download · {sources.length}{' '}
-                    {sources.length === 1 ? 'servidor' : 'servidores'}
-                  </summary>
-                  {sources.length === 0 ? (
-                    <p>
-                      A fonte ainda não retornou espelhos diretos. O botão
-                      principal consulta as opções disponíveis.
-                    </p>
-                  ) : (
-                    sources.map((source) => (
-                      <div className="gdpMirror" key={source.id}>
-                        <span>{source.name}</span>
-                        <button
-                          type="button"
-                          className="gdpButton"
-                          disabled={busy}
-                          onClick={() =>
-                            void handleInstallFromSource(source.id)
-                          }
-                        >
-                          <FontAwesomeIcon icon={faDownload} /> Baixar deste
-                          servidor
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </details>
-              </GameDetailsPanel>
-            )}
+                  <InstallDestination
+                    paths={effectiveInstallPaths}
+                    value={selectedInstallPath}
+                    installedDirectory={installedDirectory}
+                    installedSize={activeSource.installedSize}
+                    busy={busy}
+                    isPlaying={
+                      currentInstStatus.status === 'installed_up_to_date'
+                    }
+                    isReplacement={Boolean(currentInstStatus.installedGame)}
+                    actionLabel={detailsAction.label}
+                    actionIcon={detailsAction.icon}
+                    status={detailsAction.status}
+                    onChange={handleSelectInstallPath}
+                    onAdd={handleAddInstallPath}
+                    onManage={() => handleOpenSettingsModal('pastas')}
+                    onAction={() => void handlePrimaryAction()}
+                    onQueueLater={() => void handleQueueLater()}
+                    isQueuedLater={Boolean(activeManualQueueJob)}
+                  />
+                  {installedDirectory &&
+                    selectedInstallPath.trim().toLowerCase() !==
+                      installedDirectory.trim().toLowerCase() && (
+                      <p className="gdpInstallStatus">
+                        Nova pasta selecionada. A nova versão será instalada no
+                        diretório escolhido.
+                      </p>
+                    )}
+                  <details
+                    className="gdpOptions"
+                    key={`${activeSource.providerId}:${activeSource.id}`}
+                  >
+                    <summary>
+                      Opções de download · {sources.length}{' '}
+                      {sources.length === 1 ? 'servidor' : 'servidores'}
+                    </summary>
+                    {sources.length === 0 ? (
+                      <p>
+                        A fonte ainda não retornou espelhos diretos. O botão
+                        principal consulta as opções disponíveis.
+                      </p>
+                    ) : (
+                      sources.map((source) => (
+                        <div className="gdpMirror" key={source.id}>
+                          <span>{source.name}</span>
+                          <button
+                            type="button"
+                            className="gdpButton"
+                            disabled={busy}
+                            onClick={() =>
+                              void handleInstallFromSource(source.id)
+                            }
+                          >
+                            <FontAwesomeIcon icon={faDownload} /> Baixar deste
+                            servidor
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </details>
+                </GameDetailsPanel>
+              )}
 
             {/* MINI-GRID DE OUTROS JOGOS ENCONTRADOS */}
             {(groupedGames.length > (recompDetail ? 0 : 1) ||
@@ -4058,6 +4459,10 @@ export default function ExternalGamesScreen() {
                             {g.canonicalTitle}
                           </h4>
                           <p className="otherGameMiniSub">
+                            <CardExternalLink
+                              url={gameSiteUrl(g.mainGame)}
+                              siteName={g.mainGame.providerName}
+                            />
                             {g.allSources.length}{' '}
                             {g.allSources.length === 1 ? 'fonte' : 'fontes'} ·{' '}
                             {isConsolePlatform(g.platform)
@@ -4108,6 +4513,10 @@ export default function ExternalGamesScreen() {
                               {main.game || main.name}
                             </h4>
                             <p className="otherGameMiniSub">
+                              <CardExternalLink
+                                url={recompLauncherUrl(main.id)}
+                                siteName="RecompLauncher"
+                              />
                               {group.length}{' '}
                               {group.length === 1 ? 'versão' : 'versões'} ·
                               Recomp PC
@@ -4868,6 +5277,132 @@ export default function ExternalGamesScreen() {
                 {/* ABA RECOMP: as mesmas configurações do segmento Recomp (pastas, ROMs, atualização) */}
                 {settingsActiveTab === 'recomp' && recompState && (
                   <div className="ghostSettingsTabPane recompSettingsTab">
+                    {/* Pastas de instalação dos recomps: salvas + HDs detectados (lixeira esconde o HD da lista). */}
+                    <div className="ghostPathsListSection recompPathsManager">
+                      <div className="ghostPathsListHeader">
+                        <span className="ghostPathsListTitle">
+                          Pastas de Instalação dos Recomps
+                          <span className="ghostPathsListCountBadge">
+                            {recompDestinationPaths.length}
+                          </span>
+                        </span>
+                        <span className="ghostPathsListHint">
+                          Em cada HD o recomp vai para Alazter Games\Recomps
+                          (usa a que já existe)
+                        </span>
+                      </div>
+                      <div className="ghostPathsListContainer">
+                        {recompDestinationPaths.map((path) => {
+                          const letter = path.slice(0, 2).toUpperCase()
+                          const isConfigured =
+                            path.toLowerCase() ===
+                            recompConfiguredRoot.trim().toLowerCase()
+                          const isSaved = recompPaths.some(
+                            (item) => item.toLowerCase() === path.toLowerCase()
+                          )
+                          const isActive =
+                            (recompTargetPath || recompConfiguredRoot)
+                              .trim()
+                              .toLowerCase() === path.toLowerCase()
+                          return (
+                            <div className="ghostPathItemRow" key={path}>
+                              <div className="ghostPathItemInfo">
+                                <span className="ghostPathItemIcon">
+                                  <FontAwesomeIcon
+                                    icon={isSaved ? faFolder : faHardDrive}
+                                  />
+                                </span>
+                                <span
+                                  className="ghostPathItemText"
+                                  title={path}
+                                >
+                                  {recompDriveLabels[path]
+                                    ? `${recompDriveLabels[path]} · `
+                                    : ''}
+                                  {path}
+                                </span>
+                                {isConfigured && (
+                                  <span
+                                    className="ghostPathItemActiveBadge"
+                                    title="Pasta de recomps definida na configuração abaixo"
+                                  >
+                                    Configuração
+                                  </span>
+                                )}
+                                {!isSaved && !isConfigured && (
+                                  <span
+                                    className="ghostPathItemActiveBadge"
+                                    title="HD detectado automaticamente pelo Ghost"
+                                  >
+                                    Detectado
+                                  </span>
+                                )}
+                                {isActive && (
+                                  <span
+                                    className="ghostPathItemActiveBadge"
+                                    title="HD padrão: os próximos recomps vão para cá até você escolher outro no seletor"
+                                  >
+                                    <FontAwesomeIcon icon={faCheck} /> Padrão
+                                  </span>
+                                )}
+                              </div>
+                              {!isConfigured && (
+                                <button
+                                  type="button"
+                                  className="ghostPathItemDeleteBtn"
+                                  title={
+                                    isSaved
+                                      ? `Excluir "${path}" da lista (não apaga nada no disco)`
+                                      : `Esconder o HD ${letter} da lista (não apaga nada no disco)`
+                                  }
+                                  onClick={() => {
+                                    if (isSaved)
+                                      saveRecompPaths(
+                                        recompPaths.filter(
+                                          (item) =>
+                                            item.toLowerCase() !==
+                                            path.toLowerCase()
+                                        )
+                                      )
+                                    else
+                                      saveRecompHiddenDrives([
+                                        ...recompHiddenDrives,
+                                        letter
+                                      ])
+                                    if (isActive) handleSelectRecompTarget('')
+                                  }}
+                                >
+                                  <FontAwesomeIcon icon={faTrashAlt} />
+                                </button>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                      <div className="ghostPathsFooterLeftActions">
+                        <button
+                          type="button"
+                          className="ghostPathsAddBtn"
+                          title="Escolher uma pasta/HD para instalar recomps"
+                          onClick={() => void handleAddRecompTarget()}
+                        >
+                          <FontAwesomeIcon icon={faPlus} />
+                          <span>Adicionar Nova Pasta</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="ghostPathsResetBtn"
+                          title="Voltar a mostrar todos os HDs detectados e limpar as pastas salvas dos recomps"
+                          onClick={() => {
+                            saveRecompPaths([])
+                            saveRecompHiddenDrives([])
+                          }}
+                        >
+                          <FontAwesomeIcon icon={faBroom} />
+                          <span>Restaurar Padrões</span>
+                        </button>
+                      </div>
+                    </div>
                     <SetupView
                       key={`${recompState.settings.installDirectory}|${recompState.settings.romsDirectory}|${recompState.settings.autoUpdate}|${recompState.settings.prodKeys || ''}|${recompState.settings.switchFirmware || ''}`}
                       state={recompState}

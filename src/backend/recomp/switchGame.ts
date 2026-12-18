@@ -434,9 +434,19 @@ export function dlcNameFromFile(path: string): string {
 
 const MARKER = '.ghost-switch-source.json'
 
-/** As versões x.y.z citadas no texto do recomp ("version 1.9.0", "1.0.0 or 4.0.0"). */
+/**
+ * As versões x.y.z citadas no texto do recomp ("version 1.9.0", "1.0.0 or 4.0.0", "v1.2.0 or v1.3.1"). O "v" colado
+ * na versão (SuperNova1: "Super Mario Galaxy v1.2.0") também vale: sem ele o Ghost achava que o recomp aceitava
+ * qualquer versão e montava a mais nova (1.3.1), que o recomp recusava.
+ */
 export function versionsInLabel(label?: string): string[] {
-  return [...new Set(label?.match(/\b\d+\.\d+\.\d+\b/g) || [])]
+  return [
+    ...new Set(
+      [...(label || '').matchAll(/(?<![\w.])v?(\d+\.\d+\.\d+)\b/gi)].map(
+        (match) => match[1]
+      )
+    )
+  ]
 }
 
 const sameSource = (a: Record<string, unknown>, b: Record<string, unknown>) =>

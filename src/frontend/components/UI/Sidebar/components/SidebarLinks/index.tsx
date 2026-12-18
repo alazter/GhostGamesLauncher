@@ -1,5 +1,10 @@
 import type { RecompState } from 'common/types/recomp'
 import {
+  recompPercent as recompJobPercent,
+  recompProgressInfo,
+  useTicker
+} from 'frontend/helpers/recompProgress'
+import {
   faGamepad,
   faSlidersH,
   faStore,
@@ -117,13 +122,14 @@ export default function SidebarLinks() {
         !recompActive.some((job) => job.id === installed.id)
     ).length
   const recompRunning = recompActive.find((job) => job.status !== 'queued')
-  const recompPercent =
-    recompRunning && recompRunning.total > 0
-      ? Math.min(
-          100,
-          Math.round((recompRunning.bytes / recompRunning.total) * 100)
-        )
-      : undefined
+  const recompPercent = recompRunning
+    ? recompJobPercent(recompRunning)
+    : undefined
+  // Dica no ícone: qual recomp, a etapa, o %, a velocidade e o tempo restante (atualiza a cada segundo).
+  const recompNow = useTicker(Boolean(recompRunning))
+  const recompTitle = recompRunning
+    ? `${recompRunning.title}: ${recompProgressInfo(recompRunning, recompNow).line}${recompRunning.message ? ` · ${recompRunning.message}` : ''}`
+    : undefined
 
   const { libraryStatus } = useContext(ContextProvider)
   const isDownloading = Boolean(
@@ -618,6 +624,8 @@ export default function SidebarLinks() {
             badgeText={downloadBadgeText}
             badgeCount={downloadBadgeCount}
             badgeVariant={downloadBadgeText ? 'percent' : undefined}
+            badgeTitle={isDownloading ? undefined : recompTitle}
+            badgeLive={Boolean(recompRunning) && !isDownloading}
             {...dragProps}
           />
         )

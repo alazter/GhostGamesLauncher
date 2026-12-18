@@ -4,9 +4,14 @@ import { faCheck, faStar } from '@fortawesome/free-solid-svg-icons'
 import type { GhostSearchResult } from 'common/types/plugins'
 import ExternalStoreLogo from 'frontend/screens/DownloadManager/components/ExternalStoreLogo'
 import { detailsVersion } from './gameDetailsMetadata'
+import {
+  CardExternalLink,
+  gameSiteUrl
+} from 'frontend/components/UI/CardLinkButtons'
 import { ScanBadge } from './Recomp/RecompPanel'
 import RecompPlatformLogo, {
   resolveRecompOriginAccent,
+  resolveRecompOriginHue,
   resolveRecompOriginName
 } from './Recomp/RecompPlatformLogo'
 import { releasePostedDate, sortReleasesNewestFirst } from 'common/releaseOrder'
@@ -62,13 +67,25 @@ export default function StoreSourceCards({
         {stores.map((source) => {
           const selected =
             source.providerId === game.providerId && source.id === game.id
+          const isRecomp = source.providerId === 'recomp'
+          const isRom = !isRecomp && isConsolePlatform(source.platform)
           return (
             <button
               type="button"
-              className={`gdpButton gdpSourceCard${source.sourceBadge ? ' featured' : ''}`}
+              className={`gdpButton gdpSourceCard${isRecomp ? ' recomp' : isRom ? ' rom' : ''}${source.sourceBadge ? ' featured' : ''}`}
               key={`${source.providerId}:${source.id}`}
               aria-pressed={selected}
               aria-label={`${source.providerName} · ${detailsVersion(source)}`}
+              // Recomp: um tom de azul por console de origem (Switch, Wii U...), para separar projetos do mesmo jogo.
+              style={
+                isRecomp
+                  ? ({
+                      '--recomp-hue': resolveRecompOriginHue(
+                        source.recompOrigin
+                      )
+                    } as CSSProperties)
+                  : undefined
+              }
               onClick={() => {
                 if (!selected) onSelect(source)
               }}
@@ -162,9 +179,16 @@ export default function StoreSourceCards({
                 Download: {source.size || 'tamanho não informado'}
               </span>
               <span className="gdpSourceDate">{postedLabel(source)}</span>
-              {(source.cracker || source.uploader) && (
-                <span className="gdpSourceCredits">
-                  {source.cracker || `Por ${source.uploader}`}
+              {/* Canto inferior esquerdo: abrir a página do jogo neste site, no navegador. */}
+              {(gameSiteUrl(source) || source.cracker || source.uploader) && (
+                <span className="gdpSourceCredits gdpSourceFooter">
+                  <CardExternalLink
+                    url={gameSiteUrl(source)}
+                    siteName={isRecomp ? 'RecompLauncher' : source.providerName}
+                  />
+                  {(source.cracker || source.uploader) && (
+                    <span>{source.cracker || `Por ${source.uploader}`}</span>
+                  )}
                 </span>
               )}
             </button>

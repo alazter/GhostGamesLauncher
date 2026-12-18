@@ -1,0 +1,80 @@
+/* Ícone "abrir no navegador" dos cards (canto inferior esquerdo). Brilho neon do NeonIcon,
+   sem caixa e sem filter (regra neon do Ghost). */
+.ghostCardLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+  margin-inline-end: 6px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  outline: none;
+  line-height: 0;
+}
+
+.ghostCardLinkBtn:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__core,
+.ghostCardLinkBtn:focus-visible
+  > svg.neonIcon.neonIcon.neonIcon
+  .neonIcon__core {
+  stroke: #e6ffff !important;
+}
+
+.ghostCardLinkBtn:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--halo,
+.ghostCardLinkBtn:focus-visible
+  > svg.neonIcon.neonIcon.neonIcon
+  .neonIcon__glow--halo {
+  stroke-opacity: 0.08;
+}
+
+.ghostCardLinkBtn:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--outer,
+.ghostCardLinkBtn:focus-visible
+  > svg.neonIcon.neonIcon.neonIcon
+  .neonIcon__glow--outer {
+  stroke-opacity: 0.22;
+}
+
+.ghostCardLinkBtn:hover > svg.neonIcon.neonIcon.neonIcon .neonIcon__glow--inner,
+.ghostCardLinkBtn:focus-visible
+  > svg.neonIcon.neonIcon.neonIcon
+  .neonIcon__glow--inner {
+  stroke-opacity: 0.6;
+}
+
+/* Linha inferior dos cards de fonte: ícone + créditos na mesma linha (sem altura nova). */
+.gdpSourceFooter {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Botões de link dos cards de Downloads (página do jogo, loja, Git): mesmo formato dos botões de
+   ícone dos cards de recomp. */
+.ghostCardLinkRowBtn {
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 9px;
+  background: rgba(25, 39, 55, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ghostCardLinkRowBtn:hover,
+.ghostCardLinkRowBtn:focus-visible {
+  border-color: rgba(0, 255, 255, 0.45);
+  color: #fff;
+  outline: none;
+}

@@ -31,6 +31,9 @@ const pageCapabilities = new Map<string, boolean>()
 // but skip it here for a while, so Lançamentos is not delayed by a refusal that
 // is certain to repeat. The integrated browser keeps working meanwhile.
 const ENGINE_BLOCK_COOLDOWN = 30 * 60 * 1000
+// Any other failure is remembered briefly, so one load that falls back through
+// several paths does not start the same motor twice in a row.
+const ENGINE_FAILURE_COOLDOWN = 2 * 60 * 1000
 const engineBlockedUntil = new Map<string, { until: number; message: string }>()
 
 function engineRefusal(error: unknown): boolean {
@@ -46,11 +49,14 @@ async function guardedEngine(
   try {
     return await run()
   } catch (error) {
-    if (engineRefusal(error))
-      engineBlockedUntil.set(name, {
-        until: Date.now() + ENGINE_BLOCK_COOLDOWN,
-        message: error instanceof Error ? error.message : String(error)
-      })
+    engineBlockedUntil.set(name, {
+      until:
+        Date.now() +
+        (engineRefusal(error)
+          ? ENGINE_BLOCK_COOLDOWN
+          : ENGINE_FAILURE_COOLDOWN),
+      message: error instanceof Error ? error.message : String(error)
+    })
     throw error
   }
 }

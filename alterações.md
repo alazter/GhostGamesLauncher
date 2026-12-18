@@ -17,6 +17,277 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [17/12/2026 às 21:13] — Consolidação da Release `v0.5.3-beta`: Conquistas 295–304 (Atalho Gamepad 2–3 Botões, `NoCrypto` 3DS, Catálogo Kryoto, Logos Oficiais, RetroVault & Vimm's Lair, Downloads ↔ Painel do Jogo, Cards Coloridos e Lançamentos) (`package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)
+
+- **📅 Data e Hora**: 17/12/2026 às 21:13
+- **🎯 Título / Funcionalidade**: Consolidação, Validação e Publicação da Versão **`v0.5.3-beta`** na `main`
+- **💡 Motivação**: Consolidar todas as Conquistas 295–304 e os novos módulos de fontes retrô (RetroVault e Vimm's Lair), Recomps (`setupKit`, `installerRun`, `wiiuArchive`, `installRoot`, `romFolder`, destino Recomp em `MoveGameModal`), cache de tamanho em disco e melhorias em Lançamentos na `main` e publicar oficialmente a release `v0.5.3-beta`.
+- **🛠️ O que foi feito**:
+  1. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.2-beta` para `0.5.3-beta` e incluído `ghost-games-launcher-0.5.3-beta-portable-x64.exe` nas regras do scanner.
+  2. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.3-beta (17/12/2026)` e adicionada a seção `0.5.3-beta` no `CHANGELOG.md`.
+- **📂 Arquivos Alterados**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+  - Demais arquivos já integrados no working tree (Conquistas 295–304, `plugins/{retrovault,vimm}-source*`, `src/backend/recomp/*`, `src/backend/releases/*`, `src/frontend/*`).
+- **🚀 Benefício & Impacto**:
+  - Disponibiliza o atalho nativo de gamepad para fechar jogos em tela cheia, normalização automática `NoCrypto` para ROMs 3DS, catálogo completo do Kryoto, RetroVault, Vimm's Lair e navegação em 1 clique entre Downloads e Configurações do Jogo (Regra Canônica 62 rigorosamente preservada).
+
+---
+
+### [17/12/2026 às 13:40] — Troca de `XInputGetStateEx` (#100) para `XInputGetState` Oficial Eliminando o Botão Fantasma `Guide` em `Select + Start` (`gamepadExitWatcher.ts`, `GamepadExitShortcutSection.tsx`)
+
+- **📅 Data e Hora**: 17/12/2026 às 13:40
+- **🎯 Título / Funcionalidade**: Eliminação definitiva do 3º botão fantasma (`Guide / Home`) que aparecia ao gravar `Select + Start` no Windows 11, garantindo paridade 100% entre gravação e encerramento em jogo.
+- **💡 Motivação**: Print do `joy.cpl` e logs `DIAG:` do `ghost.log` comprovaram a causa exata: durante a gravação no desktop, a API não documentada `XInputGetStateEx` (ordinal `#100`) retornava o bit `0x0400` (`Guide`) sintetizado junto de `Back + Start` (`Captura nativa leu: Guide + Back + Start`), enquanto dentro do jogo em tela cheia o mesmo controle retornava apenas `Back+Start` (`Botões lidos em jogo (nativo): Back+Start (esperado: Guide+Back+Start)`).
+- **🛠️ O que foi feito**:
+  1. **API Oficial `XInputGetState` (`src/backend/gamepadExitWatcher.ts`)**: Substituído o ordinal não documentado `#100` (`XInputGetStateEx`) pela função oficial `XInputGetState` (`xinput1_4.dll` → `xinput1_3.dll` → `xinput9_1_0.dll`) sem ler o bit `0x0400` (`Guide`), garantindo leitura idêntica no desktop e em tela cheia.
+  2. **Filtro de `idx === 16` no Fallback Web (`GamepadExitShortcutSection.tsx`)**: Ignorado o índice `16` (`Guide`) em `readBrowserPressedButtons()` para evitar o mesmo fantasma pelo navegador.
+- **📂 Arquivos Alterados**:
+  - `src/backend/gamepadExitWatcher.ts`
+  - `src/frontend/components/UI/GamepadExitShortcutSection.tsx`
+- **🚀 Benefício & Impacto**:
+  - Gravar `Select + Start` agora registra exatamente os 2 botões (`Select / View + Start / Menu`) e o monitor nativo em segundo plano (que já confirmou leitura de `Back+Start` dentro de *NSMB Wii Recompiled*) dispara o fechamento do jogo instantaneamente (4/4 testes Jest + compilação real do helper C#, ESLint 0 erros/0 warnings, Regra Canônica 62 preservada).
+
+---
+
+### [17/12/2026 às 13:34] — Correção da Captura Nativa Prioritária, Atalhos Rápidos (`Select + Start`, `L3 + R3`, `LB + RB + Start`), Listener WGI em Nível de Módulo e Diagnóstico em `ghost.log` (`GamepadExitShortcutSection.tsx`, `gamepadExitWatcher.ts`, `gamepad.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 13:34
+- **🎯 Título / Funcionalidade**: Eliminação de divergência entre gravação e execução em jogo quando o controle/driver injeta `Guide` junto de `Select + Start`, adição de atalhos rápidos em 1 clique e registro do monitor WGI no nível do módulo.
+- **💡 Motivação**: Fotos enviadas pelo usuário mostrando que, ao apertar apenas `Select + Start` no controle Xbox, o Ghost gravou `Guide / Home + Select / View + Start / Menu` (3 botões), impedindo o disparo em jogo quando `Guide` era interceptado ou não mantido; além disso, o listener `handleGamepadExitWatchActive` ficava dentro de `initGamepad()` e não se registrava após recargas HMR.
+- **🛠️ O que foi feito**:
+  1. **Prioridade à Captura Nativa + Atalhos Rápidos (`GamepadExitShortcutSection.tsx`)**: Quando o helper nativo Windows responde na gravação, a tela grava estritamente os botões lidos pelo mesmo motor que vigia o jogo (evitando que o navegador injete botões extras como `Guide`), além de oferecer botões de 1 clique para **`Select + Start`**, **`L3 + R3`** e **`LB + RB + Start`**.
+  2. **Monitor WGI em Nível de Módulo (`gamepad.ts`)**: Movido o registro de `handleGamepadExitWatchActive` para `ensureExitWatchListener()` no nível do módulo para funcionar imediatamente inclusive após recargas HMR.
+  3. **Diagnóstico Leve em `ghost.log` (`gamepadExitWatcher.ts`)**: Loga (no máximo 1x/s) a combinação lida pelo motor nativo em jogo (`DIAG:`) e na captura para depuração instantânea caso algum controle use mapeamento fora do padrão.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/components/UI/GamepadExitShortcutSection.tsx`
+  - `src/frontend/helpers/gamepad.ts`
+  - `src/backend/gamepadExitWatcher.ts`
+- **🚀 Benefício & Impacto**:
+  - `Select + Start` fecha o jogo imediatamente mesmo que o controle/firmware também emita `Guide` junto (`MatchesAll` verifica todos os botões do alvo dentro dos botões pressionados), com 4/4 testes Jest (incluindo compilação real do helper C#), ESLint 0 erros e Regra Canônica 62 preservada.
+
+---
+
+### [17/12/2026 às 13:23] — Motor Duplo (XInput/WinMM Nativo + WGI Renderer em Segundo Plano) e `holdMs = 120ms` para Atalho de Saída com Botão Guide (`gamepadExitWatcher.ts`, `launcher.ts`, `main.ts`, `preload/api/misc.ts`, `gamepad.ts`, `ipc.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 13:23
+- **🎯 Título / Funcionalidade**: Garantia de disparo confiável do atalho de saída pelo controle inclusive quando a combinação usa o botão **`Guide / Home`** (ex.: `Guide + Back + Start`) no Windows 11 com Xbox Game Bar ativo.
+- **💡 Motivação**: Relato do usuário informando que a combinação gravada (`Guide + Back + Start`) não fechou *Reluxe* / *NSMB Wii Recompiled*. No `ghost.log`, confirmou-se que o monitor nativo `XInputGetStateEx` foi iniciado, mas nunca disparou `TRIGGERED` porque no Windows 11 com `GameBar.exe` ativo o botão `Guide` é interceptado em `XInputGetStateEx` (enquanto o Chromium/WGI `navigator.getGamepads()` o lê normalmente) e o tempo anterior de `350ms` era longo demais para um aperto simultâneo rápido.
+- **🛠️ O que foi feito**:
+  1. **Motor Duplo Simultâneo (`launcher.ts`, `gamepadExitWatcher.ts`, `main.ts`, `preload/api/misc.ts`, `ipc.ts`)**: Durante a execução do jogo, além do helper nativo C# (`XInputGetStateEx` com fallback `xinput1_3.dll` + `WinMM`), o `launcher.ts` envia `gamepad-exit-watch-active` ao renderer, desativa temporariamente o throttling em segundo plano (`setBackgroundThrottling(false)`, restaurado para `true` no `finally`) e ativa um monitor WGI dedicado em `gamepad.ts` (`setInterval` a 25 Hz), disparando `game.stop()` de forma idempotente pelo primeiro motor que detectar a combinação.
+  2. **Tempo de Confirmação Otimizado (`120ms`)**: Reduzido `holdMs` de `350ms` para `120ms` em ambos os motores, exigindo aperto simultâneo real sem disparos acidentais e respondendo imediatamente mesmo em toques rápidos.
+- **📂 Arquivos Alterados**:
+  - `src/backend/gamepadExitWatcher.ts`, `src/backend/launcher.ts`, `src/backend/main.ts`
+  - `src/common/types/ipc.ts`, `src/preload/api/misc.ts`, `src/frontend/helpers/gamepad.ts`
+- **🚀 Benefício & Impacto**:
+  - Combinações com `Guide / Home` (`Guide + Back + Start`) ou sem `Guide` (`Select + Start`, `LB + RB + Start`) encerram o jogo imediatamente em tela cheia, com 0% de overhead quando nenhum jogo está aberto (4/4 testes Jest + compilação real do helper C#, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [17/12/2026 às 13:13] — Correção do Loop de Re-render na Captura Ao Vivo do Atalho de Gamepad (`GamepadExitShortcutSection.tsx`)
+
+- **📅 Data e Hora**: 17/12/2026 às 13:13
+- **🎯 Título / Funcionalidade**: Correção do bug que impedia a gravação dos botões do controle no card **Atalho do Gamepad para Fechar Jogo**.
+- **💡 Motivação**: Relato do usuário informando que, ao clicar em **Gravar combinação**, os botões do controle (Xbox One Elite Wireless, confirmado conectado em `XInput[0]`) não eram detectados. O log `%LOCALAPPDATA%\Ghost\logs\ghost.log` mostrou `Warning: Maximum update depth exceeded` em `GamepadExitShortcutSection.tsx:49`: o fallback `[]` inline em `useSetting('globalGamepadExitCombo', [])` criava nova referência a cada render, disparando um loop no `useEffect` que reiniciava o helper nativo e zerava `peakRef` continuamente.
+- **🛠️ O que foi feito**:
+  1. Extraída constante estável `EMPTY_COMBO` e comparação por chave string (`contextGlobalKey`), eliminando 100% do loop de re-render.
+  2. Isolado o `useEffect` de captura para depender apenas de `[recording, stopRecording]` usando `saveComboRef`, garantindo que o helper nativo `ghost-gamepad-watch-*.exe` rode sem interrupções durante toda a gravação.
+  3. Combinada a leitura simultânea do helper nativo (XInput + Guide + WinMM) e do `navigator.getGamepads()` sem bloquear um pelo outro quando ocioso.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/components/UI/GamepadExitShortcutSection.tsx`
+- **🚀 Benefício & Impacto**:
+  - Detecção imediata e estável de 2 ou 3 botões pressionados simultaneamente no controle, com ESLint 0 erros/0 warnings, `codecheck` 0 erros e Regra Canônica 62 preservada.
+
+---
+
+### [17/12/2026 às 13:06] — Atalho Configurável no Gamepad (2 ou 3 Botões) para Fechar Jogos Por Jogo e Global (`gamepadExitCombo.ts`, `gamepadExitWatcher.ts`, `launcher.ts`, `main.ts`, `GamepadExitShortcutSection.tsx`, `InlineGameSettings/index.tsx`, `settingsLayout.ts`, `GeneralSettings/index.tsx`, `gamepad.ts`, `gamepadExitCombo.test.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 13:06
+- **🎯 Título / Funcionalidade**: Atalho configurável pelo próprio controle (combinação simultânea de **2 ou 3 botões**, ex.: `Select + Start` ou `LB + RB + Start`) para encerrar jogos que não têm opção de sair (especialmente Recomps como *NSMB Wii Recompiled*), com opção **Global** e **Por jogo** (ou **Desativado** por jogo).
+- **💡 Motivação**: Solicitação do usuário acompanhada de print de *NSMB Wii Recompiled (Configurações)* pedindo uma seção dedicada para gravar combinações de 2 (`1 + 1`) ou até 3 (`1 + 2 + 3`) botões diretamente no gamepad, tanto de forma global quanto individual por jogo, encerrando o jogo ao apertar os botões configurados.
+- **🛠️ O que foi feito**:
+  1. **Modelo Compartilhado (`src/common/gamepadExitCombo.ts`, `types.ts`, `types/ipc.ts`)**: Adicionados `globalGamepadExitCombo?: string[]` em `AppSettings`, `gamepadExitShortcut?: GamepadExitShortcutConfig` (`mode: 'inherit' | 'custom' | 'disabled'`, `buttons: string[]`) em `GameSettings`, e funções puras `normalizeGamepadExitCombo`, `isCompleteGamepadExitCombo`, `formatGamepadExitCombo` e `resolveEffectiveGamepadExitCombo`.
+  2. **Monitor Nativo em Segundo Plano no Windows (`src/backend/gamepadExitWatcher.ts`, `launcher.ts`, `main.ts`, `preload/api/misc.ts`)**: Criado helper nativo C# compilado sob demanda em cache (`%APPDATA%\ghost\tools\ghost-gamepad-watch-<hash>.exe`) via `csc.exe` do Windows, lendo controles mesmo sem foco na janela do Ghost (XInput com suporte ao botão Guide via `XInputGetStateEx` ordinal `#100` + fallback `XInputGetState` e WinMM `joyGetPosEx` para DirectInput). Ativo apenas enquanto o jogo está rodando (`launcher.ts` em `try/finally`), encerrando via `game.stop()` após segurar a combinação por `350ms` e restaurando a janela do Ghost.
+  3. **Interface de Gravação Interativa Por Jogo & Global (`GamepadExitShortcutSection.tsx`, `InlineGameSettings/index.tsx`, `settingsLayout.ts`, `GeneralSettings/index.tsx`, `gamepad.ts`)**: Adicionada a seção `'gamepad-exit'` em `InlineGameSettings` (logo abaixo de `ROM do jogo` / `Selecionar executável` e antes de `Scripts e Softwares`, organizável em *Organizar Seções*) com alternância `Global` / `Por jogo` / `Desativado`, gravação ao vivo pausando a navegação de UI pelo controle (`setGamepadNavigationPaused`), captura nativa + fallback `navigator.getGamepads()`, salvamento automático ao soltar 2 ou 3 botões segurados juntos, e espelhamento nas Configurações Globais (`Configurações > Geral`, logo abaixo de *Desabilitar controle*).
+  4. **Testes Unitários (`src/backend/__tests__/gamepadExitCombo.test.ts`)**: Validados normalização, ordenação canônica, limite de 2–3 botões, herança/override/desativação por jogo e compilação real do helper C# nativo no Windows.
+- **📂 Arquivos Alterados**:
+  - `src/common/gamepadExitCombo.ts`, `src/common/types.ts`, `src/common/types/ipc.ts`
+  - `src/backend/gamepadExitWatcher.ts`, `src/backend/launcher.ts`, `src/backend/main.ts`
+  - `src/preload/api/misc.ts`
+  - `src/frontend/helpers/gamepad.ts`, `src/frontend/components/UI/GamepadExitShortcutSection.tsx`
+  - `src/frontend/screens/Library/components/InlineGameSettings/settingsLayout.ts`, `src/frontend/screens/Library/components/InlineGameSettings/index.tsx`
+  - `src/frontend/screens/Settings/sections/GeneralSettings/index.tsx`
+  - `src/backend/__tests__/gamepadExitCombo.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Permite fechar qualquer Recomp ou jogo sem menu de saída diretamente pelo controle (em tela cheia ou janela, sem precisar de teclado/Alt+F4), com zero uso de CPU quando nenhum jogo está aberto, 15/15 testes Jest aprovados, ESLint 0 erros/0 warnings, `codecheck` 0 erros e Regra Canônica 62 preservada.
+
+---
+
+### [17/12/2026 às 12:05] — Normalização Automática da Flag `NoCrypto` em ROMs 3DS Descriptografadas nos Recomps (`recomp/roms.ts`, `recomp/manager.ts`, `recomp.test.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 12:05
+- **🎯 Título / Funcionalidade**: Detecção e normalização automática (em cópia isolada sem tocar na ROM original) de ROMs Nintendo 3DS (`.3ds`, `.cci`, `.cxi`) já descriptografadas cujos dumps esqueceram de ativar o bit `NoCrypto` (`0x04`) em `NCCH[0x18F]`, além da correção do byte `0x418F` na ROM europeia de *New Super Mario Bros. 2*.
+- **💡 Motivação**: Relato com print do usuário onde o *New Super Mario Bros. 2 Builder* falhava em `Extracting the ROM` com `error: Provide the retail slot 0x2C KeyX through --key-file or NSMB2_KEYX_2C`. A inspeção do cabeçalho NCCH e dos 3 hashes SHA-256 (`ExHeader`, `ExeFS` e `RomFS`) comprovou que a ROM já estava 100% descriptografada (`BIGRED`, `.code`, 3/3 hashes batendo), porém com `NCCH[0x18F] = 0x00` em vez de `0x04`.
+- **🛠️ O que foi feito**:
+  1. **Detecção Criptograficamente Segura (`src/backend/recomp/roms.ts`)**: Criado `inspect3dsMissingNoCryptoFlag()` validando cabeçalhos `NCSD`/`.3ds`/`.cci` e `NCCH`/`.cxi` e exigindo correspondência integral dos 3 hashes SHA-256 (`ExHeader`, `ExeFS`, `RomFS`) em texto claro antes de apontar ausência do bit `0x04` (ROMs realmente criptografadas jamais são alteradas).
+  2. **Normalização em Cópia Cacheada (`normalize3dsNoCryptoRom()` + `manager.ts`)**: Conectado em `RecompManager.romFile()` (tanto para ROMs diretas quanto extraídas de `.zip`/`.7z`) gerando cópia em `recompdata/rom-fixed` com `.ghost-source` e o bit `NoCrypto` (`0x04`) ativado, preservando intacto o arquivo original do usuário.
+  3. **Correção da ROM Europeia de NSMB2 & Testes (`recomp.test.ts`)**: Aplicado o bit `0x04` em `0x418F` da ROM europeia de *New Super Mario Bros. 2* (validada via `cartridge.py` com `"encrypted": false`) e adicionados testes cobrindo `.3ds` sem flag, `.cxi` sem flag e ROM criptografada rejeitada.
+- **📂 Arquivos Alterados**:
+  - `src/backend/recomp/roms.ts`
+  - `src/backend/recomp/manager.ts`
+  - `src/backend/recomp/__tests__/recomp.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Elimina falhas de "ROM criptografada / KeyX ausente" em builders de Recomps 3DS quando o dump descriptografado vem sem o bit `NoCrypto`, com 40/40 testes Jest, ESLint 0 erros, `codecheck` 0 erros e Regra Canônica 62 preservada.
+
+---
+
+### [17/12/2026 às 09:46] — Logos Oficiais das Lojas Externas no Card "Versão / Loja" das Configurações do Jogo (`InlineExternalStoreLogo.tsx`, `inlineExternalStoreBrand.ts`, `InlineGameSettings/index.tsx`, `inlineExternalStoreBrand.test.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 09:46
+- **🎯 Título / Funcionalidade**: Exibição correta e sem ícones quebrados dos logos oficiais de **ZeiGames**, **Kryoto**, **AnkerGames**, **AstralGames**, **SteamRIP**, **Online-Fix**, **SteamUnderground**, **GameBounty**, **Recomp** e todas as lojas de ROMs exclusivamente na barra **Loja:** dos cards de configurações dos jogos (`InlineGameSettings`).
+- **💡 Motivação**: Prints do usuário mostrando imagem quebrada para **ZeiGames** e **Kryoto** (pois `extInstallation.game.providerIcon` apontava para favicons remotos bloqueados/404 como `https://zeigames.com/favicon.ico` e `https://kryo.to/favicon.ico`, renderizados em `<img>` cru sem fallback) e ícone genérico de loja para **AnkerGames** (onde `providerIcon` é `undefined`), com pedido explícito de aplicar a correção somente nos cards de configurações dos jogos.
+- **🛠️ O que foi feito**:
+  1. **Resolvedor Puro (`inlineExternalStoreBrand.ts`)**: Criado `resolveInlineExternalStoreBrand(providerId, providerName, iconUrl)` priorizando sempre os logos PNG empacotados localmente (`zeigames-logo.png`, `kryoto-logo.png`, `ankergames-logo.png`, `astralgames-logo.png`, `steamrip-logo.png`, `onlinefix-logo.png`, `steamunderground-logo.png`), `<RecompLogo />`, badge **GameBounty** (com fallback vetorial inline) e os ícones oficiais coloridos das fontes de ROMs (`NXBrew`, `NSWGF`, `RomsLab`, `DLPSGame`, `Ziperto`, `ORBISPatches`, `WiiUDownloader`, `RetroVault`, `Vimm's Lair`).
+  2. **Componente `InlineExternalStoreLogo.tsx` & Integração (`InlineGameSettings/index.tsx`)**: Substituído o `<img>` cru/fallback `faStore` em `case 'version'` por `<InlineExternalStoreLogo />` com `onError` para URLs remotas desconhecidas e wrapper `minWidth: 18` para exibir corretamente inclusive o letreiro horizontal do **SteamUnderground** sem distorção.
+  3. **Testes Unitários (`src/backend/__tests__/inlineExternalStoreBrand.test.ts`)**: Validado o mapeamento completo das 18 fontes externas + fallback seguro.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/screens/Library/components/InlineGameSettings/inlineExternalStoreBrand.ts`
+  - `src/frontend/screens/Library/components/InlineGameSettings/InlineExternalStoreLogo.tsx`
+  - `src/frontend/screens/Library/components/InlineGameSettings/index.tsx`
+  - `src/backend/__tests__/inlineExternalStoreBrand.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Elimina 100% dos ícones quebrados e genéricos na linha **Loja:** das configurações dos jogos sem alterar a barra de filtros de Buscar Jogos (3/3 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [17/12/2026 às 09:44] — Correção do Catálogo da Loja Kryoto via API JSON `/api/games/cards` (`pcSourceApis.ts`, `websiteSource.ts`, `pcSourceApis.test.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 09:44
+- **🎯 Título / Funcionalidade**: Exibição completa e paginada do catálogo da loja **Kryoto** em **Buscar Jogos** via API JSON pública `https://kryo.to/api/games/cards`.
+- **💡 Motivação**: Relato do usuário informando que, dentre todas as lojas em Buscar Jogos, apenas o Kryoto não exibia seu catálogo. Na investigação constatou-se que `kryo.to` é uma SPA Next.js cujo HTML estático de `/` não contém os cards renderizados, enquanto `websiteSource.getCatalog()` tentava fazer scraping do HTML estático em vez de consultar a API JSON pública `/api/games/cards` (já usada pela busca `kryoSearch` e que retorna todos os ~4.806 jogos com `offset`, `limit`, `total` e `genre`).
+- **🛠️ O que foi feito**:
+  1. **Extrator Compartilhado & `kryoCatalog()` (`src/backend/plugins/pcSourceApis.ts`)**: Extraído `mapKryoCards()` (compartilhado entre `kryoSearch` e `kryoCatalog`) e implementado `kryoCatalog()` consultando `/api/games/cards` com paginação real por `offset`/`limit` (`36` cards por página), cálculo real de `hasMore` e `totalEstimated`, filtros de gênero server-side (`Action`, `RPG`, etc.), filtros `popular`/`coop` (`card.popular`, `card.coop`/`card.multiplayer`) e filtro por letra (`A–Z` / `0-9`).
+  2. **Integração no `getCatalog()` (`src/backend/plugins/websiteSource.ts`)**: Conectado `/kryo\.to/i.test(base)` diretamente a `kryoCatalog(manifest, base, options, signal)`.
+  3. **Testes Unitários (`src/backend/plugins/__tests__/pcSourceApis.test.ts`)**: Adicionado teste validando paginação por `offset`, filtro de gênero `Action` e filtro por letra `A` em `getCatalog`.
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/pcSourceApis.ts`
+  - `src/backend/plugins/websiteSource.ts`
+  - `src/backend/plugins/__tests__/pcSourceApis.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Selecionar a loja **Kryoto** em **Buscar Jogos** carrega instantaneamente o catálogo completo (~4.806 jogos) com capas verticais, tamanhos, desenvolvedores, gêneros, datas e paginação real (20/20 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [17/12/2026 às 09:36] — Posicionamento do Ícone de Aviso (`WarningSign`) no Canto Superior Direito da Capa em Downloads e em Buscar Jogos → Recomp (`NotesWindow.css`, `recomp.css`, `RecompDownloads/index.css`)
+
+- **📅 Data e Hora**: 17/12/2026 às 09:36
+- **🎯 Título / Funcionalidade**: Reposicionamento unificado da placa amarela de aviso (`WarningSign` / `.recompNotesTag`) para o **canto superior direito** da capa tanto nos cards da página **Downloads** quanto na página **Buscar Jogos → Recomp**.
+- **💡 Motivação**: Solicitações do usuário acompanhadas de prints mostrando o triângulo amarelo na região inferior direita das capas em Downloads e em Buscar Jogos → Recomp (*Mario Kart 64*, *New Super Mario Bros. Wii/U/2*).
+- **🛠️ O que foi feito**:
+  1. Em `src/frontend/screens/ExternalGames/Recomp/NotesWindow.css`, atualizado `.recompNotesTag` de `bottom: 6px; right: 8px;` para `top: 6px; right: 8px;` (aplicando o mesmo posicionamento limpo em Downloads e Buscar Jogos → Recomp sem CSS duplicado).
+  2. Em `src/frontend/screens/ExternalGames/Recomp/recomp.css`, adicionada a proteção `.recompCover:has(.recompInstalledBadge, .recompQueueBadge) .recompNotesTag { top: 38px; }` para evitar qualquer sobreposição quando o card de Recomp também exibir o selo `Instalado`/`Atualização` ou o contador de fila no canto superior direito.
+  3. Em `src/frontend/screens/DownloadManager/components/RecompDownloads/index.css`, ajustado o encaixe fino `.recompDownloadCard .dmActiveCoverWrapper .recompNotesTag { top: 4px; right: 3px; }` para aproximar o aviso da borda direita da capa na página de Downloads sem cortar o pulso da animação (Regra Canônica 62 preservada).
+- **📂 Arquivos Alterados**:
+  - `src/frontend/screens/ExternalGames/Recomp/NotesWindow.css`
+  - `src/frontend/screens/ExternalGames/Recomp/recomp.css`
+  - `src/frontend/screens/DownloadManager/components/RecompDownloads/index.css`
+- **🚀 Benefício & Impacto**:
+  - Posicionamento consistente e sem sobreposições do ícone de aviso no canto superior direito da capa em Downloads e Buscar Jogos → Recomp.
+
+---
+
+### [17/12/2026 às 09:27] — Botão "Voltar para Downloads" no Painel do Jogo (Ao Lado do Play ou no Lugar do Play se Não Instalado Completamente) (`openGameInlineSettings.ts`, `Library/index.tsx`, `HeroPanel/index.tsx`, `DownloadManager/*`, `openGameInlineSettings.test.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 09:27
+- **🎯 Título / Funcionalidade**: Adição do botão circular **Voltar para Downloads** (`faArrowLeft`) no `HeroPanel` quando o jogo é aberto a partir de um card da página **Downloads**.
+- **💡 Motivação**: Solicitação do usuário para fornecer um botão de retorno rápido para a página de Downloads posicionado ao lado do botão Play (quando o jogo está pronto) ou no lugar do botão Play (quando o jogo ainda não foi baixado ou instalado completamente, como Recomps em fila manual/preparo ou downloads em andamento/na fila).
+- **🛠️ O que foi feito**:
+  1. **Sinalização de Origem e Regra Pura (`src/frontend/helpers/openGameInlineSettings.ts`)**: Adicionado `fromDownloads?: boolean` em `OpenGameInlineSettingsTarget` e criada a função `isGameReadyToPlayFromDownloads()` avaliando `isInstalled`, `status` (`installing`, `updating`, `queued`, `notAvailable`, `extracting`), `recompNeedsPrepare`/`recompPreparing` e jobs externos incompletos.
+  2. **Propagação em Todos os Cards de Downloads (`DownloadManagerItem`, `ExternalActiveCard`, `ExternalFinishedCard`, `ExternalQueueCard`, `RecompDownloads`) e `Library/index.tsx`**: Todos os cards de Downloads passam `fromDownloads: true`; `Library/index.tsx` mantém o estado `openedFromDownloads` (resetado ao fechar ou selecionar outro jogo na Biblioteca) e o repassa ao `HeroPanel`.
+  3. **Botão Adaptativo no `HeroPanel` (`src/frontend/screens/Library/components/HeroPanel/index.tsx`)**:
+     - Quando o jogo **não está baixado ou instalado completamente** (`replacePlayWithBackToDownloads`): o botão circular ciano **Voltar para Downloads** (`←`) ocupa o lugar do botão Play e retorna direto para `/download-manager`.
+     - Quando o jogo **está completamente instalado e pronto** (`showBackBesidePlay`): o botão circular **Voltar para Downloads** (`←`) aparece imediatamente **ao lado do botão Play**.
+  4. **Testes Unitários (`src/backend/__tests__/openGameInlineSettings.test.ts`)**: Adicionada cobertura completa para `isGameReadyToPlayFromDownloads()` (pronto, não instalado, instalando, na fila, Recomp pendente de preparo e job externo em andamento).
+- **📂 Arquivos Alterados**:
+  - `src/frontend/helpers/openGameInlineSettings.ts`
+  - `src/frontend/screens/Library/index.tsx`
+  - `src/frontend/screens/Library/components/HeroPanel/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/DownloadManagerItem/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/ExternalActiveCard/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/ExternalFinishedCard/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/ExternalQueueCard/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/RecompDownloads/index.tsx`
+  - `src/backend/__tests__/openGameInlineSettings.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Fluxo bidirecional imediato entre **Downloads ↔ Configurações do jogo**, substituindo o botão Play inativo por um retorno claro para Downloads em jogos ainda não instalados/baixados completamente e mantendo ambos lado a lado em jogos já concluídos (14/14 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [17/12/2026 às 09:14] — Clique em Qualquer Card de Downloads Abre Direto as Configurações do Respectivo Jogo (`openGameInlineSettings.ts`, `Library/index.tsx`, `DownloadManagerItem`, `ExternalActiveCard`, `ExternalFinishedCard`, `ExternalQueueCard`, `RecompDownloads`, `openGameInlineSettings.test.ts`)
+
+- **📅 Data e Hora**: 17/12/2026 às 09:14
+- **🎯 Título / Funcionalidade**: Navegação direta de **todo card da tela de Downloads** (**Baixando agora**, **Concluídos** e **Na fila** — oficiais, externos e Recomps) para a tela de **Configurações** (`HeroPanel` + `InlineGameSettings`) do respectivo jogo.
+- **💡 Motivação**: Solicitação do usuário acompanhada de prints da página de Downloads e da janela de Configurações do jogo (`NSMB DS Vanilla+ (Configurações)`), pedindo que clicar em qualquer card em Downloads leve diretamente às configurações do respectivo jogo.
+- **🛠️ O que foi feito**:
+  1. **Helper Unificado de Navegação e Resolução (`src/frontend/helpers/openGameInlineSettings.ts`)**: Criados `requestOpenGameInlineSettings()`, `consumePendingInlineSettingsTarget()`, `resolveLibraryGameForSettings()`, `shouldIgnoreCardNavigationClick()`, `buildExternalFallbackGame()` e `buildRecompFallbackGame()`. A resolução localiza o jogo real na Biblioteca por `app_name` + `runner`, `recompId` ou título normalizado, com fallback transitório seguro para itens ainda em **Fila manual** ou download inicial (permitindo abrir as configurações inclusive de Recomps aguardando ROM). A guarda `shouldIgnoreCardNavigationClick()` impede que cliques em botões, links, popovers (`NotesWindow`) ou seleção de texto disparem a navegação do card.
+  2. **Abertura Direta em Configurações na Biblioteca (`src/frontend/screens/Library/index.tsx`)**: Adicionado listener/efeito para `OPEN_GAME_INLINE_SETTINGS_EVENT` e target pendente, selecionando o jogo e ativando `showInlineSettings = true` imediatamente (`heroicKeepInlineSettingsOpen = true`), além de `transientInlineGameRef` para evitar que o sincronizador da biblioteca feche automaticamente jogos transitórios/ocultos abertos diretamente a partir de Downloads.
+  3. **Todos os Cards de Downloads Clicáveis (`DownloadManagerItem`, `ExternalActiveCard`, `ExternalFinishedCard`, `ExternalQueueCard`, `RecompDownloads`)**: Todos os cards ativos, concluídos, em fila, preparo e fila manual agora abrem diretamente as Configurações do respectivo jogo ao clique no corpo/capa/título, preservando 100% intactas as ações dos botões e links internos (`Jogar`, `Pausar`, `Cancelar`, `Remover`, `Escolher ROM`, `Verificar ROM`, `Confirmar arquivos e instalar`, `Mensagens`, `Fonte, updates e saves`, logo clicável do RecompLauncher/Buscar Jogos).
+  4. **Testes Unitários (`src/backend/__tests__/openGameInlineSettings.test.ts`)**: 5 testes cobrindo disparo/consumo do evento + navegação para `/`, resolução por `appName`+`runner`/`recompId`/título, fallback transitório, construção de fallback externo e guarda de cliques em elementos interativos e seleção de texto.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/helpers/openGameInlineSettings.ts` (novo)
+  - `src/frontend/screens/Library/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/DownloadManagerItem/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/ExternalActiveCard/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/ExternalFinishedCard/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/ExternalQueueCard/index.tsx`
+  - `src/frontend/screens/DownloadManager/components/RecompDownloads/index.tsx`
+  - `src/backend/__tests__/openGameInlineSettings.test.ts` (novo)
+- **🚀 Benefício & Impacto**:
+  - Acesso em 1 clique da página de Downloads direto para as Configurações do jogo (trocar capa, renomear, ajustar ROM, conferir versão/loja, saves GhostShield, etc.) em todos os tipos de card, sem atrapalhar nenhum botão ou popover interno (5/5 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [16/12/2026 às 19:20] — Atribuição Padrão na Loja Pirata para ZeiGames, Ziperto, WiiUDownloader e ORBISPatches com Realocação Livre (`piratasSources.ts`, `autoStoreAssignments.ts`, `externalGames.ts`, `sideload/library.ts`, `customStores.test.ts`)
+
+- **📅 Data e Hora**: 16/12/2026 às 19:20
+- **🎯 Título / Funcionalidade**: Inclusão de **ZeiGames**, **Ziperto**, **WiiUDownloader** e **ORBISPatches** na atribuição automática padrão para a loja **Piratas**, preservando a realocação posterior escolhida pelo usuário.
+- **💡 Motivação**: Solicitação do usuário para que jogos oriundos dos novos plugins `zeigames`, `ziperto`, `wiiudownloader` e `orbispatches` entrem por padrão na loja **Piratas**, mas possam ser movidos livremente para qualquer outra loja depois sem serem revertidos. Na auditoria foram identificados 3 pontos faltantes: (1) `ziperto`, `wiiudownloader` e `orbispatches` não constavam na lista `piratasSources` (duplicada em 3 arquivos); (2) `downloadWiiuNus()` em `externalGames.ts` concluía o download NUS sem registrar o título na Biblioteca/`state.installations` nem disparar `external-games-assign-piratas`; (3) `assignGameToDefaultStore()` em `autoStoreAssignments.ts` usava `currentAssignments[appName] !== targetStoreId` (sobrescrevendo realocações manuais em atualizações/re-registros) e `syncPiratasStoreAssignments()` travava `activePiratasSyncPromise` caso disparada antes de `window.api` existir.
+- **🛠️ O que foi feito**:
+  1. **Lista Canônica Compartilhada (`src/common/piratasSources.ts`)**: Criado `PIRATAS_DEFAULT_STORE_SOURCES` + `isPiratasDefaultStoreSource()` reunindo todas as fontes comunitárias/consoles elegíveis (`anker`, `steamrip`, `online-fix`, `ankergames`, `gamebounty`, `zeigames`, `kryo`, `astralgames`, `steamunderground`, `ziperto`, `wiiudownloader`, `orbispatches`), eliminando a duplicação entre backend e frontend.
+  2. **Preservação de Realocação & Correção de `activePiratasSyncPromise` (`src/frontend/helpers/autoStoreAssignments.ts`)**: Alterado `assignGameToDefaultStore()` para atribuir apenas quando `!currentAssignments[appName]` (respeitando qualquer loja escolhida posteriormente pelo usuário), migrado `syncPiratasStoreAssignments()` para `isPiratasDefaultStoreSource()` com `StorageEvent`, e corrigido o race/lock de `activePiratasSyncPromise` antes do `await`.
+  3. **Registro Completo de WiiUDownloader & Unificação (`src/backend/plugins/externalGames.ts`, `src/backend/storeManagers/sideload/library.ts`)**: Adicionado `registerDirectDirectoryInstallation()` ao fim de `downloadWiiuNus()` para registrar o título Wii U na `libraryStore`, `state.installations`, gravar `.ghost-manifest.json`, atualizar a biblioteca (`refreshLibrary`) e emitir `external-games-assign-piratas`; unificadas `commitInstallation` e `SideloadLibraryManager.addNewApp` para usar `isPiratasDefaultStoreSource()`.
+  4. **Testes Unitários (`src/backend/storeManagers/connectedAccounts/__tests__/customStores.test.ts`)**: Adicionado teste validando ZeiGames, Ziperto, WiiUDownloader e ORBISPatches na loja Piratas por padrão e garantindo que realocações manuais não são sobrescritas nem por `assignGameToPiratasStore` nem por `syncPiratasStoreAssignments`.
+- **📂 Arquivos Alterados**:
+  - `src/common/piratasSources.ts` (novo)
+  - `src/frontend/helpers/autoStoreAssignments.ts`
+  - `src/backend/plugins/externalGames.ts`
+  - `src/backend/storeManagers/sideload/library.ts`
+  - `src/backend/storeManagers/connectedAccounts/__tests__/customStores.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Jogos baixados de ZeiGames, Ziperto, WiiUDownloader e ORBISPatches aparecem automaticamente na loja **Piratas** por padrão e permanecem em qualquer outra loja para a qual o usuário os realoque posteriormente, mesmo após atualizações ou reinícios (15/15 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
+### [16/12/2026 às 19:13] — Preservação da Loja Escolhida na Edição em Massa para Jogos Recomp (`autoStoreAssignments.ts`, `GamesList/index.tsx`, `GameCard/index.tsx`, `HeroPanel/index.tsx`, `customStores.test.ts`)
+
+- **📅 Data e Hora**: 16/12/2026 às 19:13
+- **🎯 Título / Funcionalidade**: Correção da troca de loja via **Edição em Massa** para jogos instalados via **Recomp**, que voltavam imediatamente para a loja **Recomp** após clicar em **Aplicar**.
+- **💡 Motivação**: Relato do usuário indicando que, ao tentar editar a loja de um jogo da loja Recomp pela Edição em Massa, o jogo permanecia na loja Recomp em vez de ir para a loja definida. Na investigação constatou-se a cadeia exata do bug: (1) `GamesList.handleAssign` sempre chamava `hiddenGames.removeMultiple(...)` (mesmo quando nenhum jogo estava oculto), disparando `setState` no `GlobalState` e recriando `customCategories`, o que reexecutava imediatamente o `useEffect` de `Library/index.tsx` com `syncAutoStoreAssignments(...)`; (2) em `autoStoreAssignments.ts`, o laço dos Recomps usava `if (currentAssignments[game.app_name] !== recompStoreId)`, sobrescrevendo incondicionalmente qualquer atribuição manual do usuário de volta para `recompStoreId` no mesmo instante (e novamente em qualquer refresh/reinício); (3) `GameCard` e `HeroPanel` sempre forçavam `<RecompLogo>` quando `game.install?.recompId` existia, ignorando a nova loja escolhida.
+- **🛠️ O que foi feito**:
+  1. **Respeito a Atribuições Manuais em Recomps (`src/frontend/helpers/autoStoreAssignments.ts`)**: Alterada a condição em `syncAutoStoreAssignments` para `!currentAssignments[game.app_name]` (mesmo padrão seguro de `syncPiratasStoreAssignments`), mantendo o direcionamento automático padrão de novos Recomps para a loja `"Recomps"` sem nunca sobrescrever a loja escolhida manualmente pelo usuário. Adicionado também o helper `isAssignedToNonRecompStore()` para diferenciar jogos mantidos em Recomp daqueles movidos pelo usuário.
+  2. **Robustez e Reatividade na Edição em Massa (`src/frontend/screens/Library/components/GamesList/index.tsx`)**: Atualizado `customStores` para reagir ao evento `customStoresChanged`; em `handleAssign`, passou-se a ler a versão mais recente de `heroic_game_assignments` no `localStorage`, acionar `hiddenGames.removeMultiple` somente para jogos realmente ocultos, disparar `StorageEvent` + `syncLocalStorageToBackend()` e repassar `assignedStoreId` ao `GameCard`.
+  3. **Consistência Visual do Ícone da Loja (`src/frontend/screens/Library/components/GameCard/index.tsx`, `src/frontend/screens/Library/components/HeroPanel/index.tsx`)**: Mantido `<RecompLogo>` enquanto o jogo estiver sem atribuição ou na loja Recomp, mas exibindo o ícone da loja definida pelo usuário (`StoreLogos` / `renderCustomStoreLogo`) quando o jogo Recomp for movido para outra loja, com atualização imediata em `HeroPanel` via `gameAssignmentsChanged`/`customStoresChanged`.
+  4. **Testes Unitários (`src/backend/storeManagers/connectedAccounts/__tests__/customStores.test.ts`)**: Adicionado teste validando o auto-direcionamento inicial para `Recomps`, a preservação da nova loja após reexecuções de `syncAutoStoreAssignments`, o filtro `isGameAssignedToStore` e `isAssignedToNonRecompStore`.
+- **📂 Arquivos Alterados**:
+  - `src/frontend/helpers/autoStoreAssignments.ts`
+  - `src/frontend/screens/Library/components/GamesList/index.tsx`
+  - `src/frontend/screens/Library/components/GameCard/index.tsx`
+  - `src/frontend/screens/Library/components/HeroPanel/index.tsx`
+  - `src/backend/storeManagers/connectedAccounts/__tests__/customStores.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Jogos Recomp agora mudam imediatamente e de forma permanente para qualquer loja escolhida na Edição em Massa (ou no diálogo de edição), sem reverter para a loja Recomp nem perder o ícone da loja escolhida; novos Recomps continuam caindo automaticamente na loja Recomp por padrão (7/7 testes Jest, ESLint 0 erros, `codecheck` 0 erros, Regra Canônica 62 preservada).
+
+---
+
 ### [15/12/2026 às 20:06] — Consolidação da Release `v0.5.2-beta`: Otimização Extrema do Executável Portátil & Startup (`electron_store` Read Cache + `cleanStaleRendererAssets`), 4 Novas Fontes de Consoles, Cover Tags, Extras Recomp e Conquistas 288–294 (`electron-builder.yml`, `electron.vite.config.ts`, `electron_store.ts`, `plugins/*-source/`, `CoverTag/*`, `recomp/*`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 15/12/2026 às 20:06

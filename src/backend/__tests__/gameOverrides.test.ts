@@ -8,6 +8,11 @@ import {
   RECOMP_ORIGIN_NAMES,
   resolveRecompOriginName
 } from 'frontend/screens/ExternalGames/Recomp/RecompPlatformLogo'
+import { resolveGitPlatform } from 'frontend/screens/ExternalGames/Recomp/GitPlatformIcon'
+import {
+  buildRecompDetailsRoute,
+  recompLauncherUrl
+} from 'frontend/screens/ExternalGames/Recomp/recompLinks'
 import {
   createDefaultLayout,
   distributeSectionsColumnMajor,
@@ -196,5 +201,60 @@ describe('resolveRecompOriginName', () => {
       '9:1',
       '10:2'
     ])
+  })
+})
+
+describe('resolveGitPlatform & buildRecompDetailsRoute', () => {
+  test('identifies GitHub, GitLab, Codeberg, Bitbucket, Gitea, Forgejo and generic Git hosts', () => {
+    expect(
+      resolveGitPlatform({ url: 'https://github.com/xcoffeetommyx/nsmb-ds' })
+    ).toEqual({ id: 'github', label: 'GitHub' })
+    expect(
+      resolveGitPlatform({
+        url: 'https://gitlab.com/team/recomp',
+        host: 'gitlab'
+      })
+    ).toEqual({ id: 'gitlab', label: 'GitLab' })
+    expect(
+      resolveGitPlatform({
+        url: 'https://codeberg.org/dev/project',
+        host: 'forgejo'
+      })
+    ).toEqual({ id: 'codeberg', label: 'Codeberg' })
+    expect(
+      resolveGitPlatform({ url: 'https://bitbucket.org/dev/project' })
+    ).toEqual({ id: 'bitbucket', label: 'Bitbucket' })
+    expect(
+      resolveGitPlatform({ url: 'https://gitea.example.org/dev/project' })
+    ).toEqual({ id: 'gitea', label: 'Gitea' })
+    expect(
+      resolveGitPlatform({
+        url: 'https://git.magicbean.dev/MagicBeanDev/Longshot',
+        host: 'forgejo',
+        hostName: 'git.magicbean.dev'
+      })
+    ).toEqual({ id: 'forgejo', label: 'git.magicbean.dev' })
+    expect(
+      resolveGitPlatform({ url: 'https://git.sr.ht/~author/project' })
+    ).toEqual({ id: 'git', label: 'git.sr.ht' })
+    expect(
+      resolveGitPlatform({ url: 'https://recomplauncher.com/game/nsmb-ds' })
+    ).toEqual({ id: 'git', label: 'Git' })
+  })
+
+  test('builds internal ExternalGames details route targeting the exact Recomp project', () => {
+    expect(
+      buildRecompDetailsRoute('nsmb-ds-vanilla', 'New Super Mario Bros.')
+    ).toBe('/external-games?recomp=nsmb-ds-vanilla&q=New+Super+Mario+Bros.')
+    expect(buildRecompDetailsRoute('country-box--dkctf')).toBe(
+      '/external-games?recomp=country-box--dkctf'
+    )
+    expect(buildRecompDetailsRoute('  ', '  ')).toBe('/external-games')
+    expect(recompLauncherUrl('nsmb-ds-vanilla')).toBe(
+      'https://recomplauncher.com/game/nsmb-ds-vanilla'
+    )
+    expect(recompLauncherUrl('country-box--dkctf')).toBe(
+      'https://recomplauncher.com/game/country-box'
+    )
   })
 })

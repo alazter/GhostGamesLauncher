@@ -87,7 +87,7 @@ export function directHosterScript(
     const explicit = ${JSON.stringify(name || '')};
     const filenameNodes = explicit ? [] : [...document.querySelectorAll('#dl-filename, [data-filename], input[name="fname"], .dfilename, .filename, meta[property="og:title"], h1, h2, h3, h4, [download], span, p')];
     const names = [...new Set(filenameNodes.map(node => node.getAttribute('data-filename') || node.getAttribute('content') || node.getAttribute('download') || (node.matches?.('input[name="fname"]') ? node.getAttribute('value') : '') || node.textContent?.trim() || '')
-      .filter(text => text.length < 241 && !text.includes('/') && /\\.(?:zip|rar|7z|tar|nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk)$/i.test(text)))];
+      .filter(text => text.length < 241 && !text.includes('/') && /\\.(?:zip|rar|7z|tar|nsp|xci|nsz|xcz|nup|pkg|iso|cso|chd|3ds|cia|cci|nds|wua|wux|wud|wbfs|rvz|gcm|gcz|vpk|gba|gbc|gb|sfc|smc|nes|z64|n64|v64|md|gen|sms|gg|pce|gdi|cdi|xiso)$/i.test(text)))];
     const expected = explicit || (names.length === 1 ? names[0] : '');
     const withoutName = text => expected ? text.split(expected).join(' ') : text;
     const allowedHosts = ${JSON.stringify(domains)};

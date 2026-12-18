@@ -21,16 +21,25 @@ import type { RecompEntry, RecompRomHow } from 'common/types/recomp'
 import { logWarning, LogPrefix } from 'backend/logger'
 import { applySm3dlRecipe, SM3DL_RECOMP_ID } from './sm3dl'
 import { wantsPackageFolder } from './switchBundle'
+import { versionsInLabel as versionsInText } from './switchGame'
 import { isDlssInput } from './recompExtras'
 import {
   contentFactsFromText,
   hasContentFacts
 } from 'common/recompContentFacts'
 import { RecompReadmeFacts } from './romReadme'
+import { romFactsFromText } from 'common/recompRomFacts'
 
 export const RECOMP_CATALOG_URL = 'https://recomplauncher.com/pc-catalog.json'
 export const RECOMP_CATALOG_TTL_MS = 6 * 60 * 60 * 1000
 const USER_AGENT = 'GhostGamesLauncher-Recomp/1.0'
+
+/** Nomes dos sistemas do catálogo, para o aviso "Sem versão para Windows". */
+const SYSTEM_NAMES: Record<string, string> = {
+  linux: 'Linux',
+  macos: 'macOS',
+  android: 'Android'
+}
 
 /** Consoles sem ROM/imagem de disco (ports de PC, celular, outros) ficam de fora. */
 const SKIPPED_ORIGINS = new Set(['pc', 'mobile', 'other'])
@@ -207,7 +216,7 @@ export function projectHost(
 }
 
 /** Sobe quando o formato normalizado muda: o cache antigo é baixado de novo, sem ETag. */
-const CACHE_SCHEMA = 22 // 22: atualização/DLC/addons citados no texto (contentFacts); 21: NVIDIA DLSS (nvidia-dlss) preenchido pelo Ghost; 20: arquivos extras escolhidos pelo usuário (manualInputs) em vez de bloquear o Instalar; 19: pasta com os pacotes do Switch (Age of Calamity, Cadence); 18: firmware do Switch opcional também é procurado (SMM2 DX); 17: bros35 (.nsp → pasta)
+const CACHE_SCHEMA = 26 // 26: marca noWindowsBuild (fila manual à espera da versão Windows); 25: recomps sem build Windows (Tomodachi LTD Recomp e outros) aparecem como não suportados em vez de sumir; 24: versões escritas com "v" ("v1.2.0", SuperNova1) entram nas versões pedidas; 23: arquivo que marca a pasta do jogo (romCheckFile, eboot.bin do PS4) e versão exigida pela atualização (romVersions); 22: atualização/DLC/addons citados no texto (contentFacts); 21: NVIDIA DLSS (nvidia-dlss) preenchido pelo Ghost; 20: arquivos extras escolhidos pelo usuário (manualInputs) em vez de bloquear o Instalar; 19: pasta com os pacotes do Switch (Age of Calamity, Cadence); 18: firmware do Switch opcional também é procurado (SMM2 DX); 17: bros35 (.nsp → pasta)
 
 interface CatalogCache {
   schema?: number
@@ -531,6 +540,9 @@ export function fromManifest(
     ].filter((title): title is string => !!title && title !== entry.game)
     if (titles.length) entry.romTitles = [...new Set(titles)]
     const check = game.check || {}
+    // Arquivo que marca a pasta do jogo (eboot.bin do PS4): com ele o Ghost acha a pasta certa dentro de um .zip/.7z.
+    const checkFile = optionalText(check.file)
+    if (checkFile && !/[\\/]/.test(checkFile)) entry.romCheckFile = checkFile
     const subTitleId =
       optionalText(manifestGame?.title_id) || optionalText(subGame?.title_id)
     const ids = [
@@ -658,7 +670,7 @@ export function fromManifest(
             id: input.id,
             kind: 'switch-update' as const,
             label,
-            versions: [...new Set(label?.match(/\b\d+\.\d+\.\d+\b/g) || [])],
+            versions: versionsInText(label),
             ...(input.optional ? { optional: true } : {})
           }
         ]
@@ -786,6 +798,17 @@ export function fromManifest(
     }
   )
   if (autoInputs.length) entry.autoInputs = autoInputs
+  // Versão exigida do jogo, dita pela entrada da atualização ("Your GT7 update 1.71 folder"): vai para o card.
+  const romVersions = [
+    ...new Set(
+      activeInputs
+        .filter((input) => input !== game && input.role === 'update')
+        .flatMap(
+          (input) => romFactsFromText(String(input.label || '')).versions
+        )
+    )
+  ]
+  if (romVersions.length) entry.romVersions = romVersions
   const automatic = new Set(autoInputs.map((input) => input.id))
 
   // Outros arquivos que o jogo exige e o Ghost não consegue escolher sozinho.
@@ -869,9 +892,7 @@ export function fromManifest(
   // O que o recomp aceita ou pede além do jogo base: jogo (ID e versão), atualização, DLCs, chaves e qualquer outra
   // entrada do recomplauncher.json. Nada é descartado em silêncio: o que o Ghost não preenche vira "não conferido".
   {
-    const versionsOf = (text?: string) => [
-      ...new Set(text?.match(/\b\d+\.\d+\.\d+\b/g) || [])
-    ]
+    const versionsOf = versionsInText
     const isSwitch =
       switchGame ||
       !!entry.romSwitchFs ||
@@ -1199,8 +1220,12 @@ export function normalizeCatalog(raw: RawCatalog): {
     // Arquivados e "em breve" continuam visíveis (o RecompLauncher também lista e às vezes recomenda).
     if (SKIPPED_ORIGINS.has(origin)) continue
     const systems = asArray(app.systems)
-    const pattern = app.assets?.windows
-    if (!systems.includes('windows') || typeof pattern !== 'string') continue
+    const rawPattern = app.assets?.windows
+    // Sem build para Windows (só Linux/macOS/Android ou só código-fonte, ex.: Tomodachi LTD Recomp): o recomp
+    // continua na loja e na busca, como "não suportado", com o link do projeto; só não pode ser instalado.
+    const noWindowsBuild =
+      !systems.includes('windows') || typeof rawPattern !== 'string'
+    const pattern: string | undefined = noWindowsBuild ? undefined : rawPattern
 
     const windowsFile = app.files?.windows
     const devSlug =
@@ -1322,6 +1347,16 @@ export function normalizeCatalog(raw: RawCatalog): {
         entry.unsupportedReason =
           'O arquivo Windows desta versão foi marcado como suspeito pela verificação do RecompLauncher.'
       }
+      if (noWindowsBuild) {
+        entry.supported = false
+        entry.noWindowsBuild = true
+        const others = systems
+          .map((system) => SYSTEM_NAMES[String(system)] || String(system))
+          .join(', ')
+        entry.unsupportedReason = others
+          ? `Sem versão para Windows: o projeto só publica para ${others}. Veja a página do projeto.`
+          : 'Sem versão para Windows: o projeto não publica um programa pronto (só o código ou um instalador que compila o jogo). Veja a página do projeto.'
+      }
       // Mesmos avisos do RecompLauncher: projeto parado, ainda não lançado, só código-fonte, não é um jogo.
       if (app.archived) entry.archived = true
       if (['ended', 'paused', 'complete'].includes(app.status))
@@ -1352,8 +1387,8 @@ export function normalizeCatalog(raw: RawCatalog): {
       }
       if (
         entry.supported &&
-        !/\.(zip|7z|rar|tar\.gz|tgz|tar\.xz|exe)$/i.test(
-          entry.assetName || pattern
+        !/\.(zip|7z|rar|tar\.gz|tgz|tar\.xz|exe|msi)$/i.test(
+          entry.assetName || pattern || ''
         )
       ) {
         entry.supported = false

@@ -277,6 +277,76 @@ describe('Kryoto (API JSON)', () => {
       ['https://kryo.to/game/minecraft-dungeons-ii', 'SIN.K//', 'Netromancy']
     ])
   })
+
+  it('carrega o catálogo paginado via /api/games/cards com filtros de gênero e letra', async () => {
+    const fetchSpy = jest
+      .spyOn(NetworkGuard, 'fetchResponse')
+      .mockImplementation(async (url) => {
+        const href = String(url)
+        if (href.includes('offset=36')) {
+          return json({
+            cards: [
+              {
+                slug: 'hades-ii',
+                title: 'Hades II',
+                cover_vertical: 'https://s/hades2.jpg',
+                download_size: '8.2 GB',
+                genres: ['Action', 'Roguelike'],
+                popular: true
+              }
+            ],
+            total: 40
+          })
+        }
+        if (href.includes('genre=Action')) {
+          return json({
+            cards: [
+              {
+                slug: 'hollow-knight-silksong',
+                title: 'Hollow Knight: Silksong',
+                cover_vertical: 'https://s/silksong.jpg',
+                download_size: '2.6 GB',
+                genres: ['Action', 'Adventure']
+              }
+            ],
+            total: 1
+          })
+        }
+        return json({
+          cards: [
+            {
+              slug: 'armorsim',
+              title: 'ArmorSim',
+              cover_vertical: 'https://s/armorsim.jpg',
+              download_size: '1.2 GB'
+            },
+            {
+              slug: 'barony',
+              title: 'Barony',
+              cover_vertical: 'https://s/barony.jpg',
+              download_size: '0.8 GB'
+            }
+          ],
+          total: 2
+        })
+      })
+
+    const kryo = provider('com.ghost.kryo-source')
+    const page2 = await kryo.getCatalog!({ page: 2 })
+    expect(page2.games.map((g) => g.title)).toEqual(['Hades II'])
+    expect(page2.hasMore).toBe(true)
+    expect(page2.totalEstimated).toBe(40)
+
+    const action = await kryo.getCatalog!({ page: 1, theme: 'action' })
+    expect(action.games.map((g) => g.title)).toEqual([
+      'Hollow Knight: Silksong'
+    ])
+    expect(action.hasMore).toBe(false)
+
+    const letterA = await kryo.getCatalog!({ page: 1, letter: 'A' })
+    expect(letterA.games.map((g) => g.title)).toEqual(['ArmorSim'])
+    expect(fetchSpy).toHaveBeenCalled()
+  })
 })
 
 describe('AstralGames (server action do Next.js)', () => {

@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
+import { createHash } from 'crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, sep } from 'path'
 import { crc32 } from 'zlib'
@@ -32,9 +33,11 @@ import {
   needText
 } from 'frontend/screens/ExternalGames/Recomp/contentStatus'
 import {
+  inspect3dsMissingNoCryptoFlag,
   isIgnoredWatchPath,
   matchRom,
   nameScore,
+  normalize3dsNoCryptoRom,
   readSwitchTitleIds,
   scanRomFolder,
   titleTokens
@@ -88,7 +91,7 @@ describe('normalizeCatalog', () => {
     })
   })
 
-  it('reads the boot summary flag and keeps only Windows console recomps', () => {
+  it('reads the boot summary flag and lists recomps without a Windows build as unsupported', () => {
     const { entries } = normalizeCatalog({
       apps: [
         {
@@ -107,15 +110,39 @@ describe('normalizeCatalog', () => {
           game: 'L',
           origin: 'n64',
           systems: ['linux']
+        },
+        {
+          // Tomodachi LTD Recomp: sem release, só o código (systems e assets vazios).
+          ...baseApp,
+          id: 'sourceonly',
+          name: 'S',
+          game: 'S',
+          origin: 'switch',
+          tag: undefined,
+          systems: [],
+          assets: [],
+          files: undefined
         }
       ]
     })
-    expect(entries.map((entry) => entry.id)).toEqual(['conker'])
+    expect(entries.map((entry) => entry.id)).toEqual([
+      'conker',
+      'linuxonly',
+      'sourceonly'
+    ])
     expect(entries[0]).toMatchObject({
       romHow: 'flag',
       romFlag: '--rom',
-      romExtensions: ['z64', 'n64', 'v64']
+      romExtensions: ['z64', 'n64', 'v64'],
+      supported: true
     })
+    expect(entries[1].supported).toBe(false)
+    expect(entries[1].unsupportedReason).toMatch(
+      /Sem versão para Windows.*Linux/
+    )
+    expect(entries[1].assetPattern).toBeUndefined()
+    expect(entries[2].supported).toBe(false)
+    expect(entries[2].unsupportedReason).toMatch(/Sem versão para Windows/)
   })
 
   it('resolves developer display names from raw.developers using app.dev and falls back safely to app.author', () => {
@@ -1728,6 +1755,95 @@ describe('nenhum conteúdo extra ignorado', () => {
         '01006f800232712c'
       ])
       expect(dlcNameFromFile(ranked[0].path)).toBe('Happy Home Paradise')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('detecta e normaliza ROM 3DS (.3ds/.cxi) já descriptografada mas sem flag NoCrypto, preservando a original e ignorando criptografadas', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'ghost-3ds-nocrypto-'))
+    const buildNcch = (opts: {
+      flag7: number
+      corruptPayload?: boolean
+    }): Buffer => {
+      const unit = 0x200
+      const exhdr = Buffer.alloc(0x400, 0x41)
+      exhdr.write('BIGRED\0\0', 0, 'ascii')
+      const exefs = Buffer.alloc(unit, 0x42)
+      exefs.write('.code\0\0\0', 0, 'ascii')
+      const romfs = Buffer.alloc(unit, 0x43)
+      romfs.write('IVFC', 0, 'ascii')
+
+      const ncch = Buffer.alloc(0x1000)
+      ncch.write('NCCH', 0x100, 'ascii')
+      ncch.writeUInt32LE(ncch.length / unit, 0x104)
+      ncch.writeUInt32LE(exhdr.length, 0x180)
+      ncch[0x18e] = 0 // media unit = 512
+      ncch[0x18f] = opts.flag7
+      ncch.writeUInt32LE(0x600 / unit, 0x1a0) // exefs off
+      ncch.writeUInt32LE(1, 0x1a4) // exefs size
+      ncch.writeUInt32LE(1, 0x1a8) // exefs hash size
+      ncch.writeUInt32LE(0x800 / unit, 0x1b0) // romfs off
+      ncch.writeUInt32LE(1, 0x1b4) // romfs size
+      ncch.writeUInt32LE(1, 0x1b8) // romfs hash size
+
+      createHash('sha256').update(exhdr).digest().copy(ncch, 0x160)
+      createHash('sha256').update(exefs).digest().copy(ncch, 0x1c0)
+      createHash('sha256').update(romfs).digest().copy(ncch, 0x1e0)
+
+      if (opts.corruptPayload) exhdr[0] ^= 0xff
+      exhdr.copy(ncch, 0x200)
+      exefs.copy(ncch, 0x600)
+      romfs.copy(ncch, 0x800)
+      return ncch
+    }
+    const wrapNcsd = (ncch: Buffer): Buffer => {
+      const ncsd = Buffer.alloc(0x4000 + ncch.length)
+      ncsd.write('NCSD', 0x100, 'ascii')
+      ncsd[0x18e] = 0 // media unit = 512
+      ncsd.writeUInt32LE(0x4000 / 0x200, 0x120)
+      ncsd.writeUInt32LE(ncch.length / 0x200, 0x124)
+      ncch.copy(ncsd, 0x4000)
+      return ncsd
+    }
+    try {
+      const missingFlag3ds = join(root, 'NSMB2 (Europe) Decrypted.3ds')
+      writeFileSync(missingFlag3ds, wrapNcsd(buildNcch({ flag7: 0x00 })))
+      expect(await inspect3dsMissingNoCryptoFlag(missingFlag3ds)).toEqual({
+        ncchOffset: 0x4000,
+        flagOffset: 0x418f
+      })
+
+      const fixedDir = join(root, 'rom-fixed')
+      const normalized = await normalize3dsNoCryptoRom(missingFlag3ds, fixedDir)
+      expect(normalized.fixed).toBe(true)
+      expect(normalized.path).not.toBe(missingFlag3ds)
+      // Cópia tem o bit NoCrypto (0x04) ligado; original permanece intacta.
+      expect(readFileSync(normalized.path)[0x418f] & 0x04).toBe(0x04)
+      expect(readFileSync(missingFlag3ds)[0x418f]).toBe(0x00)
+      expect(
+        await inspect3dsMissingNoCryptoFlag(normalized.path)
+      ).toBeUndefined()
+
+      // ROM realmente criptografada (hashes não batem em texto claro): nunca é alterada.
+      const encrypted3ds = join(root, 'NSMB2 Encrypted.3ds')
+      writeFileSync(
+        encrypted3ds,
+        wrapNcsd(buildNcch({ flag7: 0x00, corruptPayload: true }))
+      )
+      expect(await inspect3dsMissingNoCryptoFlag(encrypted3ds)).toBeUndefined()
+      expect(await normalize3dsNoCryptoRom(encrypted3ds, fixedDir)).toEqual({
+        path: encrypted3ds,
+        fixed: false
+      })
+
+      // .cxi (NCCH puro) sem flag também é detectado no offset 0x18F.
+      const cxiPath = join(root, 'NSMB2.cxi')
+      writeFileSync(cxiPath, buildNcch({ flag7: 0x00 }))
+      expect(await inspect3dsMissingNoCryptoFlag(cxiPath)).toEqual({
+        ncchOffset: 0,
+        flagOffset: 0x18f
+      })
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

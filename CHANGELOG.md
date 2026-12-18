@@ -4,6 +4,14 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.3-beta — 17/12/2026
+
+- 🎮 **Atalho configurável no gamepad (2 ou 3 botões) para fechar jogos**: suporte global e por jogo (`Global` / `Por jogo` / `Desativado`), motor duplo (helper nativo XInput oficial sem botão fantasma `Guide` + WinMM + monitor WGI em segundo plano com `120ms`), gravação ao vivo e atalhos rápidos (`Select + Start`, `L3 + R3`, `LB + RB + Start`).
+- 🕹️ **Evolução em Recomps**: normalização automática da flag `NoCrypto` em ROMs 3DS descriptografadas em cópia isolada, ícones da plataforma Git (GitHub/GitLab/Codeberg/Forgejo) + link abrindo direto "Detalhes do Jogo" do Recomp, cards coloridos (azul suave para Recomps, violeta suave para ROMs), `setupKit`, suporte a arquivos Wii U, destino automático `<HD>\Alazter Games\Recomps\<jogo>` ao mover jogos Recomp e preservação da loja escolhida na Edição em Massa.
+- 🌐 **Catálogo completo do Kryoto & 2 novas fontes retrô**: busca e catálogo completo do **Kryoto** (~4.806 jogos via API JSON `/api/games/cards`), novas fontes **RetroVault** e **Vimm's Lair**, atribuição padrão em **Piratas** com realocação livre e logos oficiais locais (sem ícones quebrados) no card **Versão / Loja** das Configurações do Jogo.
+- ⬇️ **Navegação direta Downloads ↔ Painel do Jogo**: clicar em qualquer card de *Downloads* abre diretamente o painel/configurações do jogo com o novo botão circular **"Voltar para Downloads"** ao lado (ou no lugar) do Play.
+- 📅 **Lançamentos & Desempenho**: melhorias na persistência/navegação do catálogo de Lançamentos, cache de tamanho em disco na Biblioteca e refinamentos na Sidebar.
+
 ## 0.5.2-beta — 15/12/2026
 
 - ⚡ **Inicialização muito mais rápida e executável portátil muito mais leve**: limpeza automática de chunks obsoletos em `build/assets`, remoção de binários Linux/macOS e cópias duplicadas de motores do `app.asar`, sourcemap separado do `main.js`, cache de leitura no `electron_store` e eliminação do congelamento ao buscar jogos ou mover a janela entre monitores.

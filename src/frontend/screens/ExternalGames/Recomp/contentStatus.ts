@@ -3,6 +3,7 @@ import type {
   RecompInstalled,
   RecompListItem
 } from 'common/types/recomp'
+import { mergeContentFacts } from 'common/recompContentFacts'
 
 export interface ContentLine {
   need: RecompContentNeed
@@ -33,6 +34,47 @@ export interface ContentStatus {
 }
 
 const fileName = (path?: string) => path?.split(/[\\/]/).pop()
+
+/**
+ * Etiquetas "compatível com atualização / DLC / addon" dos detalhes do jogo, antes de baixar: o que o recomp
+ * aceita além do jogo base, com versão e nome da DLC quando o projeto diz.
+ */
+export function compatibilityTags(item: RecompListItem): string[] {
+  const facts = mergeContentFacts(item.contentFacts, item.readmeContentFacts)
+  const needs = item.contentNeeds || []
+  const tags: string[] = []
+  const updates = needs.filter((need) => need.kind === 'update')
+  const versions = [
+    ...new Set([
+      ...updates.flatMap((need) => need.versions || []),
+      ...facts.updateVersions
+    ])
+  ]
+  if (updates.length || versions.length)
+    tags.push(
+      `⬆ Compatível com atualização${versions.length ? ` ${versions.join(' ou ')}` : ''}${updates.some((need) => !need.optional) ? ' (obrigatória)' : ''}`
+    )
+  const dlcNames = [
+    ...new Set(
+      [
+        ...facts.dlcs.map((dlc) => dlc.name),
+        ...needs
+          .filter((need) => need.kind === 'dlc' && need.id !== 'aoc')
+          .map((need) => need.name || '')
+      ].filter((name) => name && name !== 'DLC')
+    )
+  ]
+  if (dlcNames.length)
+    tags.push(`🧩 Compatível com DLC: ${dlcNames.join(', ')}`)
+  else if (facts.dlcs.length || needs.some((need) => need.kind === 'dlc'))
+    tags.push('🧩 Compatível com DLC')
+  for (const addon of facts.addons)
+    if (!['keys', 'bios', 'firmware'].includes(addon.kind))
+      tags.push(
+        `➕ Addon: ${addon.name}${addon.version ? ` ${addon.version}` : ''}`
+      )
+  return tags
+}
 
 /** Texto curto, em PT-BR, de um item que o recomp aceita, com ID do título, versão e formatos. */
 export function needText(need: RecompContentNeed): string {

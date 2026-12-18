@@ -166,19 +166,12 @@ async function gameBountySearch(
 }
 
 // -------------------------------------------------------------------- Kryoto
-async function kryoSearch(
+function mapKryoCards(
   manifest: PluginManifest,
   base: string,
-  query: string,
-  signal: AbortSignal
-): Promise<GhostSearchResult[]> {
-  const url = new URL('/api/games/cards', base)
-  url.search = new URLSearchParams({ q: query, limit: '100' }).toString()
-  const json = await getJson(url.href, manifest, signal)
-  const cards: any[] = json?.cards
-  if (!Array.isArray(cards))
-    throw new Error('Resposta inesperada da busca Kryoto.')
-  return cards.slice(0, MAX_RESULTS).flatMap((card) => {
+  cards: any[]
+): GhostSearchResult[] {
+  return cards.flatMap((card) => {
     const slug = safeSlug(card?.slug)
     if (!slug || typeof card.title !== 'string') return []
     return [
@@ -207,6 +200,93 @@ async function kryoSearch(
       })
     ]
   })
+}
+
+async function kryoSearch(
+  manifest: PluginManifest,
+  base: string,
+  query: string,
+  signal: AbortSignal
+): Promise<GhostSearchResult[]> {
+  const url = new URL('/api/games/cards', base)
+  url.search = new URLSearchParams({ q: query, limit: '100' }).toString()
+  const json = await getJson(url.href, manifest, signal)
+  const cards: any[] = json?.cards
+  if (!Array.isArray(cards))
+    throw new Error('Resposta inesperada da busca Kryoto.')
+  return mapKryoCards(manifest, base, cards.slice(0, MAX_RESULTS))
+}
+
+const KRYO_CATALOG_PAGE_SIZE = 36
+
+/** Catálogo paginado do Kryoto via API JSON pública `/api/games/cards` (o site é SPA Next.js). */
+export async function kryoCatalog(
+  manifest: PluginManifest,
+  base: string,
+  options: { letter?: string; page?: number; theme?: string } | undefined,
+  signal: AbortSignal
+): Promise<{
+  games: GhostSearchResult[]
+  hasMore: boolean
+  totalEstimated: number
+}> {
+  const pageNum = Math.max(1, options?.page || 1)
+  const letter = options?.letter && options.letter !== 'All' ? options.letter : ''
+  const theme =
+    options?.theme && options.theme !== 'all' ? options.theme.toLowerCase() : ''
+
+  const params = new URLSearchParams()
+  const needsClientFilter =
+    Boolean(letter) || theme === 'popular' || theme === 'coop'
+  const limit = needsClientFilter ? 100 : KRYO_CATALOG_PAGE_SIZE
+  const offset = (pageNum - 1) * limit
+  params.set('limit', String(limit))
+  if (offset > 0) params.set('offset', String(offset))
+
+  if (letter && letter !== '0-9') {
+    params.set('q', letter)
+  } else if (theme === 'action') {
+    params.set('genre', 'Action')
+  } else if (theme === 'rpg') {
+    params.set('genre', 'RPG')
+  } else if (theme && theme !== 'popular' && theme !== 'coop') {
+    params.set('genre', theme)
+  }
+
+  const url = new URL('/api/games/cards', base)
+  url.search = params.toString()
+  const json = await getJson(url.href, manifest, signal)
+  const rawCards: any[] = Array.isArray(json?.cards) ? json.cards : []
+  const total =
+    typeof json?.total === 'number' && Number.isFinite(json.total)
+      ? json.total
+      : offset + rawCards.length
+
+  let filteredCards = rawCards
+  if (theme === 'popular') {
+    const popular = filteredCards.filter((card) => Boolean(card?.popular))
+    if (popular.length > 0) filteredCards = popular
+  } else if (theme === 'coop') {
+    const coop = filteredCards.filter(
+      (card) => Boolean(card?.coop) || Boolean(card?.multiplayer)
+    )
+    if (coop.length > 0) filteredCards = coop
+  }
+
+  let games = mapKryoCards(manifest, base, filteredCards)
+  if (letter === '0-9') {
+    games = games.filter((g) => /^[0-9]/.test(g.title.trim()))
+  } else if (letter) {
+    const upper = letter.toUpperCase()
+    games = games.filter((g) => g.title.trim().toUpperCase().startsWith(upper))
+  }
+
+  const hasMore = offset + rawCards.length < total && rawCards.length > 0
+  return {
+    games,
+    hasMore,
+    totalEstimated: total
+  }
 }
 
 // --------------------------------------------------------------- AstralGames

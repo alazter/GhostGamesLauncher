@@ -846,11 +846,59 @@
   text-transform: uppercase;
   text-align: center;
   pointer-events: auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  /* Brilho neon (sem sombra escura). */
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
 }
 .gameCard .gameCardRecompBadge.waiting {
   border-color: rgba(250, 204, 21, 0.6);
   color: #fde68a;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+}
+.gameCard .gameCardRecompBadgeMain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+.gameCard .gameCardRecompBadgeDetail {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  text-transform: none;
+  color: #e0f2fe;
+}
+.gameCard .gameCardRecompBadge.waiting .gameCardRecompBadgeDetail {
+  color: #fef3c7;
+}
+/* Sinal de vida: a bolinha pulsa enquanto o recomp trabalha. */
+.gameCard .gameCardRecompPulse {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  animation: gameCardRecompPulse 1.2s ease-in-out infinite;
+}
+@keyframes gameCardRecompPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
 }
 .gameCard .gameCardRecompBadge i {
   position: absolute;
@@ -858,7 +906,32 @@
   bottom: 0;
   height: 3px;
   background: linear-gradient(90deg, #38bdf8, #22d3ee);
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.7);
   transition: width 0.4s ease;
+}
+/* Sem % para mostrar: a barra corre de um lado para o outro (está trabalhando). */
+.gameCard .gameCardRecompBadge i.indeterminate {
+  width: 35%;
+  animation: gameCardRecompSweep 1.6s ease-in-out infinite;
+}
+@keyframes gameCardRecompSweep {
+  0% {
+    left: -35%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gameCard .gameCardRecompPulse,
+  .gameCard .gameCardRecompBadge i.indeterminate {
+    animation: none;
+  }
+  .gameCard .gameCardRecompBadge i.indeterminate {
+    left: 0;
+    width: 100%;
+    opacity: 0.5;
+  }
 }
 .gameImg.recompBusy,
 .gameLogo.recompBusy,

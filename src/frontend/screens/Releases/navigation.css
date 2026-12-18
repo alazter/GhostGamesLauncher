@@ -291,3 +291,59 @@
     display: none;
   }
 }
+
+/* Sync light to the right of the "Lançamentos" name: only the glowing dot */
+.NativeReleases .nr-brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.NativeReleases .nr-sync-light {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nr-sync-color);
+  box-shadow:
+    0 0 4px var(--nr-sync-color),
+    0 0 10px var(--nr-sync-color);
+}
+.NativeReleases button.nr-sync-light {
+  cursor: pointer;
+}
+.NativeReleases button.nr-sync-light:hover {
+  box-shadow:
+    0 0 6px var(--nr-sync-color),
+    0 0 16px var(--nr-sync-color);
+}
+.NativeReleases button.nr-sync-light:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--nr-sync-color),
+    0 0 16px var(--nr-sync-color);
+}
+.NativeReleases .nr-sync-synced {
+  --nr-sync-color: #39ff88;
+}
+.NativeReleases .nr-sync-syncing {
+  --nr-sync-color: #ffe14d;
+  animation: nr-sync-pulse 1.4s ease-in-out infinite;
+}
+.NativeReleases .nr-sync-offline {
+  --nr-sync-color: #ff3b5c;
+}
+@keyframes nr-sync-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
