@@ -159,8 +159,9 @@ export function directHosterScript(
         }
       }
     }
-    const interaction = [...document.querySelectorAll('input[type="password"], input[name="captcha"], .g-recaptcha, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]')]
-      .some(element => [...element.getClientRects()].some(rect => rect.width > 40 && rect.height > 20));
+    const interaction = [...document.querySelectorAll('input[type="password"], input[name="captcha"], .g-recaptcha, .cf-turnstile, iframe[src*="challenges.cloudflare.com"], #challenge-running, #challenge-stage, #turnstile-wrapper, [name="cf-turnstile-response"]')]
+      .some(element => !element.getClientRects || [...element.getClientRects()].some(rect => rect.width > 40 && rect.height > 20) || element.matches?.('#challenge-running, #challenge-stage, [name="cf-turnstile-response"]')) ||
+      /(?:just a moment|verify you are human|checking your browser|enable javascript and cookies to continue)/i.test((document.title || '') + ' ' + ((document.body?.innerText || document.body?.textContent || '').slice(0, 800)));
     return interaction ? { manual: true, requiresInteraction: true } : { manual: true };
   })()`
 }

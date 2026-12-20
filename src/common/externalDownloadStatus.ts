@@ -12,6 +12,8 @@ export function directDownloadWaitMessage(
     .toString()
     .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`
   const manual = state.phase === 'manual'
+  const unavailableStatus = state.unavailableStatus
+  const unavailableHoster = state.unavailableHoster || state.hoster
   return {
     title: state.returningToGame
       ? 'Reabrindo a página deste jogo'
@@ -19,11 +21,17 @@ export function directDownloadWaitMessage(
         ? `Confirme na janela de ${state.hoster}`
         : `Preparando download · ${state.hoster}`,
     detail: state.returningToGame
-      ? 'O link ficou indisponível. Aguarde: o Ghost está voltando à página do jogo para confirmação.'
+      ? unavailableStatus
+        ? `O servidor ${unavailableHoster} retornou HTTP ${unavailableStatus}. Aguarde: o Ghost está voltando à página do jogo.`
+        : 'O link ficou indisponível. Aguarde: o Ghost está voltando à página do jogo para confirmação.'
       : state.confirmOnGamePage
-        ? 'Na página do jogo, clique em Download e conclua a verificação, se solicitada.'
+        ? unavailableStatus
+          ? `O servidor ${unavailableHoster} retornou HTTP ${unavailableStatus}. Na página do jogo, clique em Download para escolher outra hospedagem ou tentar novamente.`
+          : 'Na página do jogo, clique em Download e conclua a verificação, se solicitada.'
         : manual
-          ? `A janela está aberta. Confirme o download ou a verificação.${state.next ? ` Se não iniciar, tentaremos ${state.next}.` : ''}`
+          ? unavailableStatus
+            ? `O servidor ${unavailableHoster} respondeu HTTP ${unavailableStatus} (temporariamente indisponível). Tente outra hospedagem ou método de download.`
+            : `A janela está aberta. Confirme o download ou a verificação.${state.next ? ` Se não iniciar, tentaremos ${state.next}.` : ''}`
           : seconds
             ? 'Aguarde. Se o download não iniciar, o Ghost abrirá a janela para confirmação.'
             : 'Abrindo a janela para confirmação…',

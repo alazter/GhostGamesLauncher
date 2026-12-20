@@ -797,3 +797,126 @@ it('clicks AstralGames Direct Download button and waits during the countdown ins
   // Enquanto a contagem regressiva de 5s roda no modal, mantém status waiting.
   expect(runInNewContext(script, ctx)).toEqual({ waiting: true })
 })
+
+it('returns to the game page instead of revealing a blank HTTP 503 hoster error page', async () => {
+  const { window, automation, fail, wait, shownPages } = fixture()
+  const game = window.webContents.getURL()
+  const relay = 'https://tunnel5.dlproxy.uk/megabonk.zip'
+  await window.loadURL(relay)
+  jest.mocked(window.loadURL).mockClear()
+  automation.recordNavigationStatus(window.webContents.id, relay, 503)
+  jest.mocked(evaluateAnkerPage).mockImplementation(async (member) =>
+    member.webContents.getURL() === relay
+      ? { manual: true }
+      : { unavailable: false, ready: true }
+  )
+  automation.start()
+  await jest.advanceTimersByTimeAsync(3000)
+  expect(window.loadURL).toHaveBeenCalledWith(game)
+  expect(shownPages).toEqual([game])
+  expect(wait).toHaveBeenCalledWith(
+    expect.objectContaining({
+      confirmOnGamePage: true,
+      unavailableHoster: 'DataNodes',
+      unavailableStatus: 503
+    })
+  )
+  expect(fail).not.toHaveBeenCalled()
+  automation.stop()
+})
+
+it('switches immediately to the next queued mirror when the current hoster returns HTTP 503', async () => {
+  const { window, automation, fail } = fixture()
+  const first = 'https://tunnel5.dlproxy.uk/megabonk.zip'
+  const second = 'https://filekeeper.net/megabonk'
+  jest.mocked(evaluateAnkerPage).mockImplementation(async (member) => {
+    const current = member.webContents.getURL()
+    if (current.includes('ankergames.net'))
+      return { candidates: [{ url: first }, { url: second }] }
+    if (current === first) {
+      automation.recordNavigationStatus(member.webContents.id, first, 503)
+      return { manual: true }
+    }
+    return { clicked: true }
+  })
+  automation.start()
+  await jest.advanceTimersByTimeAsync(3000)
+  expect(jest.mocked(window.loadURL).mock.calls.map((call) => call[0])).toEqual(
+    [first, second]
+  )
+  expect(window.show).not.toHaveBeenCalled()
+  expect(fail).not.toHaveBeenCalled()
+  automation.stop()
+})
+
+it('closes a child hoster window that returns HTTP 503 so the parent game page can try another mirror', async () => {
+  const { window } = fixture()
+  const relay = 'https://tunnel5.dlproxy.uk/megabonk.zip'
+  let destroyed = false
+  const child = {
+    webContents: { id: 2, getURL: () => relay },
+    isDestroyed: () => destroyed,
+    isVisible: () => false,
+    destroy: jest.fn(() => {
+      destroyed = true
+    })
+  } as unknown as BrowserWindow
+  const fail = jest.fn()
+  const automation = new BrowserDownloadAutomation({
+    window,
+    family: new Set([window, child]),
+    sourceId: 'anker',
+    sourceName: 'AnkerGames',
+    manifest: directDownloadManifest(false),
+    done: () => false,
+    fail,
+    gamePage: window.webContents.getURL()
+  })
+  automation.recordNavigationStatus(child.webContents.id, relay, 503)
+  jest.mocked(evaluateAnkerPage).mockImplementation(async (member) =>
+    member === child ? { manual: true } : { clicked: true }
+  )
+  automation.start()
+  await jest.advanceTimersByTimeAsync(2000)
+  expect(child.destroy).toHaveBeenCalledTimes(1)
+  expect(window.show).not.toHaveBeenCalled()
+  expect(fail).not.toHaveBeenCalled()
+  automation.stop()
+})
+
+it('keeps revealing an HTTP 503 hoster page when an interactive verification challenge is present', async () => {
+  const { window, automation, shownPages } = fixture()
+  const relay = 'https://tunnel5.dlproxy.uk/megabonk.zip'
+  await window.loadURL(relay)
+  jest.mocked(window.loadURL).mockClear()
+  automation.recordNavigationStatus(window.webContents.id, relay, 503)
+  jest
+    .mocked(evaluateAnkerPage)
+    .mockResolvedValue({ manual: true, requiresInteraction: true })
+  automation.start()
+  await jest.advanceTimersByTimeAsync(11000)
+  expect(window.loadURL).not.toHaveBeenCalled()
+  expect(shownPages).toEqual([relay])
+  automation.stop()
+})
+
+it('detects Cloudflare Just a moment pages as interactive in directHosterScript', () => {
+  const result: unknown = runInNewContext(directHosterScript(), {
+    URL,
+    location: {
+      href: 'https://tunnel5.dlproxy.uk/megabonk.zip',
+      hostname: 'tunnel5.dlproxy.uk',
+      origin: 'https://tunnel5.dlproxy.uk'
+    },
+    document: {
+      title: 'Just a moment...',
+      body: {
+        textContent: 'Verify you are human by completing the action below.',
+        innerText: 'Verify you are human by completing the action below.'
+      },
+      querySelector: () => null,
+      querySelectorAll: () => []
+    }
+  })
+  expect(result).toEqual({ manual: true, requiresInteraction: true })
+})

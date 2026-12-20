@@ -50,6 +50,9 @@ export class BrowserDownloadAutomation {
   private returnedToGame = false
   private returnLoaded = false
   private returnVersion = 0
+  private returnCount = 0
+  private navigationStatuses = new Map<number, { url: string; status: number }>()
+  private unavailableInfo?: { hoster: string; status: number }
   private engines: DirectPageEngines
   constructor(private options: Options) {
     this.engines = new DirectPageEngines(
@@ -96,13 +99,31 @@ export class BrowserDownloadAutomation {
       )
   }
   private context(): DirectDownloadWait {
+    const currentPage = this.current()?.webContents.getURL() || ''
+    const onGamePage = this.isGamePage(currentPage)
+    const activeHttpError =
+      !onGamePage && currentPage
+        ? this.unavailableHttpStatus(this.current(), currentPage)
+        : undefined
+    const unavailable =
+      this.returningToGame || (this.returnedToGame && onGamePage)
+        ? this.unavailableInfo
+        : activeHttpError
+          ? {
+              hoster: directHoster(currentPage) || new URL(currentPage).hostname,
+              status: activeHttpError
+            }
+          : undefined
     return {
       phase: this.phase,
       deadline: this.deadline,
       ...(this.returningToGame ? { returningToGame: true } : {}),
-      ...(this.returnedToGame &&
-      this.isGamePage(this.current()?.webContents.getURL() || '')
-        ? { confirmOnGamePage: true }
+      ...(this.returnedToGame && onGamePage ? { confirmOnGamePage: true } : {}),
+      ...(unavailable
+        ? {
+            unavailableHoster: unavailable.hoster,
+            unavailableStatus: unavailable.status
+          }
         : {}),
       hoster: this.mirror
         ? directHoster(this.mirror) || new URL(this.mirror).hostname
@@ -277,6 +298,85 @@ export class BrowserDownloadAutomation {
     this.options.learning?.setManual(true)
     await this.reveal(window)
   }
+  recordNavigationStatus(webContentsId: number, url: string, status: number) {
+    if (!this.active || this.options.done()) return
+    this.navigationStatuses.set(webContentsId, { url, status })
+  }
+  private unavailableHttpStatus(
+    member: BrowserWindow | undefined,
+    page: string
+  ): number | undefined {
+    if (!member) return undefined
+    const recorded = this.navigationStatuses.get(member.webContents.id)
+    if (!recorded || recorded.url !== page) return undefined
+    const { status } = recorded
+    return status === 404 ||
+      status === 410 ||
+      status === 429 ||
+      (status >= 500 && status <= 599)
+      ? status
+      : undefined
+  }
+  private recoverFromUnavailableHoster(
+    member: BrowserWindow,
+    page: string,
+    status: number
+  ): boolean {
+    let hoster = this.options.sourceName
+    try {
+      hoster = directHoster(page) || new URL(page).hostname
+    } catch {
+      /* Fallback to sourceName. */
+    }
+    this.unavailableInfo = { hoster, status }
+    const next = this.queue.shift()
+    if (next) {
+      for (const child of this.options.family)
+        if (!child.isDestroyed() && child !== this.options.window)
+          child.destroy()
+      this.options.window.hide()
+      this.phase = 'automatic'
+      this.options.learning?.setManual(false)
+      this.deadline = Date.now() + DIRECT_HOSTER_WAIT_MS
+      this.navigate(this.options.window, next, true)
+      return true
+    }
+    if (
+      member !== this.options.window &&
+      !this.options.window.isDestroyed() &&
+      isSourceUrl(
+        this.options.sourceId,
+        this.options.window.webContents.getURL(),
+        true
+      )
+    ) {
+      if (!member.isDestroyed()) member.destroy()
+      this.manualSince.delete(member.webContents.id)
+      this.navigationStatuses.delete(member.webContents.id)
+      this.mirror = undefined
+      if (this.phase === 'automatic') {
+        this.options.window.hide()
+        this.deadline = Date.now() + DIRECT_HOSTER_WAIT_MS
+      } else {
+        this.returnedToGame = this.isGamePage(
+          this.options.window.webContents.getURL()
+        )
+        this.deadline = Date.now() + DIRECT_MANUAL_WAIT_MS
+      }
+      this.report()
+      return true
+    }
+    if (
+      this.returnCount < 2 &&
+      this.options.gamePage &&
+      !this.isGamePage(page)
+    ) {
+      this.returnCount++
+      this.returnToGame()
+      return true
+    }
+    return false
+  }
   navigationFailed() {
     // Offer the validated page instead of destroying the hidden browser.
     if (this.active && !this.options.done() && this.phase === 'automatic')
@@ -388,6 +488,34 @@ export class BrowserDownloadAutomation {
       }
       this.report()
       if (this.phase === 'manual') {
+        const httpError = !this.isGamePage(page)
+          ? this.unavailableHttpStatus(member, page)
+          : undefined
+        if (httpError && member !== this.options.window) {
+          const check = await evaluateAnkerPage(
+            member,
+            source
+              ? sourceDownloadScript(this.options.manifest.allowedDomains || [])
+              : directHosterScript(
+                  undefined,
+                  this.options.manifest.allowedDomains || []
+                )
+          )
+          const requiresInteraction = Boolean(
+            check &&
+              typeof check === 'object' &&
+              'requiresInteraction' in check &&
+              check.requiresInteraction
+          )
+          if (
+            !requiresInteraction &&
+            this.recoverFromUnavailableHoster(member, page, httpError)
+          ) {
+            if (!this.options.window.isDestroyed())
+              await this.reveal(this.options.window)
+            return
+          }
+        }
         await this.reveal(member)
         return // Manual controls belong to the user; DownloadItem is still captured.
       }
@@ -477,6 +605,18 @@ export class BrowserDownloadAutomation {
       ) {
         this.navigate(member, result.url, false)
       } else if (result && typeof result === 'object' && 'manual' in result) {
+        const requiresInteraction =
+          'requiresInteraction' in result && Boolean(result.requiresInteraction)
+        const httpError =
+          !requiresInteraction && !this.isGamePage(page)
+            ? this.unavailableHttpStatus(member, page)
+            : undefined
+        if (
+          httpError &&
+          this.recoverFromUnavailableHoster(member, page, httpError)
+        ) {
+          return
+        }
         const previous = this.manualSince.get(member.webContents.id)
         if (!previous || previous.page !== page) {
           this.manualSince.set(member.webContents.id, { page, at: Date.now() })

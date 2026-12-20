@@ -244,6 +244,8 @@ export interface ExternalSpacePlan {
 export interface DirectDownloadWait {
   returningToGame?: boolean
   confirmOnGamePage?: boolean
+  unavailableHoster?: string
+  unavailableStatus?: number
   phase: 'automatic' | 'manual'
   deadline: number
   hoster: string

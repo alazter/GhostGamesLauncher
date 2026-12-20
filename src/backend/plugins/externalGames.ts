@@ -26,6 +26,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   statSync,
   unlinkSync,
@@ -214,6 +215,49 @@ async function safeRename(
     }
   }
   throw lastErr
+}
+
+const INSTALL_MARKER_FILENAME = '.ghost-install.json'
+
+function sameNormalizedPath(a?: string, b?: string): boolean {
+  if (!a || !b) return false
+  const left = resolve(a)
+  const right = resolve(b)
+  return process.platform === 'win32'
+    ? left.toLowerCase() === right.toLowerCase()
+    : left === right
+}
+
+function readInstallMarkerIdSync(directory: string): string | undefined {
+  const markerFile = join(directory, INSTALL_MARKER_FILENAME)
+  if (!existsSync(markerFile)) return undefined
+  try {
+    const parsed = JSON.parse(readFileSync(markerFile, 'utf8')) as {
+      id?: unknown
+    }
+    return typeof parsed?.id === 'string' && parsed.id.trim()
+      ? parsed.id.trim()
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function readInstallMarkerId(
+  directory: string
+): Promise<string | undefined> {
+  const markerFile = join(directory, INSTALL_MARKER_FILENAME)
+  if (!existsSync(markerFile)) return undefined
+  try {
+    const parsed = JSON.parse(await readFile(markerFile, 'utf8')) as {
+      id?: unknown
+    }
+    return typeof parsed?.id === 'string' && parsed.id.trim()
+      ? parsed.id.trim()
+      : undefined
+  } catch {
+    return undefined
+  }
 }
 
 let onExternalQueueChangedCallback: (() => Promise<void> | void) | null = null
@@ -1191,12 +1235,24 @@ export class ExternalGames {
       manifestResult = findManifestForExecutable(directory)
     }
 
-    const id = randomUUID()
+    const resolvedDirectory = manifestResult?.manifestDir || directory
+    const existingMarkerId =
+      resolvedDirectory && existsSync(resolvedDirectory)
+        ? readInstallMarkerIdSync(resolvedDirectory)
+        : undefined
+    const canReuseMarkerId =
+      Boolean(existingMarkerId) &&
+      !this.state.installations.some((item) => item.id === existingMarkerId) &&
+      (!manifestResult?.manifest.ghostAppId ||
+        manifestResult.manifest.ghostAppId === appName ||
+        manifestResult.manifest.ghostAppId === existingMarkerId ||
+        manifestResult.manifest.ghostAppId === `external-${existingMarkerId}`)
+    const id = canReuseMarkerId ? existingMarkerId! : randomUUID()
     const newInstallation: ExternalInstallation = {
       id,
       appName,
       game: {
-        id: appName,
+        id: manifestResult?.manifest.storePageUrl || appName,
         title: manifestResult?.manifest.title || title,
         providerId: manifestResult?.manifest.storeId || 'sideload',
         providerName:
@@ -1206,7 +1262,7 @@ export class ExternalGames {
         pageUrl: manifestResult?.manifest.storePageUrl,
         coverUrl: manifestResult?.manifest.coverUrl || foundGame?.art_cover
       },
-      directory: manifestResult?.manifestDir || directory,
+      directory: resolvedDirectory,
       executable,
       installedAt:
         manifestResult?.manifest.installedAt || new Date().toISOString(),
@@ -1685,6 +1741,7 @@ export class ExternalGames {
     }
 
     // 4. Blindagem retroativa: assegura gravação do .ghost-manifest.json no HD para instalações ativas
+    // e sincroniza marcadores .ghost-install.json órfãos (ex.: instalações reconstituídas a partir do manifesto)
     for (const inst of this.state.installations) {
       if (
         inst.directory &&
@@ -1692,8 +1749,8 @@ export class ExternalGames {
         inst.executable &&
         existsSync(inst.executable)
       ) {
-        const hasManifest = readGhostManifest(inst.directory)
-        if (!hasManifest) {
+        let currentManifest = readGhostManifest(inst.directory)
+        if (!currentManifest) {
           writeGhostManifest(inst.directory, {
             ghostAppId: inst.appName,
             title: inst.game.title,
@@ -1707,6 +1764,42 @@ export class ExternalGames {
             installedAt: inst.installedAt || new Date().toISOString(),
             coverUrl: inst.game.coverUrl
           })
+          currentManifest = readGhostManifest(inst.directory)
+        }
+        const markerFile = join(inst.directory, INSTALL_MARKER_FILENAME)
+        if (existsSync(markerFile)) {
+          const markerId = readInstallMarkerIdSync(inst.directory)
+          const manifestMatchesInst =
+            Boolean(currentManifest?.ghostAppId) &&
+            (currentManifest!.ghostAppId === inst.appName ||
+              currentManifest!.ghostAppId === inst.id ||
+              currentManifest!.ghostAppId === `external-${inst.id}`)
+          if (
+            markerId !== inst.id &&
+            manifestMatchesInst &&
+            (!markerId ||
+              !this.markerIdBelongsToOtherInstallation(markerId, inst.id)) &&
+            !this.hasOtherManagedDataInDirectory(inst.directory, inst)
+          ) {
+            try {
+              const resolvedDir = resolve(inst.directory)
+              if (
+                resolve(realpathSync(resolvedDir)).toLowerCase() ===
+                resolvedDir.toLowerCase()
+              ) {
+                writeFileSync(
+                  markerFile,
+                  JSON.stringify({ id: inst.id }),
+                  'utf8'
+                )
+                logGhost(
+                  `[ExternalGames] Autocura sincronizou marcador .ghost-install.json de "${inst.game.title}" (${markerId || 'corrompido'} -> ${inst.id}).`
+                )
+              }
+            } catch {
+              // ignore non-blocking marker sync errors during background heal
+            }
+          }
         }
       }
     }
@@ -2145,73 +2238,168 @@ export class ExternalGames {
     }
   }
 
+  private hasOtherManagedDataInDirectory(
+    directory: string,
+    installation: Pick<ExternalInstallation, 'id' | 'appName'>
+  ): boolean {
+    const resolvedDir = resolve(directory)
+    if (
+      resolvedDir === dirname(resolvedDir) ||
+      sameNormalizedPath(resolvedDir, this.root) ||
+      inside(resolvedDir, this.root) ||
+      inside(this.root, resolvedDir)
+    ) {
+      return true
+    }
+    if (
+      libraryStore
+        .get('games', [])
+        .some(
+          (game) =>
+            game.app_name !== installation.appName &&
+            game.install?.install_path &&
+            (sameNormalizedPath(game.install.install_path, resolvedDir) ||
+              inside(resolvedDir, game.install.install_path))
+        )
+    ) {
+      return true
+    }
+    if (
+      this.state.installations.some(
+        (item) =>
+          item.id !== installation.id &&
+          (sameNormalizedPath(item.directory, resolvedDir) ||
+            inside(resolvedDir, item.directory))
+      )
+    ) {
+      return true
+    }
+    return false
+  }
+
+  private markerIdBelongsToOtherInstallation(
+    markerId: string,
+    installationId: string
+  ): boolean {
+    return this.state.installations.some(
+      (item) => item.id === markerId && item.id !== installationId
+    )
+  }
+
+  private manifestBelongsToOtherGame(
+    directory: string,
+    installation: Pick<ExternalInstallation, 'id' | 'appName'>
+  ): boolean {
+    const manifest = readGhostManifest(directory)
+    const ghostAppId = manifest?.ghostAppId?.trim()
+    if (!ghostAppId) return false
+    const allowedAppIds = new Set([
+      installation.appName,
+      installation.id,
+      `external-${installation.id}`
+    ])
+    if (allowedAppIds.has(ghostAppId)) return false
+    const inOtherLibraryGame = libraryStore
+      .get('games', [])
+      .some(
+        (game) =>
+          game.app_name === ghostAppId &&
+          game.app_name !== installation.appName
+      )
+    const inOtherInstallation = this.state.installations.some(
+      (item) =>
+        (item.appName === ghostAppId ||
+          item.id === ghostAppId ||
+          `external-${item.id}` === ghostAppId) &&
+        item.id !== installation.id
+    )
+    return inOtherLibraryGame || inOtherInstallation
+  }
+
+  private async verifyOrSyncInstallMarker(
+    directory: string,
+    installation: ExternalInstallation,
+    options: { allowLinkedMismatch: boolean; errorMessage: string }
+  ): Promise<void> {
+    const resolvedDir = resolve(directory)
+    const markerFile = join(resolvedDir, INSTALL_MARKER_FILENAME)
+    const registered = this.state.installations.find(
+      (item) =>
+        item.id === installation.id &&
+        (sameNormalizedPath(item.directory, resolvedDir) ||
+          (options.allowLinkedMismatch && Boolean(item.linkedExisting)))
+    )
+
+    if (!existsSync(resolvedDir)) {
+      if (!registered) throw new Error(options.errorMessage)
+      try {
+        mkdirSync(resolvedDir, { recursive: true })
+      } catch {
+        // ignore
+      }
+      await writeFile(
+        markerFile,
+        JSON.stringify({ id: installation.id }),
+        'utf8'
+      ).catch(() => undefined)
+      return
+    }
+
+    if (
+      resolve(await realpath(resolvedDir)).toLowerCase() !==
+      resolvedDir.toLowerCase()
+    ) {
+      throw new Error('A pasta da instalação foi redirecionada.')
+    }
+
+    const markerId = await readInstallMarkerId(resolvedDir)
+    if (markerId === installation.id) return
+
+    if (!registered) {
+      throw new Error(options.errorMessage)
+    }
+
+    if (
+      markerId &&
+      this.markerIdBelongsToOtherInstallation(markerId, installation.id)
+    ) {
+      throw new Error(options.errorMessage)
+    }
+
+    if (this.manifestBelongsToOtherGame(resolvedDir, installation)) {
+      throw new Error(options.errorMessage)
+    }
+
+    if (this.hasOtherManagedDataInDirectory(resolvedDir, installation)) {
+      throw new Error(
+        'A pasta contém outros dados gerenciados e não pode ser apagada.'
+      )
+    }
+
+    await writeFile(
+      markerFile,
+      JSON.stringify({ id: installation.id }),
+      'utf8'
+    )
+    logGhost(
+      markerId
+        ? `[ExternalGames] Marcador .ghost-install.json sincronizado para "${installation.game.title}" (${markerId} -> ${installation.id}).`
+        : `[ExternalGames] Marcador .ghost-install.json restaurado para "${installation.game.title}" (${installation.id}).`
+    )
+  }
+
   private async owned(directory: string, id: string) {
-    const markerFile = join(directory, '.ghost-install.json')
-    if (!existsSync(markerFile)) {
-      const match = this.state.installations.find(
-        (item) =>
-          item.id === id &&
-          (resolve(item.directory) === resolve(directory) ||
-            item.linkedExisting)
-      )
-      if (match) {
-        if (!existsSync(directory)) {
-          try {
-            mkdirSync(directory, { recursive: true })
-          } catch {
-            // ignore
-          }
-        }
-        await writeFile(markerFile, JSON.stringify({ id }), 'utf8').catch(
-          () => undefined
-        )
-        return
-      }
+    const resolvedDir = resolve(directory)
+    const installation = this.state.installations.find((item) => item.id === id)
+    if (!installation) {
+      const markerId = await readInstallMarkerId(resolvedDir)
+      if (markerId === id) return
       throw new Error('Pasta não pertence a esta instalação do Ghost.')
     }
-    try {
-      const marker = JSON.parse(await readFile(markerFile, 'utf8')) as {
-        id: string
-      }
-      if (
-        marker.id !== id &&
-        !this.state.installations.some(
-          (item) =>
-            item.id === id &&
-            (resolve(item.directory) === resolve(directory) ||
-              item.linkedExisting)
-        )
-      ) {
-        throw new Error('Pasta não pertence a esta instalação do Ghost.')
-      }
-    } catch (e) {
-      if (
-        e instanceof Error &&
-        e.message === 'Pasta não pertence a esta instalação do Ghost.'
-      ) {
-        throw e
-      }
-      const match = this.state.installations.find(
-        (item) =>
-          item.id === id &&
-          (resolve(item.directory) === resolve(directory) ||
-            item.linkedExisting)
-      )
-      if (match) {
-        if (!existsSync(directory)) {
-          try {
-            mkdirSync(directory, { recursive: true })
-          } catch {
-            // ignore
-          }
-        }
-        await writeFile(markerFile, JSON.stringify({ id }), 'utf8').catch(
-          () => undefined
-        )
-        return
-      }
-      throw new Error('Pasta não pertence a esta instalação do Ghost.')
-    }
+    await this.verifyOrSyncInstallMarker(resolvedDir, installation, {
+      allowLinkedMismatch: true,
+      errorMessage: 'Pasta não pertence a esta instalação do Ghost.'
+    })
   }
 
   async enqueue(
@@ -2532,7 +2720,7 @@ export class ExternalGames {
         await this.prepareReplacement(job)
         if (await this.checkReplacementSpace(job))
           job.status =
-            isDirectArchive || viaTorbox || viaBrowser
+            isDirectArchive || viaTorbox || viaBrowser || isWiiuNus
               ? 'queued'
               : 'awaiting-file'
       } catch (error) {
@@ -2560,41 +2748,17 @@ export class ExternalGames {
       throw new Error('Feche o jogo antes de reinstalar.')
     const directory = resolve(old.directory)
     if (
-      directory === dirname(directory) ||
-      directory.toLowerCase() === resolve(this.root).toLowerCase() ||
-      inside(directory, this.root) ||
-      inside(this.root, directory) ||
-      inside(directory, dirname(job.directory)) ||
-      libraryStore
-        .get('games', [])
-        .some(
-          (game) =>
-            game.app_name !== old.appName &&
-            game.install?.install_path &&
-            (resolve(game.install.install_path) === directory ||
-              inside(directory, game.install.install_path))
-        ) ||
-      this.state.installations.some(
-        (item) =>
-          item.id !== old.id &&
-          (resolve(item.directory) === directory ||
-            inside(directory, item.directory))
-      )
+      this.hasOtherManagedDataInDirectory(directory, old) ||
+      inside(directory, dirname(job.directory))
     )
       throw new Error(
         'A pasta contém outros dados gerenciados e não pode ser apagada.'
       )
     if (existsSync(directory)) {
-      if (
-        resolve(await realpath(directory)).toLowerCase() !==
-        directory.toLowerCase()
-      )
-        throw new Error('A pasta da instalação foi redirecionada.')
-      const marker = JSON.parse(
-        await readFile(join(directory, '.ghost-install.json'), 'utf8')
-      ) as { id: string }
-      if (marker.id !== old.id)
-        throw new Error('Marcador da instalação inválido.')
+      await this.verifyOrSyncInstallMarker(directory, old, {
+        allowLinkedMismatch: false,
+        errorMessage: 'Marcador da instalação inválido.'
+      })
       const files = await regularFiles(directory)
       if (!job.installedEstimate) {
         let footprint = 0
@@ -3011,10 +3175,12 @@ export class ExternalGames {
       : job.old
         ? this.installation(job.installationId)
         : undefined
+    const finalInstallationId = old?.id || job.installationId
+    job.installationId = finalInstallationId
     try {
       await writeFile(
-        join(directory, '.ghost-install.json'),
-        JSON.stringify({ id: job.installationId })
+        join(directory, INSTALL_MARKER_FILENAME),
+        JSON.stringify({ id: finalInstallationId })
       )
     } catch {}
 
@@ -3042,7 +3208,7 @@ export class ExternalGames {
 
     const installed: ExternalInstallation = {
       packageRootLayout: job.old ? Boolean(job.old.packageRootLayout) : true,
-      id: old?.id || job.installationId,
+      id: finalInstallationId,
       appName: targetAppName,
       game: {
         ...job.game,
@@ -4297,10 +4463,12 @@ export class ExternalGames {
     const rollback = join(dirname(job.directory), `.ghost-rollback-${job.id}`)
     let movedOld = false,
       movedNew = false
+    const finalInstallationId = old?.id || job.installationId
+    job.installationId = finalInstallationId
     try {
       await writeFile(
-        join(job.stage, '.ghost-install.json'),
-        JSON.stringify({ id: job.installationId })
+        join(job.stage, INSTALL_MARKER_FILENAME),
+        JSON.stringify({ id: finalInstallationId })
       )
       if (old && !job.oldRemoved && existsSync(old.directory)) {
         await safeRename(old.directory, rollback)
@@ -4350,7 +4518,7 @@ export class ExternalGames {
 
       const installed: ExternalInstallation = {
         packageRootLayout: job.old ? Boolean(job.old.packageRootLayout) : true,
-        id: old?.id || job.installationId,
+        id: finalInstallationId,
         appName: targetAppName,
         game: {
           ...job.game,
@@ -5003,7 +5171,8 @@ export class ExternalGames {
                 : newSource.archive === 'tar'
                   ? '.tar'
                   : '.zip'
-          const work = join(this.root, 'downloads', job.id)
+          const work =
+            job.temporaryDirectory || join(this.root, 'downloads', job.id)
           job.archive = join(work, `package${archiveExt}`)
 
           try {

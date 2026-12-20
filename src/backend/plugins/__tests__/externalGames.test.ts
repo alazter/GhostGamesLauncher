@@ -2910,3 +2910,308 @@ it('looks for the saves again when the game closes and the mapped folder does no
   expect(live.backupError).toBeUndefined()
   expect(service.snapshot().backups).toHaveLength(before + 1)
 })
+
+it('syncs an orphaned .ghost-install.json marker during confirmed same-store updates', async () => {
+  const gameDir = join(root, 'Car Park Capital')
+  const innerDir = join(gameDir, 'Car Park Capital')
+  const exePath = join(innerDir, 'carparkcapital.exe')
+  await mkdir(innerDir, { recursive: true })
+  await writeFile(exePath, '1.0')
+  await writeFile(
+    join(gameDir, '.ghost-install.json'),
+    JSON.stringify({ id: '30b60520-4965-4485-8aa0-e76dfca62d8f' })
+  )
+  await writeFile(
+    join(gameDir, '.ghost-manifest.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      ghostSignature: 'GHOST-VERIFIED-V1',
+      storeId: manifest.id,
+      storeName: manifest.name,
+      ghostAppId: 'bsj22SMgPEP2PLjj4hWXa2',
+      title: 'Car Park Capital',
+      version: 'v1.0.1',
+      sourceDate: '2026-10-19',
+      storePageUrl: 'https://example.invalid/car-park-capital',
+      executableRelPath: 'Car Park Capital\\carparkcapital.exe',
+      installedAt: '2026-10-20T10:35:52.208Z'
+    })
+  )
+
+  games = [
+    {
+      app_name: 'bsj22SMgPEP2PLjj4hWXa2',
+      title: 'Car Park Capital',
+      runner: 'sideload',
+      install: {
+        executable: exePath,
+        install_path: gameDir,
+        platform: 'Windows',
+        is_dlc: false
+      },
+      folder_name: gameDir,
+      is_installed: true,
+      version: 'v1.0.1'
+    }
+  ] as any[]
+
+  const currentGame: GhostSearchResult = {
+    id: 'https://example.invalid/car-park-capital',
+    pageUrl: 'https://example.invalid/car-park-capital',
+    title: 'Car Park Capital',
+    version: 'v1.0.1',
+    sourceDate: '2026-10-19',
+    providerId: manifest.id,
+    providerName: manifest.name,
+    platform: 'windows'
+  }
+  const updatedGame: GhostSearchResult = {
+    ...currentGame,
+    version: 'v1.0.2',
+    sourceDate: '2026-11-14'
+  }
+  ;(service as any).state.installations.push({
+    id: 'bsj22SMgPEP2PLjj4hWXa2',
+    appName: 'bsj22SMgPEP2PLjj4hWXa2',
+    game: currentGame,
+    directory: gameDir,
+    executable: exePath,
+    installedAt: '2026-10-20T10:35:52.208Z',
+    autoBackup: true,
+    autoUpdate: true,
+    history: [],
+    availableUpdate: updatedGame
+  })
+
+  const result = await service.enqueue(
+    updatedGame,
+    source,
+    manifest,
+    'bsj22SMgPEP2PLjj4hWXa2',
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(result.success).toBe(true)
+  const job = service.snapshot().jobs.find((item) => item.id === result.jobId)!
+  expect(job.status).toBe('awaiting-file')
+  expect(job.error).toBeUndefined()
+  expect(job.oldRemoved).toBe(true)
+
+  const archive = join(root, 'car-park-update.zip')
+  await writeFile(
+    archive,
+    PluginPacker.createZipBuffer([
+      { name: 'carparkcapital.exe', content: Buffer.from('2.0') }
+    ])
+  )
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [archive] })
+  expect(
+    await service.action({ type: 'import-archive', jobId: job.id })
+  ).toEqual({ success: true })
+  expect(
+    await service.action({
+      type: 'finish',
+      jobId: job.id,
+      executable: 'carparkcapital.exe'
+    })
+  ).toEqual({ success: true })
+
+  const finalMarker = JSON.parse(
+    await readFile(join(gameDir, '.ghost-install.json'), 'utf8')
+  ) as { id: string }
+  expect(finalMarker.id).toBe('bsj22SMgPEP2PLjj4hWXa2')
+  expect(await readFile(join(gameDir, 'carparkcapital.exe'), 'utf8')).toBe(
+    '2.0'
+  )
+})
+
+it('restores a missing or corrupt .ghost-install.json marker during confirmed updates', async () => {
+  const old = await install()
+  await writeFile(join(old.directory, '.ghost-install.json'), '{corrupt')
+
+  const result = await service.enqueue(
+    { ...game, version: '2.0' },
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(result.success).toBe(true)
+  const job = service.snapshot().jobs.find((item) => item.id === result.jobId)!
+  expect(job.status).toBe('awaiting-file')
+  expect(job.error).toBeUndefined()
+  expect(job.oldRemoved).toBe(true)
+})
+
+it('retroactively heals orphaned .ghost-install.json markers during snapshot heal when confirmed by manifest', async () => {
+  const gameDir = join(root, 'Outbound')
+  const exePath = join(gameDir, 'Outbound.exe')
+  await mkdir(gameDir, { recursive: true })
+  await writeFile(exePath, '1.0')
+  await writeFile(
+    join(gameDir, '.ghost-install.json'),
+    JSON.stringify({ id: '44e2c40b-323f-4423-a89e-1c718ee75268' })
+  )
+  await writeFile(
+    join(gameDir, '.ghost-manifest.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      ghostSignature: 'GHOST-VERIFIED-V1',
+      storeId: manifest.id,
+      storeName: manifest.name,
+      ghostAppId: '5Ez7e8XFujeBZujTGpnYCE',
+      title: 'Outbound',
+      version: '1.0',
+      storePageUrl: 'https://example.invalid/outbound',
+      executableRelPath: 'Outbound.exe',
+      installedAt: '2026-10-20T10:35:52.208Z'
+    })
+  )
+
+  games = [
+    {
+      app_name: '5Ez7e8XFujeBZujTGpnYCE',
+      title: 'Outbound',
+      runner: 'sideload',
+      install: {
+        executable: exePath,
+        install_path: gameDir,
+        platform: 'Windows',
+        is_dlc: false
+      },
+      folder_name: gameDir,
+      is_installed: true,
+      version: '1.0'
+    }
+  ] as any[]
+  ;(service as any).state.installations.push({
+    id: '5Ez7e8XFujeBZujTGpnYCE',
+    appName: '5Ez7e8XFujeBZujTGpnYCE',
+    game: {
+      id: 'https://example.invalid/outbound',
+      pageUrl: 'https://example.invalid/outbound',
+      title: 'Outbound',
+      providerId: manifest.id,
+      providerName: manifest.name,
+      platform: 'windows',
+      version: '1.0'
+    },
+    directory: gameDir,
+    executable: exePath,
+    installedAt: '2026-10-20T10:35:52.208Z',
+    autoBackup: true,
+    autoUpdate: true,
+    history: []
+  })
+  ;(service as any).lastHealTime = 0
+  service.snapshot(true)
+
+  const healedMarker = JSON.parse(
+    await readFile(join(gameDir, '.ghost-install.json'), 'utf8')
+  ) as { id: string }
+  expect(healedMarker.id).toBe('5Ez7e8XFujeBZujTGpnYCE')
+})
+
+it('refuses to overwrite .ghost-install.json when the marker belongs to another active installation', async () => {
+  const first = await install()
+  const otherDir = join(root, 'OtherGame')
+  const otherExe = join(otherDir, 'other.exe')
+  await mkdir(otherDir, { recursive: true })
+  await writeFile(otherExe, 'other-1.0')
+  const otherId = 'other-active-installation-id'
+  await writeFile(
+    join(otherDir, '.ghost-install.json'),
+    JSON.stringify({ id: otherId })
+  )
+  ;(service as any).state.installations.push({
+    id: otherId,
+    appName: `external-${otherId}`,
+    game: { ...game, id: 'other-game', title: 'Other Game' },
+    directory: otherDir,
+    executable: otherExe,
+    installedAt: new Date().toISOString(),
+    autoBackup: true,
+    autoUpdate: true,
+    history: []
+  })
+
+  // Aponta o marcador da primeira pasta para a outra instalação ativa
+  await writeFile(
+    join(first.directory, '.ghost-install.json'),
+    JSON.stringify({ id: otherId })
+  )
+
+  await expect(
+    service.enqueue(
+      { ...game, version: '2.0' },
+      source,
+      manifest,
+      first.id,
+      false,
+      false,
+      undefined,
+      true
+    )
+  ).rejects.toThrow('Pasta não pertence a esta instalação do Ghost.')
+
+  const untouchedMarker = JSON.parse(
+    await readFile(join(first.directory, '.ghost-install.json'), 'utf8')
+  ) as { id: string }
+  expect(untouchedMarker.id).toBe(otherId)
+  expect(await readFile(first.executable, 'utf8')).toBe('1.0')
+})
+
+it('refuses to sync marker when .ghost-manifest.json belongs to another library game', async () => {
+  const first = await install()
+  const otherDir = join(root, 'SeparateOther')
+  await mkdir(otherDir, { recursive: true })
+  games.push({
+    app_name: 'another-game-app',
+    title: 'Another Game',
+    runner: 'sideload',
+    install: {
+      executable: join(otherDir, 'another.exe'),
+      install_path: otherDir,
+      platform: 'Windows',
+      is_dlc: false
+    },
+    is_installed: true
+  })
+  await writeFile(
+    join(first.directory, '.ghost-install.json'),
+    JSON.stringify({ id: 'orphan-id-should-not-override' })
+  )
+  await writeFile(
+    join(first.directory, '.ghost-manifest.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      ghostSignature: 'GHOST-VERIFIED-V1',
+      storeId: manifest.id,
+      storeName: manifest.name,
+      ghostAppId: 'another-game-app',
+      title: 'Another Game',
+      installedAt: new Date().toISOString()
+    })
+  )
+
+  await expect(
+    service.enqueue(
+      { ...game, version: '2.0' },
+      source,
+      manifest,
+      first.id,
+      false,
+      false,
+      undefined,
+      true
+    )
+  ).rejects.toThrow('Pasta não pertence a esta instalação do Ghost.')
+  expect(await readFile(first.executable, 'utf8')).toBe('1.0')
+})

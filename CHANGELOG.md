@@ -4,6 +4,14 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.4-beta — 20/12/2026
+
+- 🚀 **Downloads GOG ultra-rápidos sem travar em `0.00 MiB/s`**: atualização do `gogdl` (`v1.3.0` → `v1.4.1`), novo túnel local multi-DNS + Stall-Guard de CDN (`gogCdnProxy`) que bane edges estrangulados automaticamente e bloqueio de falsas instalações concluídas de 0 B.
+- ⚙️ **Auto-updater seguro & empacotamento sincronizado dos 4 motores oficiais (`gogdl`, `legendary`, `nile`, `comet`)**: gerenciamento direto em **Plugins → Motores** com verificação SHA-256, smoke test `--version`, trava de compatibilidade `major`, rollback instantâneo e empacotamento garantido em cada build.
+- 🕹️ **Catálogo Recomp completo (38 plataformas / 3.443 entradas) & caminhos não-ASCII**: busca inteligente romano ↔ arábico (`IV` ↔ `4`), inclusão de projetos `pc`/`mobile`/`other`, logos vetoriais para todas as 38 plataformas do RecompLauncher e compatibilidade automática no Windows para ROMs/pastas com `™`, `®` ou acentos.
+- 🛡️ **GhostShield com base PCGamingWiki offline, autocura de atualizações externas e recuperação de hosters HTTP `5xx`/`404`/`410`/`429`**: base semanal PCGamingWiki/Ludusavi de saves, autocura segura de `.ghost-install.json` e atualização na mesma loja para jogos com ID sintético, salto automático de hosters quebrados sem abrir janelas pretas vazias e banner sem sobreposição.
+- ⬇️ **Fila unificada de atualizações & UX**: novos `UpdateQueueCard` com botões neon em *Downloads*, diálogo de troca de origem do jogo (`GameOriginDialog`) e ciclo de logo Recomp/Console (`RecompLogoCycle`).
+
 ## 0.5.3-beta — 17/12/2026
 
 - 🎮 **Atalho configurável no gamepad (2 ou 3 botões) para fechar jogos**: suporte global e por jogo (`Global` / `Por jogo` / `Desativado`), motor duplo (helper nativo XInput oficial sem botão fantasma `Guide` + WinMM + monitor WGI em segundo plano com `120ms`), gravação ao vivo e atalhos rápidos (`Select + Start`, `L3 + R3`, `LB + RB + Start`).

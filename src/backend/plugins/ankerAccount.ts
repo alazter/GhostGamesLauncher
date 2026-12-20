@@ -146,7 +146,11 @@ export class AnkerAccount {
     steamrip = false,
     onBlocked?: (host: string, resourceType?: string) => void,
     romProvider?: string,
-    onNavigation?: (event: string, url: string) => void
+    onNavigation?: (
+      event: string,
+      url: string,
+      meta?: { webContentsId: number; status?: number }
+    ) => void
   ) {
     const directManifest = romProvider
       ? siteManifest(romProvider)
@@ -233,7 +237,10 @@ export class AnkerAccount {
       member.webContents.on('will-navigate', guard)
       member.webContents.on('will-redirect', guard)
       member.webContents.on('did-navigate', (_event, url, status) => {
-        onNavigation?.(`navigation-status-${status}`, url)
+        onNavigation?.(`navigation-status-${status}`, url, {
+          webContentsId: member.webContents.id,
+          status
+        })
       })
       member.webContents.on(
         'did-fail-load',
@@ -351,6 +358,7 @@ export class AnkerAccount {
         /* Diagnostics must not interrupt browser requests. */
       }
     }
+    const automationRef: { current?: BrowserDownloadAutomation } = {}
     const window = this.window(
       false,
       true,
@@ -366,11 +374,18 @@ export class AnkerAccount {
         reportNavigation(`request-blocked-${resourceType || 'unknown'}`, host)
       },
       site ? provider : undefined,
-      (event, target) => {
+      (event, target, meta) => {
         try {
           reportNavigation(event, new URL(target).hostname)
         } catch {
           /* Invalid URL. */
+        }
+        if (meta && typeof meta.status === 'number') {
+          automationRef.current?.recordNavigationStatus(
+            meta.webContentsId,
+            target,
+            meta.status
+          )
         }
       }
     )
@@ -448,6 +463,7 @@ export class AnkerAccount {
         }
       }
     })
+    automationRef.current = automation
     let onDownload: (
       event: Electron.Event,
       download: DownloadItem,

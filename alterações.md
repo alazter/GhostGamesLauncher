@@ -17,6 +17,22 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [20/12/2026 às 12:28] — Consolidação da Release `v0.5.4-beta`: Conquistas 305–314 (Acelerador CDN GOG + `gogdl v1.4.1`, Auto-Updater dos 4 Motores, 38 Plataformas/3.443 Recomps + Caminhos Não-ASCII, Autocura `.ghost-install.json`, Recuperação Automática de Hosters HTTP e PCGamingWiki GhostShield) (`package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)
+
+- **📅 Data e Hora**: 20/12/2026 às 12:28
+- **🎯 Título / Funcionalidade**: Consolidação, Validação e Publicação Oficial da Versão **`v0.5.4-beta`** na `main`
+- **💡 Motivação**: Consolidar na `main` as Conquistas 313 (autocura segura de `.ghost-install.json` em `externalGames.ts`) e 314 (recuperação automática de hosters HTTP `5xx`/`404`/`410`/`429` sem janela preta + banner sem sobreposição em `directWaitNotice.ts`), somadas às Conquistas 305–312 já mescladas na `main`, e publicar a release oficial `v0.5.4-beta` com os 4 motores sincronizados.
+- **🛠️ O que foi feito**:
+  1. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.3-beta` para `0.5.4-beta` e incluído `ghost-games-launcher-0.5.4-beta-portable-x64.exe` nas regras do scanner.
+  2. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.4-beta (20/12/2026)` e adicionada a seção `0.5.4-beta` no `CHANGELOG.md`.
+- **📂 Arquivos Alterados**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`, `.agents/AGENTS.md`
+  - Conquistas 313–314 no working tree (`externalGames.ts`, `browserDownloadAutomation.ts`, `ankerAccount.ts`, `directHosters.ts`, `directWaitNotice.ts`, `externalDownloadStatus.ts`, `types/plugins.ts` e suítes Jest).
+- **🚀 Benefício & Impacto**:
+  - Entrega downloads GOG de altíssima velocidade sem travamentos, 4 motores oficiais atualizados e auto-gerenciáveis, ecossistema Recomp completo (38 plataformas / 3.443 entradas / caminhos não-ASCII), GhostShield com PCGamingWiki offline e downloads/atualizações externas muito mais resilientes (Regra Canônica 62 preservada).
+
+---
+
 ### [20/12/2026 às 11:36] — Consolidação das Conquistas 305–312, Base PCGamingWiki Offline no GhostShield, Fila de Updates em Downloads, Origem do Jogo, `RecompLogoCycle` e Encerramento Diário (`gogCdnProxy.ts`, `storeRunnersUpdater.ts`, `pcgwSaveDatabase.ts`, `asciiPath.ts`, `recompOrigins.ts`, `recompSearch.ts`, `UpdateQueueCard`, `GameOriginDialog.tsx`, `review.md`)
 
 - **📅 Data e Hora**: 20/12/2026 às 11:36
