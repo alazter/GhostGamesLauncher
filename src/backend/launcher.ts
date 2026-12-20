@@ -267,14 +267,36 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
     status: 'launching'
   })
 
-  const effectiveGamepadExitCombo = resolveEffectiveGamepadExitCombo(
-    gameSettings.gamepadExitShortcut,
-    GlobalConfig.get().getSettings().globalGamepadExitCombo
-  )
+  // O atalho é relido das configurações atuais enquanto o jogo roda: mudar
+  // para "Desativado", "Por jogo" ou trocar os botões vale na hora, sem
+  // precisar fechar e abrir o jogo de novo.
+  const resolveCurrentGamepadExitCombo = async (): Promise<string[]> => {
+    const latest = await game.getSettings().catch(() => gameSettings)
+    const globalSettings = GlobalConfig.get().getSettings()
+    return resolveEffectiveGamepadExitCombo(
+      latest?.gamepadExitShortcut,
+      globalSettings.globalGamepadExitCombo,
+      globalSettings.globalGamepadExitEnabled !== false
+    )
+  }
+  let effectiveGamepadExitCombo = await resolveCurrentGamepadExitCombo()
   const gamepadHoldMs = 120
   let gamepadExitTriggered = false
+  let gamepadExitFinished = false
   const triggerGamepadExit = async (source: 'native' | 'renderer-wgi') => {
-    if (gamepadExitTriggered) return
+    if (gamepadExitTriggered || gamepadExitFinished) return
+    // Confere a configuração do momento: se o atalho foi desativado ou trocado
+    // com o jogo aberto, não encerra com a combinação antiga.
+    const current = await resolveCurrentGamepadExitCombo()
+    if (current.join(',') !== effectiveGamepadExitCombo.join(',')) {
+      logInfo(
+        `[GamepadExit] Atalho antigo ignorado: configuração mudou para ${current.length >= 2 ? formatGamepadExitCombo(current) : 'desativado'} com o jogo aberto`,
+        LogPrefix.Backend
+      )
+      refreshGamepadExitWatcher(current)
+      return
+    }
+    if (gamepadExitTriggered || gamepadExitFinished) return
     gamepadExitTriggered = true
     registerActiveGamepadExitTrigger(null)
     sendFrontendMessage('gamepad-exit-watch-active', null)
@@ -295,33 +317,64 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
   }
 
   let disabledBgThrottling = false
-  const gamepadExitWatcher =
-    effectiveGamepadExitCombo.length >= 2
-      ? (() => {
-          registerActiveGamepadExitTrigger(() =>
-            triggerGamepadExit('renderer-wgi')
-          )
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            try {
-              mainWindow.webContents.setBackgroundThrottling(false)
-              disabledBgThrottling = true
-            } catch {
-              /* ignora se indisponível */
-            }
-          }
-          sendFrontendMessage('gamepad-exit-watch-active', {
-            appName,
-            title,
-            buttons: effectiveGamepadExitCombo,
-            holdMs: gamepadHoldMs
-          })
-          return startGamepadExitWatcher(
-            effectiveGamepadExitCombo,
-            () => triggerGamepadExit('native'),
-            { holdMs: gamepadHoldMs, gameLabel: title }
-          )
-        })()
-      : undefined
+  let gamepadExitWatcher: ReturnType<typeof startGamepadExitWatcher> | null =
+    null
+  let gamepadExitWatcherKey = ''
+  // (Re)liga ou desliga o monitor conforme a combinação atual. Sem combinação
+  // (desativado), para o monitor nativo e o do renderer (WGI).
+  const refreshGamepadExitWatcher = (combo: string[]) => {
+    if (gamepadExitFinished || gamepadExitTriggered) return
+    const key = combo.length >= 2 ? combo.join(',') : ''
+    if (key === gamepadExitWatcherKey && (gamepadExitWatcher || !key)) return
+    gamepadExitWatcher?.stop()
+    gamepadExitWatcher = null
+    gamepadExitWatcherKey = key
+    effectiveGamepadExitCombo = combo
+    if (!key) {
+      registerActiveGamepadExitTrigger(null)
+      sendFrontendMessage('gamepad-exit-watch-active', null)
+      logInfo(
+        `[GamepadExit] Atalho desativado com ${title} aberto; monitor parado`,
+        LogPrefix.Backend
+      )
+      return
+    }
+    registerActiveGamepadExitTrigger(() => triggerGamepadExit('renderer-wgi'))
+    if (!disabledBgThrottling && mainWindow && !mainWindow.isDestroyed()) {
+      try {
+        mainWindow.webContents.setBackgroundThrottling(false)
+        disabledBgThrottling = true
+      } catch {
+        /* ignora se indisponível */
+      }
+    }
+    sendFrontendMessage('gamepad-exit-watch-active', {
+      appName,
+      title,
+      buttons: combo,
+      holdMs: gamepadHoldMs
+    })
+    gamepadExitWatcher = startGamepadExitWatcher(
+      combo,
+      () => triggerGamepadExit('native'),
+      { holdMs: gamepadHoldMs, gameLabel: title }
+    )
+  }
+  if (effectiveGamepadExitCombo.length >= 2) {
+    refreshGamepadExitWatcher(effectiveGamepadExitCombo)
+  }
+  // Acompanha mudanças feitas com o jogo aberto (leitura em memória, barata).
+  let gamepadExitCheckBusy = false
+  const gamepadExitSettingsTimer = setInterval(() => {
+    if (gamepadExitCheckBusy || gamepadExitFinished) return
+    gamepadExitCheckBusy = true
+    void resolveCurrentGamepadExitCombo()
+      .then((combo) => refreshGamepadExitWatcher(combo))
+      .catch(() => undefined)
+      .finally(() => {
+        gamepadExitCheckBusy = false
+      })
+  }, 1500)
 
   let launchResult: boolean
   try {
@@ -339,14 +392,22 @@ const launchEventCallback: (args: LaunchParams) => StatusPromise = async ({
 
     launchResult = await command.catch(async (exception) => {
       logError(exception, LogPrefix.Backend)
-      await logWriter.logError([`An exception occurred when launching the game:`])
+      await logWriter.logError([
+        `An exception occurred when launching the game:`
+      ])
       await logWriter.logError(exception)
 
       return false
     })
   } finally {
-    gamepadExitWatcher?.stop()
-    if (effectiveGamepadExitCombo.length >= 2) {
+    gamepadExitFinished = true
+    clearInterval(gamepadExitSettingsTimer)
+    // Atribuído dentro de closure; o TS estreita para `null` aqui sem o cast.
+    ;(
+      gamepadExitWatcher as ReturnType<typeof startGamepadExitWatcher> | null
+    )?.stop()
+    gamepadExitWatcher = null
+    if (gamepadExitWatcherKey || disabledBgThrottling) {
       registerActiveGamepadExitTrigger(null)
       sendFrontendMessage('gamepad-exit-watch-active', null)
       if (disabledBgThrottling && mainWindow && !mainWindow.isDestroyed()) {

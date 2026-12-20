@@ -11,9 +11,9 @@ import { ensureGamepadWatchHelper } from 'backend/gamepadExitWatcher'
 
 describe('gamepadExitCombo', () => {
   it('normaliza, deduplica, ordena canonicamente e limita em até 3 botões', () => {
-    expect(
-      normalizeGamepadExitCombo(['Start', 'LB', 'RB', 'LB', 'A'])
-    ).toEqual(['Start', 'LB', 'RB'])
+    expect(normalizeGamepadExitCombo(['Start', 'LB', 'RB', 'LB', 'A'])).toEqual(
+      ['Start', 'LB', 'RB']
+    )
     expect(normalizeGamepadExitCombo(['Y', 'Back'])).toEqual(['Back', 'Y'])
     expect(
       normalizeGamepadExitCombo(['Btn10', 'Btn2', 'InvalidButton', ''])
@@ -32,16 +32,29 @@ describe('gamepadExitCombo', () => {
 
   it('resolve corretamente herança global, override por jogo e desativação por jogo', () => {
     const globalCombo = ['Back', 'Start']
-    expect(resolveEffectiveGamepadExitCombo(undefined, globalCombo)).toEqual([
-      'Back',
-      'Start'
-    ])
+    // Jogo nunca configurado: desativado por padrão.
+    expect(resolveEffectiveGamepadExitCombo(undefined, globalCombo)).toEqual([])
     expect(
       resolveEffectiveGamepadExitCombo(
         { mode: 'inherit', buttons: ['L3', 'R3'] },
         globalCombo
       )
     ).toEqual(['Back', 'Start'])
+    // Global desligado: jogos em "Global" não fecham; "Por jogo" continua.
+    expect(
+      resolveEffectiveGamepadExitCombo(
+        { mode: 'inherit', buttons: [] },
+        globalCombo,
+        false
+      )
+    ).toEqual([])
+    expect(
+      resolveEffectiveGamepadExitCombo(
+        { mode: 'custom', buttons: ['L3', 'R3'] },
+        globalCombo,
+        false
+      )
+    ).toEqual(['L3', 'R3'])
     expect(
       resolveEffectiveGamepadExitCombo(
         { mode: 'custom', buttons: ['RB', 'LB', 'Start'] },

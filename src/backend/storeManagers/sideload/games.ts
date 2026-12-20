@@ -9,7 +9,7 @@ import { libraryStore } from './electronStores'
 import { GameConfig } from '../../game_config'
 import { GlobalConfig } from 'backend/config'
 import {
-  killPattern,
+  killPatternsAsync,
   moveOnUnix,
   moveOnWindows,
   sendGameStatusUpdate,
@@ -125,7 +125,9 @@ export default class SideloadGame implements Game {
       if (!target) return
       const split = target.split(/[/\\]/)
       const exe = split[split.length - 1]
-      killPattern(exe)
+      // Tudo num único taskkill assíncrono (antes: um spawnSync por exe, que
+      // travava o Ghost ~20s ao encerrar pelo gamepad recomps com muitos exes).
+      const toKill: string[] = [exe]
 
       if (isWindows && !game.install.romPlatform) {
         const installDir =
@@ -146,11 +148,11 @@ export default class SideloadGame implements Game {
             installDir,
             excludeNames
           )
-          for (const childExe of childExes) {
-            killPattern(childExe)
-          }
+          toKill.push(...childExes)
         }
       }
+      if (this.id) toKill.push(this.id)
+      await killPatternsAsync(toKill)
 
       await stopBeforeLaunchScript(game, gameSettings).catch(() => undefined)
 
@@ -159,8 +161,8 @@ export default class SideloadGame implements Game {
       }
     }
 
-    if (this.id) {
-      killPattern(this.id)
+    if (this.id && !executable) {
+      await killPatternsAsync([this.id])
     }
   }
 

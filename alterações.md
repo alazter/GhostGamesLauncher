@@ -17,6 +17,25 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [20/12/2026 às 20:40] — Encerramento Assíncrono em Lote (`killPatternsAsync`) Sem Congelamento + Refinamento Ao Vivo do Atalho de Gamepad e Release `v0.5.5-beta` (`utils.ts`, `sideload/games.ts`, `legendary/games.ts`, `launcher.ts`, `gamepadExitCombo.ts`, `GamepadExitShortcutSection.tsx`, `types.ts`, `GeneralSettings/index.tsx`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 20/12/2026 às 20:40
+- **🎯 Título / Funcionalidade**: Eliminação do Congelamento ao Fechar Jogos/Recomps (`killPatternsAsync`), Recarga Ao Vivo + Chave Global Ligado/Desligado do Atalho de Gamepad e Publicação da Versão **`v0.5.5-beta`**
+- **💡 Motivação**: Encerrar jogos/recomps com muitos executáveis na pasta (ex.: `clang`, `llvm`, `python`) fazia múltiplas chamadas síncronas `spawnSync('taskkill')` congelando o Electron por ~20s; além disso, o atalho de saída no gamepad precisava vir desativado por padrão em jogos nunca configurados, oferecer chave global ligado/desligado e aplicar alterações em tempo real mesmo com o jogo já aberto.
+- **🛠️ O que foi feito**:
+  1. **Encerramento em Lote Assíncrono (`src/backend/utils.ts`, `sideload/games.ts`, `legendary/games.ts`)**: Adicionado `killPatternsAsync(patterns, timeoutMs = 15000)` consolidando todos os executáveis em uma única chamada assíncrona `taskkill /F /T /IM ...` no Windows (ou `pkill` paralelo em Unix) sem travar a UI.
+  2. **Atalho de Gamepad Ao Vivo & Controle Global (`launcher.ts`, `gamepadExitCombo.ts`, `types.ts`, `GamepadExitShortcutSection.tsx`, `GeneralSettings/index.tsx`, `gamepadExitCombo.test.ts`)**: `DEFAULT_GAMEPAD_EXIT_MODE = 'disabled'` para jogos nunca configurados, pré-preenchimento com `Select + Start` ao ativar *Por jogo*, novo controle `Global ligado` / `Global desligado` (`globalGamepadExitEnabled`) mantendo overrides *Por jogo* ativos, e `resolveCurrentGamepadExitCombo()` relendo a configuração ao vivo enquanto o jogo roda.
+  3. **Bump de Versão e Documentação (`package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizado para `0.5.5-beta` com inclusão de `ghost-games-launcher-0.5.5-beta-portable-x64.exe` nas regras do scanner.
+- **📂 Arquivos Alterados**:
+  - `src/backend/utils.ts`, `src/backend/storeManagers/sideload/games.ts`, `src/backend/storeManagers/legendary/games.ts`
+  - `src/backend/launcher.ts`, `src/common/gamepadExitCombo.ts`, `src/common/types.ts`, `src/backend/__tests__/gamepadExitCombo.test.ts`
+  - `src/frontend/components/UI/GamepadExitShortcutSection.tsx`, `src/frontend/screens/Settings/sections/GeneralSettings/index.tsx`
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Fechamento instantâneo e fluido de jogos e Recomps sem travamentos de ~20s na interface, e controle total em tempo real sobre o atalho de encerramento pelo gamepad sem fechamentos acidentais (Regra Canônica 62 preservada).
+
+---
+
 ### [20/12/2026 às 12:28] — Consolidação da Release `v0.5.4-beta`: Conquistas 305–314 (Acelerador CDN GOG + `gogdl v1.4.1`, Auto-Updater dos 4 Motores, 38 Plataformas/3.443 Recomps + Caminhos Não-ASCII, Autocura `.ghost-install.json`, Recuperação Automática de Hosters HTTP e PCGamingWiki GhostShield) (`package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)
 
 - **📅 Data e Hora**: 20/12/2026 às 12:28

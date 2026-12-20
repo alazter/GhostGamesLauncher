@@ -139,18 +139,31 @@ export function formatGamepadExitCombo(
 /**
  * Resolve o atalho efetivo de encerramento via gamepad para um jogo:
  * - `disabled`: nunca fecha este jogo pelo gamepad (mesmo com global configurado);
- * - `custom`: usa a combinação própria deste jogo (2 ou 3 botões);
- * - `inherit` (ou indefinido): herda o atalho global (`globalGamepadExitCombo`).
+ * - `custom` ("Por jogo"): usa a combinação própria deste jogo (2 ou 3 botões);
+ * - `inherit` ("Global"): herda o atalho global (`globalGamepadExitCombo`);
+ * - indefinido (jogo nunca configurado): desativado. Ao escolher "Por jogo",
+ *   a tela já preenche Select + Start (`DEFAULT_PER_GAME_EXIT_COMBO`).
  */
+export const DEFAULT_GAMEPAD_EXIT_MODE: GamepadExitComboMode = 'disabled'
+/** Botões do modo "Por jogo" quando o jogo ainda não tem atalho próprio. */
+export const DEFAULT_PER_GAME_EXIT_COMBO: readonly string[] = ['Back', 'Start']
+
 export function resolveEffectiveGamepadExitCombo(
   gameShortcut?: GamepadExitShortcutConfig | null,
-  globalCombo?: readonly string[] | null
+  globalCombo?: readonly string[] | null,
+  globalEnabled: boolean = true
 ): string[] {
-  if (gameShortcut?.mode === 'disabled') return []
-  if (gameShortcut?.mode === 'custom') {
-    const custom = normalizeGamepadExitCombo(gameShortcut.buttons)
+  const mode = gameShortcut?.mode || DEFAULT_GAMEPAD_EXIT_MODE
+  if (mode === 'disabled') return []
+  if (mode === 'custom') {
+    // Jogo nunca configurado: "Por jogo" com Select + Start.
+    const custom = normalizeGamepadExitCombo(
+      gameShortcut ? gameShortcut.buttons : DEFAULT_PER_GAME_EXIT_COMBO
+    )
     return custom.length >= MIN_GAMEPAD_EXIT_BUTTONS ? custom : []
   }
+  // "Global" desligado nas Configurações gerais: não fecha pelo controle.
+  if (globalEnabled === false) return []
   const global = normalizeGamepadExitCombo(globalCombo)
   return global.length >= MIN_GAMEPAD_EXIT_BUTTONS ? global : []
 }

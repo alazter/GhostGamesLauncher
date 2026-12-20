@@ -142,6 +142,9 @@ export interface AppSettings extends GameSettings {
   gamepadRepeatDelay: number
   gamepadInitialRepeatDelay: number
   globalGamepadExitCombo?: string[]
+  /** Liga/desliga o atalho Global do gamepad. Indefinido = ligado. Desligado:
+   * jogos em "Global" não fecham pelo controle ("Por jogo" continua valendo). */
+  globalGamepadExitEnabled?: boolean
   noTrayIcon: boolean
   experimentalFeatures?: ExperimentalFeatures
   framelessWindow: boolean

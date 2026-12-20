@@ -15,7 +15,7 @@ import { GlobalConfig } from '../../config'
 import { libraryManagerMap } from '..'
 import {
   downloadFile,
-  killPattern,
+  killPatternsAsync,
   moveOnUnix,
   moveOnWindows,
   sendGameStatusUpdate,
@@ -1081,17 +1081,19 @@ export default class LegendaryGame implements Game {
   // Could be removed if legendary handles SIGKILL and SIGTERM for us
   // which is send via AbortController
   async stop(stopWine = true) {
-    killPattern('legendary')
+    // Um único taskkill assíncrono: não congela a interface ao encerrar.
+    const toKill = ['legendary']
     if (this.appName) {
-      killPattern(this.appName)
+      toKill.push(this.appName)
       const game = this.getGameInfo()
       if (game?.install?.executable) {
         const exeName = game.install.executable.split(/[/\\]/).pop()
         if (exeName) {
-          killPattern(exeName)
+          toKill.push(exeName)
         }
       }
     }
+    await killPatternsAsync(toKill)
 
     if (stopWine && !this.isNative()) {
       const gameSettings = await this.getSettings()

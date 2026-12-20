@@ -997,6 +997,72 @@ function killPattern(pattern: string) {
   return ret
 }
 
+/**
+ * Versão em lote e assíncrona do `killPattern`: encerra vários executáveis em
+ * uma única chamada de `taskkill` (Windows) ou `pkill` em paralelo (Linux/macOS),
+ * sem bloquear o processo principal do Electron. Com `spawnSync` por nome, um
+ * recomp com ~25 executáveis na pasta (clang, llvm, python...) congelava a
+ * interface por ~20s ao encerrar o jogo pelo gamepad, e às vezes não voltava
+ * quando um `taskkill` travava. Mesmos nomes do `killPattern` (com e sem `.exe`).
+ */
+async function killPatternsAsync(
+  patterns: readonly string[],
+  timeoutMs = 15000
+): Promise<void> {
+  const clean = Array.from(
+    new Set(patterns.map((p) => String(p || '').trim()).filter(Boolean))
+  )
+  if (!clean.length) return
+  logInfo(['Trying to kill', clean.join(', ')], LogPrefix.Backend)
+
+  const run = (command: string, args: string[]) =>
+    new Promise<void>((resolve) => {
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        resolve()
+      }
+      let child: ReturnType<typeof spawn> | null = null
+      try {
+        child = spawn(command, args, { windowsHide: true, stdio: 'ignore' })
+      } catch {
+        finish()
+        return
+      }
+      const timer = setTimeout(() => {
+        logWarning(
+          [`${command} demorou mais de ${timeoutMs}ms; seguindo sem esperar.`],
+          LogPrefix.Backend
+        )
+        try {
+          child?.kill()
+        } catch {
+          /* já encerrado */
+        }
+        finish()
+      }, timeoutMs)
+      child.on('error', finish)
+      child.on('close', finish)
+    })
+
+  if (isWindows) {
+    const names = new Set<string>()
+    for (const pattern of clean) {
+      const base = pattern.replace(/\.exe$/i, '')
+      names.add(`${base}.exe`)
+      names.add(base)
+    }
+    const args = ['/F', '/T']
+    for (const name of names) args.push('/IM', name)
+    await run('taskkill', args)
+  } else {
+    await Promise.all(clean.map(async (p) => run('pkill', ['-f', p])))
+  }
+  logInfo(['Killed', clean.join(', ')], LogPrefix.Backend)
+}
+
 async function shutdownWine(gameSettings: GameSettings) {
   if (gameSettings.wineVersion.wineserver) {
     spawnSync(gameSettings.wineVersion.wineserver, ['-k'], {
@@ -1909,6 +1975,7 @@ export {
   removeQuoteIfNecessary,
   detectVCRedist,
   killPattern,
+  killPatternsAsync,
   shutdownWine,
   getShellPath,
   getLatestReleases,

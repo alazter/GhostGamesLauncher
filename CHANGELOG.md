@@ -4,6 +4,11 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.5-beta — 20/12/2026
+
+- ⚡ **Fim do congelamento de ~20s ao encerrar jogos e Recomps (`killPatternsAsync`)**: todos os executáveis do jogo são finalizados em uma única chamada assíncrona de `taskkill` com timeout de segurança de 15s (Sideload/Recomps e Epic/Legendary), mantendo a interface 100% responsiva ao fechar pelo gamepad ou botão Parar.
+- 🎮 **Refinamento completo do atalho de saída no gamepad**: desativado por padrão em jogos não configurados (evitando fechamentos acidentais), nova chave **Global ligado / Global desligado** nas Configurações Gerais (`globalGamepadExitEnabled`), preenchimento automático com `Select + Start` ao escolher *Por jogo* e recarga ao vivo com o jogo aberto (trocar ou desativar o atalho vale imediatamente sem precisar reiniciar o jogo).
+
 ## 0.5.4-beta — 20/12/2026
 
 - 🚀 **Downloads GOG ultra-rápidos sem travar em `0.00 MiB/s`**: atualização do `gogdl` (`v1.3.0` → `v1.4.1`), novo túnel local multi-DNS + Stall-Guard de CDN (`gogCdnProxy`) que bane edges estrangulados automaticamente e bloqueio de falsas instalações concluídas de 0 B.

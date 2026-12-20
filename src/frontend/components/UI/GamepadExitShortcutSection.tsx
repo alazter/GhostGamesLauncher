@@ -12,6 +12,8 @@ import {
   MAX_GAMEPAD_EXIT_BUTTONS,
   MIN_GAMEPAD_EXIT_BUTTONS,
   normalizeGamepadExitCombo,
+  DEFAULT_GAMEPAD_EXIT_MODE,
+  DEFAULT_PER_GAME_EXIT_COMBO,
   STANDARD_GAMEPAD_INDEX_TO_BUTTON,
   type GamepadExitComboMode,
   type GamepadExitShortcutConfig
@@ -24,9 +26,11 @@ interface Props {
   scope: 'game' | 'global'
 }
 
+const DEFAULT_PER_GAME_COMBO = [...DEFAULT_PER_GAME_EXIT_COMBO]
+// Jogo nunca configurado: Desativado; ao escolher "Por jogo" já vem Select + Start.
 const DEFAULT_GAME_SHORTCUT: GamepadExitShortcutConfig = {
-  mode: 'inherit',
-  buttons: []
+  mode: DEFAULT_GAMEPAD_EXIT_MODE,
+  buttons: DEFAULT_PER_GAME_COMBO
 }
 const EMPTY_COMBO: string[] = []
 const QUICK_PRESETS: Array<{ label: string; buttons: string[] }> = [
@@ -64,6 +68,17 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
     EMPTY_COMBO
   )
 
+  const [globalEnabledFromContext, setGlobalEnabledFromContext] = useSetting(
+    'globalGamepadExitEnabled',
+    true
+  )
+  // Na tela do jogo o contexto é do jogo; lê o valor global do app.
+  const [globalEnabledForGame, setGlobalEnabledForGame] = useState(true)
+  const globalEnabled =
+    scope === 'global'
+      ? globalEnabledFromContext !== false
+      : globalEnabledForGame
+
   const contextGlobalKey = useMemo(
     () => normalizeGamepadExitCombo(globalFromContext).join(','),
     [globalFromContext]
@@ -85,6 +100,7 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
       .requestAppSettings()
       .then((settings) => {
         if (!mounted) return
+        setGlobalEnabledForGame(settings?.globalGamepadExitEnabled !== false)
         const next = normalizeGamepadExitCombo(settings?.globalGamepadExitCombo)
         const nextKey = next.join(',')
         setGlobalComboLocal((prev) =>
@@ -97,8 +113,11 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
     }
   }, [scope, contextGlobalKey])
 
+  // Jogo nunca configurado aparece como "Desativado" (padrão do Ghost).
   const mode: GamepadExitComboMode =
-    scope === 'global' ? 'inherit' : gameShortcut?.mode || 'inherit'
+    scope === 'global'
+      ? 'inherit'
+      : gameShortcut?.mode || DEFAULT_GAMEPAD_EXIT_MODE
 
   const editingTarget: 'game' | 'global' =
     scope === 'global' || mode === 'inherit' ? 'global' : 'game'
@@ -253,10 +272,13 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
 
   const handleModeChange = (nextMode: GamepadExitComboMode) => {
     if (recording) stopRecording()
-    setGameShortcut({
-      mode: nextMode,
-      buttons: normalizeGamepadExitCombo(gameShortcut?.buttons)
-    })
+    const current = normalizeGamepadExitCombo(gameShortcut?.buttons)
+    // "Por jogo" sem botões gravados já vem com Select + Start.
+    const buttons =
+      nextMode === 'custom' && current.length < MIN_GAMEPAD_EXIT_BUTTONS
+        ? normalizeGamepadExitCombo(DEFAULT_PER_GAME_COMBO)
+        : current
+    setGameShortcut({ mode: nextMode, buttons })
   }
 
   const handleClear = () => {
@@ -272,7 +294,9 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
     border: active
       ? '1px solid rgba(0, 229, 255, 0.55)'
       : '1px solid rgba(255, 255, 255, 0.1)',
-    background: active ? 'rgba(0, 229, 255, 0.16)' : 'rgba(255, 255, 255, 0.04)',
+    background: active
+      ? 'rgba(0, 229, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.04)',
     color: active ? '#00f2fe' : '#cbd5e1',
     fontSize: '12px',
     fontWeight: 600,
@@ -350,6 +374,30 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
           </div>
         </div>
 
+        {scope === 'global' && (
+          <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              style={modeBtnStyle(globalEnabled)}
+              onClick={() => setGlobalEnabledFromContext(true)}
+              title="Jogos em Global fecham com este atalho"
+            >
+              Global ligado
+            </button>
+            <button
+              type="button"
+              style={modeBtnStyle(!globalEnabled)}
+              onClick={() => {
+                if (recording) stopRecording()
+                setGlobalEnabledFromContext(false)
+              }}
+              title="Jogos em Global não fecham pelo controle (Por jogo continua valendo)"
+            >
+              Global desligado
+            </button>
+          </div>
+        )}
+
         {scope === 'game' && (
           <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
             <button
@@ -379,6 +427,23 @@ export default function GamepadExitShortcutSection({ scope }: Props) {
           </div>
         )}
       </div>
+
+      {!globalEnabled && editingTarget === 'global' && (
+        <div
+          style={{
+            fontSize: '12.5px',
+            color: '#fbbf24',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            background: 'rgba(251, 191, 36, 0.08)',
+            border: '1px dashed rgba(251, 191, 36, 0.35)'
+          }}
+        >
+          {scope === 'global'
+            ? 'Atalho Global desligado: jogos em Global não fecham pelo controle. Jogos em Por jogo continuam funcionando.'
+            : 'O atalho Global está desligado nas Configurações gerais, então este jogo não fecha pelo controle.'}
+        </div>
+      )}
 
       {/* Área da combinação */}
       {mode === 'disabled' ? (
