@@ -186,4 +186,41 @@ describe('Validação da Base de Conhecimento e IA de Saves da Loja Piratas (48 
     expect(result.existsOnDisk).toBe(false)
     expect(result.detectionType).toBe('unity')
   })
+
+  test('acha o save de um jogo aberto pelo VODKA pela pasta de dados do launcher-config.json', async () => {
+    const dataDir = join(testHome, 'dados do vodka')
+    const saves = join(dataDir, '7952987A', 'saves')
+    const slot = join(saves, '0009', '0000', 'SARC0000~f3', 'v2')
+    await mkdir(slot, { recursive: true })
+    await writeFile(join(slot, '0'), 'progresso')
+    const config = join(testHome, 'AppData', 'Roaming', 'app.skuza.vodka')
+    await mkdir(config, { recursive: true })
+    await writeFile(
+      join(config, 'launcher-config.json'),
+      JSON.stringify({ paths: { dataDir } })
+    )
+    const params = {
+      appName: 'gta',
+      title: 'Grand Theft Auto VI',
+      directory: testGameDir,
+      homeDir: testHome
+    }
+    const result = await discoverSavePathForGame({
+      ...params,
+      executable: join(testGameDir, 'Vodka', 'vodka-launcher.exe')
+    })
+    expect(result).toMatchObject({
+      path: saves,
+      detectionType: 'vodka',
+      hasFiles: true,
+      fileCount: 1
+    })
+
+    // Outro executável não pode herdar o save do VODKA; sem nada no disco, é só palpite.
+    const other = await discoverSavePathForGame({
+      ...params,
+      executable: join(testGameDir, 'game.exe')
+    })
+    expect(other).toMatchObject({ guessed: true, hasFiles: false })
+  })
 })

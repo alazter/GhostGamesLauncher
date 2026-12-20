@@ -532,3 +532,60 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Área "Aguardando": itens que esperam o usuário mandar baixar/instalar, separada de Baixando agora. */
+.downloadManagerWaitingSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0;
+}
+
+/* Botões de ação geral nos cabeçalhos (Atualizar todos / Baixar todos): mesmo formato do Recolher, em ciano. */
+.dmCollapseHeaderBtn.dmHeaderNeonBtn {
+  border-color: rgba(0, 229, 255, 0.55);
+  color: #00e5ff;
+}
+
+.dmCollapseHeaderBtn.dmHeaderNeonBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+/* Cards de Aguardando empilhados dentro da coluna (esquerda, ou direita com a fila vazia). */
+.dmWaitingCardsList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.downloadManagerColumn > .downloadManagerWaitingSection,
+.dmBottomSection > .downloadManagerWaitingSection {
+  margin-top: 14px;
+}
+
+.downloadManagerColumn > .downloadManagerWaitingSection:first-child,
+.dmBottomSection > .downloadManagerWaitingSection:first-child {
+  margin-top: 0;
+}
+
+/* "Na fila" ocupa toda a altura da coluna da esquerda (Baixando agora + Aguardando): a lista não
+   empurra a página (altura própria 0, mínimo 380px) e estica até o fim da linha, rolando por dentro. */
+.downloadManagerSplitGrid > .downloadManagerColumn > .downloadManagerQueueList {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 380px;
+  max-height: none;
+}
+
+@media (max-width: 960px) {
+  .downloadManagerSplitGrid
+    > .downloadManagerColumn
+    > .downloadManagerQueueList {
+    height: auto;
+    max-height: 380px;
+  }
+}

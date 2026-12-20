@@ -17,6 +17,27 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [20/12/2026 às 11:36] — Consolidação das Conquistas 305–312, Base PCGamingWiki Offline no GhostShield, Fila de Updates em Downloads, Origem do Jogo, `RecompLogoCycle` e Encerramento Diário (`gogCdnProxy.ts`, `storeRunnersUpdater.ts`, `pcgwSaveDatabase.ts`, `asciiPath.ts`, `recompOrigins.ts`, `recompSearch.ts`, `UpdateQueueCard`, `GameOriginDialog.tsx`, `review.md`)
+
+- **📅 Data e Hora**: 20/12/2026 às 11:36
+- **🎯 Título / Funcionalidade**: Consolidação, Validação Integral e Sincronização de Todas as Entregas do Ciclo `17/12`–`20/12` (Conquistas 305–312 + PCGamingWiki GhostShield + Fila de Updates + Diálogo de Origem + Ciclo de Logo Recomp)
+- **💡 Motivação**: Execução automática do protocolo permanente de encerramento diário (**Regra Canônica 199** — `"boa noite"`), validando, documentando e enviando todas as entregas pendentes com 0 erros de compilação e testes aprovados.
+- **🛠️ O que foi feito**:
+  1. **Recomps & Atualizações Externas (Conquistas 305–308)**: Compatibilidade não-ASCII no Windows (`recomp/asciiPath.ts`), atualização na mesma loja para jogos externos reconstituídos (`externalPolicy.ts`), catálogo Recomp completo (3.443 entradas + `recompSearch.ts` + `pcGameFolder.test.ts`) e paridade total das 38 plataformas oficiais (`recompOrigins.ts`, `recompLabel.ts`).
+  2. **Motores das Lojas & Acelerador CDN GOG (Conquistas 309–312)**: `gogdl v1.4.1`, auto-updater seguro dos 4 motores (`storeRunnersUpdater.ts` + `StoreRunnersCard.tsx`), empacotamento auto-sincronizado no build (`downloadHelperBinaries.ts`, `beforePack.cjs`, `electron-builder.yml`) e túnel local multi-DNS + Stall-Guard CDN da GOG (`gogCdnProxy.ts`, `gogdlErrors.ts`).
+  3. **GhostShield PCGamingWiki, Fila de Updates & UX (`pcgwSaveDatabase.ts`, `UpdateQueueCard/`, `NeonCardButtons/`, `GameOriginDialog.tsx`, `RecompLogoCycle.tsx`)**: Base offline semanal de caminhos de saves do PCGamingWiki/Ludusavi, fila unificada de atualizações com botões neon em Downloads, diálogo de troca de origem do jogo e alternância sincronizada Recomp/Console.
+  4. **Higiene & Documentação (`review.md`, `alterações.md`)**: Removido arquivo temporário `.pcgw_write_test` (0 bytes) e adicionadas as Seções 78 a 81 no `review.md` com data `20/12/2026` (0 bytes NUL).
+- **📂 Arquivos Alterados**:
+  - `src/backend/storeManagers/gog/gogCdnProxy.ts`, `gogdlErrors.ts`, `games.ts`, `library.ts`, `src/backend/storeManagers/storeRunnersUpdater.ts`
+  - `src/backend/plugins/pcgwSaveDatabase.ts`, `pcgwSaveDatabaseInstance.ts`, `piratasSaveKnowledge.ts`, `externalPolicy.ts`, `externalGames.ts`, `pluginManager.ts`
+  - `src/backend/recomp/asciiPath.ts`, `catalog.ts`, `manager.ts`, `roms.ts`, `src/common/recompOrigins.ts`, `src/common/recompSearch.ts`, `src/common/recompLabel.ts`
+  - `src/frontend/screens/Plugins/StoreRunnersCard.tsx`, `src/frontend/screens/DownloadManager/components/UpdateQueueCard/`, `NeonCardButtons/`, `src/frontend/screens/Library/components/InlineGameSettings/GameOriginDialog.tsx`, `src/frontend/screens/ExternalGames/Recomp/RecompLogoCycle.tsx`
+  - `meta/downloadHelperBinaries.ts`, `scripts/engines/beforePack.cjs`, `electron-builder.yml`, `package.json`, `review.md`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Elimina travamentos a `0.00 MiB/s` na GOG, automatiza com segurança os 4 motores nativos, amplia o catálogo Recomp para 38 plataformas/3.443 entradas sem falhas em caminhos não-ASCII, traz base de saves PCGamingWiki offline para o GhostShield e mantém `main` 100% validada (`codecheck` 0 erros, 195/195 testes Jest aprovados, Regra Canônica 62 preservada).
+
+---
+
 ### [17/12/2026 às 21:13] — Consolidação da Release `v0.5.3-beta`: Conquistas 295–304 (Atalho Gamepad 2–3 Botões, `NoCrypto` 3DS, Catálogo Kryoto, Logos Oficiais, RetroVault & Vimm's Lair, Downloads ↔ Painel do Jogo, Cards Coloridos e Lançamentos) (`package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`)
 
 - **📅 Data e Hora**: 17/12/2026 às 21:13

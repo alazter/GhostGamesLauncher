@@ -127,6 +127,7 @@ describe('normalizeCatalog', () => {
     })
     expect(entries.map((entry) => entry.id)).toEqual([
       'conker',
+      'pcport',
       'linuxonly',
       'sourceonly'
     ])
@@ -136,13 +137,17 @@ describe('normalizeCatalog', () => {
       romExtensions: ['z64', 'n64', 'v64'],
       supported: true
     })
-    expect(entries[1].supported).toBe(false)
-    expect(entries[1].unsupportedReason).toMatch(
+    expect(entries[1]).toMatchObject({
+      origin: 'pc',
+      supported: true
+    })
+    expect(entries[2].supported).toBe(false)
+    expect(entries[2].unsupportedReason).toMatch(
       /Sem versão para Windows.*Linux/
     )
-    expect(entries[1].assetPattern).toBeUndefined()
-    expect(entries[2].supported).toBe(false)
-    expect(entries[2].unsupportedReason).toMatch(/Sem versão para Windows/)
+    expect(entries[2].assetPattern).toBeUndefined()
+    expect(entries[3].supported).toBe(false)
+    expect(entries[3].unsupportedReason).toMatch(/Sem versão para Windows/)
   })
 
   it('resolves developer display names from raw.developers using app.dev and falls back safely to app.author', () => {

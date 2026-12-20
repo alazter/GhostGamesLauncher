@@ -1,43 +1,16 @@
 import React from 'react'
+import {
+  RECOMP_ORIGIN_BY_ID,
+  RECOMP_ORIGINS_REGISTRY
+} from 'common/recompOrigins'
 
-/** Nomes oficiais de fallback para todas as plataformas do catálogo RecompLauncher. */
-export const RECOMP_ORIGIN_NAMES: Record<string, string> = {
-  switch: 'Nintendo Switch',
-  switch2: 'Nintendo Switch 2',
-  '3ds': 'Nintendo 3DS',
-  ds: 'Nintendo DS',
-  wiiu: 'Wii U',
-  wii: 'Wii',
-  gc: 'GameCube',
-  n64: 'Nintendo 64',
-  snes: 'Super Nintendo',
-  nes: 'NES',
-  gba: 'Game Boy Advance',
-  gbc: 'Game Boy Color',
-  gb: 'Game Boy',
-  vb: 'Virtual Boy',
-  ps1: 'PlayStation',
-  ps2: 'PlayStation 2',
-  ps3: 'PlayStation 3',
-  ps4: 'PlayStation 4',
-  ps5: 'PlayStation 5',
-  psp: 'PSP',
-  vita: 'PS Vita',
-  xbox: 'Xbox',
-  x360: 'Xbox 360',
-  xone: 'Xbox One',
-  xseries: 'Xbox Series X|S',
-  dc: 'Dreamcast',
-  saturn: 'Saturn',
-  genesis: 'Genesis',
-  s32x: '32X',
-  gg: 'Game Gear',
-  atari2600: 'Atari 2600',
-  arcade: 'Arcade',
-  amiga: 'Amiga',
-  cdi: 'CD-i',
-  pce: 'TurboGrafx-16'
-}
+/** Nomes oficiais de fallback para todas as 38+ plataformas do catálogo RecompLauncher. */
+export const RECOMP_ORIGIN_NAMES: Record<string, string> = Object.fromEntries(
+  RECOMP_ORIGINS_REGISTRY.map((item) => [
+    item.id,
+    item.id === 'other' ? 'Outros' : item.name
+  ])
+)
 
 export function resolveRecompOriginName(
   origin?: string,
@@ -50,41 +23,15 @@ export function resolveRecompOriginName(
 }
 
 /**
- * Tom de azul (matiz HSL) do card de fonte de um recomp, por console de origem: projetos do mesmo jogo para
- * consoles diferentes (ex.: BotW de Switch e de Wii U) ficam com azuis diferentes, e o mesmo console tem sempre o
- * mesmo azul em qualquer jogo. 213 é o azul padrão de antes (Switch).
+ * Tom de azul (matiz HSL) do card de fonte de um recomp, por plataforma de origem: projetos do mesmo jogo para
+ * plataformas diferentes (ex.: BotW de Switch e de Wii U) ficam com azuis diferentes, e a mesma plataforma tem sempre
+ * o mesmo azul em qualquer jogo. 213 é o azul padrão de antes (Switch).
  */
-const RECOMP_ORIGIN_HUES: Record<string, number> = {
-  switch: 213,
-  switch2: 222,
-  wiiu: 192,
-  wii: 200,
-  gc: 234,
-  n64: 186,
-  '3ds': 206,
-  ds: 198,
-  snes: 228,
-  nes: 218,
-  gba: 238,
-  gbc: 236,
-  gb: 240,
-  ps1: 224,
-  ps2: 226,
-  ps3: 204,
-  ps4: 216,
-  psp: 208,
-  vita: 210,
-  xbox: 190,
-  x360: 194,
-  dc: 196,
-  saturn: 230,
-  genesis: 220
-}
-
 export function resolveRecompOriginHue(origin?: string): number {
   const key = (origin || '').trim().toLowerCase()
-  if (key in RECOMP_ORIGIN_HUES) return RECOMP_ORIGIN_HUES[key]
-  // Console sem tom fixo: um azul estável derivado do nome (entre 186 e 240).
+  const meta = RECOMP_ORIGIN_BY_ID[key]
+  if (meta) return meta.hue
+  // Plataforma sem tom fixo: um azul estável derivado do nome (entre 186 e 240).
   let hash = 0
   for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return key ? 186 + (hash % 55) : 213
@@ -93,55 +40,7 @@ export function resolveRecompOriginHue(origin?: string): number {
 /** Cor de destaque oficial da plataforma de origem para selos/tags de Recomp. */
 export function resolveRecompOriginAccent(origin?: string): string {
   const key = (origin || '').trim().toLowerCase()
-  switch (key) {
-    case 'switch':
-    case 'switch2':
-    case '3ds':
-    case 'nes':
-    case 'vb':
-      return '#e60012'
-    case 'wiiu':
-      return '#009ac7'
-    case 'wii':
-    case 'ds':
-      return '#38bdf8'
-    case 'gc':
-      return '#8b7bff'
-    case 'n64':
-      return '#00b85c'
-    case 'snes':
-      return '#a78bfa'
-    case 'gb':
-    case 'gbc':
-    case 'gba':
-      return '#818cf8'
-    case 'ps1':
-    case 'ps2':
-    case 'ps3':
-    case 'ps4':
-    case 'ps5':
-    case 'psp':
-    case 'vita':
-      return '#3b82f6'
-    case 'xbox':
-    case 'x360':
-    case 'xone':
-    case 'xseries':
-      return '#22c55e'
-    case 'dc':
-      return '#ff6a00'
-    case 'saturn':
-    case 'genesis':
-    case 's32x':
-    case 'gg':
-      return '#0ea5e9'
-    case 'atari2600':
-      return '#ef4444'
-    case 'arcade':
-      return '#f59e0b'
-    default:
-      return '#00e5ff'
-  }
+  return RECOMP_ORIGIN_BY_ID[key]?.accent || '#00e5ff'
 }
 
 interface Props {
@@ -553,8 +452,8 @@ export default function RecompPlatformLogo({
     )
   }
 
-  // SEGA Saturn / Genesis / 32X / Game Gear
-  if (key === 'saturn' || key === 'genesis' || key === 's32x' || key === 'gg') {
+  // SEGA Saturn (planeta com anel)
+  if (key === 'saturn') {
     return (
       <svg {...common}>
         <circle cx="12" cy="12" r="6.2" fill="#0089cf" />
@@ -567,6 +466,158 @@ export default function RecompPlatformLogo({
           fill="none"
           stroke="#7dd3fc"
           strokeWidth="2"
+        />
+      </svg>
+    )
+  }
+
+  // SEGA 32X (emblema dourado/vermelho 32X)
+  if (key === 's32x') {
+    return (
+      <svg {...common}>
+        <rect
+          x="2"
+          y="4.5"
+          width="20"
+          height="15"
+          rx="3"
+          fill="#d4a017"
+          fillOpacity="0.2"
+          stroke="#eab308"
+          strokeWidth="1.9"
+        />
+        <text
+          x="12"
+          y="15"
+          textAnchor="middle"
+          fill="#fde047"
+          fontSize="8.8"
+          fontWeight="800"
+          fontFamily="sans-serif"
+          letterSpacing="-0.5"
+        >
+          32X
+        </text>
+      </svg>
+    )
+  }
+
+  // SEGA Genesis / Mega Drive / Master System (cartucho 16-bit)
+  if (key === 'genesis' || key === 'sms') {
+    const stroke = key === 'sms' ? '#ef4444' : '#1f6fd1'
+    const accent = key === 'sms' ? '#fca5a5' : '#60a5fa'
+    return (
+      <svg {...common}>
+        <rect
+          x="3"
+          y="4"
+          width="18"
+          height="16"
+          rx="2.6"
+          fill={stroke}
+          fillOpacity="0.22"
+          stroke={stroke}
+          strokeWidth="1.9"
+        />
+        <rect x="6.2" y="7.2" width="11.6" height="6" rx="1.2" fill={accent} />
+        <path
+          d="M6.5 16.5H17.5"
+          stroke="#e2e8f0"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        />
+      </svg>
+    )
+  }
+
+  // SEGA Game Gear (portátil + 3 pontos RGB icônicos)
+  if (key === 'gg') {
+    return (
+      <svg {...common}>
+        <rect
+          x="2.2"
+          y="5.5"
+          width="19.6"
+          height="13"
+          rx="4"
+          fill="#3b82c4"
+          fillOpacity="0.2"
+          stroke="#3b82c4"
+          strokeWidth="1.9"
+        />
+        <rect x="7" y="8.2" width="10" height="7.6" rx="1.2" fill="#1e293b" />
+        <circle cx="9.5" cy="12" r="1.2" fill="#ef4444" />
+        <circle cx="12" cy="12" r="1.2" fill="#22c55e" />
+        <circle cx="14.5" cy="12" r="1.2" fill="#3b82f6" />
+      </svg>
+    )
+  }
+
+  // Amiga (Boing Ball quadriculada)
+  if (key === 'amiga') {
+    return (
+      <svg {...common}>
+        <circle
+          cx="12"
+          cy="12"
+          r="8.5"
+          fill="#f8fafc"
+          stroke="#e5762b"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12V3.5ZM3.5 12H12V20.5A8.5 8.5 0 0 1 3.5 12Z"
+          fill="#ef4444"
+        />
+      </svg>
+    )
+  }
+
+  // Philips CD-i (disco óptico)
+  if (key === 'cdi') {
+    return (
+      <svg {...common}>
+        <circle
+          cx="12"
+          cy="12"
+          r="8.6"
+          fill="#2bb3a3"
+          fillOpacity="0.2"
+          stroke="#2bb3a3"
+          strokeWidth="1.9"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="2.6"
+          fill="none"
+          stroke="#99f6e4"
+          strokeWidth="1.8"
+        />
+      </svg>
+    )
+  }
+
+  // TurboGrafx-16 / PC Engine (HuCard)
+  if (key === 'pce') {
+    return (
+      <svg {...common}>
+        <rect
+          x="4.5"
+          y="3"
+          width="15"
+          height="18"
+          rx="2"
+          fill="#c25bd6"
+          fillOpacity="0.2"
+          stroke="#c25bd6"
+          strokeWidth="1.9"
+        />
+        <path
+          d="M8 7.5H16M8 11H14M8 16.5H16"
+          stroke="#f0abfc"
+          strokeWidth="1.8"
+          strokeLinecap="round"
         />
       </svg>
     )
@@ -602,7 +653,52 @@ export default function RecompPlatformLogo({
     )
   }
 
-  // Fallback (Amiga, CD-i, TurboGrafx-16 ou plataforma nova futura)
+  // PC (monitor + base)
+  if (key === 'pc') {
+    return (
+      <svg {...common}>
+        <rect
+          x="2.5"
+          y="4"
+          width="19"
+          height="12.5"
+          rx="2"
+          fill="#38bdf8"
+          fillOpacity="0.18"
+          stroke="#38bdf8"
+          strokeWidth="1.9"
+        />
+        <path
+          d="M9 19.8H15M12 16.5V19.8"
+          stroke="#cbd5e1"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      </svg>
+    )
+  }
+
+  // Mobile (smartphone)
+  if (key === 'mobile') {
+    return (
+      <svg {...common}>
+        <rect
+          x="6.5"
+          y="2.5"
+          width="11"
+          height="19"
+          rx="2.2"
+          fill="#a855f7"
+          fillOpacity="0.2"
+          stroke="#c084fc"
+          strokeWidth="1.9"
+        />
+        <circle cx="12" cy="18.2" r="1" fill="#e9d5ff" />
+      </svg>
+    )
+  }
+
+  // Fallback (Amiga, CD-i, TurboGrafx-16, Outros ou plataforma nova futura)
   return (
     <svg {...common}>
       <rect

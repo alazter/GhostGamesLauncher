@@ -1,0 +1,16 @@
+/* Card de atualização pendente em "Na fila": mesmo card de vidro da fila, com a linha de status em ciano. */
+.dmUpdateQueueCard .dmUpdatePendingStatus {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #00e5ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dmUpdateQueueCard .dmNeonCircleBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

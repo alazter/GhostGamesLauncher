@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import ExternalStoreLogo from '../ExternalStoreLogo'
@@ -15,13 +15,14 @@ import {
   shouldIgnoreCardNavigationClick
 } from 'frontend/helpers/openGameInlineSettings'
 import '../DownloadManagerItem/index.css'
+import { NeonCloseButton } from '../NeonCardButtons'
 
 interface ExternalQueueCardProps {
   job: ExternalDownloadJob
   onCancel: (jobId: string) => Promise<void>
 }
 
-export default function ExternalQueueCard({
+export default memo(function ExternalQueueCard({
   job,
   onCancel
 }: ExternalQueueCardProps) {
@@ -107,43 +108,12 @@ export default function ExternalQueueCard({
           name={job.game.providerName}
           size={30}
         />
-        <button
-          type="button"
-          className="dmNeonCircleBtn dmNeonCancelBtn"
-          onClick={handleCancel}
-          disabled={busy}
+        <NeonCloseButton
           title="Remover da Fila"
-        >
-          <svg viewBox="0 0 38 38" className="dmNeonBtnSvg">
-            <circle
-              cx="19"
-              cy="19"
-              r="16.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-            />
-            <line
-              x1="13.5"
-              y1="13.5"
-              x2="24.5"
-              y2="24.5"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            <line
-              x1="24.5"
-              y1="13.5"
-              x2="13.5"
-              y2="24.5"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
+          disabled={busy}
+          onClick={() => void handleCancel()}
+        />
       </div>
     </div>
   )
-}
+})

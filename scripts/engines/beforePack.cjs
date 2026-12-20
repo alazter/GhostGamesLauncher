@@ -1,8 +1,56 @@
-const { mkdir, readFile, writeFile } = require('node:fs/promises')
-const { join } = require('node:path')
+const { copyFile, mkdir, readFile, stat, writeFile } = require('node:fs/promises')
+const { dirname, join } = require('node:path')
 const { createHash } = require('node:crypto')
 
+const ARCH_NAMES = {
+  1: 'x64',
+  3: 'arm64'
+}
+
+async function ensureStoreRunnersBundled(context) {
+  const platform = context.electronPlatformName
+  const arch = ARCH_NAMES[context.arch]
+  if (!arch || !['win32', 'linux', 'darwin'].includes(platform)) return
+
+  const projectDir = context.packager.projectDir
+  const ext = platform === 'win32' ? '.exe' : ''
+  const requiredFiles = [
+    join('bin', 'release_tags.json'),
+    join('bin', '.release_tags'),
+    join('bin', arch, platform, `gogdl${ext}`),
+    join('bin', arch, platform, `legendary${ext}`),
+    join('bin', arch, platform, `comet${ext}`),
+    // Nile no Windows arm64 usa fallback x64 (também incluído no electron-builder.yml)
+    join('bin', platform === 'win32' && arch === 'arm64' ? 'x64' : arch, platform, `nile${ext}`)
+  ]
+
+  for (const rel of requiredFiles) {
+    const buildFile = join(projectDir, 'build', rel)
+    const publicFile = join(projectDir, 'public', rel)
+    const hasBuild = await stat(buildFile).then(
+      (s) => s.isFile() && s.size > 0,
+      () => false
+    )
+    if (hasBuild) continue
+
+    const hasPublic = await stat(publicFile).then(
+      (s) => s.isFile() && s.size > 0,
+      () => false
+    )
+    if (hasPublic) {
+      await mkdir(dirname(buildFile), { recursive: true })
+      await copyFile(publicFile, buildFile)
+      continue
+    }
+
+    throw new Error(
+      `Motor nativo ausente no empacotamento (${rel}). Execute "pnpm run download-helper-binaries" antes de compilar o Ghost.`
+    )
+  }
+}
+
 module.exports = async function prepareEngineResources(context) {
+  await ensureStoreRunnersBundled(context)
   if (context.electronPlatformName !== 'win32') return
   const directory = join(
     context.packager.projectDir,

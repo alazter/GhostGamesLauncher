@@ -88,6 +88,8 @@ import { parse } from '@node-steam/vdf'
 
 import type LogWriter from 'backend/logger/log_writer'
 import { isRunning } from './downloadmanager/downloadqueue'
+import { getManagedStoreRunnerPath } from './storeManagers/storeRunnersUpdater'
+import type { StoreRunnerId } from 'common/types/storeRunners'
 import { LegendaryUser } from './storeManagers/legendary/user'
 import { isOnline } from './online_monitor'
 import type { Game } from 'common/types/game_manager'
@@ -539,11 +541,20 @@ function archSpecificBinary(binaryName: string) {
   return join(publicDir, 'bin', 'x64', process.platform, binaryName)
 }
 
+function getBundledStoreRunnerPath(id: StoreRunnerId): string {
+  return fixAsarPath(archSpecificBinary(id))
+}
+
 let defaultLegendaryPath: string | undefined = undefined
 function getLegendaryBin(): { dir: string; bin: string } {
   const settings = GlobalConfig.get().getSettings()
   if (settings?.altLegendaryBin) {
     return splitPathAndName(settings.altLegendaryBin)
+  }
+
+  const managed = getManagedStoreRunnerPath('legendary')
+  if (managed) {
+    return splitPathAndName(managed)
   }
 
   if (!defaultLegendaryPath)
@@ -559,6 +570,11 @@ function getGOGdlBin(): { dir: string; bin: string } {
     return splitPathAndName(settings.altGogdlBin)
   }
 
+  const managed = getManagedStoreRunnerPath('gogdl')
+  if (managed) {
+    return splitPathAndName(managed)
+  }
+
   if (!defaultGogdlPath) defaultGogdlPath = archSpecificBinary('gogdl')
 
   return splitPathAndName(fixAsarPath(defaultGogdlPath))
@@ -571,6 +587,11 @@ function getCometBin(): { dir: string; bin: string } {
     return splitPathAndName(settings.altCometBin)
   }
 
+  const managed = getManagedStoreRunnerPath('comet')
+  if (managed) {
+    return splitPathAndName(managed)
+  }
+
   if (!defaultCometPath) defaultCometPath = archSpecificBinary('comet')
 
   return splitPathAndName(fixAsarPath(defaultCometPath))
@@ -581,6 +602,11 @@ function getNileBin(): { dir: string; bin: string } {
   const settings = GlobalConfig.get().getSettings()
   if (settings?.altNileBin) {
     return splitPathAndName(settings.altNileBin)
+  }
+
+  const managed = getManagedStoreRunnerPath('nile')
+  if (managed) {
+    return splitPathAndName(managed)
   }
 
   if (!defaultNilePath) defaultNilePath = archSpecificBinary('nile')
@@ -1875,6 +1901,7 @@ export {
   getGOGdlBin,
   getCometBin,
   getNileBin,
+  getBundledStoreRunnerPath,
   formatEpicStoreUrl,
   getSteamRuntime,
   constructAndUpdateRPC,

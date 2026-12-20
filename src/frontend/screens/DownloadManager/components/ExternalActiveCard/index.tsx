@@ -58,7 +58,7 @@ const statusLabels: Record<ExternalDownloadJob['status'], string> = {
   error: 'Atenção necessária'
 }
 
-export default function ExternalActiveCard({
+export default React.memo(function ExternalActiveCard({
   job,
   onRefresh
 }: ExternalActiveCardProps) {
@@ -1434,4 +1434,4 @@ export default function ExternalActiveCard({
       )}
     </div>
   )
-}
+})

@@ -130,6 +130,10 @@ function isRunning(): boolean {
   return queueState === 'running'
 }
 
+function getActiveDownloadRunner(): string | null {
+  return isRunning() && currentElement ? currentElement.params.runner : null
+}
+
 function addToFinished(element: DMQueueElement, status: DMStatus) {
   const elements = downloadManager.get('finished', [])
 
@@ -687,5 +691,6 @@ export {
   resumeCurrentDownload,
   clearAutoUpdatesFromQueue,
   isRunning,
+  getActiveDownloadRunner,
   emitQueueUpdate
 }

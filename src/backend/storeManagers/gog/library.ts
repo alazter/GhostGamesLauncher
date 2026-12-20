@@ -53,6 +53,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { unzipSync } from 'node:zlib'
 import { readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { checkForRedistUpdates } from './redist'
+import { startGogCdnProxy, type GogCdnProxySession } from './gogCdnProxy'
 import { runGogdlCommandStub } from './e2eMock'
 import { gogdlConfigPath } from './constants'
 import { userDataPath } from 'backend/constants/paths'
@@ -1448,19 +1449,69 @@ export default class GOGLibraryManager implements LibraryManager {
     const { dir, bin } = getGOGdlBin()
     const authConfig = join(userDataPath, 'gog_store', 'auth.json')
 
-    if (!options) {
-      options = {}
+    const mergedOptions: CallRunnerOptions = {
+      ...(options || {}),
+      env: {
+        ...(options?.env || {}),
+        GOGDL_CONFIG_PATH: dirname(gogdlConfigPath)
+      }
     }
-    if (!options.env) {
-      options.env = {}
-    }
-    options.env.GOGDL_CONFIG_PATH = dirname(gogdlConfigPath)
 
-    return callRunner(
-      ['--auth-config-path', authConfig, ...commandParts],
-      { name: 'gog', logPrefix: LogPrefix.Gog, bin, dir },
-      options
+    const subcommand = commandParts[0]
+    const isTransferCommand =
+      subcommand === 'download' ||
+      subcommand === 'update' ||
+      subcommand === 'repair' ||
+      subcommand === 'redist'
+    const hasCustomProxy = Boolean(
+      process.env.HTTPS_PROXY ||
+        process.env.https_proxy ||
+        mergedOptions.env?.HTTPS_PROXY ||
+        mergedOptions.env?.https_proxy
     )
+
+    let cdnProxy: GogCdnProxySession | undefined
+    if (isTransferCommand && !hasCustomProxy) {
+      try {
+        cdnProxy = await startGogCdnProxy({
+          logger: {
+            info: (message) => logInfo(message, LogPrefix.Gog),
+            warn: (message) => logWarning(message, LogPrefix.Gog)
+          }
+        })
+        mergedOptions.env = {
+          ...mergedOptions.env,
+          HTTPS_PROXY: cdnProxy.proxyUrl,
+          https_proxy: cdnProxy.proxyUrl,
+          NO_PROXY: cdnProxy.noProxy,
+          no_proxy: cdnProxy.noProxy
+        }
+      } catch (error) {
+        logWarning(
+          `[GOG-CDN] Não foi possível iniciar acelerador local de CDN (seguindo conexão direta): ${String(error)}`,
+          LogPrefix.Gog
+        )
+      }
+    }
+
+    try {
+      return await callRunner(
+        ['--auth-config-path', authConfig, ...commandParts],
+        { name: 'gog', logPrefix: LogPrefix.Gog, bin, dir },
+        mergedOptions
+      )
+    } finally {
+      if (cdnProxy) {
+        const stats = cdnProxy.getStats()
+        if (stats.connections > 0) {
+          logInfo(
+            `[GOG-CDN] Sessão encerrada (${stats.connections} conexões, ${stats.stallsInterrupted} travamentos evitados${stats.penalizedIps.length ? `, edges penalizados: ${stats.penalizedIps.join(', ')}` : ''})`,
+            LogPrefix.Gog
+          )
+        }
+        await cdnProxy.close().catch(() => {})
+      }
+    }
   }
 
   /* eslint-disable @typescript-eslint/no-unused-vars */

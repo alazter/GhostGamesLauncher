@@ -17,6 +17,8 @@ files:
   # são usadas pelo app empacotado.
   - '!build/release-*{,/**/*}'
   - build/bin/legendary.LICENSE
+  - build/bin/release_tags.json
+  - build/bin/.release_tags
 
 asarUnpack:
   - build/icon.png
@@ -27,6 +29,8 @@ asarUnpack:
   - build/icon-dark.png
   - build/icon-light.png
   - build/bin/**/*
+  - build/bin/release_tags.json
+  - build/bin/.release_tags
   - '!build/bin/legendary.LICENSE'
   - build/preload/webviewPreload.js
 

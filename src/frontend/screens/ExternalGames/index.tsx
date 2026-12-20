@@ -1135,6 +1135,24 @@ export default function ExternalGamesScreen() {
       })
       .catch(() => undefined)
   }
+  // Quando o catálogo Recomp é renovado em segundo plano (ex.: após atualização de schema),
+  // refaz automaticamente a busca de recomps ativa sem precisar digitar novamente.
+  const prevRecompCatalogRef = useRef('')
+  useEffect(() => {
+    const checkedAt = recompState?.catalogCheckedAt || ''
+    if (
+      checkedAt &&
+      prevRecompCatalogRef.current &&
+      prevRecompCatalogRef.current !== checkedAt &&
+      recompEnabled &&
+      searched &&
+      searchTerm.trim()
+    ) {
+      searchRecomps(searchTerm, true)
+    }
+    prevRecompCatalogRef.current = checkedAt
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recompState?.catalogCheckedAt])
   const onRecompAction = (action: RecompAction, id: string) => {
     void (async () => {
       setRecompBusy(true)

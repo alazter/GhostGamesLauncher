@@ -1,0 +1,46 @@
+/* Logo Recomps <-> console de origem: as duas faces empilhadas na mesma célula, com troca suave. */
+.recompLogoCycle {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.recompLogoCycleFace {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: scale(0.82);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease;
+  pointer-events: none;
+}
+
+.recompLogoCycleFace.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.recompLogoCycleFace > img {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* O logo do console fica um pouco menor que o disquete, para caber inteiro no mesmo espaço. */
+.recompLogoCycleFace.console > svg {
+  width: 86% !important;
+  height: 86% !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recompLogoCycleFace {
+    transition: none;
+    transform: none;
+  }
+}

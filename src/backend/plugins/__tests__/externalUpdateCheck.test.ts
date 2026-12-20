@@ -105,3 +105,44 @@ it('clears an unconfirmed notice and reports incompatible version formats', asyn
     expect.any(String)
   )
 })
+
+it('uses pageUrl for direct getDetails lookup when installation.game.id is synthetic', async () => {
+  const manager = Object.create(PluginManager.prototype) as PluginManager
+  const getDetails = jest.fn(async () => ({
+    ...game,
+    version: 'v0.108.0',
+    sourceDate: '2026-10-20'
+  }))
+  const recordUpdate = jest.fn()
+  jest.mocked(ExternalGames.getInstance).mockReturnValue({
+    snapshot: () => ({
+      installations: [
+        {
+          id: '5Ez7e8XFujeBZujTGpnYCE',
+          appName: '5Ez7e8XFujeBZujTGpnYCE',
+          game: {
+            ...game,
+            id: '5Ez7e8XFujeBZujTGpnYCE',
+            pageUrl: game.id,
+            version: 'v0.107.7832'
+          }
+        }
+      ]
+    }),
+    recordUpdate
+  } as unknown as ExternalGames)
+  jest
+    .spyOn(manager, 'getPlugins')
+    .mockReturnValue([{ id: game.providerId, isEnabled: true } as PluginInfo])
+  Object.assign(manager, {
+    hosts: new Map([
+      [game.providerId, { getSourceProvider: () => ({ getDetails }) }]
+    ]),
+    sourceResults: new Map()
+  })
+
+  const result = await manager.checkExternalUpdate('5Ez7e8XFujeBZujTGpnYCE')
+  expect(getDetails).toHaveBeenCalledWith(game.id)
+  expect(result.success).toBe(true)
+  expect(result.update?.version).toBe('v0.108.0')
+})

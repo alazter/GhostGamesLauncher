@@ -41,6 +41,8 @@ export interface RecompEntry {
   systems?: string[]
   /** Jogo original (ex.: The Legend of Zelda: Majora's Mask). */
   game: string
+  /** Nomes oficiais alternativos do jogo (IGDB `about.name` e título canônico do RecompLauncher `titles[].name`). */
+  officialTitles?: string[]
   origin: string
   originName: string
   repo: string
@@ -110,6 +112,7 @@ export interface RecompEntry {
   setupSteps?: string[]
   /** Ficha do jogo original (IGDB, via RecompLauncher). `rating` vai de 0 a 100. */
   about?: {
+    name?: string
     released?: string
     developer?: string
     publisher?: string
@@ -142,6 +145,11 @@ export interface RecompEntry {
   romAcceptsFolder: boolean
   /** Arquivo que marca a pasta do jogo (`check.file`, ex.: eboot.bin do PS4): o Ghost acha essa pasta no .zip/.7z. */
   romCheckFile?: string
+  /**
+   * Arquivo que fica dentro da pasta do jogo de PC instalado, citado pelo projeto (ReSettlered IV: "the folder that
+   * holds Exe/S4_Main.exe"). Com ele o Ghost reconhece a pasta do jogo mesmo com outro nome.
+   */
+  romFolderFile?: string
   /** Versão do jogo exigida, tirada da entrada da atualização do recomplauncher.json (ex.: 1.71 do GT7). */
   romVersions?: string[]
   romIds?: string[]

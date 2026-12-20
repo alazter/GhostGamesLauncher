@@ -1,6 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
-import { join, resolve } from 'path'
+import { basename, dirname, join, resolve } from 'path'
 import type { SaveDiscoveryResult } from 'common/types/plugins'
+import {
+  pcgwFolderCandidates,
+  type PcgwPathEnv,
+  type PcgwSaveDatabase
+} from './pcgwSaveDatabase'
 
 interface SaveEnv {
   home: string
@@ -640,14 +645,64 @@ function findUnityAppInfo(
   return undefined
 }
 
+/**
+ * Saves de um jogo aberto pelo VODKA (camada de compatibilidade de Xbox). Eles não ficam com o nome do jogo:
+ * vão para `<dataDir>/<id do título>/saves`, e o dataDir está no launcher-config.json do próprio VODKA.
+ */
+function findVodkaSaves(
+  executable: string | undefined,
+  appData: string,
+  localAppData: string
+): string | undefined {
+  if (!executable || !/^vodka(?:-launcher)?\.exe$/i.test(basename(executable)))
+    return undefined
+  const exeDir = dirname(resolve(executable))
+  const home = join(appData, 'app.skuza.vodka')
+  const dataDirs: string[] = []
+  // Modo portátil: a configuração fica ao lado do executável.
+  const configs = existsSync(join(exeDir, 'vodka-portable.txt'))
+    ? [exeDir, home]
+    : [home]
+  for (const dir of configs) {
+    try {
+      const config = JSON.parse(
+        readFileSync(join(dir, 'launcher-config.json'), 'utf8')
+      ) as { paths?: { dataDir?: unknown } }
+      const dataDir = config.paths?.dataDir
+      if (typeof dataDir === 'string' && dataDir) dataDirs.push(dataDir)
+    } catch {}
+  }
+  dataDirs.push(
+    join(exeDir, 'data'),
+    join(home, 'data'),
+    join(localAppData, 'larp', 'data')
+  )
+  for (const dataDir of dataDirs) {
+    try {
+      const saves = readdirSync(dataDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(dataDir, entry.name, 'saves'))
+        .filter((path) => inspectFolderSaveFiles(path).fileCount > 0)
+        // Mais de um título no mesmo VODKA: vale o jogado por último.
+        .map((path) => ({ path, time: statSync(dirname(path)).mtimeMs }))
+        .sort((a, b) => b.time - a.time)
+      if (saves.length) return saves[0].path
+    } catch {}
+  }
+  return undefined
+}
+
 export async function discoverSavePathForGame(params: {
   appName: string
   title: string
   directory?: string
   executable?: string
   homeDir: string
+  /** Base de locais de save do PCGamingWiki (opcional: sem ela, só as regras locais). */
+  savesDatabase?: PcgwSaveDatabase
 }): Promise<SaveDiscoveryResult> {
-  const { appName, title, directory, executable, homeDir } = params
+  const { appName, title, directory, executable, homeDir, savesDatabase } =
+    params
   const cleanTitle = title.replace(/[^\w\s-]/g, '').trim()
   const localAppData = join(homeDir, 'AppData', 'Local')
   const appData = join(homeDir, 'AppData', 'Roaming')
@@ -668,6 +723,21 @@ export async function discoverSavePathForGame(params: {
     gameDir: directory
   }
 
+  // Camada 0: VODKA. O executável já diz onde procurar, então vem antes das regras por título.
+  const vodkaSaves = findVodkaSaves(executable, appData, localAppData)
+  if (vodkaSaves) {
+    const stats = inspectFolderSaveFiles(vodkaSaves)
+    return {
+      path: resolve(vodkaSaves),
+      detectionType: 'vodka',
+      details: 'VODKA',
+      existsOnDisk: true,
+      hasFiles: true,
+      fileCount: stats.fileCount,
+      totalBytes: stats.bytes
+    }
+  }
+
   // Camada 1: Consulta à Base de Conhecimento dos 48 Jogos
   let kbEntry = PIRATAS_48_KNOWLEDGE_BASE[appName]
   if (!kbEntry) {
@@ -685,6 +755,8 @@ export async function discoverSavePathForGame(params: {
   }
 
   let defaultCandidatePath = ''
+  /** Página do PCGamingWiki de onde veio o caminho padrão, quando veio de lá. */
+  let pcgwFallback = ''
 
   if (kbEntry) {
     const candidatePaths = kbEntry.paths(env).filter(Boolean)
@@ -706,6 +778,59 @@ export async function discoverSavePathForGame(params: {
           }
         }
       }
+    }
+  }
+
+  // Camada 1b: PCGamingWiki. Milhares de jogos com o local de save conferido pela comunidade; acha o jogo pelo
+  // AppID da Steam (steam_appid.txt / ini do crack), pelo título ou pelo nome da pasta.
+  if (savesDatabase) {
+    try {
+      const entry = await savesDatabase.lookup({
+        title,
+        steamAppId: findDeepAppId(directory),
+        directory
+      })
+      if (entry) {
+        const pcgwEnv: PcgwPathEnv = {
+          home: homeDir,
+          appData,
+          localAppData,
+          localLow,
+          documents: [
+            docs,
+            oneDriveDocs,
+            join(homeDir, 'OneDrive', 'Documents')
+          ],
+          publicDir: process.env.PUBLIC || 'C:\\Users\\Public',
+          programData: process.env.PROGRAMDATA || 'C:\\ProgramData',
+          winDir: process.env.WINDIR || 'C:\\Windows',
+          userName: basename(homeDir),
+          gameDir: directory
+        }
+        const candidates = pcgwFolderCandidates(entry, pcgwEnv)
+        for (const p of candidates) {
+          if (!existsSync(p)) continue
+          const stats = inspectFolderSaveFiles(p)
+          if (stats.fileCount > 0) {
+            return {
+              path: resolve(p),
+              detectionType: 'pcgamingwiki',
+              details: `PCGamingWiki (${entry.n})`,
+              existsOnDisk: true,
+              hasFiles: true,
+              fileCount: stats.fileCount,
+              totalBytes: stats.bytes
+            }
+          }
+        }
+        // Nenhum save ainda: o local da wiki é um palpite muito melhor que inventar um a partir do título.
+        if (!defaultCandidatePath && candidates.length) {
+          defaultCandidatePath = candidates[0]
+          pcgwFallback = entry.n
+        }
+      }
+    } catch (error) {
+      console.warn('[GhostShield] Falha ao consultar o PCGamingWiki:', error)
     }
   }
 
@@ -940,14 +1065,19 @@ export async function discoverSavePathForGame(params: {
     path: resolve(fallbackPath),
     detectionType: kbEntry
       ? kbEntry.detectionType
-      : unityInfo
-        ? 'unity'
-        : 'user_profile',
+      : pcgwFallback
+        ? 'pcgamingwiki'
+        : unityInfo
+          ? 'unity'
+          : 'user_profile',
     details: kbEntry
       ? kbEntry.details
-      : unityInfo
+      : pcgwFallback
+        ? `PCGamingWiki (${pcgwFallback}), nenhum save encontrado ainda`
+        : unityInfo
         ? `Unity Engine (${unityInfo.company})`
-        : `Diretório Mapeado (${cleanTitle})`,
+        : 'Local provável (nenhum save encontrado ainda)',
+    guessed: !defaultCandidatePath && stats.fileCount === 0,
     existsOnDisk: isExisting,
     hasFiles: stats.fileCount > 0,
     fileCount: stats.fileCount,

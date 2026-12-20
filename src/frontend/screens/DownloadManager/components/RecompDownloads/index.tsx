@@ -1,7 +1,7 @@
 import '../DownloadManagerItem/index.css'
 import '../ExternalActiveCard/index.css'
 import './index.css'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ContextProvider from 'frontend/state/ContextProvider'
 import useGlobalState from 'frontend/state/GlobalStateV2'
@@ -31,7 +31,7 @@ import type {
 import CachedImage from 'frontend/components/UI/CachedImage'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import AutoScroll from 'frontend/screens/ExternalGames/Recomp/AutoScroll'
-import RecompLogo from 'frontend/screens/ExternalGames/Recomp/RecompLogo'
+import RecompLogoCycle from 'frontend/screens/ExternalGames/Recomp/RecompLogoCycle'
 import { recompLauncherUrl } from 'frontend/screens/ExternalGames/Recomp/recompLinks'
 import { CardLinkButtons } from 'frontend/components/UI/CardLinkButtons'
 import { resolveRecompOriginName } from 'frontend/screens/ExternalGames/Recomp/RecompPlatformLogo'
@@ -265,6 +265,11 @@ export function useRecompDownloads() {
     Record<string, RecompListItem>
   >({})
   const [manualRefreshTick, setManualRefreshTick] = useState(0)
+  // Recomp em espera ("Confirmar arquivos e instalar") fica parado: a ROM só é conferida quando o usuário pede
+  // (Verificar ROM / Escolher ROM) ou ao clicar em Confirmar, que inicia a verificação e a instalação.
+  // Sem isso pede-se só o que o catálogo já sabe (skipRomMatch), sem varrer a pasta de ROMs nem ler arquivos.
+  const manualFullCheck = useRef(new Set<string>())
+  const [manualChecked, setManualChecked] = useState<Record<string, true>>({})
 
   useEffect(() => {
     let alive = true
@@ -272,7 +277,14 @@ export function useRecompDownloads() {
       .recompGetState()
       .then((next) => alive && setState(next))
       .catch(() => undefined)
-    const stop = window.api.onRecompUpdated((_event, next) => setState(next))
+    // Desempenho: o backend reenvia o estado durante outros downloads; sem mudança real, a tela não redesenha.
+    let lastKey = ''
+    const stop = window.api.onRecompUpdated((_event, next) => {
+      const key = JSON.stringify(next)
+      if (key === lastKey) return
+      lastKey = key
+      setState(next)
+    })
     return () => {
       alive = false
       stop()
@@ -299,22 +311,32 @@ export function useRecompDownloads() {
   const manualIdsKey = manualEntries
     .map((item) => `${item.id}:${state?.settings?.manualRoms?.[item.id] || ''}`)
     .join('|')
+  // Fila lida por ref: cada atualização do estado (progresso de outros downloads a cada 2s) cria um objeto novo
+  // e não deve disparar outra consulta para os recomps em espera.
+  const manualQueueRef = useRef(state?.manualQueue)
+  manualQueueRef.current = state?.manualQueue
   useEffect(() => {
     if (!manualIdsKey) {
       setManualCatalogItems({})
       return
     }
     let alive = true
-    const ids = Object.keys(state?.manualQueue || {})
+    const queue = manualQueueRef.current || {}
+    const ids = Object.keys(queue)
+    const fullCheck = new Set(
+      ids.filter((id) => manualFullCheck.current.has(id))
+    )
+    for (const id of fullCheck) manualFullCheck.current.delete(id)
     void Promise.all(
       ids.map(async (id) => {
-        const manual = state?.manualQueue?.[id]
+        const manual = queue[id]
         const query = manual?.id || manual?.title || id
         try {
           const result = await window.api.recompList({
             query,
             page: 1,
-            pageSize: 20
+            pageSize: 20,
+            skipRomMatch: !fullCheck.has(id)
           })
           return result.items.find((entry) => entry.id === id)
         } catch {
@@ -323,16 +345,30 @@ export function useRecompDownloads() {
       })
     ).then((items) => {
       if (!alive) return
-      const map: Record<string, RecompListItem> = {}
-      for (const item of items) {
-        if (item) map[item.id] = item
-      }
-      setManualCatalogItems(map)
+      setManualCatalogItems((previous) => {
+        const map: Record<string, RecompListItem> = {}
+        for (const item of items) {
+          if (!item) continue
+          // Consulta leve não traz ROM nova: mantém a última que o usuário mandou verificar.
+          const keep =
+            !fullCheck.has(item.id) && !item.rom
+              ? previous[item.id]?.rom
+              : undefined
+          map[item.id] = keep ? { ...item, rom: keep } : item
+        }
+        return map
+      })
+      if (fullCheck.size)
+        setManualChecked((previous) => {
+          const next = { ...previous }
+          for (const id of fullCheck) next[id] = true
+          return next
+        })
     })
     return () => {
       alive = false
     }
-  }, [manualIdsKey, manualRefreshTick, state?.manualQueue])
+  }, [manualIdsKey, manualRefreshTick])
 
   // Recomp instalado que ainda não foi preparado (recompilado) e não tem nada rodando: card "Precisa preparar".
   // Também o recomp pronto com DLC/atualização faltando ou ainda não aplicada: mesmo card, mesma tag.
@@ -376,18 +412,80 @@ export function useRecompDownloads() {
   const manualItems: Array<{
     item: RecompManualItem
     live?: RecompListItem
+    romChecked: boolean
   }> = manualEntries
     .filter((entry) => !activeJobs.some((job) => job.id === entry.id))
     .map((item) => ({
       item,
-      live: manualCatalogItems[item.id]
+      live: manualCatalogItems[item.id],
+      romChecked: Boolean(
+        manualChecked[item.id] || manualCatalogItems[item.id]?.rom
+      )
     }))
+  // "Precisa preparar" que o usuário tirou da lista (X): volta se a versão instalada mudar.
+  const [hiddenPrepare, setHiddenPrepare] = useState<Record<string, string>>(
+    () => {
+      try {
+        return JSON.parse(
+          localStorage.getItem('ghost_dm_hidden_prepare') || '{}'
+        ) as Record<string, string>
+      } catch {
+        return {}
+      }
+    }
+  )
+  const hidePrepare = (id: string, version?: string) =>
+    setHiddenPrepare((previous) => {
+      const next = { ...previous, [id]: version || '' }
+      localStorage.setItem('ghost_dm_hidden_prepare', JSON.stringify(next))
+      return next
+    })
+  const shownPrepareCards = prepareCards.filter(
+    (card) =>
+      !(card.installed.id in hiddenPrepare) ||
+      hiddenPrepare[card.installed.id] !== (card.installed.version || '')
+  )
+  // Aguardando: fila manual, "Precisa preparar" e recomps parados na fila esperando a vez.
+  // Baixando agora: só o que está trabalhando (ou falhou e espera o usuário dispensar).
+  const queuedJobs = activeJobs.filter((job) => job.status === 'queued')
+  const runningJobs = activeJobs.filter((job) => job.status !== 'queued')
+  const waitingCount =
+    manualItems.length + shownPrepareCards.length + queuedJobs.length
   return {
     setState,
     installed: state?.installed || {},
-    prepareCards,
+    prepareCards: shownPrepareCards,
     manualItems,
-    refreshManualRoms: () => setManualRefreshTick((n) => n + 1),
+    queuedJobs,
+    runningJobs,
+    hidePrepare,
+    activeCount: runningJobs.length,
+    waitingCount,
+    /** "Baixar todos" da área Aguardando: confirma a fila manual e prepara os que já têm a ROM. */
+    startAllWaiting: async (): Promise<string[]> => {
+      const errors: string[] = []
+      for (const { item } of manualItems) {
+        try {
+          setState(await window.api.recompStartManual(item.id))
+        } catch (error) {
+          errors.push(`${item.title}: ${String(error)}`)
+        }
+      }
+      for (const card of shownPrepareCards) {
+        if (!card.installed.rom) continue
+        try {
+          setState(await window.api.recompReapply(card.installed.id))
+        } catch (error) {
+          errors.push(`${card.title}: ${String(error)}`)
+        }
+      }
+      return errors
+    },
+    /** Pedido do usuário (Verificar ROM / Escolher ROM): confere a ROM deste recomp uma vez. */
+    refreshManualRoms: (id?: string) => {
+      if (id) manualFullCheck.current.add(id)
+      setManualRefreshTick((n) => n + 1)
+    },
     visibleJobs: activeJobs,
     doneJobs,
     count: activeJobs.length + prepareCards.length + manualItems.length
@@ -586,7 +684,7 @@ export function RecompFinishedCard({
             }}
             style={{ cursor: 'pointer', display: 'inline-flex' }}
           >
-            <RecompLogo size={34} />
+            <RecompLogoCycle size={34} recompId={job.id} />
           </div>
         </div>
         <div className="dmFinishedBottomRow">
@@ -657,9 +755,12 @@ export function RecompFinishedCard({
  * recompilação com as etapas e o %, o "Precisa preparar", e as falhas com o código, o log e o relatório.
  */
 export default function RecompDownloadCards({
-  model
+  model,
+  section = 'all'
 }: {
   model: RecompDownloadsModel
+  /** active = Baixando agora, waiting = Aguardando, all = tudo junto (comportamento antigo). */
+  section?: 'all' | 'active' | 'waiting'
 }) {
   const navigate = useNavigate()
   const {
@@ -667,9 +768,21 @@ export default function RecompDownloadCards({
     prepareCards,
     manualItems,
     refreshManualRoms,
-    visibleJobs,
     installed: installedMap
   } = model
+  const showWaiting = section !== 'active'
+  const visibleJobs =
+    section === 'all'
+      ? model.visibleJobs
+      : section === 'active'
+        ? model.runningJobs
+        : model.queuedJobs
+  const sectionCount =
+    section === 'all'
+      ? model.count
+      : section === 'active'
+        ? model.activeCount
+        : model.waitingCount
   const { nameOf, coverOf } = useRecompDisplay(installedMap)
 
   const openRecompSettings = (
@@ -722,7 +835,7 @@ export default function RecompDownloadCards({
   const [manualBusyId, setManualBusyId] = useState<string>()
   // Relógio do card: tempo na etapa e sinal de vida contam a cada segundo enquanto algum recomp trabalha.
   const now = useTicker(visibleJobs.some(recompJobBusy))
-  if (!model.count) return null
+  if (!sectionCount) return null
 
   const cleanErr = (error: unknown) =>
     (error instanceof Error ? error.message : String(error)).replace(
@@ -749,7 +862,7 @@ export default function RecompDownloadCards({
     try {
       const next = await window.api.recompSetRom(id)
       setState(next)
-      refreshManualRoms()
+      refreshManualRoms(id)
     } catch (error) {
       setNotice(cleanErr(error))
     } finally {
@@ -763,7 +876,7 @@ export default function RecompDownloadCards({
     try {
       const next = await window.api.recompRescanRoms()
       setState(next)
-      refreshManualRoms()
+      refreshManualRoms(id)
     } catch (error) {
       setNotice(cleanErr(error))
     } finally {
@@ -818,7 +931,7 @@ export default function RecompDownloadCards({
           {notice}
         </p>
       )}
-      {manualItems.map(({ item, live }) => {
+      {(showWaiting ? manualItems : []).map(({ item, live, romChecked }) => {
         const displayTitle = nameOf(item.id, item.title)
         const cover = coverOf(item.id, item.cover) || fallbackImage
         const romSource = live || item
@@ -847,7 +960,10 @@ export default function RecompDownloadCards({
         const isBusy = manualBusyId === item.id
         const manualKey = `manual-${item.id}`
         // Pede ação: falta a ROM ou a ROM achada não conferiu.
-        const manualAttention = !romMatch || Boolean(romMatch.unverified)
+        // Sem verificação pedida ainda, a ROM não é "faltando": só será conferida no Confirmar.
+        const manualAttention = romChecked
+          ? !romMatch || Boolean(romMatch.unverified)
+          : false
         // Na fila esperando o projeto publicar a versão Windows (ex.: Tomodachi LTD Recomp).
         const waitingWindows = Boolean(live?.noWindowsBuild && !live.supported)
         return (
@@ -922,7 +1038,12 @@ export default function RecompDownloadCards({
                       alignItems: 'center'
                     }}
                   >
-                    <RecompLogo size={34} />
+                    <RecompLogoCycle
+                      size={34}
+                      recompId={item.id}
+                      origin={romSource.origin}
+                      originName={romSource.originName}
+                    />
                   </div>
                   <span className="dmActiveOperationBadge recompManualBadge">
                     <FontAwesomeIcon
@@ -967,7 +1088,9 @@ export default function RecompDownloadCards({
                         ? `Aguardando a versão para Windows: o projeto ainda não publicou um programa pronto. Quando sair, o botão Instalar libera aqui.${romMatch ? ` ROM detectada: ${romFileName}.` : ''}`
                         : romMatch
                           ? `ROM detectada: ${romFileName}${romMatch.unverified ? ' (não conferida)' : ''} · clique em Confirmar para instalar.`
-                          : `Falta a ROM. ${compatibleRomLine(displayTitle, romSource)} · coloque-a na pasta de ROMs e clique em Verificar.`}
+                          : romChecked
+                            ? `Falta a ROM. ${compatibleRomLine(displayTitle, romSource)} · coloque-a na pasta de ROMs e clique em Verificar.`
+                            : `Em espera, sem verificar a ROM. ${compatibleRomLine(displayTitle, romSource)} · a ROM é conferida ao clicar em Confirmar (ou em Verificar).`}
                     </AutoScroll>
                   </div>
                 </div>
@@ -1007,11 +1130,18 @@ export default function RecompDownloadCards({
                               ? ' (não conferida — confira a versão compatível abaixo)'
                               : ' (compatível)'}
                           </span>
-                        ) : (
+                        ) : romChecked ? (
                           <span className="recompManualRomMissing">
                             <FontAwesomeIcon icon={faExclamationTriangle} />{' '}
                             Aguardando o arquivo da ROM compatível antes de
                             iniciar a instalação.
+                          </span>
+                        ) : (
+                          <span className="recompManualRomStatus">
+                            <FontAwesomeIcon icon={faClock} /> Em espera: a ROM
+                            não é verificada em segundo plano. Ela é conferida
+                            quando você clica em Confirmar arquivos e instalar
+                            (ou em Verificar ROM).
                           </span>
                         )}
                       </div>
@@ -1087,7 +1217,7 @@ export default function RecompDownloadCards({
           </div>
         )
       })}
-      {prepareCards
+      {(showWaiting ? prepareCards : [])
         .map((card) => ({
           ...card,
           title: nameOf(card.installed.id, card.title),
@@ -1160,7 +1290,12 @@ export default function RecompDownloadCards({
                       alignItems: 'center'
                     }}
                   >
-                    <RecompLogo size={34} />
+                    <RecompLogoCycle
+                      size={34}
+                      recompId={installed.id}
+                      origin={catalogItem?.origin}
+                      originName={catalogItem?.originName}
+                    />
                   </div>
                   <span className="dmActiveOperationBadge update">
                     <FontAwesomeIcon
@@ -1248,6 +1383,19 @@ export default function RecompDownloadCards({
                     Preparar agora
                   </button>
                 </div>
+                <div className="dmActiveControls">
+                  <button
+                    type="button"
+                    className="dmNeonCircleBtn dmNeonCancelBtn"
+                    title="Remover da lista (o recomp continua instalado)"
+                    aria-label={`Remover ${title} da lista`}
+                    onClick={() =>
+                      model.hidePrepare(installed.id, installed.version)
+                    }
+                  >
+                    <NeonClose />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1330,7 +1478,7 @@ export default function RecompDownloadCards({
                       alignItems: 'center'
                     }}
                   >
-                    <RecompLogo size={34} />
+                    <RecompLogoCycle size={34} recompId={job.id} />
                   </div>
                   <span className={`dmActiveOperationBadge ${operationClass}`}>
                     <FontAwesomeIcon

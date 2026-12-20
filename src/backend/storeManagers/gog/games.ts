@@ -81,6 +81,7 @@ import { isOnline, runOnceWhenOnline } from 'backend/online_monitor'
 import { readdir, readFile } from 'fs/promises'
 import ini from 'ini'
 import { getRequiredRedistList, updateRedist } from './redist'
+import { detectGogdlTransferFailure } from './gogdlErrors'
 import { spawn } from 'child_process'
 import { getUmuId } from 'backend/wiki_game_info/umu/utils'
 import { gogdlConfigPath, gogSupportPath } from './constants'
@@ -252,11 +253,12 @@ export default class GOGGame implements Game {
     const progress = this.tmpProgress
 
     // parse log for percent
-    if (!progress.percent) {
+    if (progress.percent === undefined) {
       const percentMatch = data.match(/Progress: (\d+\.\d+) /m)
+      const parsedPercent = Number(percentMatch?.at(1))
 
-      progress.percent = !Number.isNaN(Number(percentMatch?.at(1)))
-        ? Number(percentMatch?.at(1))
+      progress.percent = !Number.isNaN(parsedPercent)
+        ? Math.min(100, Math.max(0, parsedPercent))
         : undefined
     }
 
@@ -401,6 +403,25 @@ export default class GOGGame implements Game {
       return { status: 'error', error: res.error }
     }
 
+    const preCheckGameInfo = this.getGameInfo()
+    const transferFailure = detectGogdlTransferFailure(res, {
+      title: preCheckGameInfo.title || this.id,
+      installPath: path,
+      operation: 'install'
+    })
+    if (transferFailure) {
+      logError(
+        ['Failed to install GOG game ', `${this.id}:`, transferFailure],
+        LogPrefix.Gog
+      )
+      showDialogBoxModalAuto({
+        title: preCheckGameInfo.title || 'GOG',
+        message: transferFailure,
+        type: 'ERROR'
+      })
+      return { status: 'error', error: transferFailure }
+    }
+
     // Installation succeded
     // Save new game info to installed games store
     const installInfo = await libraryManagerMap['gog'].getInstallInfo(
@@ -429,8 +450,32 @@ export default class GOGGame implements Game {
       return { status: 'error' }
     }
 
-    const sizeOnDisk = await getPathDiskSize(join(path, gameInfo.folder_name))
     const install_path = join(path, gameInfo.folder_name)
+    const installPathExists = existsSync(install_path)
+    const sizeOnDisk = installPathExists
+      ? await getPathDiskSize(install_path)
+      : 0
+
+    const postInstallFailure = detectGogdlTransferFailure(res, {
+      title: gameInfo.title || this.id,
+      installPath: install_path,
+      operation: 'install',
+      expectedDiskSize: installInfo.manifest?.disk_size,
+      actualDiskSize: sizeOnDisk,
+      installPathExists
+    })
+    if (postInstallFailure) {
+      logError(
+        ['GOG install produced no files for', `${this.id}:`, postInstallFailure],
+        LogPrefix.Gog
+      )
+      showDialogBoxModalAuto({
+        title: gameInfo.title || 'GOG',
+        message: postInstallFailure,
+        type: 'ERROR'
+      })
+      return { status: 'error', error: postInstallFailure }
+    }
 
     const installedData: InstalledInfo = {
       platform: installPlatform,
@@ -1159,6 +1204,29 @@ export default class GOGGame implements Game {
 
     if (res.error) {
       logError(['Failed to update', `${this.id}:`, res.error], LogPrefix.Gog)
+      sendGameStatusUpdate({
+        appName: this.id,
+        runner: 'gog',
+        status: 'done'
+      })
+      return { status: 'error' }
+    }
+
+    const updateFailure = detectGogdlTransferFailure(res, {
+      title: gameData.title || this.id,
+      installPath: gameData.install.install_path || '',
+      operation: 'update'
+    })
+    if (updateFailure) {
+      logError(
+        ['Failed to update', `${this.id}:`, updateFailure],
+        LogPrefix.Gog
+      )
+      showDialogBoxModalAuto({
+        title: gameData.title || 'GOG',
+        message: updateFailure,
+        type: 'ERROR'
+      })
       sendGameStatusUpdate({
         appName: this.id,
         runner: 'gog',

@@ -1,6 +1,6 @@
 import './index.css'
 
-import { useContext, useEffect, useState } from 'react'
+import { memo, useContext, useEffect, useState } from 'react'
 
 import {
   DMQueueElement,
@@ -25,8 +25,9 @@ import { gameOverridesStore } from 'frontend/helpers/electronStores'
 import { getImageFormatting } from 'frontend/screens/Library/components/GameCard/constants'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { useNavigate } from 'react-router-dom'
+import { NeonCloseButton } from '../NeonCardButtons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faTimes, faCheck } from '@fortawesome/free-solid-svg-icons'
+import { faCheck } from '@fortawesome/free-solid-svg-icons'
 
 type Props = {
   element?: DMQueueElement
@@ -618,7 +619,8 @@ const DownloadManagerItem = ({
           <div className="dmFinishedBottomRow">
             <div className="dmFinishedMetaCol">
               <span className="dmFinishedTime" title={fullDate}>
-                {t2('download-manager.queue.end-time', 'Finalizou às')} {hour}
+                {t2('download-manager.queue.end-date', 'Finalizou em')} {_date}{' '}
+                {t2('download-manager.queue.at', 'às')} {hour}
               </span>
               <span className="dmCompletedBadge">
                 {t2('queue.label.finished', 'Concluído')}
@@ -744,17 +746,13 @@ const DownloadManagerItem = ({
             className="dmStoreLogoSvg"
           />
         </div>
-        <button
-          type="button"
-          className="dmCircularBtn dmCancelBtn dmQueueCancelBtn"
-          onClick={handleMainActionClick}
+        <NeonCloseButton
           title={mainIconTitle()}
-        >
-          <FontAwesomeIcon icon={faTimes} />
-        </button>
+          onClick={() => handleMainActionClick()}
+        />
       </div>
     </div>
   )
 }
 
-export default DownloadManagerItem
+export default memo(DownloadManagerItem)

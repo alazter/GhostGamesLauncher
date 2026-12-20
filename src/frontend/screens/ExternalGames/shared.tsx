@@ -26,7 +26,54 @@ let cachedExternalGamesState: ExternalGamesState = {
 
 const stateSubscribers = new Set<(s: ExternalGamesState) => void>()
 
-function broadcastState(next: ExternalGamesState) {
+// Desempenho: o backend manda o estado inteiro a cada progresso. Itens que não mudaram reaproveitam o
+// objeto anterior (cards memorizados não redesenham) e, se nada mudou, ninguém é avisado.
+const itemKeys = new WeakMap<object, string>()
+const keyOf = (item: object): string => {
+  let key = itemKeys.get(item)
+  if (key === undefined) {
+    key = JSON.stringify(item)
+    itemKeys.set(item, key)
+  }
+  return key
+}
+function shareList<T extends object>(previous: T[], next: T[]): T[] {
+  if (!Array.isArray(previous) || !Array.isArray(next)) return next
+  const byKey = new Map<string, T>()
+  for (const item of previous) if (item) byKey.set(keyOf(item), item)
+  let same = previous.length === next.length
+  const shared = next.map((item, index) => {
+    if (!item) return item
+    const old = byKey.get(keyOf(item))
+    if (old) {
+      if (previous[index] !== old) same = false
+      return old
+    }
+    same = false
+    return item
+  })
+  return same ? previous : shared
+}
+function shareState(
+  previous: ExternalGamesState,
+  next: ExternalGamesState
+): ExternalGamesState {
+  const jobs = shareList(previous.jobs, next.jobs)
+  const installations = shareList(previous.installations, next.installations)
+  const backups = shareList(previous.backups, next.backups)
+  if (
+    jobs === previous.jobs &&
+    installations === previous.installations &&
+    backups === previous.backups &&
+    next.lastUpdateCheckTime === previous.lastUpdateCheckTime
+  )
+    return previous
+  return { ...next, jobs, installations, backups }
+}
+
+function broadcastState(incoming: ExternalGamesState) {
+  const next = shareState(cachedExternalGamesState, incoming)
+  if (next === cachedExternalGamesState) return
   cachedExternalGamesState = next
   stateSubscribers.forEach((subscriber) => {
     try {
