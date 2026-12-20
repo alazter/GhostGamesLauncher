@@ -78,3 +78,10 @@
   color: rgba(255, 255, 255, 0.65);
   margin-top: 3px;
 }
+
+/* Desempenho: a onda animada fica numa camada própria; redesenhar a onda não força redesenhar o
+   painel de vidro nem os cards abaixo. */
+.downloadRateChart > svg {
+  will-change: transform;
+  transform: translateZ(0);
+}

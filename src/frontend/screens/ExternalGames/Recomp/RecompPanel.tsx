@@ -2044,7 +2044,7 @@ export default function RecompPanel({
           value={origin}
           onChange={(event) => setOrigin(event.target.value)}
         >
-          <option value="">Todos os consoles</option>
+          <option value="">Todas as plataformas</option>
           {state.origins.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name} ({item.count})

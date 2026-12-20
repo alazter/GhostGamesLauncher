@@ -89,7 +89,15 @@ import type {
   RecompSwitchFilesStatus,
   RecompUpstream
 } from 'common/types/recomp'
+import {
+  recompCanonicalTitleKey,
+  recompOfficialGameTitles,
+  recompSearchScore,
+  recompSearchText
+} from 'common/recompSearch'
+import { RECOMP_ORIGIN_BY_ID, sortRecompOrigins } from 'common/recompOrigins'
 import { fromManifest, RecompCatalog } from './catalog'
+import { asciiStageDirs, ensureAsciiPathForWindows } from './asciiPath'
 import { hiddenConsolePrepare } from './hiddenConsole'
 import { isSetupProgram, pickSetupProgram, setupKitGame } from './setupKit'
 import {
@@ -485,19 +493,6 @@ export function fillPlaceholders(
 }
 
 /**
- * Texto de busca: sem acento, sem apóstrofo e sem pontuação. Assim "majoras mask" acha "Majora's Mask",
- * "mario kart world" acha o MKW Recomp (pelo nome do jogo) e "mariokart" acha "Mario Kart".
- */
-const searchText = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/['’`´]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-
-/**
  * Argumentos com os marcadores trocados. Argumento que cita uma entrada opcional não preenchida
  * (ex.: `--firmware={input:firmware}`) sai da lista, em vez de ir com o marcador cru.
  */
@@ -781,8 +776,39 @@ export class RecompManager {
     this.reconcile()
     const cache = this.catalog.current()
     const counts = new Map<string, number>()
-    for (const entry of this.catalog.entries())
+    const originNamesFromEntries = new Map<string, string>()
+    for (const entry of this.catalog.entries()) {
       counts.set(entry.origin, (counts.get(entry.origin) || 0) + 1)
+      if (entry.origin && !originNamesFromEntries.has(entry.origin)) {
+        originNamesFromEntries.set(entry.origin, entry.originName)
+      }
+    }
+    const mergedOrigins = new Map<
+      string,
+      { id: string; name: string; count: number }
+    >()
+    for (const origin of cache?.origins || []) {
+      if (!origin?.id) continue
+      mergedOrigins.set(origin.id, {
+        id: origin.id,
+        name:
+          origin.name ||
+          RECOMP_ORIGIN_BY_ID[origin.id]?.name ||
+          origin.id.toUpperCase(),
+        count: counts.get(origin.id) || 0
+      })
+    }
+    for (const [originId, count] of counts.entries()) {
+      if (!originId || mergedOrigins.has(originId)) continue
+      mergedOrigins.set(originId, {
+        id: originId,
+        name:
+          RECOMP_ORIGIN_BY_ID[originId]?.name ||
+          originNamesFromEntries.get(originId) ||
+          originId.toUpperCase(),
+        count
+      })
+    }
     const upstream = this.state.upstream
     return {
       upstream: {
@@ -803,9 +829,7 @@ export class RecompManager {
       jobs: this.jobsWithPositions(),
       manualQueue: { ...(this.state.manualQueue || {}) },
       migrations: { ...(this.state.migrations || {}) },
-      origins: (cache?.origins || [])
-        .filter((origin) => counts.has(origin.id))
-        .map((origin) => ({ ...origin, count: counts.get(origin.id) || 0 }))
+      origins: sortRecompOrigins([...mergedOrigins.values()])
     }
   }
 
@@ -1551,6 +1575,18 @@ export class RecompManager {
       if (result.canceled || !result.filePaths[0]) return this.getState()
       chosen = result.filePaths[0]
     }
+    // Jogo de PC instalado: no Windows o seletor só escolhe arquivo. Escolhendo o executável que o projeto cita
+    // (ReSettlered IV: Exe/S4_Main.exe), vai a pasta do jogo, que é o que o recomp pede.
+    if (chosen && entry.romAcceptsFolder && entry.romFolderFile) {
+      const wanted = entry.romFolderFile.split(/[\\/]+/)
+      const parts = resolve(chosen).split(/[\\/]+/)
+      const tail = parts.slice(-wanted.length).map((part) => part.toLowerCase())
+      if (
+        parts.length > wanted.length &&
+        tail.join('/') === wanted.join('/').toLowerCase()
+      )
+        chosen = parts.slice(0, -wanted.length).join(sep)
+    }
     if (chosen) this.state.settings.manualRoms[id] = resolve(chosen)
     else delete this.state.settings.manualRoms[id]
     this.matches.delete(id)
@@ -1703,6 +1739,15 @@ export class RecompManager {
     if (!this.catalog.current()) {
       await this.catalog.refresh()
       this.syncCatalogArtwork()
+    } else if (this.catalog.needsSchemaUpgrade()) {
+      const upgrade = this.catalog.refresh().then(() => {
+        this.syncCatalogArtwork()
+        this.emit()
+      })
+      await Promise.race([
+        upgrade,
+        new Promise<void>((resolve) => setTimeout(resolve, 4000))
+      ])
     } else if (this.catalog.isStale())
       void this.catalog.refresh().then(() => {
         this.syncCatalogArtwork()
@@ -1712,9 +1757,8 @@ export class RecompManager {
     this.refreshReadmes()
     const pageSize = Math.min(Math.max(query.pageSize || 60, 1), 200)
     const page = Math.max(query.page || 1, 1)
-    const words = searchText(query.query || '')
-      .split(' ')
-      .filter(Boolean)
+    const rawQuery = (query.query || '').trim()
+    const hasQuery = Boolean(recompSearchText(rawQuery))
     const all = this.catalog.entries().filter((entry) => {
       if (query.origin && entry.origin !== query.origin) return false
       const installed = this.state.installed[entry.id]
@@ -1734,57 +1778,57 @@ export class RecompManager {
       if (query.hideUnsupported && !entry.supported) return false
       return true
     })
-    // Busca pelo jogo ou pelo projeto recomp (nome, repositório do GitHub, autor, etiquetas).
-    const matches = (entry: RecompEntry) => {
-      const haystack = searchText(
-        [
-          entry.name,
-          entry.game,
-          entry.id,
-          entry.packageId || '',
-          entry.packageName || '',
-          entry.repo,
-          entry.repo.split('/').pop() || '',
-          entry.originName,
-          entry.author || '',
-          ...(entry.tags || [])
-        ].join(' ')
-      )
-      const compact = haystack.replace(/ /g, '')
-      // Número buscado ("7" em "gran turismo 7") só vale como número inteiro (7, gt7), nunca dentro de outro
-      // ("stormy1701" trazia o GT Enhanced para a busca do Gran Turismo 7).
-      const numbers = new Set(haystack.match(/\d+/g) || [])
-      return words.every((word) =>
-        /^\d+$/.test(word)
-          ? numbers.has(word)
-          : haystack.includes(word) || compact.includes(word)
-      )
+    // Busca pelo nome oficial do jogo (catálogo, IGDB, títulos canônicos, romTitles, romanos↔arábicos, &/and)
+    // ou pelo projeto recomp (nome, repositório, autor, série, etiquetas).
+    const matchScores = new Map<string, number>()
+    let entries: RecompEntry[]
+    if (hasQuery) {
+      entries = []
+      for (const entry of all) {
+        const score = recompSearchScore(entry, rawQuery)
+        if (score > 0) {
+          matchScores.set(entry.id, score)
+          entries.push(entry)
+        }
+      }
+    } else {
+      entries = all
     }
-    let entries = words.length ? all.filter(matches) : all
-    const directEntry = query.query?.trim()
-      ? this.catalog.entry(query.query.trim())
-      : undefined
+    const directEntry = rawQuery ? this.catalog.entry(rawQuery) : undefined
     if (
       directEntry &&
       all.some((entry) => entry.id === directEntry.id) &&
       !entries.some((entry) => entry.id === directEntry.id)
     ) {
+      matchScores.set(directEntry.id, 4)
       entries = [directEntry, ...entries]
     }
-    // Achou pelo nome do projeto? Traz também as outras versões (projetos) do mesmo jogo.
-    if (words.length && entries.length) {
-      const games = new Set(entries.map((entry) => searchText(entry.game)))
-      const found = new Set(entries.map((entry) => entry.id))
-      entries = [
-        ...entries,
-        ...all.filter(
-          (entry) => !found.has(entry.id) && games.has(searchText(entry.game))
+    // Achou pelo nome do projeto ou nome oficial? Traz também as outras versões (projetos) do mesmo jogo.
+    if (hasQuery && entries.length) {
+      const games = new Set(
+        entries.flatMap((entry) =>
+          recompOfficialGameTitles(entry)
+            .map(recompCanonicalTitleKey)
+            .filter(Boolean)
         )
-      ]
+      )
+      const found = new Set(entries.map((entry) => entry.id))
+      const siblings = all.filter(
+        (entry) =>
+          !found.has(entry.id) &&
+          recompOfficialGameTitles(entry).some((title) =>
+            games.has(recompCanonicalTitleKey(title))
+          )
+      )
+      for (const sibling of siblings) matchScores.set(sibling.id, 2)
+      entries = [...entries, ...siblings]
     }
+    const relevanceDelta = (a: RecompEntry, b: RecompEntry) =>
+      hasQuery ? (matchScores.get(b.id) || 0) - (matchScores.get(a.id) || 0) : 0
     if (query.skipRomMatch && !query.onlyWithRom) {
       entries = [...entries].sort(
         (a, b) =>
+          relevanceDelta(a, b) ||
           Number(Boolean(this.state.installed[b.id])) -
             Number(Boolean(this.state.installed[a.id])) ||
           Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)) ||
@@ -1819,6 +1863,7 @@ export class RecompManager {
     // Pré-ordena antes de sondar ROMs para testar apenas os candidatos mais relevantes sem travar a janela.
     entries = [...entries].sort(
       (a, b) =>
+        relevanceDelta(a, b) ||
         Number(Boolean(this.state.installed[b.id])) -
           Number(Boolean(this.state.installed[a.id])) ||
         Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)) ||
@@ -1842,6 +1887,7 @@ export class RecompManager {
     }
     entries = [...entries].sort(
       (a, b) =>
+        relevanceDelta(a, b) ||
         Number(Boolean(this.state.installed[b.id])) -
           Number(Boolean(this.state.installed[a.id])) ||
         // O mais bem avaliado do RecompLauncher vem antes das outras versões do mesmo jogo.
@@ -2254,11 +2300,22 @@ export class RecompManager {
         continue
       await rm(join(directory, item.name), { recursive: true, force: true })
     }
-    for (const stale of ['cache', 'switch-game', 'rom', 'rom-fixed', 'wua'])
+    for (const stale of [
+      'cache',
+      'switch-game',
+      'rom',
+      'rom-fixed',
+      'ascii-inputs',
+      'wua'
+    ])
       await rm(join(directory, 'recompdata', stale), {
         recursive: true,
         force: true
       }).catch(() => undefined)
+    for (const extraStage of asciiStageDirs(directory, installed.id))
+      await rm(extraStage, { recursive: true, force: true }).catch(
+        () => undefined
+      )
   }
 
   /**
@@ -3198,6 +3255,8 @@ export class RecompManager {
         join(directory, 'recompdata', 'cache'),
         join(directory, 'recompdata', 'switch-game'),
         join(directory, 'recompdata', 'rom'),
+        join(directory, 'recompdata', 'rom-fixed'),
+        join(directory, 'recompdata', 'ascii-inputs'),
         join(directory, 'recompdata', 'wua')
       ]) {
         await rm(stale, { recursive: true, force: true }).catch(() => undefined)
@@ -4069,7 +4128,7 @@ export class RecompManager {
             sources.add(resolve(path))
           else if (
             depth < 3 &&
-            !/^(extract|cache|switch-game|rom|local|temp|spirv|exefs|romfs)$/i.test(
+            !/^(extract|cache|switch-game|rom|rom-fixed|ascii-inputs|input|wua|local|temp|spirv|exefs|romfs)$/i.test(
               item.name
             )
           )
@@ -4602,6 +4661,49 @@ export class RecompManager {
     await link(rom, target).catch(() => copyFile(rom, target))
   }
 
+  /**
+   * Garante caminhos 100% ASCII no Windows para ROM e entradas extras (`update`, `keys`, `dlc`, etc.)
+   * antes de passá-los a executáveis de preparação/lançamento que usam `argv` ANSI/CP1252 sem manifesto UTF-8
+   * (evita erros como `ARMS ... wasn't found` por causa de `™`, `®`, acentos ou símbolos Unicode).
+   */
+  private async asciiSafeInputs(
+    installDirectory: string,
+    recompId: string,
+    rom: string | undefined,
+    inputs: Record<string, string>,
+    job?: RecompJob
+  ): Promise<{
+    rom: string | undefined
+    inputs: Record<string, string>
+    notified: boolean
+  }> {
+    let notified = false
+    const onProgress = (message: string) => {
+      notified = true
+      if (job) this.setJob(job, { status: 'preparing', message })
+    }
+    const resolveOne = async (value: string): Promise<string> => {
+      const result = await ensureAsciiPathForWindows(value, {
+        installDirectory,
+        recompId,
+        onProgress
+      })
+      if (result.staged) {
+        logInfo(
+          `[Recomp] ${recompId}: caminho com caracteres não-ASCII (${basename(value)}) adaptado via ${result.method} para ${result.path}`,
+          LogPrefix.Backend
+        )
+      }
+      return result.path
+    }
+    const safeRom = rom ? await resolveOne(rom) : undefined
+    const safeInputs: Record<string, string> = {}
+    for (const [key, value] of Object.entries(inputs)) {
+      safeInputs[key] = value ? await resolveOne(value) : value
+    }
+    return { rom: safeRom, inputs: safeInputs, notified }
+  }
+
   private async runPrepare(
     entry: RecompEntry,
     root: string,
@@ -4615,14 +4717,25 @@ export class RecompManager {
       prepare.args[0] === SM3DL_PREPARE_MARKER &&
       isSm3dlInstallation(entry.id, root)
     ) {
-      const builtExe = await runSm3dlPrepare(root, rom, (fraction, message) => {
-        this.setJob(job, {
-          status: 'preparing',
-          bytes: Math.round(Math.max(0, Math.min(1, fraction)) * 1000),
-          total: 1000,
-          message
-        })
-      })
+      const safe = await this.asciiSafeInputs(
+        installed.directory,
+        entry.id,
+        rom,
+        {},
+        job
+      )
+      const builtExe = await runSm3dlPrepare(
+        root,
+        safe.rom,
+        (fraction, message) => {
+          this.setJob(job, {
+            status: 'preparing',
+            bytes: Math.round(Math.max(0, Math.min(1, fraction)) * 1000),
+            total: 1000,
+            message
+          })
+        }
+      )
       installed.executable = builtExe
       this.registerInLibrary(entry, installed)
       return
@@ -4635,7 +4748,20 @@ export class RecompManager {
     await rm(temp, { recursive: true, force: true })
     await mkdir(temp, { recursive: true })
     await mkdir(join(data, 'cache'), { recursive: true })
-    const args = fillArgs(prepare.args, root, rom, data, inputs)
+    const safe = await this.asciiSafeInputs(
+      installed.directory,
+      entry.id,
+      rom,
+      inputs,
+      job
+    )
+    if (safe.notified) {
+      this.setJob(job, {
+        status: 'preparing',
+        message: localizeRecompStep(prepare.label)
+      })
+    }
+    const args = fillArgs(prepare.args, root, safe.rom, data, safe.inputs)
     // Opções da preparação que baixam os arquivos da NVIDIA do GitHub da NVIDIA (DLSS, geração de quadros).
     args.push(...(await this.nvidiaOptionArgs(installed.directory, job)))
     const env: NodeJS.ProcessEnv = {
@@ -4644,7 +4770,7 @@ export class RecompManager {
       ...Object.fromEntries(
         Object.entries(prepare.env).map(([key, value]) => [
           key,
-          fillPlaceholders(value, root, rom, data, inputs)
+          fillPlaceholders(value, root, safe.rom, data, safe.inputs)
         ])
       ),
       TEMP: temp,
@@ -5418,6 +5544,10 @@ export class RecompManager {
         // Recomp que veio como instalador Inno/NSIS: tira o registro do Windows antes de apagar a pasta.
         await runSilentUninstaller(installed.directory)
         await rm(installed.directory, { recursive: true, force: true })
+        for (const extraStage of asciiStageDirs(installed.directory, id))
+          await rm(extraStage, { recursive: true, force: true }).catch(
+            () => undefined
+          )
       }
     }
     libraryStore.set(
@@ -5552,24 +5682,30 @@ export class RecompManager {
     }
     // Arquivos extras escolhidos pelo usuário (módulos do PS4, disco 2...): o que o Ghost achou sozinho vence.
     inputs = { ...this.manualInputValues(entry.id), ...inputs }
+    const safe = await this.asciiSafeInputs(
+      installed.directory,
+      entry.id,
+      romPath,
+      inputs
+    )
     const args = fillArgs(
       entry.args,
       root,
-      romPath,
+      safe.rom,
       env.RECOMPLAUNCHER_DATA,
-      inputs
+      safe.inputs
     )
-    if (entry.romHow === 'flag' && entry.romFlag && romPath)
-      args.push(entry.romFlag, romPath)
+    if (entry.romHow === 'flag' && entry.romFlag && safe.rom)
+      args.push(entry.romFlag, safe.rom)
     if (entry.romHow === 'self' && !args.length)
       args.push(...(await steelTempleSetupArgs(executable)))
     for (const [key, value] of Object.entries(entry.env))
       env[key as keyof typeof env] = fillPlaceholders(
         value,
         root,
-        romPath,
+        safe.rom,
         env.RECOMPLAUNCHER_DATA,
-        inputs
+        safe.inputs
       )
     return { executable, args, env }
   }

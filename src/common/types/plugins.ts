@@ -184,7 +184,11 @@ export interface SaveDiscoveryResult {
     | 'godot'
     | 'internal'
     | 'user_profile'
+    | 'vodka'
+    | 'pcgamingwiki'
   details: string
+  /** Caminho inventado a partir do título: nenhuma regra conhece o jogo e nada foi encontrado no disco. */
+  guessed?: boolean
   existsOnDisk: boolean
   hasFiles: boolean
   fileCount: number
@@ -271,6 +275,8 @@ export interface ExternalDownloadJob {
   total?: number
   speed: number
   createdAt: string
+  /** Quando terminou (ISO). Jobs antigos não têm: a tela usa createdAt. */
+  completedAt?: string
   error?: string
   candidates: string[]
   transport?:

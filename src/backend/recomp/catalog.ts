@@ -29,6 +29,7 @@ import {
 } from 'common/recompContentFacts'
 import { RecompReadmeFacts } from './romReadme'
 import { romFactsFromText } from 'common/recompRomFacts'
+import { RECOMP_ORIGIN_BY_ID, sortRecompOrigins } from 'common/recompOrigins'
 
 export const RECOMP_CATALOG_URL = 'https://recomplauncher.com/pc-catalog.json'
 export const RECOMP_CATALOG_TTL_MS = 6 * 60 * 60 * 1000
@@ -41,14 +42,11 @@ const SYSTEM_NAMES: Record<string, string> = {
   android: 'Android'
 }
 
-/** Consoles sem ROM/imagem de disco (ports de PC, celular, outros) ficam de fora. */
-const SKIPPED_ORIGINS = new Set(['pc', 'mobile', 'other'])
-
 /** Extensões padrão quando o recomp não declara as suas. */
 export const ORIGIN_EXTENSIONS: Record<string, string[]> = {
   n64: ['z64', 'n64', 'v64'],
   snes: ['sfc', 'smc'],
-  nes: ['nes'],
+  nes: ['nes', 'fds', 'unf', 'unif'],
   gb: ['gb'],
   gbc: ['gbc', 'gb'],
   gba: ['gba'],
@@ -72,13 +70,15 @@ export const ORIGIN_EXTENSIONS: Record<string, string[]> = {
   xone: ['iso'],
   xseries: ['iso'],
   genesis: ['md', 'gen', 'bin', 'smd'],
-  s32x: ['32x'],
+  sms: ['sms'],
+  s32x: ['32x', 'bin'],
   gg: ['gg'],
   saturn: ['chd', 'cue', 'iso'],
   dc: ['chd', 'gdi', 'cdi'],
   arcade: ['zip'],
-  cdi: ['chd', 'cue', 'iso'],
-  amiga: ['adf', 'lha', 'ipf'],
+  cdi: ['chd', 'cue', 'bin', 'iso'],
+  amiga: ['adf', 'hdf', 'lha', 'ipf', 'dms'],
+  atari2600: ['a26', 'bin'],
   pce: ['pce', 'chd', 'cue']
 }
 
@@ -89,14 +89,23 @@ interface RawDeveloper {
   avatar?: string
 }
 
+interface RawTitle {
+  id?: string
+  name?: string
+  origin?: string
+  pick?: string
+  why?: string
+  pc?: string[]
+}
+
 interface RawCatalog {
   updated?: string
   apps?: Array<Record<string, any>>
   origins?: Array<{ id: string; name: string }>
   /** Perfis de desenvolvedores do RecompLauncher (`slug` → nome de exibição oficial). */
   developers?: RawDeveloper[] | Record<string, RawDeveloper>
-  /** Um por jogo: o recomp recomendado (`pick`) e o porquê (`why`, com a aprovação dos jogadores). */
-  titles?: Record<string, { pick?: string; why?: string }>
+  /** Um por jogo: nome oficial agrupado (`name`), recomp recomendado (`pick`) e o porquê (`why`). */
+  titles?: RawTitle[] | Record<string, RawTitle>
   /**
    * Recomps que pedem uma versão mínima do RecompLauncher (ex.: Longshot, Hookshot, Rekarina).
    * `min: 99.0.0` é o jeito do RecompLauncher de esconder (Android, ainda não lançados).
@@ -216,7 +225,7 @@ export function projectHost(
 }
 
 /** Sobe quando o formato normalizado muda: o cache antigo é baixado de novo, sem ETag. */
-const CACHE_SCHEMA = 26 // 26: marca noWindowsBuild (fila manual à espera da versão Windows); 25: recomps sem build Windows (Tomodachi LTD Recomp e outros) aparecem como não suportados em vez de sumir; 24: versões escritas com "v" ("v1.2.0", SuperNova1) entram nas versões pedidas; 23: arquivo que marca a pasta do jogo (romCheckFile, eboot.bin do PS4) e versão exigida pela atualização (romVersions); 22: atualização/DLC/addons citados no texto (contentFacts); 21: NVIDIA DLSS (nvidia-dlss) preenchido pelo Ghost; 20: arquivos extras escolhidos pelo usuário (manualInputs) em vez de bloquear o Instalar; 19: pasta com os pacotes do Switch (Age of Calamity, Cadence); 18: firmware do Switch opcional também é procurado (SMM2 DX); 17: bros35 (.nsp → pasta)
+const CACHE_SCHEMA = 29 // 29: executável da pasta do jogo de PC instalado (romFolderFile, ReSettlered IV: Exe/S4_Main.exe); 28: paridade completa das 38 plataformas do RecompLauncher (ordenação A→Z, extensões completas 32X/NES/Amiga/CD-i/SMS e registro unificado); 27: inclui origens pc/mobile/other (ex.: ReSettlered IV / The Settlers IV) + preserva about.name e officialTitles (titles[].name) para busca pelo nome oficial do jogo; 26: marca noWindowsBuild (fila manual à espera da versão Windows); 25: recomps sem build Windows (Tomodachi LTD Recomp e outros) aparecem como não suportados em vez de sumir; 24: versões escritas com "v" ("v1.2.0", SuperNova1) entram nas versões pedidas; 23: arquivo que marca a pasta do jogo (romCheckFile, eboot.bin do PS4) e versão exigida pela atualização (romVersions); 22: atualização/DLC/addons citados no texto (contentFacts); 21: NVIDIA DLSS (nvidia-dlss) preenchido pelo Ghost; 20: arquivos extras escolhidos pelo usuário (manualInputs) em vez de bloquear o Instalar; 19: pasta com os pacotes do Switch (Age of Calamity, Cadence); 18: firmware do Switch opcional também é procurado (SMM2 DX); 17: bros35 (.nsp → pasta)
 
 interface CatalogCache {
   schema?: number
@@ -268,6 +277,22 @@ const inputPlaceholders = (values: string[]) =>
  * "Your dump of Parasite Eve II (USA), disc 2 (…)" → "Parasite Eve II"; "Title Update 2 for Angry Birds
  * Trilogy." → "Angry Birds Trilogy". Texto genérico ("Disc 2") dá vazio: vale o nome do jogo principal.
  */
+/**
+ * Executável do jogo instalado citado no texto da entrada ("the folder that holds Exe/S4_Main.exe"), sem o instalador
+ * (setup_*.exe) nem o desinstalador. Volta com "/" entre as pastas.
+ */
+export function folderFileFromText(text: string): string | undefined {
+  for (const [, found] of text.matchAll(
+    /(?:^|[\s"'`(])((?:[A-Za-z0-9_.-]+[\\/])*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.exe)\b/gi
+  )) {
+    const path = found.replace(/\\/g, '/').replace(/^\.\//, '')
+    const name = path.split('/').pop() || ''
+    if (/^(setup|install|unins|vc_?redist|dxsetup)/i.test(name)) continue
+    return path
+  }
+  return undefined
+}
+
 export function nameFromLabel(label?: string): string | undefined {
   if (!label) return undefined
   let text = label
@@ -543,6 +568,13 @@ export function fromManifest(
     // Arquivo que marca a pasta do jogo (eboot.bin do PS4): com ele o Ghost acha a pasta certa dentro de um .zip/.7z.
     const checkFile = optionalText(check.file)
     if (checkFile && !/[\\/]/.test(checkFile)) entry.romCheckFile = checkFile
+    // Jogo de PC instalado (pasta): o texto cita o executável de dentro dela ("the folder that holds Exe/S4_Main.exe").
+    if (entry.romAcceptsFolder) {
+      const folderFile = folderFileFromText(
+        `${optionalText(game.help) || ''} ${entry.romLabel || ''}`
+      )
+      if (folderFile) entry.romFolderFile = folderFile
+    }
     const subTitleId =
       optionalText(manifestGame?.title_id) || optionalText(subGame?.title_id)
     const ids = [
@@ -1060,6 +1092,7 @@ function parseAbout(rawAbout: unknown): RecompEntry['about'] {
   if (!rawAbout || typeof rawAbout !== 'object') return undefined
   const about = rawAbout as Record<string, any>
   return {
+    name: optionalText(about.name),
     released: optionalText(about.released),
     developer: optionalText(about.developer),
     publisher: optionalText(about.publisher),
@@ -1204,11 +1237,31 @@ export function normalizeCatalog(raw: RawCatalog): {
       .filter(Boolean)
   )
   const entries: RecompEntry[] = []
-  // Aprovação dos jogadores e destaques do RecompLauncher ("Easy Setup · Most downloaded · 94% from players").
+  // Aprovação dos jogadores, destaques e nomes canônicos do RecompLauncher (`raw.titles`).
   const verdicts = new Map<string, string>()
-  for (const title of Object.values(raw.titles || {}))
-    if (typeof title?.pick === 'string' && typeof title.why === 'string')
+  const titleNameById = new Map<string, string>()
+  const titleNameByAppId = new Map<string, string>()
+  const rawTitles = Array.isArray(raw.titles)
+    ? raw.titles
+    : Object.values(raw.titles || {})
+  for (const title of rawTitles) {
+    if (!title || typeof title !== 'object') continue
+    if (typeof title.pick === 'string' && typeof title.why === 'string')
       verdicts.set(title.pick.replace(/^pc:/, ''), title.why)
+    const canonicalName =
+      typeof title.name === 'string' ? fixMojibake(title.name).trim() : ''
+    if (!canonicalName) continue
+    if (typeof title.id === 'string' && title.id.trim())
+      titleNameById.set(title.id.trim(), canonicalName)
+    if (typeof title.pick === 'string' && title.pick.trim())
+      titleNameByAppId.set(title.pick.replace(/^pc:/, ''), canonicalName)
+    if (Array.isArray(title.pc)) {
+      for (const appId of title.pc) {
+        if (typeof appId === 'string' && appId.trim())
+          titleNameByAppId.set(appId.replace(/^pc:/, ''), canonicalName)
+      }
+    }
+  }
   const seen = new Set<string>()
   for (const original of catalogApps(raw)) {
     const app = fixTextEncoding(original)
@@ -1217,8 +1270,6 @@ export function normalizeCatalog(raw: RawCatalog): {
     if (!app || typeof app.id !== 'string' || typeof app.repo !== 'string')
       continue
     const origin = String(app.origin || '')
-    // Arquivados e "em breve" continuam visíveis (o RecompLauncher também lista e às vezes recomenda).
-    if (SKIPPED_ORIGINS.has(origin)) continue
     const systems = asArray(app.systems)
     const rawPattern = app.assets?.windows
     // Sem build para Windows (só Linux/macOS/Android ou só código-fonte, ex.: Tomodachi LTD Recomp): o recomp
@@ -1259,22 +1310,38 @@ export function normalizeCatalog(raw: RawCatalog): {
         subGame && typeof subGame.origin === 'string'
           ? subGame.origin.trim()
           : ''
-      const entryOrigin =
-        subOriginRaw && !SKIPPED_ORIGINS.has(subOriginRaw)
-          ? subOriginRaw
-          : origin
+      const entryOrigin = subOriginRaw || origin
       const entryId = subId ? `${app.id}--${subId}` : app.id
       const details = projectDetails(app, verdicts.get(app.id))
       const subAbout = subGame?.about ? parseAbout(subGame.about) : undefined
+      const effectiveAbout = subAbout || details.about
+      const gameName = subGame
+        ? String(subGame.name).trim()
+        : String(app.game || app.about?.name || app.name || app.id)
+      const catalogTitleName = !subId
+        ? (typeof app.title === 'string'
+            ? titleNameById.get(app.title.trim())
+            : undefined) || titleNameByAppId.get(app.id)
+        : undefined
+      const officialTitles = [
+        ...new Set(
+          [effectiveAbout?.name, catalogTitleName].filter(
+            (title): title is string =>
+              Boolean(title && title.toLowerCase() !== gameName.toLowerCase())
+          )
+        )
+      ]
       const entry: RecompEntry = {
         id: entryId,
         name: String(app.name || app.id),
-        game: subGame
-          ? String(subGame.name).trim()
-          : String(app.game || app.about?.name || app.name || app.id),
+        game: gameName,
+        ...(officialTitles.length ? { officialTitles } : {}),
         systems: systems.map(String),
         origin: entryOrigin,
-        originName: originName.get(entryOrigin) || entryOrigin.toUpperCase(),
+        originName:
+          originName.get(entryOrigin) ||
+          RECOMP_ORIGIN_BY_ID[entryOrigin]?.name ||
+          entryOrigin.toUpperCase(),
         repo: app.repo,
         ...projectHost(app),
         tag: String(app.tag || ''),
@@ -1402,7 +1469,25 @@ export function normalizeCatalog(raw: RawCatalog): {
     }
   }
   reconcileMisnamedGameEntries(entries)
-  return { entries, origins }
+  const originListMap = new Map<string, { id: string; name: string }>()
+  for (const origin of origins) {
+    originListMap.set(origin.id, {
+      id: origin.id,
+      name: fixMojibake(origin.name).trim() || origin.id
+    })
+  }
+  for (const entry of entries) {
+    if (entry.origin && !originListMap.has(entry.origin)) {
+      originListMap.set(entry.origin, {
+        id: entry.origin,
+        name:
+          RECOMP_ORIGIN_BY_ID[entry.origin]?.name ||
+          entry.originName ||
+          entry.origin.toUpperCase()
+      })
+    }
+  }
+  return { entries, origins: sortRecompOrigins([...originListMap.values()]) }
 }
 
 /** Chave normalizada de título de jogo (ignora acentos, pontuação e sufixos de edição como "Nintendo Switch 2 Edition"). */
@@ -1529,6 +1614,11 @@ export class RecompCatalog {
       if (this.cache) this.readme.apply(this.cache.entries)
     }
     return this.cache
+  }
+
+  needsSchemaUpgrade(): boolean {
+    const current = this.current()
+    return Boolean(current && current.schema !== CACHE_SCHEMA)
   }
 
   isStale(): boolean {

@@ -2777,3 +2777,136 @@ it('deletes the full root game folder even when directory has stray quotes or ex
     service.snapshot().installations.find((i) => i.appName === 'gt7-sideload')
   ).toBeUndefined()
 })
+
+it('heals synthetic external game.id and missing pageUrl from .ghost-manifest.json so same-store updates succeed', async () => {
+  const gameDir = join(root, 'Graveyard Keeper 2')
+  const innerDir = join(gameDir, 'Graveyard Keeper 2')
+  const exePath = join(innerDir, 'GraveyardKeeper2.exe')
+  await mkdir(innerDir, { recursive: true })
+  await writeFile(exePath, 'exe')
+  await writeFile(
+    join(gameDir, '.ghost-manifest.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      ghostSignature: 'GHOST-VERIFIED-V1',
+      storeId: 'com.ghost.ankergames-source',
+      storeName: 'AnkerGames',
+      ghostAppId: 'external-06398321-6a50-4e20-9059-97dff3336e0e',
+      title: 'Graveyard Keeper 2',
+      version: 'v1.010',
+      sourceDate: '2026-10-14',
+      storePageUrl: 'https://ankergames.net/game/graveyard-keeper-2',
+      executableRelPath: 'Graveyard Keeper 2\\GraveyardKeeper2.exe',
+      installedAt: '2026-10-15T05:34:06.654Z'
+    })
+  )
+
+  games = [
+    {
+      app_name: 'external-06398321-6a50-4e20-9059-97dff3336e0e',
+      title: 'Graveyard Keeper 2',
+      runner: 'sideload',
+      install: {
+        executable: exePath,
+        install_path: gameDir,
+        platform: 'Windows',
+        is_dlc: false
+      },
+      is_installed: true,
+      version: 'v1.010'
+    }
+  ] as any[]
+  ;(service as any).state.installations.push({
+    id: '06398321-6a50-4e20-9059-97dff3336e0e',
+    appName: 'external-06398321-6a50-4e20-9059-97dff3336e0e',
+    game: {
+      id: 'external-06398321-6a50-4e20-9059-97dff3336e0e',
+      title: 'Graveyard Keeper 2',
+      providerId: 'com.ghost.ankergames-source',
+      providerName: 'AnkerGames',
+      platform: 'windows',
+      version: 'v1.010'
+    },
+    directory: gameDir,
+    executable: exePath,
+    installedAt: '2026-11-08T20:06:46.637Z',
+    autoBackup: true,
+    autoUpdate: true,
+    history: []
+  })
+
+  ;(service as any).lastHealTime = 0
+  const healed = service
+    .snapshot()
+    .installations.find(
+      (i) => i.id === '06398321-6a50-4e20-9059-97dff3336e0e'
+    )
+  expect(healed?.game.pageUrl).toBe(
+    'https://ankergames.net/game/graveyard-keeper-2'
+  )
+  expect(healed?.game.id).toBe(
+    'https://ankergames.net/game/graveyard-keeper-2'
+  )
+})
+
+it('never replaces the save folder chosen by the user when syncing all saves', async () => {
+  const installed = await install()
+  const chosen = installed.savePath!
+  expect(service.snapshot().installations[0].saveDetectionType).toBe('manual')
+  games = [{ ...(games[0] as object), runner: 'sideload' }]
+  const other = join(root, 'other-saves')
+  await mkdir(other)
+  await writeFile(join(other, 'slot.dat'), 'another game')
+  jest.spyOn(service, 'discoverSavePathEnhanced').mockResolvedValue({
+    path: other,
+    detectionType: 'user_profile',
+    details: 'other',
+    existsOnDisk: true,
+    hasFiles: true,
+    fileCount: 1,
+    totalBytes: 12
+  })
+  const result = await service.syncPiratasSaves()
+  expect(service.snapshot().installations[0].savePath).toBe(chosen)
+  expect(result.results[0]).toMatchObject({
+    savePath: chosen,
+    hasFiles: true,
+    backupCreated: true
+  })
+})
+
+it('looks for the saves again when the game closes and the mapped folder does not exist', async () => {
+  const installed = await install()
+  const found = join(root, 'vodka-saves')
+  await mkdir(found)
+  await writeFile(join(found, '0'), 'first save')
+  const state = (
+    service as unknown as { state: { installations: ExternalInstallation[] } }
+  ).state
+  const live = state.installations.find((item) => item.id === installed.id)!
+  live.savePath = join(root, 'guess-that-does-not-exist')
+  live.saveDetectionType = 'user_profile'
+  live.autoBackup = true
+  live.backupError = 'old error'
+  jest.spyOn(service, 'discoverSavePathEnhanced').mockResolvedValue({
+    path: found,
+    detectionType: 'vodka',
+    details: 'VODKA',
+    existsOnDisk: true,
+    hasFiles: true,
+    fileCount: 1,
+    totalBytes: 10
+  })
+  const before = service.snapshot().backups.length
+  for (const status of ['playing', 'done'] as const)
+    backendEvents.emit('gameStatusUpdate', {
+      appName: installed.appName,
+      runner: 'sideload',
+      status
+    })
+  for (let i = 0; i < 200 && live.backupError; i++)
+    await new Promise((done) => setTimeout(done, 10))
+  expect(live.savePath).toBe(found)
+  expect(live.backupError).toBeUndefined()
+  expect(service.snapshot().backups).toHaveLength(before + 1)
+})

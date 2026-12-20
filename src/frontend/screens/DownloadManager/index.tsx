@@ -1,6 +1,6 @@
 import './index.css'
 
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DMQueueElement, DownloadManagerState, GameInfo } from 'common/types'
 import { UpdateComponent } from 'frontend/components/UI'
@@ -12,7 +12,9 @@ import {
   faChevronDown,
   faChevronRight,
   faChevronLeft,
-  faCheckCircle
+  faCheckCircle,
+  faSyncAlt,
+  faDownload
 } from '@fortawesome/free-solid-svg-icons'
 import DownloadManagerItem from './components/DownloadManagerItem'
 import DownloadManagerSteamGridDB from './components/DownloadManagerSteamGridDB'
@@ -27,6 +29,8 @@ import type { RecompJob } from 'common/types/recomp'
 import { useExternalGames } from 'frontend/screens/ExternalGames/shared'
 import type { ExternalDownloadJob } from 'common/types/plugins'
 import { hasHelp } from 'frontend/hooks/hasHelp'
+import ContextProvider from 'frontend/state/ContextProvider'
+import UpdateQueueCard, { runGameUpdate } from './components/UpdateQueueCard'
 
 export default React.memo(function DownloadManager(): JSX.Element | null {
   const { t } = useTranslation()
@@ -49,6 +53,26 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         localStorage.getItem('ghost_dm_overflow_queue_collapsed') === 'true'
       )
     })
+
+  // "Na fila" e "Aguardando" também recolhem (lembrado entre aberturas).
+  const [isQueueCollapsed, setIsQueueCollapsed] = useState<boolean>(
+    () => localStorage.getItem('ghost_dm_queue_collapsed') === 'true'
+  )
+  const [isWaitingCollapsed, setIsWaitingCollapsed] = useState<boolean>(
+    () => localStorage.getItem('ghost_dm_waiting_collapsed') === 'true'
+  )
+  const toggleQueueCollapse = () => {
+    setIsQueueCollapsed((prev) => {
+      localStorage.setItem('ghost_dm_queue_collapsed', String(!prev))
+      return !prev
+    })
+  }
+  const toggleWaitingCollapse = () => {
+    setIsWaitingCollapsed((prev) => {
+      localStorage.setItem('ghost_dm_waiting_collapsed', String(!prev))
+      return !prev
+    })
+  }
 
   const toggleCompletedCollapse = () => {
     setIsCompletedCollapsed((prev) => {
@@ -103,23 +127,42 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
 
   useEffect(() => {
     setRefreshing(true)
+    // Desempenho: a fila é consultada a cada 2s, mas só atualiza a tela quando algo mudou de verdade.
+    // Antes cada consulta criava listas novas e redesenhava a página inteira (todos os cards) sem mudança.
+    let lastQueueKey = ''
+    let lastFinishedKey = ''
+    const applyQueue = (
+      elements: DMQueueElement[] | undefined,
+      nextState: DownloadManagerState,
+      finished?: DMQueueElement[]
+    ) => {
+      if (elements) {
+        const key = `${nextState}|${JSON.stringify(elements)}`
+        if (key !== lastQueueKey) {
+          lastQueueKey = key
+          if (nextState === 'idle') {
+            setCurrentElement(undefined)
+            setPlannendElements(elements)
+          } else {
+            setCurrentElement(elements[0] || undefined)
+            setPlannendElements([...elements.slice(1)])
+          }
+          setState(nextState)
+        }
+      }
+      if (finished) {
+        const key = JSON.stringify(finished)
+        if (key !== lastFinishedKey) {
+          lastFinishedKey = key
+          setFinishedElem(finished)
+        }
+      }
+    }
     const updateQueue = () => {
       window.api
         .getDMQueueInformation()
         .then(({ elements, state, finished }: DMQueue) => {
-          if (elements) {
-            if (state === 'idle') {
-              setCurrentElement(undefined)
-              setPlannendElements(elements)
-            } else {
-              setCurrentElement(elements[0] || undefined)
-              setPlannendElements([...elements.slice(1)])
-            }
-            setState(state)
-          }
-          if (finished) {
-            setFinishedElem(finished)
-          }
+          applyQueue(elements, state, finished)
           setRefreshing(false)
         })
     }
@@ -133,23 +176,14 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         state: DownloadManagerState,
         finished?: DMQueueElement[]
       ) => {
-        if (elements) {
-          if (state === 'idle') {
-            setCurrentElement(undefined)
-            setPlannendElements(elements)
-          } else {
-            setCurrentElement(elements[0] || undefined)
-            setPlannendElements([...elements.slice(1)])
-          }
-          setState(state)
-        }
-        if (finished) {
-          setFinishedElem(finished)
-        }
+        applyQueue(elements, state, finished)
       }
     )
 
-    const pollTimer = setInterval(updateQueue, 2000)
+    // Janela minimizada ou em segundo plano: não consulta (volta a consultar ao reaparecer).
+    const pollTimer = setInterval(() => {
+      if (!document.hidden) updateQueue()
+    }, 2000)
 
     return () => {
       removeHandleDMQueueInformation()
@@ -181,6 +215,12 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
       return false
     })
   }, [externalState.jobs])
+
+  // "Baixar mais tarde" fica na área Aguardando, separado de Baixando agora.
+  const waitingExternalJobs = React.useMemo(
+    () => activeExternalJobs.filter((j) => j.status === 'manual-wait'),
+    [activeExternalJobs]
+  )
 
   const activeExternalJobIds = React.useMemo(() => {
     return new Set(activeExternalJobs.map((j) => j.id))
@@ -268,7 +308,11 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
 
   useEffect(() => {
     window.api.getDMQueueInformation().then(({ finished }: DMQueue) => {
-      setFinishedElem(finished)
+      setFinishedElem((previous) =>
+        JSON.stringify(previous) === JSON.stringify(finished)
+          ? previous
+          : finished
+      )
     })
   }, [queueCards.length, currentElement?.params?.appName])
 
@@ -277,28 +321,39 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     downloadManagerStore.set('finished', [])
   }
 
-  const handleClearItem = (appName: string) => {
-    const filteredFinishedElem = finishedElem?.filter(
-      (e) => e.params.appName !== appName
-    )
-    setFinishedElem(filteredFinishedElem)
-    downloadManagerStore.set(
-      'finished',
-      filteredFinishedElem ? filteredFinishedElem : []
-    )
-  }
-
-  const doneElements =
-    (finishedElem?.length &&
-      [...finishedElem].sort((a, b) => {
-        // Sort by endTime
-        return (b.endTime || 0) - (a.endTime || 0)
-      })) ||
+  // Callbacks estáveis: os cards são memorizados e só redesenham quando os próprios dados mudam.
+  const handleClearItem = React.useCallback((appName: string) => {
+    setFinishedElem((previous) => {
+      const filteredFinishedElem = previous?.filter(
+        (e) => e.params.appName !== appName
+      )
+      downloadManagerStore.set(
+        'finished',
+        filteredFinishedElem ? filteredFinishedElem : []
+      )
+      return filteredFinishedElem
+    })
+  }, [])
+  const openCoverPicker = React.useCallback(
+    (game: GameInfo) => setSgdbGame(game),
     []
+  )
+
+  const doneElements = React.useMemo(
+    () =>
+      (finishedElem?.length &&
+        [...finishedElem].sort((a, b) => {
+          // Sort by endTime
+          return (b.endTime || 0) - (a.endTime || 0)
+        })) ||
+      [],
+    [finishedElem]
+  )
 
   type UnifiedQueueItem =
     | { type: 'official'; id: string; el: DMQueueElement }
     | { type: 'external'; id: string; job: ExternalDownloadJob }
+    | { type: 'update'; id: string; game: GameInfo }
 
   type UnifiedFinishedItem =
     | { type: 'official'; id: string; el: DMQueueElement; timestamp: number }
@@ -312,6 +367,129 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
 
   // Recomps concluídos (instalação, atualização, reconfiguração) vão para Concluídos.
   const recomp = useRecompDownloads()
+
+  // Atualizações pendentes (mesma detecção da Biblioteca: gameUpdates) entram em "Na fila".
+  const { gameUpdates, epic, gog, amazon, zoom, steam, sideloadedLibrary } =
+    useContext(ContextProvider)
+  const [dismissedUpdates, setDismissedUpdates] = useState<string[]>(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem('ghost_dm_dismissed_updates') || '[]'
+      ) as string[]
+    } catch {
+      return []
+    }
+  })
+  const saveDismissedUpdates = (next: string[]) => {
+    localStorage.setItem('ghost_dm_dismissed_updates', JSON.stringify(next))
+    setDismissedUpdates(next)
+  }
+  // Quem saiu da lista (X) volta quando surgir uma atualização nova depois desta.
+  useEffect(() => {
+    if (!gameUpdates) return
+    const kept = dismissedUpdates.filter((a) => gameUpdates.includes(a))
+    if (kept.length !== dismissedUpdates.length) saveDismissedUpdates(kept)
+  }, [gameUpdates])
+  const handleDismissUpdate = React.useCallback((appName: string) => {
+    setDismissedUpdates((previous) => {
+      if (previous.includes(appName)) return previous
+      const next = [...previous, appName]
+      localStorage.setItem('ghost_dm_dismissed_updates', JSON.stringify(next))
+      return next
+    })
+  }, [])
+
+  const pendingUpdateGames = React.useMemo(() => {
+    if (!gameUpdates?.length) return []
+    const busy = new Set<string>()
+    if (currentElement?.params?.appName) busy.add(currentElement.params.appName)
+    for (const el of plannendElements)
+      if (el?.params?.appName) busy.add(el.params.appName)
+    for (const job of [...activeExternalJobs, ...queuedExternalJobs]) {
+      if (job.old?.appName) busy.add(job.old.appName)
+      if (job.installationId) busy.add(`external-${job.installationId}`)
+    }
+    const busyRecomps = new Set(
+      [...recomp.runningJobs, ...recomp.queuedJobs].map((job) => job.id)
+    )
+    const seen = new Set<string>()
+    const all = [
+      ...(sideloadedLibrary || []),
+      ...(epic?.library || []),
+      ...(gog?.library || []),
+      ...(amazon?.library || []),
+      ...(zoom?.library || []),
+      ...(steam?.library || [])
+    ]
+    return all.filter((g) => {
+      if (!g?.app_name || seen.has(g.app_name)) return false
+      seen.add(g.app_name)
+      if (!g.is_installed || !gameUpdates.includes(g.app_name)) return false
+      // Lojas oficiais por conta (Xbox, EA, Ubisoft...) atualizam no launcher original.
+      if (g.accountProvider) return false
+      if (g.runner === 'sideload' && !g.install?.executable) return false
+      if (dismissedUpdates.includes(g.app_name) || busy.has(g.app_name))
+        return false
+      const recompId = g.install?.recompId
+      if (recompId && busyRecomps.has(recompId)) return false
+      return true
+    })
+  }, [
+    gameUpdates,
+    sideloadedLibrary,
+    epic?.library,
+    gog?.library,
+    amazon?.library,
+    zoom?.library,
+    steam?.library,
+    dismissedUpdates,
+    currentElement?.params?.appName,
+    plannendElements,
+    activeExternalJobs,
+    queuedExternalJobs,
+    recomp.runningJobs,
+    recomp.queuedJobs
+  ])
+
+  const [updatingAll, setUpdatingAll] = useState(false)
+  const handleUpdateAll = async () => {
+    if (updatingAll) return
+    setUpdatingAll(true)
+    try {
+      // Um por vez: jogos do Ghost abrem a escolha da fonte e o próximo espera ela fechar.
+      for (const game of pendingUpdateGames) {
+        try {
+          await runGameUpdate(game)
+        } catch (error) {
+          console.error('Erro ao atualizar', game.title, error)
+        }
+      }
+    } finally {
+      setUpdatingAll(false)
+    }
+  }
+
+  const [startingAllWaiting, setStartingAllWaiting] = useState(false)
+  const handleStartAllWaiting = async () => {
+    if (startingAllWaiting) return
+    setStartingAllWaiting(true)
+    try {
+      for (const job of waitingExternalJobs) {
+        try {
+          await window.api.externalGamesAction({
+            type: 'start-manual',
+            jobId: job.id
+          })
+        } catch (error) {
+          console.error('Erro ao iniciar download', job.game.title, error)
+        }
+      }
+      await recomp.startAllWaiting()
+      await refreshExternal()
+    } finally {
+      setStartingAllWaiting(false)
+    }
+  }
 
   const unifiedQueueItems: UnifiedQueueItem[] = React.useMemo(() => {
     const items: UnifiedQueueItem[] = []
@@ -331,12 +509,13 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         job
       })
     }
+    for (const game of pendingUpdateGames) {
+      items.push({ type: 'update', id: `update-${game.app_name}`, game })
+    }
     return items
-  }, [queueCards, queuedExternalJobs, isExternalDuplicate])
+  }, [queueCards, queuedExternalJobs, isExternalDuplicate, pendingUpdateGames])
 
-  const isAdaptive4Quad = unifiedQueueItems.length > 3
-  const topQueueItems = unifiedQueueItems.slice(0, 3)
-  const overflowQueueItems = unifiedQueueItems.slice(3)
+  // "Na fila" é uma lista só (o antigo "Restante da fila" foi juntado aqui): rola dentro da coluna.
 
   const unifiedFinishedItems: UnifiedFinishedItem[] = React.useMemo(() => {
     const items: UnifiedFinishedItem[] = []
@@ -353,7 +532,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         type: 'external',
         id: `external-${job.id}`,
         job,
-        timestamp: new Date(job.createdAt).getTime() || 0
+        timestamp: new Date(job.completedAt || job.createdAt).getTime() || 0
       })
     }
     for (const job of recomp.doneJobs) {
@@ -399,12 +578,14 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
       cancelled: 8
     }
 
-    const sortedJobs = [...activeExternalJobs].sort((a, b) => {
-      const pA = statusPriority[a.status] || 99
-      const pB = statusPriority[b.status] || 99
-      if (pA !== pB) return pA - pB
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    })
+    const sortedJobs = activeExternalJobs
+      .filter((j) => j.status !== 'manual-wait')
+      .sort((a, b) => {
+        const pA = statusPriority[a.status] || 99
+        const pB = statusPriority[b.status] || 99
+        if (pA !== pB) return pA - pB
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      })
 
     for (const job of sortedJobs) {
       items.push({
@@ -417,7 +598,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     return items
   }, [currentElement, activeExternalJobs, isExternalDuplicate])
 
-  const isMultiActiveLayout = unifiedActiveItems.length + recomp.count > 2
+  const isMultiActiveLayout = unifiedActiveItems.length + recomp.activeCount > 2
 
   const headerAppName = React.useMemo(() => {
     if (unifiedActiveItems.length === 0) return ''
@@ -460,21 +641,27 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
     await refreshExternal()
   }
 
-  const handleDismissExternalFinished = async (jobId: string) => {
-    await window.api.externalGamesAction({ type: 'dismiss', jobId })
-    await refreshExternal()
-  }
+  const handleDismissExternalFinished = React.useCallback(
+    async (jobId: string) => {
+      await window.api.externalGamesAction({ type: 'dismiss', jobId })
+      await refreshExternal()
+    },
+    [refreshExternal]
+  )
 
-  const handleCancelExternalQueue = async (jobId: string) => {
-    await window.api.externalGamesAction({ type: 'dismiss', jobId })
-    await refreshExternal()
-  }
+  const handleCancelExternalQueue = handleDismissExternalFinished
 
   const renderActiveCards = () => {
     // Recomps (download, instalação, recompilação, "Precisa preparar" e falhas) também ficam em Baixando agora.
-    const recompCards = <RecompDownloadCards key="recomps" model={recomp} />
+    const recompCards = (
+      <RecompDownloadCards key="recomps" model={recomp} section="active" />
+    )
     if (unifiedActiveItems.length === 0) {
-      return recomp.count ? recompCards : <DownloadManagerItem current={true} />
+      return recomp.activeCount ? (
+        recompCards
+      ) : (
+        <DownloadManagerItem current={true} />
+      )
     }
     return [
       recompCards,
@@ -486,7 +673,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               element={item.el}
               current={true}
               state={state}
-              onOpenCoverPicker={(game) => setSgdbGame(game)}
+              onOpenCoverPicker={openCoverPicker}
             />
           )
         }
@@ -502,13 +689,22 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
   }
 
   const renderQueueItem = (item: UnifiedQueueItem) => {
+    if (item.type === 'update') {
+      return (
+        <UpdateQueueCard
+          key={item.id}
+          game={item.game}
+          onDismiss={handleDismissUpdate}
+        />
+      )
+    }
     if (item.type === 'official') {
       return (
         <DownloadManagerItem
           key={item.id}
           element={item.el}
           current={false}
-          onOpenCoverPicker={(game) => setSgdbGame(game)}
+          onOpenCoverPicker={openCoverPicker}
         />
       )
     }
@@ -529,7 +725,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
           element={item.el}
           current={false}
           handleClearItem={handleClearItem}
-          onOpenCoverPicker={(game) => setSgdbGame(game)}
+          onOpenCoverPicker={openCoverPicker}
         />
       )
     }
@@ -543,6 +739,102 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
         installations={externalState.installations}
         onDismiss={handleDismissExternalFinished}
       />
+    )
+  }
+
+  // Ações do cabeçalho de "Na fila": Atualizar todos (quando há atualização pendente) e Recolher.
+  const renderQueueHeaderActions = (
+    onCollapse: () => void,
+    collapsed = false
+  ) => (
+    <div className="dmHeaderActions">
+      {pendingUpdateGames.length > 0 && (
+        <button
+          type="button"
+          className="dmCollapseHeaderBtn dmHeaderNeonBtn"
+          disabled={updatingAll}
+          onClick={() => void handleUpdateAll()}
+          title={`Atualizar os ${pendingUpdateGames.length} jogo(s) e recomp(s) com atualização pendente`}
+        >
+          <FontAwesomeIcon icon={faSyncAlt} spin={updatingAll} />
+          <span>{updatingAll ? 'Atualizando…' : 'Atualizar todos'}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        className="dmCollapseHeaderBtn"
+        onClick={onCollapse}
+        title={
+          collapsed
+            ? t('queue.label.expand_queue', 'Expandir Fila')
+            : t('queue.label.collapse', 'Recolher')
+        }
+      >
+        <FontAwesomeIcon icon={collapsed ? faChevronRight : faChevronDown} />
+        <span>{collapsed ? 'Expandir' : 'Recolher'}</span>
+      </button>
+    </div>
+  )
+
+  const waitingTotal = recomp.waitingCount + waitingExternalJobs.length
+  const canStartWaiting =
+    waitingExternalJobs.length > 0 ||
+    recomp.manualItems.length > 0 ||
+    recomp.prepareCards.some((card) => Boolean(card.installed.rom))
+
+  // Aguardando: o que espera o usuário mandar baixar/instalar (Baixar mais tarde, fila manual de recomps,
+  // "Precisa preparar") e recomps esperando a vez. Separado de Baixando agora.
+  // Fica na coluna da esquerda; só vai para a direita quando "Na fila" está vazia.
+  const waitingOnRight = unifiedQueueItems.length === 0
+  const renderWaitingSection = () => {
+    if (!waitingTotal) return null
+    return (
+      <div className="downloadManagerWaitingSection">
+        <div className="downloadManagerSectionHeader">
+          <h5 className="downloadManagerSectionTitle">
+            {t('queue.label.waiting', 'AGUARDANDO')} ({waitingTotal})
+          </h5>
+          <div className="dmHeaderActions">
+            {canStartWaiting && (
+              <button
+                type="button"
+                className="dmCollapseHeaderBtn dmHeaderNeonBtn"
+                disabled={startingAllWaiting}
+                onClick={() => void handleStartAllWaiting()}
+                title="Iniciar o download e a instalação de todos os itens em espera"
+              >
+                <FontAwesomeIcon icon={faDownload} />
+                <span>
+                  {startingAllWaiting ? 'Iniciando…' : 'Baixar todos'}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="dmCollapseHeaderBtn"
+              onClick={toggleWaitingCollapse}
+              title={isWaitingCollapsed ? 'Expandir' : 'Recolher'}
+            >
+              <FontAwesomeIcon
+                icon={isWaitingCollapsed ? faChevronRight : faChevronDown}
+              />
+              <span>{isWaitingCollapsed ? 'Expandir' : 'Recolher'}</span>
+            </button>
+          </div>
+        </div>
+        {!isWaitingCollapsed && (
+          <div className="dmWaitingCardsList">
+            <RecompDownloadCards model={recomp} section="waiting" />
+            {waitingExternalJobs.map((job) => (
+              <ExternalActiveCard
+                key={`waiting-${job.id}`}
+                job={job}
+                onRefresh={refreshExternal}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     )
   }
 
@@ -608,7 +900,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
             <div className="downloadManagerSectionHeader">
               <h5 className="downloadManagerSectionTitle">
                 {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
-                {unifiedActiveItems.length + recomp.count})
+                {unifiedActiveItems.length + recomp.activeCount})
               </h5>
             </div>
             <div className="dmActiveCardsGrid">{renderActiveCards()}</div>
@@ -626,8 +918,9 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                     : 'dmBothOpen'
             }`}
           >
-            {/* Bloco Inferior Esquerdo: Concluídos */}
+            {/* Bloco Inferior Esquerdo: Aguardando (preferência) + Concluídos */}
             <div className="dmBottomSection dmBottomCompletedCol">
+              {!waitingOnRight && renderWaitingSection()}
               {isCompletedCollapsed ? (
                 <button
                   type="button"
@@ -713,9 +1006,11 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               )}
             </div>
 
-            {/* Bloco Inferior Direito: Na Fila + Restante da Fila abaixo */}
+            {/* Bloco Inferior Direito: Na Fila (ou Aguardando, quando a fila está vazia) */}
             <div className="dmBottomSection dmBottomOverflowCol">
-              {isOverflowQueueCollapsed ? (
+              {waitingOnRight && renderWaitingSection()}
+              {waitingOnRight &&
+              waitingTotal > 0 ? null : isOverflowQueueCollapsed ? (
                 <button
                   type="button"
                   className="dmCollapsedTab"
@@ -741,238 +1036,17 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                     <div className="downloadManagerSectionHeader">
                       <h5 className="downloadManagerSectionTitle">
                         {t('queue.label.queued', 'NA FILA')} (
-                        {isAdaptive4Quad
-                          ? `3/${unifiedQueueItems.length}`
-                          : unifiedQueueItems.length}
-                        )
+                        {unifiedQueueItems.length})
                       </h5>
+                      {renderQueueHeaderActions(toggleOverflowQueueCollapse)}
                     </div>
-                    <div className="downloadManagerQueueList dmQueueTop3List">
-                      {(isAdaptive4Quad ? topQueueItems : unifiedQueueItems)
-                        .length > 0 ? (
-                        (isAdaptive4Quad
-                          ? topQueueItems
-                          : unifiedQueueItems
-                        ).map(renderQueueItem)
+                    <div className="downloadManagerQueueList">
+                      {unifiedQueueItems.length > 0 ? (
+                        unifiedQueueItems.map(renderQueueItem)
                       ) : (
                         <DownloadManagerItem current={false} />
                       )}
                     </div>
-                  </div>
-
-                  {/* Sub-bloco 2: Restante da Fila posicionado logo abaixo de Na Fila */}
-                  {isAdaptive4Quad && overflowQueueItems.length > 0 && (
-                    <div
-                      className="downloadManagerColumn"
-                      style={{ width: '100%', marginTop: '14px' }}
-                    >
-                      <div className="downloadManagerSectionHeader">
-                        <h5 className="downloadManagerSectionTitle">
-                          {t('queue.label.remaining_queue', 'RESTANTE DA FILA')}{' '}
-                          ({overflowQueueItems.length})
-                        </h5>
-                        <button
-                          type="button"
-                          className="dmCollapseHeaderBtn"
-                          onClick={toggleOverflowQueueCollapse}
-                          title={t('queue.label.collapse', 'Recolher')}
-                        >
-                          <FontAwesomeIcon icon={faChevronDown} />
-                          <span>Recolher</span>
-                        </button>
-                      </div>
-                      <div
-                        className={`downloadManagerQueueList dmOverflowQueueList ${
-                          isCompletedCollapsed
-                            ? 'dmGridFullWidth'
-                            : 'dmGridHalfWidth'
-                        }`}
-                      >
-                        {overflowQueueItems.map(renderQueueItem)}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : isAdaptive4Quad ? (
-        <div className="downloadManagerAdaptiveContainer">
-          {/* Top Row: Fixo e Intocável */}
-          <div className="downloadManagerSplitGrid dmTopFixedGrid">
-            {/* Topo Esquerdo: Baixando Agora */}
-            <div className="downloadManagerColumn">
-              <div className="downloadManagerSectionHeader">
-                <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
-                  {unifiedActiveItems.length + recomp.count})
-                </h5>
-              </div>
-              <div className="downloadManagerActiveWrapper">
-                {renderActiveCards()}
-              </div>
-            </div>
-
-            {/* Topo Direito: Primeiros 3 Jogos da Fila */}
-            <div className="downloadManagerColumn">
-              <div className="downloadManagerSectionHeader">
-                <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.queued', 'NA FILA')} (3/
-                  {unifiedQueueItems.length})
-                </h5>
-              </div>
-              <div className="downloadManagerQueueList dmQueueTop3List">
-                {topQueueItems.map(renderQueueItem)}
-              </div>
-            </div>
-          </div>
-
-          {/* Linha Inferior: Concluídos e Restante da Fila com Recolhimento e Troca de Área */}
-          <div
-            className={`downloadManagerBottomAdaptiveRow ${
-              isCompletedCollapsed && isOverflowQueueCollapsed
-                ? 'dmBothCollapsed'
-                : isCompletedCollapsed
-                  ? 'dmCompletedCollapsed'
-                  : isOverflowQueueCollapsed
-                    ? 'dmOverflowCollapsed'
-                    : 'dmBothOpen'
-            }`}
-          >
-            {/* Bloco Inferior Esquerdo: Concluídos */}
-            <div className="dmBottomSection dmBottomCompletedCol">
-              {isCompletedCollapsed ? (
-                <button
-                  type="button"
-                  className="dmCollapsedTab"
-                  onClick={toggleCompletedCollapse}
-                  title={t(
-                    'queue.label.expand_completed',
-                    'Expandir Concluídos'
-                  )}
-                >
-                  <FontAwesomeIcon
-                    icon={faChevronRight}
-                    className="dmTabIcon"
-                  />
-                  <span className="dmTabLabel">
-                    {finishedTitle} ({unifiedFinishedItems.length})
-                  </span>
-                  <span className="dmTabHint">
-                    {t('queue.label.click_to_expand', 'Clique para expandir')}
-                  </span>
-                </button>
-              ) : (
-                <div className="dmBottomCardContainer">
-                  <div className="downloadManagerSectionHeader">
-                    <h5 className="downloadManagerSectionTitle">
-                      {finishedTitle} ({unifiedFinishedItems.length})
-                    </h5>
-                    <div className="dmHeaderActions">
-                      {!!unifiedFinishedItems.length && (
-                        <button
-                          type="button"
-                          className="downloadManagerClearButton dmSmallClearBtn"
-                          onClick={() => void handleClearAllFinished()}
-                          title={t('queue.label.clear', 'Limpar Histórico')}
-                        >
-                          <span>{t('queue.label.clear', 'Limpar')}</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="dmCollapseHeaderBtn"
-                        onClick={toggleCompletedCollapse}
-                        title={t('queue.label.collapse', 'Recolher')}
-                      >
-                        <FontAwesomeIcon icon={faChevronDown} />
-                        <span>Recolher</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {unifiedFinishedItems.length > 0 ? (
-                    <div
-                      className={`downloadManagerFinishedGrid ${
-                        isOverflowQueueCollapsed
-                          ? 'dmGridFullWidth'
-                          : 'dmGridHalfWidth'
-                      }`}
-                    >
-                      {unifiedFinishedItems.map(renderFinishedItem)}
-                    </div>
-                  ) : (
-                    <div className="dmEmptyCompletedCard">
-                      <div className="dmEmptyCompletedIcon">
-                        <FontAwesomeIcon icon={faCheckCircle} />
-                      </div>
-                      <div className="dmEmptyCompletedText">
-                        <span className="dmEmptyCompletedTitle">
-                          {t(
-                            'queue.empty.finished_title',
-                            'Nenhum download concluído ainda'
-                          )}
-                        </span>
-                        <span className="dmEmptyCompletedSub">
-                          {t(
-                            'queue.empty.finished_sub',
-                            'Os jogos finalizados aparecerão aqui com acesso rápido para jogar.'
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Bloco Inferior Direito: Restante da Fila (>3 cards) */}
-            <div className="dmBottomSection dmBottomOverflowCol">
-              {isOverflowQueueCollapsed ? (
-                <button
-                  type="button"
-                  className="dmCollapsedTab"
-                  onClick={toggleOverflowQueueCollapse}
-                  title={t(
-                    'queue.label.expand_queue',
-                    'Expandir Restante da Fila'
-                  )}
-                >
-                  <FontAwesomeIcon icon={faChevronLeft} className="dmTabIcon" />
-                  <span className="dmTabLabel">
-                    {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} (
-                    {overflowQueueItems.length})
-                  </span>
-                  <span className="dmTabHint">
-                    {t('queue.label.click_to_expand', 'Clique para expandir')}
-                  </span>
-                </button>
-              ) : (
-                <div className="downloadManagerColumn dmBottomCardContainer">
-                  <div className="downloadManagerSectionHeader">
-                    <h5 className="downloadManagerSectionTitle">
-                      {t('queue.label.remaining_queue', 'RESTANTE DA FILA')} (
-                      {overflowQueueItems.length})
-                    </h5>
-                    <button
-                      type="button"
-                      className="dmCollapseHeaderBtn"
-                      onClick={toggleOverflowQueueCollapse}
-                      title={t('queue.label.collapse', 'Recolher')}
-                    >
-                      <FontAwesomeIcon icon={faChevronDown} />
-                      <span>Recolher</span>
-                    </button>
-                  </div>
-                  <div
-                    className={`downloadManagerQueueList dmOverflowQueueList ${
-                      isCompletedCollapsed
-                        ? 'dmGridFullWidth'
-                        : 'dmGridHalfWidth'
-                    }`}
-                  >
-                    {overflowQueueItems.map(renderQueueItem)}
                   </div>
                 </div>
               )}
@@ -980,7 +1054,7 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
           </div>
         </div>
       ) : (
-        /* Layout Clássico quando Fila <= 3 */
+        /* Layout Clássico (Na fila numa lista só) */
         <>
           <div className="downloadManagerSplitGrid">
             {/* Coluna Esquerda: Baixando Agora */}
@@ -988,29 +1062,41 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
               <div className="downloadManagerSectionHeader">
                 <h5 className="downloadManagerSectionTitle">
                   {t('queue.label.downloading_now', 'BAIXANDO AGORA')} (
-                  {unifiedActiveItems.length + recomp.count})
+                  {unifiedActiveItems.length + recomp.activeCount})
                 </h5>
               </div>
               <div className="downloadManagerActiveWrapper">
                 {renderActiveCards()}
               </div>
+              {!waitingOnRight && renderWaitingSection()}
             </div>
 
-            {/* Coluna Direita: Na Fila */}
+            {/* Coluna Direita: Na Fila (ou Aguardando, quando a fila está vazia) */}
             <div className="downloadManagerColumn">
-              <div className="downloadManagerSectionHeader">
-                <h5 className="downloadManagerSectionTitle">
-                  {t('queue.label.queued', 'NA FILA')} (
-                  {unifiedQueueItems.length})
-                </h5>
-              </div>
-              <div className="downloadManagerQueueList">
-                {unifiedQueueItems.length > 0 ? (
-                  unifiedQueueItems.map(renderQueueItem)
-                ) : (
-                  <DownloadManagerItem current={false} />
-                )}
-              </div>
+              {waitingOnRight && renderWaitingSection()}
+              {!(waitingOnRight && waitingTotal > 0) && (
+                <>
+                  <div className="downloadManagerSectionHeader">
+                    <h5 className="downloadManagerSectionTitle">
+                      {t('queue.label.queued', 'NA FILA')} (
+                      {unifiedQueueItems.length})
+                    </h5>
+                    {renderQueueHeaderActions(
+                      toggleQueueCollapse,
+                      isQueueCollapsed
+                    )}
+                  </div>
+                  {!isQueueCollapsed && (
+                    <div className="downloadManagerQueueList">
+                      {unifiedQueueItems.length > 0 ? (
+                        unifiedQueueItems.map(renderQueueItem)
+                      ) : (
+                        <DownloadManagerItem current={false} />
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
 
@@ -1020,18 +1106,44 @@ export default React.memo(function DownloadManager(): JSX.Element | null {
                 <h5 className="downloadManagerSectionTitle">
                   {finishedTitle} ({unifiedFinishedItems.length})
                 </h5>
-                <button
-                  type="button"
-                  className="downloadManagerClearButton"
-                  onClick={() => void handleClearAllFinished()}
-                  title={t('queue.label.clear', 'Limpar Histórico')}
-                >
-                  <span>{t('queue.label.clear', 'Limpar Histórico')}</span>
-                </button>
+                <div className="dmHeaderActions">
+                  <button
+                    type="button"
+                    className="downloadManagerClearButton"
+                    onClick={() => void handleClearAllFinished()}
+                    title={t('queue.label.clear', 'Limpar Histórico')}
+                  >
+                    <span>{t('queue.label.clear', 'Limpar Histórico')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="dmCollapseHeaderBtn"
+                    onClick={toggleCompletedCollapse}
+                    title={
+                      isCompletedCollapsed
+                        ? t(
+                            'queue.label.expand_completed',
+                            'Expandir Concluídos'
+                          )
+                        : t('queue.label.collapse', 'Recolher')
+                    }
+                  >
+                    <FontAwesomeIcon
+                      icon={
+                        isCompletedCollapsed ? faChevronRight : faChevronDown
+                      }
+                    />
+                    <span>
+                      {isCompletedCollapsed ? 'Expandir' : 'Recolher'}
+                    </span>
+                  </button>
+                </div>
               </div>
-              <div className="downloadManagerFinishedGrid">
-                {unifiedFinishedItems.map(renderFinishedItem)}
-              </div>
+              {!isCompletedCollapsed && (
+                <div className="downloadManagerFinishedGrid">
+                  {unifiedFinishedItems.map(renderFinishedItem)}
+                </div>
+              )}
             </div>
           )}
         </>

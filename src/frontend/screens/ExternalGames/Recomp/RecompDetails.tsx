@@ -1,5 +1,9 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faLayerGroup } from '@fortawesome/free-solid-svg-icons'
+import {
+  recompCanonicalTitleKey,
+  recompEntryMatchesGameTitle
+} from 'common/recompSearch'
 import type { GhostSearchResult } from 'common/types/plugins'
 import type { RecompListItem, RecompState } from 'common/types/recomp'
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
@@ -43,12 +47,7 @@ const shortDate = (value?: string) => {
 
 /** Normaliza o jogo original para juntar as versões (recomps diferentes do mesmo jogo). */
 export const recompGameKey = (item: RecompListItem) =>
-  (item.game || item.name)
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
+  recompCanonicalTitleKey(item.game || item.name)
 
 /** Recomp no formato de resultado de loja, para o painel "Detalhes do jogo". */
 export function recompAsSearchResult(item: RecompListItem): GhostSearchResult {
@@ -148,26 +147,9 @@ export const recompSourceCard = (item: RecompListItem): GhostSearchResult => ({
   cracker: undefined
 })
 
-const titleWords = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .split(' ')
-    .filter(Boolean)
-
 /** O recomp é do mesmo jogo que este título de loja? */
 export function recompMatchesTitle(item: RecompListItem, title: string) {
-  const game = recompGameKey(item).split(' ').filter(Boolean)
-  const words = titleWords(title)
-  return (
-    game.length > 0 &&
-    words.length > 0 &&
-    (game.every((word) => words.includes(word)) ||
-      words.every((word) => game.includes(word)))
-  )
+  return recompEntryMatchesGameTitle(item, title)
 }
 
 type Props = {

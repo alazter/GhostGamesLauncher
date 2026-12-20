@@ -1,4 +1,4 @@
-# Review das Alterações - 14/12/2026
+# Review das Alterações - 20/12/2026
 
 Compilado de todas as modificações de estilo, alinhamento, estrutura e novas funcionalidades aplicadas no Ghost Games Launcher hoje e nas últimas sessões.
 
@@ -1158,6 +1158,40 @@ Compilado de todas as modificações de estilo, alinhamento, estrutura e novas f
   - **Isolamento `recompdata` & Filtro de Lixo em Backups de Saves (`userDirs.test.ts`, `saveJunk.test.ts`, `externalFiles.ts`)**: `recompUserDirs()` direciona `Local`/`Roaming`/`Temp` para `<install>/recompdata`, `expandWildcard()` resolve caminhos com curingas (`user*/save`), e `isNotSaveFile()` exclui logs, shader/driver caches, dumps de crash, executáveis e locks dos backups de saves.
   - **Protocolo Permanente `"boa noite"` (Regra Canônica 199)**: Formalizado em `.agents/AGENTS.md` e nas Skills centrais (`regras.md`) que todo `"boa noite"` executa atualização documental, validação técnica, commit, push da branch diária, merge e push na `main`.
   - **Qualidade & Testes**: `pnpm run codecheck` (0 erros TypeScript) e 4/4 suítes Jest aprovadas (151/151 testes: `recomp.test.ts`, `userDirs.test.ts`, `saveJunk.test.ts`, `externalGames.test.ts`).
+
+---
+
+### 78. Releases `v0.5.2-beta` e `v0.5.3-beta`: Atalho de Gamepad (2–3 Botões), `NoCrypto` 3DS, Catálogo Kryoto, RetroVault & Vimm's Lair, Downloads ↔ Painel do Jogo e Fontes Externas (Conquistas 292 a 304)
+* **Problema:** Jogos em tela cheia (especialmente Recomps) precisavam de atalho nativo configurável pelo controle para encerramento; ROMs 3DS descriptografadas sem bit `NoCrypto` travavam em builders; o catálogo Kryoto SPA não carregava todas as entradas; cards de Downloads não abriam direto o painel do jogo; e AstralGames/DataNodes sofriam bloqueios em novos domínios de download.
+* **Solução:**
+  - **Atalho Configurável no Gamepad (Conquista 304)**: Combinação de 2 ou 3 botões por jogo ou global (`gamepadExitCombo.ts`, `gamepadExitWatcher.ts`, `GamepadExitShortcutSection.tsx`) com motor duplo nativo (`XInputGetState` oficial sem botão fantasma `Guide` + WGI a 25 Hz) e atalhos rápidos (`Select + Start`, `L3 + R3`, `LB + RB + Start`).
+  - **Normalização `NoCrypto` 3DS & Fontes Retrô (`recomp/roms.ts`, `RetroVault`, `Vimm's Lair`, Conquista 303)**: Detecção validada pelos 3 hashes SHA-256 de `ExHeader`/`ExeFS`/`RomFS` corrigindo em cópia isolada (`recompdata/rom-fixed`) dumps `.3ds`/`.cci`/`.cxi` sem o bit `0x04`.
+  - **Catálogo Kryoto, AstralGames, DataNodes e Atribuição Piratas (Conquistas 293–296, 301–302)**: Catálogo completo de ~4.806 jogos via `/api/games/cards` no Kryoto, liberação de `*.zeppla.online`/`pearcrypt.lol`/`mocha.my` + clique automático no AstralGames, relay `tunnel5.dlproxy.uk` no DataNodes, preservação de realocação de loja para Recomps/ZeiGames/Ziperto/WiiUDownloader/ORBISPatches e logos oficiais no card Versão/Loja.
+  - **Navegação 1-Clique Downloads ↔ Painel do Jogo, Cards Coloridos & Ícones Git (Conquistas 297–300)**: Clique em qualquer card de Downloads abre direto `HeroPanel` + `InlineGameSettings` com botão circular **Voltar para Downloads**; links de Recomps abrem direto **Detalhes do Jogo**; ícones GitHub/GitLab/Codeberg/Bitbucket/Forgejo/Gitea; e cards coloridos suaves (Recomps azul / ROMs violeta).
+
+### 79. Recomps Universais: Caminhos Não-ASCII no Windows, Atualização na Mesma Loja, Catálogo Completo (3.443 Entradas), Busca Oficial e Paridade das 38 Plataformas (Conquistas 305 a 308)
+* **Problema:** Caminhos Windows com caracteres não-ASCII (`™`, `®`, acentos) quebravam executáveis sem manifesto UTF-8; jogos externos reconstituídos (`external-<uuid>`) eram barrados na atualização da mesma loja; projetos PC/Mobile/Other ficavam ocultos do catálogo Recomp; e o seletor de plataformas não cobria todas as 38 plataformas oficiais do RecompLauncher.
+* **Solução:**
+  - **Compatibilidade Automática Não-ASCII no Windows (`recomp/asciiPath.ts`, Conquista 305)**: `ensureAsciiPathForWindows()` expõe ROMs, updates, DLCs e chaves em caminhos 100% ASCII dentro de `recompdata/ascii-inputs/` (junction, hard link, symlink ou cópia atômica validada por `.ghost-source`) sem tocar na pasta de ROMs.
+  - **Atualização na Mesma Loja para Jogos Reconstituídos (`externalPolicy.ts`, `externalGames.ts`, `pluginManager.ts`, Conquista 306)**: Validação por ID, URL canônica (`normalizeExternalGameUrl`), `availableUpdate` confirmado ou título/edição normalizados, com restauração automática de `pageUrl`/`game.id` em `healInstallations()`.
+  - **Catálogo Recomp Completo (3.443 Entradas) & Busca Inteligente (`recompSearch.ts`, `recomp/catalog.ts`, `pcGameFolder.test.ts`, Conquista 307)**: Liberação de ~523 projetos PC/Mobile/Other (`ReSettlered IV`, `OpenAoK`, `JSettlers`, `DX RUST`), busca com equivalência romano ↔ arábico (`IV` ↔ `4`), `&` ↔ `and`, artigo `The` opcional e blindagem contra varredura de ROMs de console em projetos PC/Mobile.
+  - **Paridade das 38 Plataformas Oficiais (`recompOrigins.ts`, `recompLabel.ts`, `RecompPlatformLogo.tsx`, `RecompPanel.tsx`, Conquista 308)**: Registro canônico A→Z cobrindo todas as 38 plataformas oficiais do RecompLauncher (`32X`, `PC`, `Mobile`, `Xbox One`, `Xbox Series X|S`, `Amiga`, `Atari 2600`, `CD-i`, `TurboGrafx-16`, `Virtual Boy`, `PlayStation 5`, etc.) com ícones SVG dedicados (`CACHE_SCHEMA = 28`).
+
+### 80. Atualizador Seguro dos 4 Motores Nativos, Empacotamento Auto-Sincronizado e Acelerador Multi-DNS + Stall-Guard de CDN da GOG (Conquistas 309 a 312)
+* **Problema:** Downloads da GOG travavam em `0.50 MiB/s → 0.00 MiB/s` (até 280s seguidos) devido ao gargalo do `gogdl v1.3.0` e a edges congestionados do CDN G-Core (`92.223.12.254`), podendo até gerar falsas instalações concluídas de `0 B`; além disso, os 4 motores nativos (`gogdl`, `legendary`, `nile`, `comet`) precisavam de atualização segura e empacotamento garantido em todo build.
+* **Solução:**
+  - **Atualização do `gogdl` (`v1.3.0` → `v1.4.1`) & Clamp de Progresso (`downloadHelperBinaries.ts`, `gog/games.ts`, Conquista 309)**: Eliminado o gargalo interno do `gogdl` no Windows (de travado para 100% em 18s a `62.55 MiB/s`) e aplicado clamp `[0, 100]`.
+  - **Auto-Updater Seguro dos 4 Motores em Plugins → Motores (`storeRunnersUpdater.ts`, `StoreRunnersCard.tsx`, `downloadqueue.ts`, Conquista 310)**: Checagem oficial GitHub (startup + 12h), trava na mesma linha `major`, diretórios versionados em `%APPDATA%\ghost\store-runners\` evitando `EBUSY`, verificação HTTPS + `SHA-256` + `--version`, bloqueio durante downloads ativos e rollback instantâneo com `skippedVersion`.
+  - **Empacotamento Garantido em Toda Compilação (`downloadHelperBinaries.ts`, `package.json`, `electron-builder.yml`, `beforePack.cjs`, Conquista 311)**: Sincronização automática de `gogdl v1.4.1`, `legendary 0.21.1`, `nile v1.2.0`, `comet v0.4.1` + `GalaxyCommunication.exe` (extração ZIP pura com CRC32) e guarda `ensureStoreRunnersBundled()` no `beforePack`.
+  - **Acelerador Local Multi-DNS & Stall-Guard CDN da GOG (`gogCdnProxy.ts`, `gogdlErrors.ts`, `gog/library.ts`, `gog/games.ts`, Conquista 312)**: Túnel HTTP CONNECT efêmero em `127.0.0.1` (zero MITM) com descoberta multi-DNS (sistema + 1.1.1.1 + 8.8.8.8 + Quad9), probe de throughput de 1 MiB banindo edges estrangulados, watchdog conservador anti-gotejamento e `detectGogdlTransferFailure()` bloqueando falsas instalações de 0 B.
+
+### 81. Base PCGamingWiki Offline no GhostShield, Fila Unificada de Atualizações em Downloads, Diálogo de Origem do Jogo e Ciclo de Logo Recomp/Console
+* **Problema:** O GhostShield precisava descobrir automaticamente caminhos de saves para milhares de jogos sem depender de chamadas bloqueadas por Cloudflare; atualizações pendentes precisavam de gerenciamento dedicado com botões neon na tela de Downloads; e faltava um diálogo dedicado de troca de origem do jogo e alternância visual do console nos cards Recomp.
+* **Solução:**
+  - **Base de Saves PCGamingWiki/Ludusavi (`pcgwSaveDatabase.ts`, `pcgwSaveDatabaseInstance.ts`, `piratasSaveKnowledge.ts`)**: Sincronização semanal via ETag do manifesto público `ludusavi-manifest` gerando índice compacto local em `<userData>/pcgamingwiki/` com funcionamento offline e integração transparente no `discoverSavePathForGame`.
+  - **Fila de Atualizações & Botões Neon em Downloads (`UpdateQueueCard/`, `NeonCardButtons/`, `DownloadManager/*`)**: Novo card unificado de fila de atualizações suportando Recomps, jogos externos e lojas oficiais (`runGameUpdate`) com botões `NeonUpdateButton` e `NeonCloseButton`.
+  - **Origem do Jogo & Ciclo Visual Recomp (`GameOriginDialog.tsx`, `gameStoreOrigin.ts`, `RecompLogoCycle.tsx`)**: Diálogo dedicado para reatribuir a loja/origem de qualquer jogo nas Configurações do Jogo e componente leve com relógio único sincronizado alternando a cada 3s entre o logo Recomps e o console original.
+  - **Qualidade & Testes**: `pnpm run codecheck` (0 erros TypeScript), **12/12 suítes Jest aprovadas (195/195 testes)** e Regra Canônica 62 (`173/275`) preservada.
 
 ---
 

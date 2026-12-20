@@ -92,6 +92,7 @@ import type {
   SaveDiscoveryResult
 } from 'common/types/plugins'
 import { NetworkGuard } from './networkGuard'
+import { pcgwSaveDatabase } from './pcgwSaveDatabaseInstance'
 import {
   AnkerAccount,
   ANKER_SOURCE_ID,
@@ -140,7 +141,11 @@ import {
   saveFiles,
   restoreSaveSnapshot
 } from './externalFiles'
-import { inside, replacementOperation } from './externalPolicy'
+import {
+  inside,
+  isSyntheticExternalGameId,
+  replacementOperation
+} from './externalPolicy'
 import {
   discoverSavePathForGame,
   EXCLUDED_PIRATAS_APP_NAMES
@@ -538,15 +543,7 @@ export class ExternalGames {
         const installation = this.state.installations.find(
           (item) => item.appName === appName
         )
-        if (installation?.autoBackup && installation.savePath) {
-          void this.action({
-            type: 'backup',
-            installationId: installation.id
-          }).then((result) => {
-            installation.backupError = result.error
-            this.save()
-          })
-        }
+        if (installation?.autoBackup) void this.backupAfterPlaying(installation)
       }
     })
     this.save()
@@ -965,8 +962,80 @@ export class ExternalGames {
       title: installation.game.title,
       directory: installation.directory,
       executable: installation.executable,
-      homeDir: home
+      homeDir: home,
+      savesDatabase: pcgwSaveDatabase()
     })
+  }
+
+  /**
+   * Grava o resultado da detecção, a menos que isso troque uma pasta melhor: a escolhida pelo usuário, a
+   * informada pelo recomplauncher.json ou uma que já tem saves (quando a detecção não achou nenhum).
+   */
+  private async applyDiscovery(
+    installation: ExternalInstallation,
+    discovery: SaveDiscoveryResult,
+    /** O usuário pediu a detecção: saves encontrados valem mais que a escolha anterior. */
+    requested = false
+  ): Promise<boolean> {
+    const current = installation.savePath
+    if (current && resolve(current) !== resolve(discovery.path)) {
+      const fixed = ['manual', 'recomplauncher'].includes(
+        installation.saveDetectionType || ''
+      )
+      if (fixed && !(requested && discovery.hasFiles)) return false
+      if (
+        !discovery.hasFiles &&
+        existsSync(current) &&
+        (await saveFiles(current)).length
+      )
+        return false
+    } else if (current && installation.saveDetectionType === 'manual') {
+      installation.saveFilesCount = discovery.fileCount
+      installation.saveTotalBytes = discovery.totalBytes
+      return true
+    }
+    installation.savePath = discovery.path
+    installation.saveDetectionType = discovery.detectionType
+    installation.saveDetectionDetails = discovery.details
+    installation.saveFilesCount = discovery.fileCount
+    installation.saveTotalBytes = discovery.totalBytes
+    return true
+  }
+
+  /** Pasta escolhida pelo usuário: a detecção automática não troca mais. */
+  private async setManualSavePath(
+    installation: ExternalInstallation,
+    path: string
+  ) {
+    const files = await saveFiles(path)
+    installation.savePath = path
+    installation.saveDetectionType = 'manual'
+    installation.saveDetectionDetails = 'Pasta escolhida por você'
+    installation.saveFilesCount = files.length
+    installation.saveTotalBytes = files.reduce(
+      (sum, file) => sum + statSync(file).size,
+      0
+    )
+    installation.backupError = undefined
+  }
+
+  /** Backup automático ao fechar o jogo. Sem a pasta no disco, procura de novo: o primeiro save pode ter acabado de nascer. */
+  private async backupAfterPlaying(installation: ExternalInstallation) {
+    if (!installation.savePath || !existsSync(installation.savePath)) {
+      try {
+        const discovery = await this.discoverSavePathEnhanced(installation)
+        if (discovery.hasFiles) await this.applyDiscovery(installation, discovery)
+      } catch (error) {
+        console.warn('[GhostShield] Falha ao procurar os saves:', error)
+      }
+    }
+    if (!installation.savePath) return
+    const result = await this.action({
+      type: 'backup',
+      installationId: installation.id
+    })
+    installation.backupError = result.error
+    this.save()
   }
 
   public async discoverSavePath(
@@ -1045,6 +1114,7 @@ export class ExternalGames {
     details: string
   ): Promise<string | undefined> {
     const installation = await this.getOrCreateInstallation(appName, gameInfo)
+    if (installation.saveDetectionType === 'manual') return undefined
     if (
       installation.savePath === savePath &&
       installation.saveDetectionType === 'recomplauncher'
@@ -1215,21 +1285,31 @@ export class ExternalGames {
         )
         const discovery = await this.discoverSavePathEnhanced(installation)
 
-        if (discovery?.path) {
-          result.mapped++
-          installation.savePath = discovery.path
-          installation.saveDetectionType = discovery.detectionType
-          installation.saveDetectionDetails = discovery.details
-          installation.saveFilesCount = discovery.fileCount
-          installation.saveTotalBytes = discovery.totalBytes
-          installation.autoBackup = true
-          installation.autoUpdate = true
+        let savePath = discovery.path
+        let hasFiles = discovery.hasFiles
+        let details = discovery.details || discovery.detectionType
+        let fileCount = discovery.fileCount
+        let totalBytes = discovery.totalBytes
+        if (!(await this.applyDiscovery(installation, discovery))) {
+          // A pasta que já estava configurada vale mais: o resultado mostra e copia ela.
+          savePath = installation.savePath || savePath
+          const files = existsSync(savePath) ? await saveFiles(savePath) : []
+          hasFiles = files.length > 0
+          details =
+            installation.saveDetectionDetails ||
+            installation.saveDetectionType ||
+            details
+          fileCount = files.length
+          totalBytes = files.reduce((sum, file) => sum + statSync(file).size, 0)
         }
+        if (hasFiles || !discovery.guessed) result.mapped++
+        installation.autoBackup = true
+        installation.autoUpdate = true
 
         let backupCreated = false
         let backupId: string | undefined
 
-        if (discovery?.hasFiles && options?.autoBackup !== false) {
+        if (hasFiles && options?.autoBackup !== false) {
           result.existingOnDisk++
           try {
             const backup = await this.backup(installation)
@@ -1242,21 +1322,20 @@ export class ExternalGames {
               bErr
             )
           }
-        } else if (discovery?.existsOnDisk) {
+        } else if (existsSync(savePath)) {
           result.existingOnDisk++
         }
 
         result.results.push({
           appName: game.app_name,
           title: game.title,
-          savePath: discovery?.path || '',
-          detectionType:
-            discovery?.details || discovery?.detectionType || 'desconhecido',
-          hasFiles: Boolean(discovery?.hasFiles),
+          savePath,
+          detectionType: details,
+          hasFiles,
           backupCreated,
           backupId,
-          bytes: discovery?.totalBytes,
-          files: discovery?.fileCount
+          bytes: totalBytes,
+          files: fileCount
         })
       } catch (err) {
         result.errors.push({
@@ -1305,14 +1384,8 @@ export class ExternalGames {
           installation.saveDetectionType !== 'recomplauncher'
         ) {
           const discovery = await this.discoverSavePathEnhanced(installation)
-          if (discovery?.path) {
-            installation.savePath = discovery.path
-            installation.saveDetectionType = discovery.detectionType
-            installation.saveDetectionDetails = discovery.details
-            installation.saveFilesCount = discovery.fileCount
-            installation.saveTotalBytes = discovery.totalBytes
+          if (await this.applyDiscovery(installation, discovery))
             modified = true
-          }
         }
         if (installation.savePath && existsSync(installation.savePath)) {
           const files = await saveFiles(installation.savePath)
@@ -1538,7 +1611,7 @@ export class ExternalGames {
               id: instId,
               appName: g.app_name,
               game: {
-                id: manifest.ghostAppId || g.app_name,
+                id: manifest.storePageUrl || manifest.ghostAppId || g.app_name,
                 title: manifest.title || g.title,
                 providerId: manifest.storeId || 'sideload',
                 providerName: manifest.storeName || 'Sideload / Piratas',
@@ -1556,7 +1629,7 @@ export class ExternalGames {
             })
             modified = true
           } else {
-            // Sincroniza versão, sourceDate e provedor oficial garantidos pelo manifesto físico
+            // Sincroniza versão, sourceDate, pageUrl, id canônico e provedor oficial garantidos pelo manifesto físico
             if (!existingInst.game.version && manifest.version) {
               existingInst.game.version = manifest.version
               modified = true
@@ -1575,8 +1648,39 @@ export class ExternalGames {
                 manifest.storeName || existingInst.game.providerName
               modified = true
             }
+            if (
+              manifest.storePageUrl &&
+              (!manifest.storeId ||
+                manifest.storeId === existingInst.game.providerId)
+            ) {
+              if (!existingInst.game.pageUrl) {
+                existingInst.game.pageUrl = manifest.storePageUrl
+                modified = true
+              }
+              if (
+                isSyntheticExternalGameId(
+                  existingInst.game.id,
+                  existingInst.appName,
+                  existingInst.id
+                )
+              ) {
+                existingInst.game.id = manifest.storePageUrl
+                modified = true
+              }
+            }
           }
         }
+      }
+    }
+
+    // 3b. Promove pageUrl conhecida para game.id quando o id ainda for sintético (ex.: external-<uuid> ou appName local)
+    for (const inst of this.state.installations) {
+      if (
+        inst.game.pageUrl &&
+        isSyntheticExternalGameId(inst.game.id, inst.appName, inst.id)
+      ) {
+        inst.game.id = inst.game.pageUrl
+        modified = true
       }
     }
 
@@ -2925,6 +3029,7 @@ export class ExternalGames {
     })
     if (previous && previous.runner !== 'sideload') {
       job.status = 'completed'
+      job.completedAt = new Date().toISOString()
       return
     }
 
@@ -3086,6 +3191,7 @@ export class ExternalGames {
     ]
     synchronizeExternalVersion(installed.appName, installed.game.version)
     job.status = 'completed'
+      job.completedAt = new Date().toISOString()
     job.commitStarted = false
     this.lastHealTime = 0
     this.save()
@@ -4431,6 +4537,7 @@ export class ExternalGames {
       ]
       synchronizeExternalVersion(installed.appName, installed.game.version)
       job.status = 'completed'
+      job.completedAt = new Date().toISOString()
       job.commitStarted = false
       this.lastHealTime = 0
       this.save()
@@ -4958,17 +5065,13 @@ export class ExternalGames {
             inside(this.root, path)
           )
             throw new Error('Selecione somente a pasta específica dos saves.')
-          installation.savePath = path
+          await this.setManualSavePath(installation, path)
           installation.autoBackup ??= true
           installation.autoUpdate ??= true
         } else if (action.type === 'auto-discover-saves') {
           const discovery = await this.discoverSavePathEnhanced(installation)
           if (discovery?.path) {
-            installation.savePath = discovery.path
-            installation.saveDetectionType = discovery.detectionType
-            installation.saveDetectionDetails = discovery.details
-            installation.saveFilesCount = discovery.fileCount
-            installation.saveTotalBytes = discovery.totalBytes
+            await this.applyDiscovery(installation, discovery, true)
             installation.autoBackup ??= true
             installation.autoUpdate ??= true
           } else {
@@ -4991,7 +5094,7 @@ export class ExternalGames {
           ) {
             throw new Error('Selecione somente a pasta específica dos saves.')
           }
-          installation.savePath = path
+          await this.setManualSavePath(installation, path)
           installation.autoBackup ??= true
           installation.autoUpdate ??= true
         } else if (action.type === 'delete-backup') {

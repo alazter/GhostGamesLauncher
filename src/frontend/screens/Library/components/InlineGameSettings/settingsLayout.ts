@@ -51,6 +51,7 @@ export const SECTION_DEFS: SectionDef[] = [
   { id: 'cover-tag', name: 'Tag na capa', defaultWidth: 'half' },
   { id: 'categories', name: 'Categorias', defaultWidth: 'half' },
   { id: 'saves', name: 'GhostShield Saves', defaultWidth: 'half' },
+  { id: 'store-origin', name: 'Origem do jogo', defaultWidth: 'half' },
   { id: 'logs', name: 'Logs detalhados', defaultWidth: 'half' },
   { id: 'shortcut', name: 'Adicionar atalho', defaultWidth: 'half' },
   { id: 'steam', name: 'Adicionar ao Steam', defaultWidth: 'half' },
@@ -89,6 +90,7 @@ const GENERAL_IDS = [
   'browse',
   'categories',
   'saves',
+  'store-origin',
   'alt-exe',
   'sideload-exe',
   'gamepad-exit'
@@ -204,6 +206,27 @@ export function normalizeLayout(raw: unknown): SettingsLayout {
       )
       if (exeIdx !== -1) {
         targetTab.sections.splice(exeIdx + 1, 0, makeSection(def.id))
+      } else {
+        targetTab.sections.push(makeSection(def.id))
+      }
+      continue
+    }
+    // Origem do jogo: entra no fim do bloco de meia largura onde está
+    // "GhostShield Saves" (ocupa o espaço vazio no fim da coluna direita).
+    if (def.id === 'store-origin') {
+      const targetTab =
+        tabs.find((tab) => tab.sections.some((s) => s.id === 'saves')) ||
+        tabs[0]
+      const savesIdx = targetTab.sections.findIndex((s) => s.id === 'saves')
+      if (savesIdx !== -1) {
+        let insertAt = savesIdx + 1
+        while (
+          insertAt < targetTab.sections.length &&
+          targetTab.sections[insertAt].width !== 'full'
+        ) {
+          insertAt++
+        }
+        targetTab.sections.splice(insertAt, 0, makeSection(def.id))
       } else {
         targetTab.sections.push(makeSection(def.id))
       }

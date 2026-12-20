@@ -27,6 +27,7 @@ import {
   inflateRawSync
 } from 'zlib'
 import type { RecompEntry, RecompRomMatch } from 'common/types/recomp'
+import { RECOMP_NON_CONSOLE_ORIGINS } from 'common/recompOrigins'
 import { readNupTitleIds, validateNupForRecomp } from './nup'
 import {
   describeWuaTitle,
@@ -245,7 +246,7 @@ export const ORIGIN_FOLDERS: Record<string, string[]> = {
   switch2: ['switch2', 'switch'],
   genesis: ['megadrive', 'genesis', 'md', 'megadrive-msu', 'segacd', 'megacd'],
   sms: ['mastersystem', 'sms'],
-  s32x: ['sega32x', '32x'],
+  s32x: ['sega32x', '32x', 's32x'],
   gg: ['gamegear', 'gg'],
   dc: ['dreamcast', 'dc'],
   saturn: ['saturn'],
@@ -258,6 +259,8 @@ export const ORIGIN_FOLDERS: Record<string, string[]> = {
   vita: ['psvita', 'vita'],
   xbox: ['xbox'],
   x360: ['xbox360', 'x360'],
+  xone: ['xboxone', 'xone'],
+  xseries: ['xboxseries', 'xseries', 'xsx'],
   pce: ['pcengine', 'pcenginecd', 'tg16', 'tg-cd', 'supergrafx'],
   vb: ['virtualboy', 'vb'],
   cdi: ['cdi'],
@@ -293,8 +296,15 @@ export const ORIGIN_FOLDERS: Record<string, string[]> = {
     'gaelco',
     'cave',
     'hikaru'
-  ]
+  ],
+  atari2600: ['atari2600', '2600'],
+  // gog/steam/epic: pastas de jogos de PC instalados (RetroBat tem o sistema "gog"; ReSettlered IV = Settlers 4 da GOG).
+  pc: ['pc', 'dos', 'windows', 'scummvm', 'gog', 'steam', 'epic'],
+  mobile: ['mobile', 'j2me', 'java', 'android', 'ios']
 }
+
+/** Origens sem ROM de console tradicional: não devem varrer nem casar ROMs soltas sem extensão/dump declarado. */
+const NON_CONSOLE_ORIGINS = RECOMP_NON_CONSOLE_ORIGINS
 
 const FOLDER_SYSTEM = new Map<string, string>()
 for (const [origin, folders] of Object.entries(ORIGIN_FOLDERS))
@@ -303,7 +313,6 @@ for (const [origin, folders] of Object.entries(ORIGIN_FOLDERS))
 // Pastas de console sem recomp: ainda assim indicam que a ROM é de outro console.
 for (const folder of [
   'mastersystem',
-  'atari2600',
   'atari5200',
   'atari7800',
   'lynx',
@@ -315,7 +324,6 @@ for (const folder of [
   'msx1',
   'msx2',
   'c64',
-  'dos',
   'pc98',
   'x68000',
   'zxspectrum',
@@ -323,7 +331,6 @@ for (const folder of [
   'colecovision',
   'intellivision',
   'openbor',
-  'scummvm',
   'neogeocd',
   '3do',
   'pokemini',
@@ -1737,7 +1744,7 @@ function otherSystem(entry: RecompEntry, file: RomFile) {
   const system = file.system ?? systemOfPath(file.path)
   if (!system) return false
   const own = ORIGIN_FOLDERS[entry.origin]
-  if (!own) return false
+  if (!own) return NON_CONSOLE_ORIGINS.has(entry.origin)
   return !own.some(
     (folder) => FOLDER_SYSTEM.get(folder) === system || folder === system
   )
@@ -1822,6 +1829,13 @@ function getRomIndex(files: RomFile[]): RomFileIndex {
 
 export function candidatesFor(entry: RecompEntry, files: RomFile[]): RomFile[] {
   const extensions = acceptedExtensions(entry)
+  if (
+    NON_CONSOLE_ORIGINS.has(entry.origin) &&
+    !extensions.size &&
+    !entry.romDumps?.length
+  ) {
+    return []
+  }
   const anyName = !extensions.size || entry.origin === 'arcade'
   const ownFolders = ORIGIN_FOLDERS[entry.origin]
   const ownSystems = ownFolders
@@ -1838,6 +1852,8 @@ export function candidatesFor(entry: RecompEntry, files: RomFile[]): RomFile[] {
       const bucket = index.bySystem.get(sys)
       if (bucket) pool.push(...bucket)
     }
+  } else if (NON_CONSOLE_ORIGINS.has(entry.origin) && files.length > 64) {
+    pool = getRomIndex(files).unclassified
   } else {
     pool = files
   }
@@ -1874,7 +1890,7 @@ const PLATFORM_FORMATS: Record<string, string[]> = {
   switch: ['nup', 'nsp', 'xci', 'xcz', 'nsz', 'nx'],
   switch2: ['nup', 'nsp', 'xci', 'xcz', 'nsz', 'nx'],
   snes: ['sfc', 'smc'],
-  nes: ['nes'],
+  nes: ['nes', 'fds', 'unf', 'unif'],
   gc: ['iso', 'rvz', 'gcm', 'ciso', 'gcz', 'wia', 'nfs', 'tgc'],
   wii: ['iso', 'rvz', 'wbfs', 'wia', 'gcm', 'ciso', 'gcz', 'chd'],
   wiiu: ['wud', 'wux', 'rpx', 'wua'],
@@ -1885,13 +1901,13 @@ const PLATFORM_FORMATS: Record<string, string[]> = {
   ds: ['nds'],
   genesis: ['md', 'gen', 'bin', 'smd', '68k'],
   sms: ['sms'],
-  s32x: ['32x'],
+  s32x: ['32x', 'bin'],
   gg: ['gg'],
   dc: ['gdi', 'cue', 'chd', 'cdi'],
   saturn: ['cue', 'chd', 'iso'],
-  cdi: ['chd', 'cue', 'iso'],
+  cdi: ['chd', 'cue', 'bin', 'iso'],
   pce: ['pce', 'cue', 'chd'],
-  amiga: ['adf', 'lha', 'ipf'],
+  amiga: ['adf', 'hdf', 'lha', 'ipf', 'dms'],
   vb: ['vb', 'vboy'],
   atari2600: ['a26', 'bin', 'rom'],
   arcade: ['zip', 'chd', '7z']
@@ -2049,6 +2065,137 @@ export async function applyWuaCheck(
   }
 }
 
+export interface GameFolderCandidate {
+  path: string
+  name: string
+  tokens: string[]
+  /** Executáveis de dentro da pasta, com o caminho relativo a ela em minúsculas e "/" ("exe/s4_main.exe"). */
+  exes: string[]
+}
+
+/**
+ * Pastas de jogo de PC instalado na pasta de ROMs: a pasta logo abaixo da pasta do sistema
+ * (roms/gog/Settlers 4 Gold), montada a partir dos arquivos da varredura, sem ler o disco de novo.
+ * Só para recomps de PC (origens sem console) que aceitam a pasta do jogo.
+ */
+export function gameFolderCandidatesFor(
+  entry: RecompEntry,
+  files: RomFile[]
+): GameFolderCandidate[] {
+  if (!entry.romAcceptsFolder || !NON_CONSOLE_ORIGINS.has(entry.origin))
+    return []
+  const ownFolders = ORIGIN_FOLDERS[entry.origin]
+  if (!ownFolders) return []
+  const folders = new Map<string, GameFolderCandidate>()
+  for (const file of files) {
+    if (file.ext !== 'exe') continue
+    const parts = file.path.split(/[\\/]+/)
+    // A pasta do sistema mais próxima do arquivo, como em systemOfPath.
+    let systemIndex = -1
+    for (let index = parts.length - 2; index >= 0; index--)
+      if (ownFolders.includes(parts[index].toLowerCase())) {
+        systemIndex = index
+        break
+      }
+    // O executável precisa estar DENTRO de uma pasta de jogo (roms/gog/<jogo>/…), não solto na pasta do sistema.
+    if (systemIndex < 0 || systemIndex + 2 >= parts.length) continue
+    const separator = file.path.includes('\\') ? '\\' : '/'
+    const path = parts.slice(0, systemIndex + 2).join(separator)
+    const key = path.toLowerCase()
+    let folder = folders.get(key)
+    if (!folder) {
+      const name = parts[systemIndex + 1]
+      folder = { path, name, tokens: titleTokens(name), exes: [] }
+      folders.set(key, folder)
+    }
+    folder.exes.push(
+      parts
+        .slice(systemIndex + 2)
+        .join('/')
+        .toLowerCase()
+    )
+  }
+  return [...folders.values()]
+}
+
+/** "IV" e "4" são o mesmo número ("Settlers 4 Gold" = "The Settlers IV: Gold Edition"). */
+const arabicTokens = (tokens: string[]) =>
+  tokens.map((token) => ROMAN[token] || token.replace(/^0+(?=\d)/, ''))
+
+/**
+ * A pasta do jogo de PC instalado: a que tem o executável citado pelo projeto (Exe/S4_Main.exe), ou, sem ele, a de
+ * nome parecido com o jogo e com algum .exe dentro.
+ */
+export function matchGameFolder(
+  entry: RecompEntry,
+  files: RomFile[]
+): RecompRomMatch | undefined {
+  const folders = gameFolderCandidatesFor(entry, files)
+  if (!folders.length) return undefined
+  const targets = [entry.game, entry.name, ...(entry.romTitles || [])]
+    .filter(Boolean)
+    .map((title) => titleTokens(title))
+    .filter((tokens) => tokens.length)
+  const scoreOf = (folder: GameFolderCandidate) =>
+    Math.max(
+      0,
+      ...targets.map((tokens) => {
+        const game = arabicTokens(tokens)
+        const found = arabicTokens(folder.tokens)
+        if (!sameSequel(game, found)) return 0
+        return nameScore(found, game)
+      })
+    )
+  const wanted = entry.romFolderFile?.toLowerCase().replace(/\\/g, '/')
+  const ranked = folders
+    .map((folder) => ({ folder, score: scoreOf(folder) }))
+    .sort((a, b) => b.score - a.score)
+  if (wanted) {
+    const hit = ranked.find(({ folder }) =>
+      folder.exes.some((exe) => exe === wanted || exe.endsWith(`/${wanted}`))
+    )
+    if (hit) {
+      // O executável pode estar uma pasta abaixo (roms/gog/Jogos/Settlers 4 Gold/Exe/S4_Main.exe): usa a pasta dele.
+      const exe = hit.folder.exes.find(
+        (item) => item === wanted || item.endsWith(`/${wanted}`)
+      )!
+      const extra = exe.slice(0, exe.length - wanted.length).replace(/\/$/, '')
+      const separator = hit.folder.path.includes('\\') ? '\\' : '/'
+      const path = extra
+        ? findCasedPath(hit.folder.path, extra, files, separator)
+        : hit.folder.path
+      return { path, method: 'header', confidence: 0.95 }
+    }
+  }
+  const best = ranked[0]
+  if (!best || best.score < 0.78) return undefined
+  return {
+    path: best.folder.path,
+    method: 'name',
+    confidence: Math.min(0.8, best.score),
+    // O projeto diz qual executável a pasta tem e esta não tem: avisa em vez de fingir que conferiu.
+    unverified: Boolean(wanted) || undefined
+  }
+}
+
+/** Caminho com as letras originais da subpasta (a lista de .exe guarda tudo em minúsculas). */
+function findCasedPath(
+  root: string,
+  relativeLower: string,
+  files: RomFile[],
+  separator: string
+): string {
+  const prefix = `${root}${separator}`.toLowerCase()
+  const depth = relativeLower.split('/').length
+  for (const file of files) {
+    if (!file.path.toLowerCase().startsWith(prefix)) continue
+    const rest = file.path.slice(prefix.length).split(/[\\/]+/)
+    if (rest.slice(0, depth).join('/').toLowerCase() === relativeLower)
+      return [root, ...rest.slice(0, depth)].join(separator)
+  }
+  return [root, ...relativeLower.split('/')].join(separator)
+}
+
 export async function matchRom(
   entry: RecompEntry,
   files: RomFile[],
@@ -2060,6 +2207,12 @@ export async function matchRom(
     thorough,
     false
   )
+  if (declared && !declared.warning && declared.method !== 'name')
+    return declared
+  // Jogo de PC instalado (ReSettlered IV: roms/gog/Settlers 4 Gold): a pasta do jogo vale como "ROM".
+  const folder = matchGameFolder(entry, files)
+  if (folder && (!declared || declared.warning || folder.method !== 'name'))
+    return folder
   if (declared && !declared.warning) return declared
   // Nos formatos que o recomp cita não achou (ou achou com problema): tenta os outros formatos da mesma plataforma,
   // só com o conteúdo confirmando o jogo (ID no cabeçalho ou dump conhecido), nunca só pelo nome.

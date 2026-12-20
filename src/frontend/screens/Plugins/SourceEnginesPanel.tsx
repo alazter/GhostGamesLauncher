@@ -32,7 +32,9 @@ import type {
   GhostIptvUpdateState
 } from 'common/types/ghostIptvUpdate'
 import type { WiiuDownloaderAddonState } from 'common/types/wiiuDownloaderAddon'
+import type { StoreRunnersState } from 'common/types/storeRunners'
 import RecompAddonCard from './RecompAddonCard'
+import StoreRunnersCard from './StoreRunnersCard'
 import WiiuDownloaderAddonCard from './WiiuDownloaderAddonCard'
 
 /** Textos de cada motor oficial (projetos do GitHub executados em processo isolado). */
@@ -154,6 +156,8 @@ export default function SourceEnginesPanel({
   const [wiiuState, setWiiuState] = useState<WiiuDownloaderAddonState | null>(
     null
   )
+  const [storeRunnersState, setStoreRunnersState] =
+    useState<StoreRunnersState | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -194,6 +198,15 @@ export default function SourceEnginesPanel({
           .pluginsWiiuDownloaderAddonState()
           .then((val: WiiuDownloaderAddonState) => {
             if (mounted) setWiiuState(val)
+          })
+          .catch(() => {})
+      }
+
+      if (window.api.pluginsStoreRunnersState) {
+        void window.api
+          .pluginsStoreRunnersState()
+          .then((val: StoreRunnersState) => {
+            if (mounted) setStoreRunnersState(val)
           })
           .catch(() => {})
       }
@@ -315,11 +328,14 @@ export default function SourceEnginesPanel({
             </span>
           </div>
           <p className="ghost-plugins-subtitle">
-            O <b>Scrapling</b> auxilia a leitura adaptativa dos catálogos. O{' '}
-            <b>Obscura</b> é experimental para páginas públicas. O{' '}
-            <b>Nuvio Media Player</b> fornece o reprodutor oficial atrelado ao
-            GitHub <b>NuvioMedia/NuvioDesktop</b>. O <b>Ghost IPTV</b> fornece a
-            TV ao vivo e streaming integrado ao Alazterflix atrelado ao GitHub{' '}
+            Os <b>Motores das Lojas</b> (<b>GOGDL</b>, <b>Legendary</b>,{' '}
+            <b>Nile</b> e <b>Comet</b>) mantêm seus downloads da GOG, Epic e
+            Amazon atualizados automaticamente. O <b>Scrapling</b> auxilia a
+            leitura adaptativa dos catálogos. O <b>Obscura</b> é experimental
+            para páginas públicas. O <b>Nuvio Media Player</b> fornece o
+            reprodutor oficial atrelado ao GitHub{' '}
+            <b>NuvioMedia/NuvioDesktop</b>. O <b>Ghost IPTV</b> fornece a TV ao
+            vivo e streaming integrado ao Alazterflix atrelado ao GitHub{' '}
             <b>alazter/ghost-iptv</b>. O <b>WiiUDownloader</b> fornece o
             catálogo e download Wii U atrelado ao GitHub{' '}
             <b>Xpl0itU/WiiUDownloader</b>.
@@ -340,7 +356,8 @@ export default function SourceEnginesPanel({
                   state.automatic &&
                   (nuvioState?.automatic ?? true) &&
                   (ghostIptvState?.automatic ?? true) &&
-                  (wiiuState?.automatic ?? true)
+                  (wiiuState?.automatic ?? true) &&
+                  (storeRunnersState?.automatic ?? true)
                 )}
                 disabled={busy}
                 onChange={async (event) => {
@@ -353,7 +370,7 @@ export default function SourceEnginesPanel({
                       : 'Atualização automática desativada.'
                   )
                   try {
-                    const [engineRes, nuvioRes, iptvRes, wiiuRes] =
+                    const [engineRes, nuvioRes, iptvRes, wiiuRes, runnersRes] =
                       await Promise.allSettled([
                         window.api.pluginsSourceEngineAction({
                           type: 'automatic',
@@ -370,8 +387,18 @@ export default function SourceEnginesPanel({
                         window.api.pluginsWiiuDownloaderAddonAction?.({
                           type: 'automatic',
                           enabled
+                        }),
+                        window.api.pluginsStoreRunnerAction?.({
+                          type: 'set-automatic',
+                          automatic: enabled
                         })
                       ])
+                    if (
+                      runnersRes.status === 'fulfilled' &&
+                      runnersRes.value?.state
+                    ) {
+                      setStoreRunnersState(runnersRes.value.state)
+                    }
                     if (
                       wiiuRes.status === 'fulfilled' &&
                       wiiuRes.value?.state
@@ -436,15 +463,24 @@ export default function SourceEnginesPanel({
                     'Verificando atualizações oficiais nos repositórios...'
                   )
                   try {
-                    const [engineRes, nuvioRes, iptvRes, wiiuRes] =
+                    const [engineRes, nuvioRes, iptvRes, wiiuRes, runnersRes] =
                       await Promise.allSettled([
                         window.api.pluginsSourceEngineAction({ type: 'check' }),
                         window.api.pluginsNuvioAddonAction?.({ type: 'check' }),
                         window.api.pluginsGhostIptvAction?.({ type: 'check' }),
                         window.api.pluginsWiiuDownloaderAddonAction?.({
                           type: 'check'
+                        }),
+                        window.api.pluginsStoreRunnerAction?.({
+                          type: 'check'
                         })
                       ])
+                    if (
+                      runnersRes.status === 'fulfilled' &&
+                      runnersRes.value?.state
+                    ) {
+                      setStoreRunnersState(runnersRes.value.state)
+                    }
                     if (
                       wiiuRes.status === 'fulfilled' &&
                       wiiuRes.value?.state
@@ -549,6 +585,12 @@ export default function SourceEnginesPanel({
 
       {state && (
         <div className="ghost-plugins-grid ghost-engines-grid">
+          {/* Motores nativos das lojas oficiais: GOGDL, Legendary, Nile e Comet */}
+          <StoreRunnersCard
+            externalState={storeRunnersState}
+            onStateChange={setStoreRunnersState}
+          />
+
           {/* Addon oficial Recomp: catálogo do RecompLauncher na busca */}
           <RecompAddonCard />
 

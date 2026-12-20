@@ -7,6 +7,10 @@ import {
   getWiiuDownloaderAddonState,
   handleWiiuDownloaderAddonAction
 } from './wiiuDownloaderAddon'
+import {
+  getStoreRunnersState,
+  storeRunnerAction
+} from 'backend/storeManagers/storeRunnersUpdater'
 import { PluginManager } from './pluginManager'
 import { sourceSettings, saveSourceSettings } from './sourceSettings'
 import { testSourceAddress } from './sourceAddressTest'
@@ -91,6 +95,21 @@ export function registerPluginsIPC(): void {
             ? error.message
             : 'Não foi possível atualizar o WiiUDownloader.',
         state: getWiiuDownloaderAddonState()
+      }
+    }
+  })
+  addHandler('pluginsStoreRunnersState', async () => getStoreRunnersState())
+  addHandler('pluginsStoreRunnerAction', async (_event, action) => {
+    try {
+      return { success: true, state: await storeRunnerAction(action) }
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível atualizar o motor da loja.',
+        state: getStoreRunnersState()
       }
     }
   })

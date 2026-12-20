@@ -799,3 +799,12 @@
   color: rgba(0, 255, 255, 0.6);
   filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.4));
 }
+
+/* Desempenho: card da fila/concluído com capa de fundo já é coberto pela imagem (opacidade 0.95),
+   então o desfoque do que está atrás não aparece. Sem ele a rolagem não precisa redesfocar a página
+   a cada quadro. Cards sem capa de fundo continuam com o vidro fosco. */
+.dmQueueCard:has(> .dmGlassBgContainer),
+.dmFinishedCard:has(> .dmGlassBgContainer) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

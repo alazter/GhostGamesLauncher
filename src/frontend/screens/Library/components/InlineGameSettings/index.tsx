@@ -32,7 +32,7 @@ import {
 import fallbackImage from 'frontend/assets/heroic_card.jpg'
 import { CircularProgress } from '@mui/material'
 import { useTranslation, Trans } from 'react-i18next'
-import { GameInfo } from 'common/types'
+import { GameInfo, Runner } from 'common/types'
 import {
   UpdateComponent,
   PathSelectionBox,
@@ -107,6 +107,11 @@ import {
 } from './settingsLayout'
 import GhostShieldSaveManager from 'frontend/components/UI/GhostShieldSaveManager'
 import MoveGameModal from './MoveGameModal'
+import GameOriginDialog from './GameOriginDialog'
+import {
+  isPiratasLikeStore,
+  useGameStoreAssignment
+} from 'frontend/helpers/gameStoreOrigin'
 import { isPirateOrNonOfficialGame } from 'frontend/helpers/customStoreFiltering'
 import {
   collectCandidateInstallDirectories,
@@ -595,6 +600,9 @@ export default function InlineGameSettings({ game, onClose }: Props) {
   const diskSize = useGameDiskSize(game, persistedTitle)
   const navigate = useNavigate()
   const extInstallation = useMatchedExternalInstallation(game)
+  // Origem atribuída pelo usuário (a mesma que o painel esquerdo mostra)
+  const { storeId: assignedStoreId, store: assignedStore } =
+    useGameStoreAssignment(game.app_name)
   const isFocusedTitle = useRef(false)
 
   const recompId =
@@ -908,6 +916,20 @@ export default function InlineGameSettings({ game, onClose }: Props) {
     setInlineSgdbTarget('square')
   }
 
+  const handleEditOrigin = () => {
+    showDialogModal({
+      showDialog: true,
+      title: 'Origem do jogo',
+      message: (
+        <GameOriginDialog
+          appName={game.app_name}
+          currentStoreId={assignedStoreId}
+          onClose={() => showDialogModal({ showDialog: false })}
+        />
+      )
+    })
+  }
+
   const handleCoverTag = () => {
     const hasUpdate = Boolean(gameUpdates?.includes(game.app_name))
     const isNew = isGameNew(game.app_name, game.runner)
@@ -1141,6 +1163,38 @@ export default function InlineGameSettings({ game, onClose }: Props) {
             onClick={() => openGameCategoriesModal(game)}
           />
         )
+      case 'store-origin': {
+        const originName = assignedStoreId
+          ? assignedStore?.name || assignedStoreId
+          : recompId
+            ? 'Recomp'
+            : 'Sem loja (Sideload)'
+        return (
+          <ActionButton
+            key="store-origin"
+            icon={
+              <span
+                style={{
+                  display: 'inline-flex',
+                  width: 20,
+                  height: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <StoreLogos
+                  runner={game.runner as Runner}
+                  appName={game.app_name}
+                  className="store-icon"
+                />
+              </span>
+            }
+            label={`Origem do jogo: ${originName}`}
+            tooltip="Editar de qual loja/fonte o jogo vem"
+            onClick={handleEditOrigin}
+          />
+        )
+      }
       case 'saves':
         return (
           <ActionButton
@@ -1307,6 +1361,16 @@ export default function InlineGameSettings({ game, onClose }: Props) {
         if (recompId) {
           storeIcon = <RecompLogo size={18} />
           storeName = 'Recomp'
+        } else if (assignedStoreId && !isPiratasLikeStore(assignedStoreId)) {
+          // Loja escolhida pelo usuário: mesma origem do painel esquerdo
+          storeIcon = (
+            <StoreLogos
+              runner={game.runner}
+              appName={game.app_name}
+              className="store-icon"
+            />
+          )
+          storeName = assignedStore?.name || assignedStoreId
         } else if (extInstallation) {
           storeIcon = (
             <InlineExternalStoreLogo

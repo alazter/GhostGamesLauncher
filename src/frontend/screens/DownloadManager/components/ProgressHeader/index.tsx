@@ -1,6 +1,6 @@
 import './index.css'
 import { hasProgress } from 'frontend/hooks/hasProgress'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DownloadManagerState, Runner } from 'common/types'
 
@@ -111,6 +111,35 @@ export default function ProgressHeader(props: {
   const currentDiskSpeed = isIdle ? 0 : roundToNearestHundredth(rawDisk) || 0
   const isActive = !isIdle && (currentDownloadSpeed > 0 || currentDiskSpeed > 0)
 
+  // Desempenho: a onda só anima enquanto o painel está visível (na tela e com a janela aberta).
+  // Fora da tela o loop para e volta sozinho ao reaparecer, no mesmo ponto.
+  const headerRef = useRef<HTMLDivElement>(null)
+  const visibleRef = useRef(true)
+  const [resumeTick, setResumeTick] = useState(0)
+  useEffect(() => {
+    const el = headerRef.current
+    let onScreen = true
+    const update = () => {
+      const next = onScreen && !document.hidden
+      if (next === visibleRef.current) return
+      visibleRef.current = next
+      if (next) setResumeTick((n) => n + 1)
+    }
+    const observer =
+      el && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            onScreen = entries.some((entry) => entry.isIntersecting)
+            update()
+          })
+        : undefined
+    if (el && observer) observer.observe(el)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+
   // Variáveis mutáveis mantidas na ref para o loop de animação sem causar re-renders React
   const animStateRef = useRef({
     time: 0,
@@ -142,6 +171,11 @@ export default function ProgressHeader(props: {
     const targetBase2 = isActive ? 46 : restY
 
     const step = () => {
+      // Painel fora da tela ou janela minimizada: pausa (retoma pelo resumeTick).
+      if (!visibleRef.current) {
+        anim.isRunning = false
+        return
+      }
       // Interpolação suave (lerp) para amplitude e baseline
       anim.currentAmp1 += (targetAmp1 - anim.currentAmp1) * 0.08
       anim.currentBase1 += (targetBase1 - anim.currentBase1) * 0.08
@@ -228,10 +262,10 @@ export default function ProgressHeader(props: {
       cancelAnimationFrame(anim.rafId)
       anim.isRunning = false
     }
-  }, [isActive, currentDownloadSpeed, currentDiskSpeed])
+  }, [isActive, currentDownloadSpeed, currentDiskSpeed, resumeTick])
 
   return (
-    <div className="progressHeader">
+    <div className="progressHeader" ref={headerRef}>
       <div className="downloadRateStats">
         <div className="downloadRateChart">
           <svg

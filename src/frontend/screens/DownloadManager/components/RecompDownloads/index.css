@@ -394,6 +394,51 @@
   transform: none;
   outline: none;
 }
+
+/* Botão de mensagens (lista) no mesmo formato dos outros ícones do card (Anderson, 2026-12-18). Só a cor muda:
+   vermelho fechado, ciano aberto. O !important vence o ciano largo de .dmActiveSelectArchiveBtn, que deixava
+   o botão fora do padrão e nunca vermelho. O brilho e o pulso continuam vindo de NotesWindow.css. */
+.recompDownloadCard .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn {
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px !important;
+  justify-content: center;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn:not(.open) {
+  background: rgba(248, 113, 113, 0.12) !important;
+  border: 1px solid rgba(248, 113, 113, 0.75) !important;
+  color: #f87171 !important;
+}
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn.open {
+  background: rgba(25, 39, 55, 0.6) !important;
+  border: 1px solid rgba(45, 212, 191, 0.6) !important;
+  color: #2dd4bf !important;
+}
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn:hover,
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn:focus-visible {
+  transform: none;
+  outline: none;
+}
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn:not(.open):hover {
+  border-color: #f87171 !important;
+}
+.recompDownloadCard
+  .dmActiveSelectArchiveBtn.recompIconBtn.recompNotesBtn.open:hover {
+  border-color: #2dd4bf !important;
+}
+
 .recompDownloadCard .dmActiveSelectArchiveBtn,
 .recompDownloadCard .dmNeonCircleBtn {
   -webkit-text-stroke: 0;

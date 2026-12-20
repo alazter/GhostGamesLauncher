@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlay } from '@fortawesome/free-solid-svg-icons'
@@ -28,7 +28,7 @@ interface ExternalFinishedCardProps {
   onDismiss: (jobId: string) => Promise<void>
 }
 
-export default function ExternalFinishedCard({
+export default memo(function ExternalFinishedCard({
   job,
   installations,
   onDismiss
@@ -38,6 +38,15 @@ export default function ExternalFinishedCard({
   const [errorMsg, setErrorMsg] = useState('')
 
   const installation = installations.find((i) => i.id === job.installationId)
+  // Data + horário em que terminou (jobs antigos sem completedAt usam o início).
+  const finishedAt = job.completedAt || job.createdAt
+  const finishedLabel = finishedAt
+    ? `${job.completedAt ? 'Finalizou em' : 'Iniciado em'} ${new Date(
+        finishedAt
+      ).toLocaleDateString('pt-BR')} às ${new Date(
+        finishedAt
+      ).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+    : ''
   const { coverUrl } = useExternalGameCover(
     job.game.title,
     job.game.coverUrl,
@@ -144,6 +153,7 @@ export default function ExternalFinishedCard({
               ) : (
                 'Instalado com sucesso! · Proteção GhostShield ativa'
               )}
+              {!errorMsg && finishedLabel ? ` · ${finishedLabel}` : ''}
             </span>
             <span className="dmCompletedBadge">Concluído</span>
           </div>
@@ -219,4 +229,4 @@ export default function ExternalFinishedCard({
       </div>
     </div>
   )
-}
+})

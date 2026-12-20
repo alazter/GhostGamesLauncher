@@ -750,6 +750,16 @@ interface AsyncIPCFunctions {
     error?: string
     state: import('./wiiuDownloaderAddon').WiiuDownloaderAddonState
   }>
+  pluginsStoreRunnersState: () => Promise<
+    import('./storeRunners').StoreRunnersState
+  >
+  pluginsStoreRunnerAction: (
+    action: import('./storeRunners').StoreRunnerAction
+  ) => Promise<{
+    success: boolean
+    error?: string
+    state: import('./storeRunners').StoreRunnersState
+  }>
   externalGamesState: () => Promise<ExternalGamesState>
   downloadIntegrationsState: () => Promise<DownloadIntegrationsState>
   downloadIntegrationsAction: (

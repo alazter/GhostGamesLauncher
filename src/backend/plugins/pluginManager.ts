@@ -104,7 +104,11 @@ import {
   ONLINE_FIX_TORRENT_ID,
   onlineFixGameUrl
 } from './onlineFixAccount'
-import { isNewerGameRelease } from './externalPolicy'
+import {
+  isNewerGameRelease,
+  isSyntheticExternalGameId,
+  normalizeExternalGameUrl
+} from './externalPolicy'
 import { builtinGameSources } from 'common/builtinGameSources'
 import { GlobalConfig } from 'backend/config'
 import { EXCLUDED_PIRATAS_APP_NAMES } from './piratasSaveKnowledge'
@@ -1110,16 +1114,26 @@ export class PluginManager {
       const provider = plugin && this.hosts.get(plugin.id)?.getSourceProvider()
       let details: GhostSearchResult | undefined
 
-      if (
-        provider?.getDetails &&
-        plugin &&
-        installation.game.id &&
-        !installation.game.id.startsWith('external-') &&
-        !installation.game.id.startsWith('account-')
-      ) {
+      const directLookupId = isSyntheticExternalGameId(
+        installation.game.id,
+        installation.appName,
+        installation.id
+      )
+        ? installation.game.pageUrl
+        : installation.game.id || installation.game.pageUrl
+
+      if (provider?.getDetails && plugin && directLookupId) {
         try {
-          const direct = await provider.getDetails(installation.game.id)
-          if (direct && direct.id === installation.game.id) {
+          const direct = await provider.getDetails(directLookupId)
+          const directUrl = normalizeExternalGameUrl(
+            direct?.pageUrl || direct?.id
+          )
+          const expectedUrl = normalizeExternalGameUrl(directLookupId)
+          if (
+            direct &&
+            (direct.id === directLookupId ||
+              (directUrl && expectedUrl && directUrl === expectedUrl))
+          ) {
             details = direct
           }
         } catch {
