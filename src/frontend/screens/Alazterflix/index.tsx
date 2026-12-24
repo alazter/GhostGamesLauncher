@@ -2334,6 +2334,7 @@ export default function AlazterflixScreen() {
     }>
   >([])
   const [selectedAudioIndex, setSelectedAudioIndex] = useState(0)
+  const [torrentConnecting, setTorrentConnecting] = useState(false)
   const isTranscodingRef = useRef(false)
   const streamStartTimeRef = useRef(0)
   const durationRef = useRef(0)
@@ -3295,20 +3296,31 @@ export default function AlazterflixScreen() {
   ) => {
     let resolvedUrl = stream.url
     if (!resolvedUrl && stream.infoHash) {
+      setTorrentConnecting(true)
       try {
-        const srv = await window.api.cinemaEnsureStremioServer()
-        if (srv?.online && srv.url) {
-          const base = srv.url.replace(/\/+$/, '')
-          resolvedUrl = `${base}/${stream.infoHash}/${stream.fileIdx ?? 0}`
+        const result = await window.api.cinemaStartTorrentStream({
+          infoHash: stream.infoHash,
+          fileIdx: stream.fileIdx,
+          filename: stream.behaviorHints?.filename,
+          sources: stream.sources
+        })
+        if (result.cancelled) return false
+        if (result.error) {
+          alert(`Não foi possível abrir este vídeo: ${result.error}`)
+          return false
         }
-      } catch {}
+        resolvedUrl = result.url
+      } catch (err) {
+        alert(`Não foi possível abrir este vídeo: ${describeMediaError(err)}`)
+        return false
+      } finally {
+        setTorrentConnecting(false)
+      }
     }
 
     if (!resolvedUrl) {
-      alert(
-        'Este stream requer o Stremio Server local ativo ou um addon com link direto/Debrid configurado.'
-      )
-      return
+      alert('Este item não tem um vídeo que o Ghost consiga abrir.')
+      return false
     }
 
     const customStreamHeaders =
@@ -3373,6 +3385,7 @@ export default function AlazterflixScreen() {
       imdbId: item.id
     })
     setSelectedStremioItem(null)
+    return true
   }
 
   // Addon Manager Handlers
@@ -4358,6 +4371,24 @@ export default function AlazterflixScreen() {
 
   // Video Player Event Handlers
   const playerStreamUrl = playerMovie?.streamUrl
+
+  // O servidor de torrent só vive enquanto o vídeo dele está no player.
+  useEffect(() => {
+    if (!playerStreamUrl || !/\/stream\/[0-9a-f]{64}$/i.test(playerStreamUrl))
+      return
+    return () => {
+      void window.api.cinemaStopTorrentStream(playerStreamUrl).catch(() => {})
+    }
+  }, [playerStreamUrl])
+
+  // Saiu do Alazterflix enquanto ainda conectava.
+  useEffect(
+    () => () => {
+      void window.api.cinemaStopTorrentStream().catch(() => {})
+    },
+    []
+  )
+
   useEffect(() => {
     if (!playerStreamUrl || !videoRef.current) return
     return observeVideoBuffering(videoRef.current, setIsBuffering)
@@ -7641,6 +7672,18 @@ export default function AlazterflixScreen() {
       {/* =========================================================================
          PLAYER DE VÍDEO FULLSCREEN CYBER NEON (STREMIO & JELLYFIN STYLE)
          ========================================================================= */}
+      {torrentConnecting && (
+        <div className="torrent-connecting-overlay" role="status">
+          <div className="torrent-connecting-ring" />
+          <span>Conectando a quem compartilha este vídeo…</span>
+          <button
+            type="button"
+            onClick={() => void window.api.cinemaStopTorrentStream()}
+          >
+            Cancelar
+          </button>
+        </div>
+      )}
       {playerMovie && (
         <div
           ref={playerContainerRef}

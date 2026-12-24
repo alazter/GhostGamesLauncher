@@ -101,6 +101,8 @@ import type {
   StremioAddonManifest,
   StremioMetaPreview,
   StremioStreamItem,
+  TorrentStreamRequest,
+  TorrentStreamResult,
   StremioLibraryItem,
   StremioCalendarResult,
   StremioAccountStatus,
@@ -1029,6 +1031,10 @@ interface AsyncIPCFunctions {
     url: string
     message?: string
   }>
+  cinemaStartTorrentStream: (
+    request: TorrentStreamRequest
+  ) => Promise<TorrentStreamResult>
+  cinemaStopTorrentStream: (url?: string) => Promise<void>
 
   cinemaGetDownloadDirectories: () => Promise<{
     moviesDir?: string

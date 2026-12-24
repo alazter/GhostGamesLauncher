@@ -705,6 +705,7 @@ export default function SourceEnginesPanel({
                   <span className="perm-tag">🔊 Audio Boost 200%</span>
                   <span className="perm-tag">⏩ Hold-to-Speed 2.0x</span>
                   <span className="perm-tag">⏭ Pular Abertura</span>
+                  <span className="perm-tag">🧲 Servidor de torrent</span>
                 </div>
               </div>
 

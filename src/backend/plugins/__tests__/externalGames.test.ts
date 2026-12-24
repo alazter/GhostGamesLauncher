@@ -3215,3 +3215,53 @@ it('refuses to sync marker when .ghost-manifest.json belongs to another library 
   ).rejects.toThrow('Pasta não pertence a esta instalação do Ghost.')
   expect(await readFile(first.executable, 'utf8')).toBe('1.0')
 })
+
+it('finishes and prepares updates when the save folder only contains non-save logs like Player.log', async () => {
+  const old = await install()
+  // Usa uma pasta de saves externa (como AppData\LocalLow\SadCatStudios\Replaced em jogos Unity)
+  // contendo apenas Player.log (arquivo descartado por isNotSaveFile).
+  const unitySaveDir = join(root, 'unity-replaced-saves')
+  await mkdir(unitySaveDir, { recursive: true })
+  await writeFile(join(unitySaveDir, 'Player.log'), 'Unity Player.log only')
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [unitySaveDir] })
+  expect(
+    await service.action({
+      type: 'configure-saves',
+      installationId: old.id
+    })
+  ).toEqual({ success: true })
+
+  const beforeBackups = service.snapshot().backups.length
+
+  // Fluxo 1: finish / commitInstallation (igual ao botão "Concluir Instalação")
+  const jobId = await prepare({ ...game, version: '2.0' }, old.id)
+  expect(
+    await service.action({ type: 'finish', jobId, executable: 'game.exe' })
+  ).toEqual({ success: true })
+  expect(await readFile(old.executable, 'utf8')).toBe('2.0')
+  expect(service.snapshot().backups).toHaveLength(beforeBackups)
+  expect(await readFile(join(unitySaveDir, 'Player.log'), 'utf8')).toBe(
+    'Unity Player.log only'
+  )
+
+  // Fluxo 2: enqueue confirmado (prepareReplacement) com pasta contendo só Player.log
+  const queued = await service.enqueue(
+    { ...game, version: '3.0' },
+    source,
+    manifest,
+    old.id,
+    false,
+    false,
+    undefined,
+    true
+  )
+  expect(queued.success).toBe(true)
+  const confirmedJob = service
+    .snapshot()
+    .jobs.find((item) => item.id === queued.jobId)
+  expect(confirmedJob?.status).not.toBe('error')
+  expect(confirmedJob?.error).toBeUndefined()
+  expect(service.snapshot().backups).toHaveLength(beforeBackups)
+})

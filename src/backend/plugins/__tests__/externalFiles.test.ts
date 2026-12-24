@@ -155,3 +155,18 @@ it.each(['7z'])(
   },
   30000
 )
+
+it('creates destination directory when copySaveSnapshot finds only non-save files (e.g. Player.log)', async () => {
+  const saves = join(root, 'unity-saves')
+  const backup = join(root, 'backups', 'empty-snapshot')
+  await mkdir(saves, { recursive: true })
+  await writeFile(join(saves, 'Player.log'), 'Unity player log only')
+
+  const manifest = await copySaveSnapshot(saves, backup)
+  expect(manifest).toEqual({ files: [] })
+  expect(
+    JSON.parse(
+      await readFile(join(backup, '.ghost-save-manifest.json'), 'utf8')
+    )
+  ).toEqual({ files: [] })
+})

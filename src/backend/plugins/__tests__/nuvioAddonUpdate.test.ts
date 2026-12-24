@@ -13,9 +13,14 @@ import {
   verifyNuvioAddon
 } from '../nuvioAddonUpdate'
 import { secureFetch } from '../secureDns'
+import { syncTorrentEngine } from '../nuvioTorrentEngine'
 
 jest.mock('../secureDns', () => ({
   secureFetch: jest.fn()
+}))
+
+jest.mock('../nuvioTorrentEngine', () => ({
+  syncTorrentEngine: jest.fn(async () => undefined)
 }))
 
 jest.mock('electron', () => ({
@@ -173,6 +178,11 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
     expect(autoState.installed).toBe('0.1.33-alpha')
     expect(autoState.previous).toBe('0.1.32-alpha')
     expect(autoState.updateAvailable).toBe(false)
+    expect(syncTorrentEngine).toHaveBeenCalledWith(
+      NUVIO_GITHUB_REPO,
+      '0.1.33-alpha',
+      expect.arrayContaining([mockPluginDir])
+    )
   })
 
   test('preserves custom manifest fields and custom files across updates without destruction', async () => {
@@ -278,5 +288,20 @@ describe('Nuvio Addon GitHub Update Engine (NuvioMedia/NuvioDesktop)', () => {
     const verifyResult = await nuvioAddonAction({ type: 'verify' })
     expect(verifyResult.installed).toBe('0.1.32-alpha')
     expect(verifyResult.message).toContain('verificada')
+  })
+
+  test('falha no servidor de torrent não desfaz a atualização do plugin', async () => {
+    ;(syncTorrentEngine as jest.Mock).mockRejectedValueOnce(
+      new Error('sem rede')
+    )
+    await nuvioAddonAction({ type: 'automatic', enabled: false })
+    ;(secureFetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => [{ tag_name: '0.1.34-alpha' }]
+    })
+    await checkNuvioUpdates(true)
+    const result = await installNuvioUpdate()
+    expect(result.installed).toBe('0.1.34-alpha')
+    expect(result.message).toContain('mantido na versão anterior: sem rede')
   })
 })

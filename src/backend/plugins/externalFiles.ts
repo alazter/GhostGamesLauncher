@@ -377,6 +377,7 @@ export async function copySaveSnapshot(
   }
   // Só arquivos de save: cache, logs, executáveis e afins ficam de fora (o Paralives tinha 439 MB de .log).
   const files = await saveFiles(source)
+  await mkdir(destination, { recursive: true })
   if (!files.length) {
     const manifest: SaveManifest = { files: [] }
     await writeFile(

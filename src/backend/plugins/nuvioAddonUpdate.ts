@@ -176,6 +176,20 @@ export function nuvioAddonState(): NuvioAddonUpdateState {
 }
 
 /**
+ * Deixa o servidor de torrent na mesma versão do plugin. Uma falha aqui não
+ * desfaz a atualização: o motor anterior continua valendo e a próxima
+ * verificação tenta de novo.
+ */
+async function syncEngine(version: string): Promise<void> {
+  try {
+    const { syncTorrentEngine } = await import('./nuvioTorrentEngine')
+    await syncTorrentEngine(NUVIO_GITHUB_REPO, version, getActivePluginDirs())
+  } catch (err: any) {
+    state.message = `${state.message || ''} Servidor de torrent mantido na versão anterior: ${err?.message || err}.`.trim()
+  }
+}
+
+/**
  * Safe installer that guarantees custom logic preservation:
  * 1. Takes an atomic backup of active plugin files.
  * 2. Merges manifest properties non-destructively: updates version, homepage, repository,
@@ -273,6 +287,7 @@ async function performNuvioInstall(
     state.installed = targetVersion
     state.available = targetVersion
     state.message = `Nuvio Addon atualizado com sucesso para v${targetVersion} de acordo com o NuvioDesktop oficial.`
+    await syncEngine(targetVersion)
     persistState()
   } catch (err: any) {
     // If update or verification fails, rollback from backup immediately!
@@ -385,6 +400,7 @@ export async function checkNuvioUpdates(
       } else {
         state.message =
           'O Nuvio Addon está sincronizado com a versão oficial mais recente.'
+        if (state.automatic) await syncEngine(currentInstalled)
       }
     } else {
       state.checkedAt = Date.now()

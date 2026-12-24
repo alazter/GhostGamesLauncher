@@ -14,3 +14,11 @@ Plugin independente para o **Ghost Launcher** e Addon oficial para a sessão **S
    - **Picture-in-Picture (PiP) & Modo Bloqueio de Controles (Lock)**.
 2. **Seletor de Player nas Configurações**:
    - Permite escolher livremente entre **Nuvio Media Player (Nuvio Desktop)** e **Alazterflix Player (Padrão Cyber-Neon)** nas configurações do plugin e na barra superior do próprio player.
+
+## Servidor de torrent (`torrent-engine/`)
+Motor oficial do Nuvio Desktop ([NuvioMedia/nuvio-engine](https://github.com/NuvioMedia/nuvio-engine), GPL-3.0), usado para assistir a streams de torrent sem o Stremio instalado.
+- **Só liga ao clicar para assistir** e desliga ao fechar o player, em um processo separado do Ghost.
+- **Vídeo só neste PC**: servido apenas em `127.0.0.1`, em porta aleatória e com token novo a cada vídeo. Para falar com quem compartilha o torrent, o motor também abre portas na rede enquanto está ligado (o Firewall do Windows pode perguntar).
+- **Sem upload** e com o vídeo só na memória, sem gravar no disco.
+- **Atualiza junto com o plugin**: a biblioteca vem da mesma versão do `NuvioMedia/NuvioDesktop`, é conferida e testada antes de substituir a atual.
+- `engine.json` guarda a versão e o SHA-256 dos binários. Ao trocar um binário à mão, atualize o hash. Licenças em `licenses/`.

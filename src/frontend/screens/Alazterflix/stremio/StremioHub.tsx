@@ -55,7 +55,7 @@ interface StremioHubProps {
       episode: number
       title: string
     }
-  ) => Promise<void> | void
+  ) => Promise<boolean | void> | boolean | void
   onPlayLocalMovie: (movie: GhostMovie) => Promise<void> | void
   onFeedback?: (msg: string) => void
   onAddonsChanged?: () => Promise<void> | void
@@ -559,7 +559,8 @@ export default function StremioHub({
           .then((updated) => setLibrary(updated))
           .catch(() => {})
       }
-      await onPlayStream(stream, meta, episodeInfo)
+      // Cancelado ou sem fonte: a lista continua aberta para tentar outra opção.
+      if ((await onPlayStream(stream, meta, episodeInfo)) === false) return
       setModalTarget(null)
     },
     [libraryMap, onPlayStream]

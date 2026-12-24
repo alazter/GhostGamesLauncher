@@ -61,7 +61,7 @@ interface StremioDetailModalProps {
       episode: number
       title: string
     }
-  ) => Promise<void> | void
+  ) => Promise<boolean | void> | boolean | void
   onPlayLocalMovie: (movie: GhostMovie) => Promise<void> | void
 }
 

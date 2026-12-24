@@ -4,6 +4,11 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.6-beta — 24/12/2026
+
+- 🎬 **Servidor de torrent integrado no Alazterflix / Nuvio (`nuvio-engine` v0.1.45-beta)**: reproduza streams de torrent (Stremio / `infoHash`) diretamente no Ghost sem precisar do Stremio instalado — liga sob demanda em processo isolado, roda apenas em memória (sem gravar no disco e sem upload), serve o vídeo exclusivamente em `127.0.0.1` com token único, traz overlay de conexão com botão **Cancelar** e atualiza junto com o Nuvio Addon com verificação SHA-256.
+- 🛡️ **Correção de `ENOENT` no backup de saves com apenas logs/cache ao concluir instalações/atualizações**: garante criação da pasta antes de gravar `.ghost-save-manifest.json` no ramo vazio de `copySaveSnapshot()` e padroniza `saveFiles()` em todo o ciclo de substituição e restauração de jogos externos.
+
 ## 0.5.5-beta — 20/12/2026
 
 - ⚡ **Fim do congelamento de ~20s ao encerrar jogos e Recomps (`killPatternsAsync`)**: todos os executáveis do jogo são finalizados em uma única chamada assíncrona de `taskkill` com timeout de segurança de 15s (Sideload/Recomps e Epic/Legendary), mantendo a interface 100% responsiva ao fechar pelo gamepad ou botão Parar.

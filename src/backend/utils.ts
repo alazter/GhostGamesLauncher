@@ -268,6 +268,9 @@ const handleExit = createExitHandler({
     import('./plugins/mediaStreamServer')
       .then(({ MediaStreamServer }) => MediaStreamServer.getInstance().stop())
       .catch(() => {})
+    import('./plugins/nuvioTorrentEngine')
+      .then(({ stopTorrentStream }) => stopTorrentStream())
+      .catch(() => {})
   },
   presence: (signal) => gogPresence.deletePresence(false, signal),
   backup: async (signal) => {

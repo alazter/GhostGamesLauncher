@@ -1,0 +1,7 @@
+{
+  "nuvioVersion": "0.1.45-beta",
+  "files": {
+    "win32-x64/koffi.node": "196305a93e64abcdbf4eec855df93546903c2dc31c511e076e609c9ceb7856e1",
+    "win32-x64/nuvio_engine.dll": "054d6f2b6a9dda148f71bbad56065320579b1e1a5dc49e4d8951e00bbc21723c"
+  }
+}

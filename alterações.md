@@ -17,6 +17,26 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [24/12/2026 às 14:53] — Motor de Torrent Embutido no Nuvio/Alazterflix (`nuvioTorrentEngine`) + Correção de `ENOENT` no Backup de Saves com Apenas Logs/Cache (Conquista 315) e Release `v0.5.6-beta` (`nuvioTorrentEngine.ts`, `nuvioAddonUpdate.ts`, `plugins/nuvio-player-addon/torrent-engine/*`, `Alazterflix/*`, `externalFiles.ts`, `externalGames.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 24/12/2026 às 14:53
+- **🎯 Título / Funcionalidade**: Integração do Servidor de Torrent Oficial do Nuvio Desktop no Alazterflix (Sem Precisar do Stremio Instalado) + Correção de `ENOENT` no Backup de Saves Vazios/Apenas Logs (Conquista 315) + Publicação da Versão **`v0.5.6-beta`**
+- **💡 Motivação**: Permitir que usuários reproduzam streams torrent (`infoHash`) no Alazterflix diretamente pelo motor nativo `NuvioMedia/nuvio-engine` (em memória, sem upload, porta local efêmera com token por vídeo e encerramento automático) sem depender do Stremio instalado, e corrigir o erro `ENOENT` ao finalizar instalações/atualizações cuja pasta de saves contenha apenas arquivos ignorados como `Player.log` (ex.: *REPLACED*).
+- **🛠️ O que foi feito**:
+  1. **Motor de Torrent Sob Demanda no Nuvio/Alazterflix (`nuvioTorrentEngine.ts`, `plugins/nuvio-player-addon/torrent-engine/*`, `nuvioAddonUpdate.ts`, `ipcHandler.ts`, `utils.ts`, `Alazterflix/index.tsx`, `StremioHub.tsx`, `StremioDetailModal.tsx`, `SourceEnginesPanel.tsx`)**: Adicionado processo isolado `host.cjs` + `koffi.node` + `nuvio_engine.dll` com verificação SHA-256 em `engine.json` e auto-sync junto ao Nuvio Addon (`v0.1.45-beta`), IPCs `cinemaStartTorrentStream` / `cinemaStopTorrentStream`, overlay de conexão com botão **Cancelar** preservando a lista de fontes aberta e encerramento automático ao sair do player ou do app.
+  2. **Correção de `ENOENT` no Backup de Saves (`externalFiles.ts`, `externalGames.ts`, Conquista 315)**: Garantido `mkdir(destination, { recursive: true })` antes de gravar `.ghost-save-manifest.json` no ramo vazio de `copySaveSnapshot()` e padronizado o uso de `saveFiles()` em `prepareReplacement()`, `commitInstallation()` (incluindo `cleanReplace`), comparação de saves e `action('restore')`.
+  3. **Bump de Versão e Documentação (`package.json`, `scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizado para `0.5.6-beta` com inclusão de `ghost-games-launcher-0.5.6-beta-portable-x64.exe` nas regras do scanner.
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/nuvioTorrentEngine.ts`, `src/backend/plugins/__tests__/nuvioTorrentEngine.test.ts`, `src/backend/plugins/nuvioAddonUpdate.ts`, `src/backend/plugins/__tests__/nuvioAddonUpdate.test.ts`, `src/backend/plugins/ipcHandler.ts`, `src/backend/utils.ts`
+  - `plugins/nuvio-player-addon/{plugin.json,README.md,torrent-engine/**}`
+  - `src/frontend/screens/Alazterflix/{index.tsx,index.scss,stremio/StremioHub.tsx,stremio/StremioDetailModal.tsx}`, `src/frontend/screens/Plugins/SourceEnginesPanel.tsx`
+  - `src/backend/plugins/{externalFiles.ts,externalGames.ts,__tests__/externalFiles.test.ts,__tests__/externalGames.test.ts}`
+  - `src/common/types/{ipc.ts,plugins.ts}`, `src/preload/api/plugins.ts`, `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`, `.agents/AGENTS.md`
+- **🚀 Benefício & Impacto**:
+  - Reprodução direta de streams torrent no Alazterflix sem Stremio instalado (zero gravação em disco, zero upload, atualização automática com SHA-256) e atualizações/instalações externas 100% livres do erro `ENOENT` em pastas de saves apenas com logs/cache (Regra Canônica 62 preservada).
+
+---
+
 ### [20/12/2026 às 20:40] — Encerramento Assíncrono em Lote (`killPatternsAsync`) Sem Congelamento + Refinamento Ao Vivo do Atalho de Gamepad e Release `v0.5.5-beta` (`utils.ts`, `sideload/games.ts`, `legendary/games.ts`, `launcher.ts`, `gamepadExitCombo.ts`, `GamepadExitShortcutSection.tsx`, `types.ts`, `GeneralSettings/index.tsx`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 20/12/2026 às 20:40

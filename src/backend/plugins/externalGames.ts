@@ -691,7 +691,7 @@ export class ExternalGames {
           installationId: installation.id,
           backupId: backup.id,
           // Pasta sem save: não há progresso a perder, aplica sem perguntar.
-          empty: !(await regularFiles(installation.savePath)).length
+          empty: !(await saveFiles(installation.savePath)).length
         })
       } catch (error) {
         failed.push(title)
@@ -2774,12 +2774,12 @@ export class ExternalGames {
       let resolvedSavePath = old.savePath
       let hasSavesToProtect = false
       if (resolvedSavePath && existsSync(resolvedSavePath)) {
-        const files = await regularFiles(resolvedSavePath)
+        const files = await saveFiles(resolvedSavePath)
         if (files.length > 0) {
           hasSavesToProtect = true
         } else {
           logGhost(
-            `[ExternalGames] Pasta de saves ${resolvedSavePath} está vazia. Prosseguindo com update sem backup de saves.`
+            `[ExternalGames] Pasta de saves ${resolvedSavePath} está vazia ou contém apenas logs/cache. Prosseguindo com update sem backup de saves.`
           )
         }
       } else {
@@ -2787,8 +2787,8 @@ export class ExternalGames {
         if (
           discovered.path &&
           discovered.existsOnDisk &&
-          (discovered.hasFiles ||
-            (await regularFiles(discovered.path)).length > 0)
+          existsSync(discovered.path) &&
+          (await saveFiles(discovered.path)).length > 0
         ) {
           resolvedSavePath = discovered.path
           old.savePath = discovered.path
@@ -2814,9 +2814,13 @@ export class ExternalGames {
         }
       }
       if (hasSavesToProtect && resolvedSavePath) {
-        job.backupId = (
-          await this.backup({ ...old, savePath: resolvedSavePath })
-        ).id
+        const createdBackup = await this.backup({
+          ...old,
+          savePath: resolvedSavePath
+        })
+        if (createdBackup.files > 0) {
+          job.backupId = createdBackup.id
+        }
       }
     }
     // Verify every persisted backup byte again before any destructive operation.
@@ -4382,12 +4386,12 @@ export class ExternalGames {
       let resolvedSavePath = old.savePath
       let hasSavesToProtect = false
       if (resolvedSavePath && existsSync(resolvedSavePath)) {
-        const files = await regularFiles(resolvedSavePath)
+        const files = await saveFiles(resolvedSavePath)
         if (files.length > 0) {
           hasSavesToProtect = true
         } else {
           logGhost(
-            `[ExternalGames] Pasta de saves vazia em commitInstallation. Prosseguindo com instalação.`
+            `[ExternalGames] Pasta de saves vazia ou contendo apenas logs/cache em commitInstallation. Prosseguindo com instalação.`
           )
         }
       } else {
@@ -4395,8 +4399,8 @@ export class ExternalGames {
         if (
           discovered.path &&
           discovered.existsOnDisk &&
-          (discovered.hasFiles ||
-            (await regularFiles(discovered.path)).length > 0)
+          existsSync(discovered.path) &&
+          (await saveFiles(discovered.path)).length > 0
         ) {
           resolvedSavePath = discovered.path
           old.savePath = discovered.path
@@ -4422,9 +4426,13 @@ export class ExternalGames {
         }
       }
       if (!job.backupId && hasSavesToProtect && resolvedSavePath) {
-        job.backupId = (
-          await this.backup({ ...old, savePath: resolvedSavePath })
-        ).id
+        const createdBackup = await this.backup({
+          ...old,
+          savePath: resolvedSavePath
+        })
+        if (createdBackup.files > 0) {
+          job.backupId = createdBackup.id
+        }
       }
     }
     const restoredSavePath =
@@ -4445,9 +4453,16 @@ export class ExternalGames {
           history: []
         }
         const discovered = await this.discoverSavePathEnhanced(dummyInst)
-        if (discovered?.path && existsSync(discovered.path)) {
+        if (
+          discovered?.path &&
+          existsSync(discovered.path) &&
+          (await saveFiles(discovered.path)).length > 0
+        ) {
           dummyInst.savePath = discovered.path
-          job.backupId = (await this.backup(dummyInst)).id
+          const createdBackup = await this.backup(dummyInst)
+          if (createdBackup.files > 0) {
+            job.backupId = createdBackup.id
+          }
         }
       } catch {}
     }
@@ -5287,7 +5302,7 @@ export class ExternalGames {
             throw new Error('Backup ou pasta de saves não encontrado.')
           if (
             existsSync(installation.savePath) &&
-            (await regularFiles(installation.savePath)).length
+            (await saveFiles(installation.savePath)).length
           )
             await this.backup(installation)
           await restoreSaveSnapshot(

@@ -853,6 +853,51 @@ export function registerPluginsIPC(): void {
     return await ensureStremioServer()
   })
 
+  // Liga o servidor de torrent só quando alguém clica para assistir. Um
+  // Stremio já aberto continua sendo usado; sem ele, entra o motor do plugin
+  // Nuvio; se esse falhar, tenta abrir o Stremio instalado.
+  const torrentSenders = new WeakSet<Electron.WebContents>()
+  addHandler('cinemaStartTorrentStream', async (event, request) => {
+    const { isStremioServerRunning, ensureStremioServer, STREMIO_STREAMING_URL } =
+      await import('./stremioServerManager')
+    const stremioUrl = `${STREMIO_STREAMING_URL}/${request.infoHash}/${request.fileIdx ?? 0}`
+    if (await isStremioServerRunning()) return { url: stremioUrl }
+
+    const {
+      startTorrentStream,
+      stopTorrentStream,
+      TorrentStreamCancelled,
+      NUVIO_PLUGIN_ID
+    } = await import('./nuvioTorrentEngine')
+    let error =
+      'Ative o plugin Nuvio Media Player & Addon em Plugins para assistir a este vídeo.'
+    if (
+      manager
+        .getPlugins()
+        .some((plugin) => plugin.id === NUVIO_PLUGIN_ID && plugin.isEnabled)
+    ) {
+      if (!torrentSenders.has(event.sender)) {
+        // Tela recarregada ou fechada: ninguém mais assiste.
+        torrentSenders.add(event.sender)
+        event.sender.on('did-navigate', () => void stopTorrentStream())
+        event.sender.once('destroyed', () => void stopTorrentStream())
+      }
+      try {
+        return { url: await startTorrentStream(request) }
+      } catch (cause) {
+        if (cause instanceof TorrentStreamCancelled) return { cancelled: true }
+        error = cause instanceof Error ? cause.message : String(cause)
+      }
+    }
+    const stremio = await ensureStremioServer()
+    return stremio.online ? { url: stremioUrl } : { error }
+  })
+
+  addHandler('cinemaStopTorrentStream', async (_event, url) => {
+    const { stopTorrentStream } = await import('./nuvioTorrentEngine')
+    await stopTorrentStream(url)
+  })
+
   addHandler('cinemaUpdateMovie', async (_event, movie, options) => {
     const provider = manager.getMediaProvider()
     if (!provider) throw new Error('Plugin Alazterflix não está ativo.')

@@ -724,13 +724,29 @@ export interface StremioMetaPreview {
   runtime?: string
 }
 
+export interface TorrentStreamRequest {
+  infoHash: string
+  fileIdx?: number
+  filename?: string
+  /** Trackers do addon, no formato do Stremio (`tracker:udp://…`). */
+  sources?: string[]
+}
+
+export interface TorrentStreamResult {
+  url?: string
+  cancelled?: boolean
+  error?: string
+}
+
 export interface StremioStreamItem {
   name?: string
   title?: string
   url?: string
   infoHash?: string
   fileIdx?: number
+  sources?: string[]
   behaviorHints?: {
+    filename?: string
     bingeGroup?: string
     notWebReady?: boolean
     proxyHeaders?: {
