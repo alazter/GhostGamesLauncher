@@ -58,4 +58,40 @@ describe('backend/cache.ts', () => {
     jest.setSystemTime(now)
     expect(testStore2.get('foo')).toBe('bar')
   })
+
+  test('setIfChanged only writes when the content changed', () => {
+    const store = new CacheStore<object[]>('test_store_unchanged', null)
+    const games = [{ title: 'Sea of Stars', art: undefined }]
+    expect(store.setIfChanged('games', games)).toBe(true)
+    const file = store.fileSignature()
+    expect(store.setIfChanged('games', structuredClone(games))).toBe(false)
+    expect(store.fileSignature()).toBe(file)
+    expect(store.setIfChanged('games', [...games, { title: 'New' }])).toBe(true)
+    expect(store.get('games')).toHaveLength(2)
+  })
+
+  test('setIfChanged notices writes made by someone else', () => {
+    const store = new CacheStore<string[]>('test_store_external', null)
+    store.setIfChanged('games', ['a'])
+    // The renderer writes to the same file through its own store
+    new Store({ cwd: 'store_cache', name: 'test_store_external' }).set(
+      'games',
+      []
+    )
+    expect(store.setIfChanged('games', ['a'])).toBe(true)
+    expect(store.get('games')).toEqual(['a'])
+  })
+
+  test('commit does not rewrite the file when nothing changed', () => {
+    const store = new CacheStore<string>('test_store_commit')
+    store.set('foo', 'bar')
+    const file = store.fileSignature()
+    store.use_in_memory()
+    store.commit()
+    expect(store.fileSignature()).toBe(file)
+    store.use_in_memory()
+    store.set('foo', 'baz')
+    store.commit()
+    expect(store.fileSignature()).not.toBe(file)
+  })
 })

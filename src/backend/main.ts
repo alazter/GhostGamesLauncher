@@ -10,8 +10,18 @@ import {
   setXboxClientId,
   openAccountGame
 } from './storeManagers/connectedAccounts/service'
+import {
+  checkAccountForNewGames,
+  checkStoreForNewGames,
+  refreshRunner
+} from './storeManagers/libraryRefresh'
 import { fetchLastestReleases } from './utils/releases'
-import { DiskSpaceData, StatusPromise, WineInstallation } from 'common/types'
+import {
+  DiskSpaceData,
+  Runner,
+  StatusPromise,
+  WineInstallation
+} from 'common/types'
 import * as path from 'path'
 import {
   BrowserWindow,
@@ -251,6 +261,10 @@ import {
 } from './backup/cloudBackup'
 
 import { getBackupPayload } from './backup/backupHelper'
+import {
+  migratePreferencesBackup,
+  preferencesBackupStore
+} from './backup/preferencesBackup'
 import { openLocalBackup, writeLocalBackup } from './backup/backupFile'
 import { isSafeBackupId } from './backup/saveArchive'
 
@@ -507,6 +521,7 @@ if (!gotTheLock) {
         LogPrefix.Backend
       )
     }
+    migratePreferencesBackup()
     markStartup('migrations')
 
     initOnlineMonitor()
@@ -1584,23 +1599,14 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
   }
 })
 
-let lastSyncedBackupSignature = ''
 const syncBackupPreferences = createBackupPreferenceSync((snapshot) => {
-  const serialized = JSON.stringify(snapshot)
-  if (serialized === lastSyncedBackupSignature) {
-    return
+  const { bytesWritten } = preferencesBackupStore.write(snapshot)
+  if (bytesWritten) {
+    logInfo(
+      `Preferences backup updated (${Math.ceil(bytesWritten / 1024)} KB written)`,
+      LogPrefix.Backend
+    )
   }
-  const existingBackup = GlobalConfig.get().getSettings().localStorageBackup
-  if (
-    !lastSyncedBackupSignature &&
-    existingBackup &&
-    JSON.stringify(existingBackup) === serialized
-  ) {
-    lastSyncedBackupSignature = serialized
-    return
-  }
-  lastSyncedBackupSignature = serialized
-  GlobalConfig.get().setSetting('localStorageBackup', snapshot)
 })
 
 addHandler('syncLocalStorageBackup', async (_event, data) => {
@@ -1695,8 +1701,13 @@ addHandler('importGhostBackup', async (event, source) => {
       validateReleaseArchive(backupData.releaseArchive)
       await (await getReleaseArchive()).merge(backupData.releaseArchive)
     }
+    // Backups antigos trazem a cópia das preferências dentro das configurações.
+    const { localStorageBackup: legacyPreferences, ...restoredSettings } =
+      backupData.settings || {}
+    const restoredPreferences =
+      backupData.localStorageData || legacyPreferences || {}
     if (backupData.settings) {
-      configStore.set('settings', backupData.settings)
+      configStore.set('settings', restoredSettings)
     }
     if (backupData.windowProps) {
       configStore.set('window-props', backupData.windowProps)
@@ -2120,7 +2131,7 @@ addHandler('importGhostBackup', async (event, source) => {
     sendFrontendMessage('refreshLibrary')
     return {
       success: true,
-      localStorageData: backupData.localStorageData || {},
+      localStorageData: restoredPreferences,
       savesSummary,
       ...(failedSaves.length || failedPacks.length
         ? {
@@ -2375,7 +2386,7 @@ addHandler('getAlternativeWine', async () =>
 
 addHandler('readConfig', async (event, configClass) => {
   if (configClass === 'library') {
-    await libraryManagerMap['legendary'].refresh()
+    await refreshRunner('legendary')
     return libraryManagerMap['legendary'].getListOfGames()
   }
   const userInfo = LegendaryUser.getUserInfo()
@@ -2474,19 +2485,26 @@ if (existsSync(legendaryInstalled)) {
 
 addHandler('refreshLibrary', async (e, library?) => {
   if (library !== undefined && library !== 'all') {
-    await libraryManagerMap[library].refresh()
+    await refreshRunner(library)
   } else {
     const allRefreshPromises = []
     for (const account of getAccountStatuses()) {
       if (account.connected)
         allRefreshPromises.push(syncAccount(account.provider))
     }
-    for (const manager of Object.values(libraryManagerMap)) {
-      allRefreshPromises.push(manager.refresh())
+    for (const runner of Object.keys(libraryManagerMap) as Runner[]) {
+      allRefreshPromises.push(refreshRunner(runner))
     }
     await Promise.allSettled(allRefreshPromises)
   }
 })
+
+addHandler('checkStoreForNewGames', async (_event, runner) =>
+  checkStoreForNewGames(runner)
+)
+addHandler('checkAccountForNewGames', async (_event, provider) =>
+  checkAccountForNewGames(provider)
+)
 
 addHandler('getConnectedAccounts', () => getAccountStatusesWithProfiles())
 addHandler('connectAccount', (_event, provider) => connectAccount(provider))
@@ -2806,9 +2824,8 @@ addHandler('stopGamepadExitCapture', async () => {
 })
 
 addHandler('triggerGamepadExitActiveGame', async () => {
-  const { triggerActiveGamepadExitFromRenderer } = await import(
-    './gamepadExitWatcher'
-  )
+  const { triggerActiveGamepadExitFromRenderer } =
+    await import('./gamepadExitWatcher')
   await triggerActiveGamepadExitFromRenderer()
 })
 

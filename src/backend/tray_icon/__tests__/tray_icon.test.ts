@@ -12,6 +12,16 @@ import { configStore } from 'backend/constants/key_value_stores'
 
 jest.mock('../../logger')
 jest.mock('../../config')
+jest.mock('../trayMenuWindow', () => ({
+  openTrayMenu: jest.fn(),
+  closeTrayMenu: jest.fn()
+}))
+// O menu nativo continua valendo fora do Windows; os testes dele não podem
+// depender do sistema onde rodam.
+jest.mock('backend/constants/environment', () => ({
+  ...jest.requireActual<object>('backend/constants/environment'),
+  isWindows: false
+}))
 
 const wait = async (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms))

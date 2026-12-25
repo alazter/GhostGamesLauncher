@@ -429,6 +429,10 @@ interface AsyncIPCFunctions {
   requestGameSettings: (appName: string) => Promise<GameSettings>
   writeConfig: (args: { appName: string; config: Partial<AppSettings> }) => void
   refreshLibrary: (library?: Runner | 'all') => Promise<void>
+  checkStoreForNewGames: (
+    runner: Exclude<Runner, 'sideload'>
+  ) => Promise<boolean>
+  checkAccountForNewGames: (provider: AccountProvider) => Promise<void>
   launch: (args: LaunchParams) => StatusPromise
   openDialog: (args: OpenDialogOptions) => Promise<string | false>
   install: (args: InstallParams) => Promise<void>

@@ -1,4 +1,11 @@
+import { createHash } from 'crypto'
+import { statSync } from 'graceful-fs'
 import Store from 'electron-store'
+
+const digest = (value: unknown) =>
+  createHash('sha1')
+    .update(JSON.stringify(value) ?? '')
+    .digest('hex')
 
 export default class CacheStore<ValueType, KeyType extends string = string> {
   private readonly store: Store
@@ -7,6 +14,10 @@ export default class CacheStore<ValueType, KeyType extends string = string> {
   private current_store: Store | Map<string, ValueType>
   private readonly lifespan: number | null
   private invalidateCheck: (data: ValueType) => boolean
+  /** Whether the in-memory copy differs from the file on disk */
+  private dirty = false
+  /** Content hash of the entries last seen on disk, per file version */
+  private readonly known = new Map<string, { file: string; hash: string }>()
 
   /**
    * Creates a new cache store
@@ -49,6 +60,7 @@ export default class CacheStore<ValueType, KeyType extends string = string> {
   public use_in_memory() {
     // Mirror store to memory map
     this.using_in_memory = true
+    this.dirty = false
     this.in_memory_store = new Map(this.store) as Map<string, ValueType>
     this.current_store = this.in_memory_store
   }
@@ -75,8 +87,7 @@ export default class CacheStore<ValueType, KeyType extends string = string> {
         minutesSinceUpdate > this.lifespan &&
         this.invalidateCheck(this.current_store.get(key) as ValueType)
       ) {
-        this.current_store.delete(key)
-        this.current_store.delete(`__timestamp.${key}`)
+        this.delete(key)
         return fallback
       }
     }
@@ -86,6 +97,7 @@ export default class CacheStore<ValueType, KeyType extends string = string> {
 
   public set(key: KeyType, value: ValueType) {
     if (this.using_in_memory) {
+      this.dirty = true
       this.in_memory_store.set(key, value)
       this.in_memory_store.set(`__timestamp.${key}`, Date() as ValueType)
     } else {
@@ -96,12 +108,54 @@ export default class CacheStore<ValueType, KeyType extends string = string> {
     }
   }
 
+  /** Identifies the current version of the file; undefined if there is none */
+  public fileSignature(): string | undefined {
+    try {
+      const { size, mtimeMs, ctimeMs } = statSync(this.store.path)
+      return `${size}:${mtimeMs}:${ctimeMs}`
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * Like `set`, but leaves the file alone when it already holds this value.
+   * Library files have several MB and rarely change between refreshes.
+   *
+   * @returns Whether the value was written
+   */
+  public setIfChanged(key: KeyType, value: ValueType): boolean {
+    // Entries that expire need their timestamp renewed
+    if (this.using_in_memory || this.lifespan) {
+      this.set(key, value)
+      return true
+    }
+    const hash = digest(value)
+    const file = this.fileSignature()
+    const known = this.known.get(key)
+    const storedHash =
+      file && known?.file === file
+        ? known.hash
+        : this.store.has(key)
+          ? digest(this.store.get(key))
+          : undefined
+    const changed = storedHash !== hash
+    if (changed) this.set(key, value)
+    const written = changed ? this.fileSignature() : file
+    if (written) this.known.set(key, { file: written, hash })
+    return changed
+  }
+
   public delete(key: KeyType) {
+    this.dirty = true
     this.current_store.delete(key)
     this.current_store.delete(`__timestamp.${key}`)
   }
 
-  public clear = () => this.current_store.clear()
+  public clear = () => {
+    this.dirty = true
+    this.current_store.clear()
+  }
 
   public has(key: string) {
     return this.current_store.has(key)
@@ -109,7 +163,9 @@ export default class CacheStore<ValueType, KeyType extends string = string> {
 
   public commit() {
     if (this.using_in_memory) {
-      this.store.store = Object.fromEntries(this.in_memory_store)
+      if (this.dirty) {
+        this.store.store = Object.fromEntries(this.in_memory_store)
+      }
       this.using_in_memory = false
       this.current_store = this.store
     }

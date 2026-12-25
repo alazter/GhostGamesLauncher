@@ -61,6 +61,7 @@ export default defineConfig(({ mode }) => ({
         input: {
           index: 'src/preload/index.ts',
           directDownloadLearning: 'src/preload/directDownloadLearning.ts',
+          trayMenu: 'src/preload/trayMenu.ts',
           webviewPreload: 'src/webviewPreload/index.ts'
         }
       },

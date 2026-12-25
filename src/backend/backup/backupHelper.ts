@@ -9,6 +9,7 @@ import { existsSync, readFileSync, readdirSync, lstatSync } from 'graceful-fs'
 import { collectLatestSnapshots, savesDirectory } from './saveArchive'
 import { collectFilePacks } from './filePacks'
 import { getReleaseArchive } from '../releases/archive'
+import { preferencesBackupStore } from './preferencesBackup'
 import {
   collectGhostIptvBackupData,
   GhostIptvBackupData
@@ -16,7 +17,10 @@ import {
 import { getGhostIptvAddonsFallbackPaths } from '../plugins/ghostIptvServer'
 
 export async function getBackupPayload(): Promise<any> {
-  const settings = (configStore.get_nodefault('settings') || {}) as any
+  // A cópia das preferências vai em localStorageData. Dentro das configurações
+  // ela só aparece se ainda não pôde ser movida (ver preferencesBackup.ts).
+  const { localStorageBackup: legacyPreferences, ...settings } =
+    (configStore.get_nodefault('settings') || {}) as any
 
   let coversBackup = null
   try {
@@ -166,7 +170,7 @@ export async function getBackupPayload(): Promise<any> {
   // Se Alazterflix + Ghost IPTV não estiverem instalados ou não houver fontes/listas,
   // remove chaves de listas IPTV do snapshot de localStorage para ignorar completamente.
   const rawLocalStorageData: Record<string, string> = {
-    ...(settings.localStorageBackup || {})
+    ...(preferencesBackupStore.read() ?? legacyPreferences ?? {})
   }
   if (!ghostIptvSources) {
     delete rawLocalStorageData.ghost_alazterflix_tv_playlists
@@ -193,7 +197,7 @@ export async function getBackupPayload(): Promise<any> {
     coversBackup,
     blacklist: await getBlacklist(),
     playtimes: tsStore.raw_store || {},
-    // Get the synced localStorage data saved under settings
+    // Cópia das preferências da interface (localStorage)
     localStorageData: rawLocalStorageData,
     releaseArchive: await (await getReleaseArchive()).export(),
     externalGames: externalGamesBackup,

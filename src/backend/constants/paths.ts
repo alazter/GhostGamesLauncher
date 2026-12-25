@@ -51,6 +51,8 @@ export const directDownloadLearningPreloadPath = join(
   preloadDir,
   'directDownloadLearning.js'
 )
+export const trayMenuPreloadPath = join(preloadDir, 'trayMenu.js')
+export const trayMenuPage = join(publicDir, 'tray-menu.html')
 
 export const fakeEpicExePath = fixAsarPath(
   join(publicDir, 'bin', 'x64', 'win32', 'EpicGamesLauncher.exe')

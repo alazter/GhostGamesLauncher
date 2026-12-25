@@ -282,7 +282,7 @@ export default class SteamLibraryManager implements LibraryManager {
           }
         })
       }
-      libraryStore.set('games', installedGames)
+      libraryStore.setIfChanged('games', installedGames)
       return { stdout: '', stderr: '' }
     }
 
@@ -294,10 +294,13 @@ export default class SteamLibraryManager implements LibraryManager {
       ownedMap.set(appid, { title: inst.title })
     }
 
+    let remoteGamesFound = 0
+
     // Via B: Chave Steam Web API
     if (apiKey) {
       try {
         const apiGames = await SteamWebApi.fetchGamesByApiKey(apiKey, steamId64)
+        remoteGamesFound += apiGames.length
         for (const g of apiGames) {
           if (!ownedMap.has(g.appId)) {
             ownedMap.set(g.appId, { title: g.title })
@@ -318,6 +321,7 @@ export default class SteamLibraryManager implements LibraryManager {
           sessionCookie,
           steamId64
         )
+        remoteGamesFound += webGames.length
         for (const g of webGames) {
           if (!ownedMap.has(g.appId)) {
             ownedMap.set(g.appId, { title: g.title })
@@ -328,6 +332,16 @@ export default class SteamLibraryManager implements LibraryManager {
           ['Steam Web Session fetch failed in library refresh', err],
           LogPrefix.Steam
         )
+      }
+    }
+
+    // As consultas online devolvem lista vazia quando falham: nesse caso os jogos
+    // já conhecidos continuam na biblioteca.
+    if ((apiKey || sessionCookie) && !remoteGamesFound) {
+      for (const g of libraryStore.get('games', [])) {
+        if (!ownedMap.has(g.app_name)) {
+          ownedMap.set(g.app_name, { title: g.title })
+        }
       }
     }
 
@@ -578,7 +592,7 @@ export default class SteamLibraryManager implements LibraryManager {
       LogPrefix.Steam
     )
 
-    libraryStore.set('games', finalGames)
+    libraryStore.setIfChanged('games', finalGames)
 
     return { stdout: '', stderr: '' }
   }

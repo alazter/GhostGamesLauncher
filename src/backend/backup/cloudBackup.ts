@@ -1002,8 +1002,7 @@ export async function uploadBackupToCloud(
         : `Backup successfully uploaded to ${provider}: ${sent} save(s) (${Math.round(sentBytes / 1048576)} MB)${configUnchanged ? '' : ' and settings'}.`,
       LogPrefix.Backend
     )
-    // Uma gravação só: o config.json carrega o localStorageBackup e passa de
-    // 4 MB, então cada set/delete separado regravava o arquivo inteiro.
+    // Uma gravação só: cada set/delete separado regrava o config.json inteiro.
     const { lastError, pendingUpload, ...rest } = readBackupState()
     writeBackupState({
       ...rest,

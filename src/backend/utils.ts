@@ -474,9 +474,14 @@ function clearCache(
     installStore.clear()
     libraryStore.clear()
     gameInfoStore.clear()
-    libraryManagerMap['legendary'].runRunnerCommand(
-      { subcommand: 'cleanup' },
-      { abortId: 'legandary-cleanup' }
+    // Never alongside a refresh: cleanup deletes metadata the refresh is reading
+    void import('./storeManagers/libraryRefresh').then(({ runExclusive }) =>
+      runExclusive('legendary', () =>
+        libraryManagerMap['legendary'].runRunnerCommand(
+          { subcommand: 'cleanup' },
+          { abortId: 'legandary-cleanup' }
+        )
+      )
     )
   }
   if (library === 'nile' || !library) {

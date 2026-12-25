@@ -76,7 +76,8 @@ export class TypeCheckedStoreBackend<
     }
   }
 
-  private fileSignature(): string | undefined {
+  /** Identifica a versão atual do arquivo; undefined se ele não existe. */
+  public fileSignature(): string | undefined {
     try {
       const stats = statSync(this.store.path)
       return `${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}`

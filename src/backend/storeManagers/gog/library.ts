@@ -373,7 +373,13 @@ export default class GOGLibraryManager implements LibraryManager {
       }
       library.set(game.app_name, copyObject)
     }
-    installedGamesStore.set('installed', Array.from(installedGames.values()))
+    const installed = Array.from(installedGames.values())
+    if (
+      JSON.stringify(installed) !==
+      JSON.stringify(installedGamesStore.get('installed', []))
+    ) {
+      installedGamesStore.set('installed', installed)
+    }
   }
 
   async checkForOfflineInstallerChanges(appName: string) {
@@ -548,7 +554,7 @@ export default class GOGLibraryManager implements LibraryManager {
     }
 
     apiInfoCache.commit() // Sync cache to drive
-    libraryStore.set('games', gamesObjects)
+    libraryStore.setIfChanged('games', gamesObjects)
 
     void new Promise(() => {
       const logLines: string[] = []

@@ -1226,8 +1226,19 @@
     },
     "tray": {
         "about": "About",
+        "addFavourite": "Add to favorites",
+        "clear": "Clear search",
+        "empty": "No installed game found.",
+        "favourites": "Favorite Games",
+        "full": "You already have 5 favorites. Remove one to add another.",
+        "hours": "Hours Played",
+        "more": "More games found. Keep typing.",
         "quit": "Quit",
+        "recent": "Recently Played",
         "reload": "Reload",
+        "removeFavourite": "Remove from favorites",
+        "results": "Results",
+        "search": "Search game",
         "show": "Show"
     },
     "two_col_table": {

@@ -99,7 +99,10 @@ export default class NileLibraryManager implements LibraryManager {
     // Always ensure user data is initialized and loaded into configStore
     await NileUser.getUserData()
 
-    this.refresh()
+    // The UI asks for a full refresh as soon as it opens; syncing here as well
+    // only made Nile (which unpacks ~20 MB per call) run twice
+    this.refreshInstalled()
+    this.loadGamesInAccount()
   }
 
   getGame(id: string): NileGame {
@@ -371,7 +374,7 @@ export default class NileLibraryManager implements LibraryManager {
       )
       return this.defaultExecResult
     }
-    libraryStore.set('library', arr)
+    libraryStore.setIfChanged('library', arr)
     logInfo(
       ['Game list updated, got', `${arr.length}`, 'games'],
       LogPrefix.Nile

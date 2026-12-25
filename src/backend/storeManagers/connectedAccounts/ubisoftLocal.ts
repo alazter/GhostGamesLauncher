@@ -1,4 +1,5 @@
 import { open } from 'fs/promises'
+import { statSync } from 'graceful-fs'
 import { join } from 'path'
 import { TextDecoder } from 'util'
 import { parseDocument } from 'yaml'
@@ -269,6 +270,28 @@ export function parseUbisoftLocalCache(buffer: Buffer): AccountGame[] {
   }
 }
 
+function ubisoftCachePath(): string | undefined {
+  if (!process.env.LOCALAPPDATA) return undefined
+  return join(
+    process.env.LOCALAPPDATA,
+    'Ubisoft Game Launcher',
+    'cache',
+    'configuration',
+    'configurations'
+  )
+}
+
+/** When Ubisoft Connect last wrote its library, without reading the file */
+export function ubisoftCacheUpdatedAt(): number | undefined {
+  const cachePath = ubisoftCachePath()
+  if (!cachePath) return undefined
+  try {
+    return statSync(cachePath).mtimeMs
+  } catch {
+    return undefined
+  }
+}
+
 export async function readUbisoftLocalCatalog(): Promise<{
   games: AccountGame[]
   username: string
@@ -278,14 +301,8 @@ export async function readUbisoftLocalCatalog(): Promise<{
   if (process.platform !== 'win32') {
     throw new Error('UBISOFT_LOCAL_UNSUPPORTED')
   }
-  if (!process.env.LOCALAPPDATA) throw new Error('UBISOFT_CLIENT_REQUIRED')
-  const cachePath = join(
-    process.env.LOCALAPPDATA,
-    'Ubisoft Game Launcher',
-    'cache',
-    'configuration',
-    'configurations'
-  )
+  const cachePath = ubisoftCachePath()
+  if (!cachePath) throw new Error('UBISOFT_CLIENT_REQUIRED')
   try {
     const file = await open(cachePath, 'r')
     try {

@@ -5,6 +5,7 @@ import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import { ToggleSwitch, UpdateComponent } from 'frontend/components/UI'
 import WebviewControls from 'frontend/components/UI/WebviewControls'
 import ContextProvider from 'frontend/state/ContextProvider'
+import { notifyStoreClosed } from 'frontend/helpers/newGamesWatcher'
 import './index.css'
 import LoginWarning from '../Login/components/LoginWarning'
 import { NileLoginData } from 'common/types/nile'
@@ -264,6 +265,13 @@ export default function WebView() {
     }
     return
   }, [webviewRef.current, amazonLoginData, runner, webviewPreloadPath])
+
+  // A game may have been claimed or bought in the store page being closed
+  useEffect(() => {
+    if (runner) return
+    const visit = { url: startUrl, openedAt: Date.now() }
+    return () => notifyStoreClosed(visit)
+  }, [pathname, search])
 
   useEffect(() => {
     const webview = webviewRef.current

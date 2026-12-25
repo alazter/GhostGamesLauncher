@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { existsSync, unlinkSync } from 'graceful-fs'
+import { existsSync, readFileSync, unlinkSync } from 'graceful-fs'
 import { logError, logInfo, LogPrefix, logWarning } from 'backend/logger'
 import { GOGLoginData } from 'common/types'
 import { configStore } from './electronStores'
@@ -9,6 +9,31 @@ import { libraryManagerMap } from '../index'
 import { clearCache } from 'backend/utils'
 import { app, session } from 'electron'
 import { gogdlAuthConfig } from './constants'
+
+const GOG_CLIENT_ID = '46899977096215655'
+
+/**
+ * The session gogdl saved, while it is valid for at least 5 more minutes.
+ * Starting gogdl just to read it unpacks ~20 MB to the temp folder.
+ */
+function readSavedCredentials():
+  | { credentials: GOGCredentials; expiresAt: number }
+  | undefined {
+  try {
+    const credentials = (
+      JSON.parse(readFileSync(gogdlAuthConfig, 'utf-8')) as Record<
+        string,
+        (GOGCredentials & { loginTime?: number }) | undefined
+      >
+    )[GOG_CLIENT_ID]
+    if (!credentials?.access_token || !credentials.loginTime) return undefined
+    const expiresAt =
+      (credentials.loginTime + credentials.expires_in - 300) * 1000
+    return expiresAt > Date.now() ? { credentials, expiresAt } : undefined
+  } catch {
+    return undefined
+  }
+}
 
 function authLogSanitizer(line: string) {
   try {
@@ -117,6 +142,13 @@ export class GOGUser {
     const now = Date.now()
     if (this.cachedCredentials && now < this.credentialsExpiresAt) {
       return this.cachedCredentials
+    }
+
+    const saved = readSavedCredentials()
+    if (saved) {
+      this.cachedCredentials = saved.credentials
+      this.credentialsExpiresAt = saved.expiresAt
+      return saved.credentials
     }
 
     const { stdout } = await libraryManagerMap['gog'].runRunnerCommand(

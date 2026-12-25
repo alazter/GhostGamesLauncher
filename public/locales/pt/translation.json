@@ -962,8 +962,19 @@
     },
     "tray": {
         "about": "Acerca de",
+        "addFavourite": "Adicionar aos favoritos",
+        "clear": "Limpar busca",
+        "empty": "Nenhum jogo instalado encontrado.",
+        "favourites": "Jogos Favoritos",
+        "full": "Já existem 5 favoritos. Remova um para adicionar outro.",
+        "hours": "Horas Jogadas",
+        "more": "Há mais jogos. Continue digitando.",
         "quit": "Sair",
+        "recent": "Jogados Recentemente",
         "reload": "Recarregar",
+        "removeFavourite": "Remover dos favoritos",
+        "results": "Resultados",
+        "search": "Buscar jogo",
         "show": "Mostrar"
     },
     "two_col_table": {

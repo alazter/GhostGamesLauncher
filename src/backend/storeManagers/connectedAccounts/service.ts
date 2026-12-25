@@ -9,7 +9,7 @@ import Store from 'electron-store'
 import { createHash, randomBytes } from 'crypto'
 import { z } from 'zod'
 import { statSync } from 'graceful-fs'
-import { readUbisoftLocalCatalog } from './ubisoftLocal'
+import { readUbisoftLocalCatalog, ubisoftCacheUpdatedAt } from './ubisoftLocal'
 import { libraryStore } from '../sideload/electronStores'
 import { sendFrontendMessage } from 'backend/ipc'
 import {
@@ -625,6 +625,28 @@ async function readCatalog(
   }
 }
 
+/** Whether every field in `next` already has the same value in `saved` */
+function sameFields(next: object, saved?: object): boolean {
+  if (!saved) return false
+  const old = saved as Record<string, unknown>
+  return Object.entries(next).every(
+    ([key, value]) => JSON.stringify(value) === JSON.stringify(old[key])
+  )
+}
+
+/**
+ * Whether an automatic check can find anything new. A refused session only comes
+ * back after the user signs in again, and Ubisoft games come from a local file
+ * that only Ubisoft Connect updates.
+ */
+export function accountNeedsCheck(status: ConnectedAccountStatus): boolean {
+  if (!status.connected) return false
+  if (status.error === errorText(new Error('HTTP_401'))) return false
+  if (status.provider !== 'ubisoft') return true
+  const updatedAt = ubisoftCacheUpdatedAt()
+  return updatedAt !== undefined && updatedAt !== status.sourceUpdatedAt
+}
+
 function commitCatalog(
   provider: AccountProvider,
   catalog: Catalog,
@@ -681,12 +703,17 @@ function commitCatalog(
     connectionMethod: catalog.connectionMethod,
     sourceUpdatedAt: catalog.sourceUpdatedAt
   }
-  libraryStore.set('games', [
-    ...current.filter((game) => game.accountProvider !== provider),
-    ...imported
-  ])
+  const changed =
+    imported.length !== previous.size ||
+    imported.some((game) => !sameFields(game, previous.get(game.app_name)))
+  if (changed) {
+    libraryStore.set('games', [
+      ...current.filter((game) => game.accountProvider !== provider),
+      ...imported
+    ])
+  }
   save(provider, { status, secret })
-  sendFrontendMessage('refreshLibrary', 'sideload')
+  if (changed) sendFrontendMessage('refreshLibrary', 'sideload')
   void enrichCovers(provider).catch(() =>
     logWarning('Não foi possível buscar capas para a biblioteca conectada.')
   )

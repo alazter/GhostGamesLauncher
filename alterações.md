@@ -17,6 +17,61 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [25/12/2026 às 14:56] — Consolidação da Release `v0.5.7-beta`: Menu Interativo da Bandeja (Busca/Favoritos/Horas), Sincronização Exclusiva de Lojas & Detecção Sob Demanda de Novos Jogos, Migração `preferences-backup` (`trayMenu*`, `libraryRefresh.ts`, `storeVisitLimit.ts`, `newGamesWatcher.ts`, `preferencesBackup.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 25/12/2026 às 14:56
+- **🎯 Título / Funcionalidade**: Consolidação, Validação e Publicação Oficial da Versão **`v0.5.7-beta`** na `main`
+- **💡 Motivação**: Consolidar todas as entregas de performance, segurança de disco e UX desenvolvidas em `25/12/2026` (novo menu interativo da bandeja com busca/favoritos/horas 100% em memória, serialização `runExclusive` por loja + detecção de novos jogos ao fechar WebViews de lojas + pulo de `legendary list` + migração de `localStorageBackup` para `store/preferences-backup`) e publicar oficialmente a release `v0.5.7-beta`.
+- **🛠️ O que foi feito**:
+  1. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.6-beta` para `0.5.7-beta` e incluído `ghost-games-launcher-0.5.7-beta-portable-x64.exe` nas regras do scanner.
+  2. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.7-beta (25/12/2026)` e adicionada a seção `0.5.7-beta` no `CHANGELOG.md`.
+- **📂 Arquivos Alterados**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+  - Demais arquivos já integrados no working tree (`trayMenu*`, `public/tray-menu.{html,css}`, `libraryRefresh.ts`, `storeVisitLimit.ts`, `newGamesWatcher.ts`, `preferencesBackup*.ts`, `cache.ts`, `storeManagers/*`).
+- **🚀 Benefício & Impacto**:
+  - Permite iniciar qualquer jogo instalado direto pelo ícone da bandeja sem abrir o Ghost e sem desgaste de disco, evita sumiço de jogos por concorrência de CLI nas lojas, reduz I/O de `config.json` e detecta jogos novos sem rodar nenhum timer em segundo plano (Regra Canônica 62 preservada).
+
+---
+
+### [25/12/2026 às 13:25] — Otimização do Menu da Bandeja (`trayMenuData.ts`, `trayMenuWindow.ts`, `preload/trayMenu.ts`, `electron_store.ts`)
+
+- **📅 Data e Hora**: 25/12/2026 às 13:25
+- **🎯 Título / Funcionalidade**: Menu da Bandeja Mais Leve, Sem Remover Nenhuma Função
+- **💡 Motivação**: Pedido do Anderson: com o menu funcional, reduzir o trabalho feito a cada abertura e a cada busca.
+- **🛠️ O que foi feito**:
+  1. A lista de jogos só é pedida quando a pessoa começa a digitar; abrir o menu para clicar em um recente ou favorito não consulta a biblioteca.
+  2. A lista pronta fica na memória e só é refeita quando algum arquivo usado nela muda (biblioteca, horas, títulos, ocultos).
+  3. A janela já nasce na altura do último uso, e os recentes e favoritos são preparados enquanto ela carrega.
+- **📝 O que foi alterado**:
+  - `TypeCheckedStoreBackend.fileSignature()` passou a ser público, para conferir se o arquivo mudou sem relê-lo.
+  - Testado e descartado: usar a sessão normal do Electron nesta janela, porque passou a gravar `Code Cache` e `Session Storage` no disco. A sessão em memória foi mantida.
+- **📂 Arquivos Alterados**:
+  - `src/backend/tray_icon/trayMenuData.ts`, `src/backend/tray_icon/trayMenuWindow.ts`, `src/backend/tray_icon/__tests__/trayMenu.test.ts`, `src/preload/trayMenu.ts`, `src/backend/electron_store.ts`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Menos trabalho no processo principal a cada uso do menu, com as mesmas funções (Regra Canônica 62 preservada).
+
+---
+
+### [25/12/2026 às 12:45] — Busca de Jogos, Jogos Favoritos e Horas Jogadas no Menu da Bandeja (`trayMenuWindow.ts`, `trayMenuData.ts`, `preload/trayMenu.ts`, `tray-menu.html`, `tray_icon.ts`)
+
+- **📅 Data e Hora**: 25/12/2026 às 12:45
+- **🎯 Título / Funcionalidade**: Busca e Início de Jogos pelo Botão Direito do Ícone da Bandeja (Windows)
+- **💡 Motivação**: Pedido do Anderson, com protótipo em HTML aprovado: digitar no menu da bandeja, ver o jogo e iniciá-lo ali mesmo; apagar o texto volta ao menu original. Requisito: extremamente leve e sem desgastar NVMe/HDs.
+- **🛠️ O que foi feito**:
+  1. **Janelinha própria**: o menu nativo do Windows não aceita campo de texto, então o clique direito abre uma janela pequena sem moldura, criada ao abrir e destruída ao fechar. O menu nativo continua no Linux/macOS e como reserva se a janela falhar.
+  2. **Conteúdo**: busca, "Jogados Recentemente", "Jogos Favoritos" (até 5, com estrela), "Horas Jogadas" em todas as listas e os comandos de sempre. A busca aceita iniciais ("gta"), ignora acentos e mostra só jogos instalados e não ocultos.
+- **📝 O que foi alterado**:
+  - Sessão só em memória (sem cache em disco), página sem scripts e com CSP; a lógica roda em um preload isolado e os canais IPC existem só naquela janela.
+  - Cada biblioteca só é relida quando o arquivo dela muda (`CacheStore.fileSignature()`).
+  - Favoritos em arquivo próprio (`store/tray-menu.json`), gravado somente ao clicar na estrela; não regrava o `config.json`. São separados dos favoritos da Biblioteca.
+- **📂 Arquivos Alterados**:
+  - Novos: `src/common/trayMenu.ts`, `src/backend/tray_icon/trayMenuData.ts`, `src/backend/tray_icon/trayMenuWindow.ts`, `src/preload/trayMenu.ts`, `public/tray-menu.html`, `public/tray-menu.css`, `src/backend/tray_icon/__tests__/trayMenu.test.ts`, `src/backend/tray_icon/__tests__/tray_icon_windows.test.ts`
+  - Alterados: `src/backend/tray_icon/tray_icon.ts`, `src/backend/tray_icon/__tests__/tray_icon.test.ts`, `src/backend/constants/paths.ts`, `src/common/types/electron_store.ts`, `electron.vite.config.ts`, `public/locales/{en,pt,pt_BR}/translation.json`, `alterações.md`
+- **🚀 Benefício & Impacto**:
+  - Iniciar qualquer jogo instalado sem abrir a janela do Ghost, sem nenhum processo extra com o menu fechado (Regra Canônica 62 preservada).
+
+---
+
 ### [24/12/2026 às 14:53] — Motor de Torrent Embutido no Nuvio/Alazterflix (`nuvioTorrentEngine`) + Correção de `ENOENT` no Backup de Saves com Apenas Logs/Cache (Conquista 315) e Release `v0.5.6-beta` (`nuvioTorrentEngine.ts`, `nuvioAddonUpdate.ts`, `plugins/nuvio-player-addon/torrent-engine/*`, `Alazterflix/*`, `externalFiles.ts`, `externalGames.ts`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 24/12/2026 às 14:53

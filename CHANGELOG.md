@@ -4,6 +4,12 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.7-beta — 25/12/2026
+
+- 🔍 **Novo Menu Interativo da Bandeja do Sistema (Windows)**: busque e inicie jogos instalados diretamente pelo clique direito no ícone da bandeja (aceita iniciais e ignora acentos), com seções **"Jogados Recentemente"**, **"Jogos Favoritos"** (até 5 com estrela) e **"Horas Jogadas"** — janelinha criada sob demanda e destruída ao fechar, sessão 100% em memória sem cache em disco nem desgaste de SSD/NVMe.
+- ⚡ **Sincronização Inteligente de Lojas & Detecção de Novos Jogos Sem Timers em Segundo Plano**: serialização exclusiva por loja (`runExclusive`) impedindo colisões entre comandos CLI concorrentes (ex.: `legendary cleanup` × `legendary list`), detecção automática de jogos comprados/resgatados ao fechar páginas de lojas abertas no Ghost (com cota diária leve) e pulo inteligente de listagens redundantes.
+- 💾 **Migração do Backup de Preferências Para Fora do `config.json` & Otimizações de Cache**: move `localStorageBackup` para `store/preferences-backup` com verificação pós-escrita e adiciona `fileSignature()` para evitar releituras desnecessárias em disco.
+
 ## 0.5.6-beta — 24/12/2026
 
 - 🎬 **Servidor de torrent integrado no Alazterflix / Nuvio (`nuvio-engine` v0.1.45-beta)**: reproduza streams de torrent (Stremio / `infoHash`) diretamente no Ghost sem precisar do Stremio instalado — liga sob demanda em processo isolado, roda apenas em memória (sem gravar no disco e sem upload), serve o vídeo exclusivamente em `127.0.0.1` com token único, traz overlay de conexão com botão **Cancelar** e atualiza junto com o Nuvio Addon com verificação SHA-256.

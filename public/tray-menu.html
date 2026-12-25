@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' file:"
+    />
+    <title>Ghost</title>
+    <link rel="stylesheet" href="tray-menu.css" />
+  </head>
+  <body>
+    <div class="field">
+      <svg class="lens" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15.5 15.5 6 6" />
+      </svg>
+      <input
+        id="search"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="content"
+      />
+      <button id="clear" type="button" hidden></button>
+    </div>
+    <div id="list"><div id="content" role="listbox"></div></div>
+    <div id="note" role="status" hidden></div>
+  </body>
+</html>

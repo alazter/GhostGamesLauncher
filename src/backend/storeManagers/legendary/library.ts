@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'graceful-fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync
+} from 'graceful-fs'
 
 import {
   GameInfo,
@@ -46,7 +52,11 @@ import shlex from 'shlex'
 import thirdParty from './thirdParty'
 import { Entries } from 'type-fest'
 import { runLegendaryCommandStub } from './e2eMock'
-import { legendaryConfigPath, legendaryMetadata } from './constants'
+import {
+  legendaryConfigPath,
+  legendaryMetadata,
+  legendaryUserInfo
+} from './constants'
 import { isWindows } from 'backend/constants/environment'
 import { LibraryManager } from 'common/types/game_manager'
 import LegendaryGame from './games'
@@ -56,6 +66,22 @@ const fallBackImage = 'fallback'
 const allGames: Set<string> = new Set()
 let installedGames: Map<string, InstalledJsonMetadata> = new Map()
 const library: Map<string, GameInfo> = new Map()
+/** What each metadata file looked like when it was last loaded by `loadAll` */
+const loadedMetadata: Map<string, { signature: string; loaded: boolean }> =
+  new Map()
+
+// The update check right after a refresh can use the list that was just fetched
+const LIST_REUSE_MS = 60 * 1000
+let lastSuccessfulList = 0
+
+const LIBRARY_ITEMS_URL =
+  'https://library-service.live.use1a.on.epicgames.com/library/api/public/items'
+const ASSETS_URL =
+  'https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public/assets'
+/** Unknown items found by the last question to Epic */
+let newItems: string[] = []
+/** Items on the account that Legendary does not list */
+const unlistedItems: Set<string> = new Set()
 
 export default class LegendaryLibraryManager implements LibraryManager {
   private readonly gameCache: Map<LegendaryAppName, LegendaryGame> = new Map()
@@ -107,6 +133,12 @@ export default class LegendaryLibraryManager implements LibraryManager {
       return { stderr: 'Epic offline, unable to update game list', stdout: '' }
     }
 
+    if (await this.isListUpToDate()) {
+      logInfo('Epic has no changes, keeping the list', LogPrefix.Legendary)
+      lastSuccessfulList = Date.now()
+      return this.defaultExecResult
+    }
+
     const res = await this.runRunnerCommand(
       {
         subcommand: 'list',
@@ -119,9 +151,111 @@ export default class LegendaryLibraryManager implements LibraryManager {
 
     if (res.error) {
       logError(['Failed to refresh library:', res.error], LogPrefix.Legendary)
+    } else if (!res.abort) {
+      lastSuccessfulList = Date.now()
+      // Whatever this list left out would be left out again
+      newItems
+        .filter(
+          (appName) => !existsSync(join(legendaryMetadata, `${appName}.json`))
+        )
+        .forEach((appName) => unlistedItems.add(appName))
     }
     this.refreshInstalled()
     return res
+  }
+
+  /**
+   * The session Legendary saved, if still valid. Only Legendary renews it.
+   */
+  private getAccessToken(): string | undefined {
+    const { access_token, expires_at } = JSON.parse(
+      readFileSync(legendaryUserInfo, 'utf-8')
+    ) as { access_token?: string; expires_at?: string }
+    return Date.parse(expires_at ?? '') > Date.now() ? access_token : undefined
+  }
+
+  /**
+   * Asks Epic directly which items the account owns and looks for unknown ones.
+   * Every Legendary call unpacks ~27 MB to the temp folder and reads all the
+   * metadata, so it is only worth starting when there is something to add.
+   *
+   * @returns True if there are new items, or if it was not possible to tell
+   */
+  async accountHasNewGames(): Promise<boolean> {
+    try {
+      const token = this.getAccessToken()
+      if (!token) return true
+
+      const owned: string[] = []
+      let cursor: string | undefined
+      do {
+        const { data } = await axiosClient.get<{
+          records: { appName?: string }[]
+          responseMetadata?: { nextCursor?: string }
+        }>(LIBRARY_ITEMS_URL, {
+          params: { includeMetadata: true, cursor },
+          headers: { Authorization: `bearer ${token}` }
+        })
+        for (const { appName } of data.records) if (appName) owned.push(appName)
+        cursor = data.responseMetadata?.nextCursor
+      } while (cursor)
+
+      // Look at the files themselves: `legendary cleanup` may have removed some
+      const known = new Set(readdirSync(legendaryMetadata))
+      newItems = owned.filter(
+        (appName) =>
+          !known.has(`${appName}.json`) && !unlistedItems.has(appName)
+      )
+      return newItems.length > 0
+    } catch (error) {
+      logWarning(
+        ['Could not ask Epic for new games directly:', String(error)],
+        LogPrefix.Legendary
+      )
+      return true
+    }
+  }
+
+  /**
+   * Whether `legendary list` would leave everything as it is: no new items, and
+   * the same game versions that are saved in `assets.json`.
+   */
+  private async isListUpToDate(): Promise<boolean> {
+    if (await this.accountHasNewGames()) return false
+    try {
+      const saved = JSON.parse(
+        readFileSync(join(legendaryConfigPath, 'assets.json'), 'utf-8')
+      ) as Record<string, { app_name: string; build_version: string }[]>
+      const token = this.getAccessToken()
+      const platforms = Object.entries(saved)
+      if (!token || !platforms.length) return false
+
+      for (const [platform, savedAssets] of platforms) {
+        const { data } = await axiosClient.get<
+          { appName: string; buildVersion: string }[]
+        >(`${ASSETS_URL}/${platform}`, {
+          params: { label: 'Live' },
+          headers: { Authorization: `bearer ${token}` }
+        })
+        const versions = new Map(
+          savedAssets.map((asset) => [asset.app_name, asset.build_version])
+        )
+        if (
+          data.length !== savedAssets.length ||
+          data.some(
+            (asset) => versions.get(asset.appName) !== asset.buildVersion
+          )
+        )
+          return false
+      }
+      return true
+    } catch (error) {
+      logWarning(
+        ['Could not ask Epic for game versions directly:', String(error)],
+        LogPrefix.Legendary
+      )
+      return false
+    }
   }
 
   /**
@@ -180,7 +314,7 @@ export default class LegendaryLibraryManager implements LibraryManager {
       logError(error, LogPrefix.Legendary)
     }
     const arr = Array.from(library.values())
-    libraryStore.set('library', arr)
+    libraryStore.setIfChanged('library', arr)
     logInfo(
       ['Game list updated, got', `${arr.length}`, 'games & DLCs'],
       LogPrefix.Legendary
@@ -295,24 +429,26 @@ export default class LegendaryLibraryManager implements LibraryManager {
       return []
     }
 
-    const res = await this.runRunnerCommand(
-      { subcommand: 'list', '--third-party': true },
-      {
-        abortId: 'legendary-check-updates',
-        logMessagePrefix: 'Checking for game updates'
-      }
-    )
-
-    if (res.abort) {
-      return []
-    }
-
-    if (res.error) {
-      logError(
-        ['Failed to check for game updates:', res.error],
-        LogPrefix.Legendary
+    if (Date.now() - lastSuccessfulList > LIST_REUSE_MS) {
+      const res = await this.runRunnerCommand(
+        { subcommand: 'list', '--third-party': true },
+        {
+          abortId: 'legendary-check-updates',
+          logMessagePrefix: 'Checking for game updates'
+        }
       )
-      return []
+
+      if (res.abort) {
+        return []
+      }
+
+      if (res.error) {
+        logError(
+          ['Failed to check for game updates:', res.error],
+          LogPrefix.Legendary
+        )
+        return []
+      }
     }
 
     // Once we ran `legendary list`, `assets.json` will be updated with the newest
@@ -655,6 +791,36 @@ export default class LegendaryLibraryManager implements LibraryManager {
   }
 
   /**
+   * `loadFile`, skipping the read (~20 MB for a few hundred games) when neither
+   * the metadata file nor the install info changed since the last time.
+   */
+  private loadFileIfChanged(appName: string): boolean {
+    let signature: string
+    try {
+      const { size, mtimeMs } = statSync(
+        join(legendaryMetadata, appName + '.json')
+      )
+      const install = JSON.stringify(installedGames.get(appName)) ?? ''
+      signature = `${size}:${mtimeMs}:${install}`
+    } catch {
+      // Removed by `legendary cleanup`; the next `legendary list` restores it
+      loadedMetadata.delete(appName)
+      return library.has(appName)
+    }
+
+    const previous = loadedMetadata.get(appName)
+    if (
+      previous?.signature === signature &&
+      (!previous.loaded || library.has(appName))
+    ) {
+      return previous.loaded
+    }
+    const loaded = this.loadFile(appName)
+    loadedMetadata.set(appName, { signature, loaded })
+    return loaded
+  }
+
+  /**
    * Fully loads all files in library into memory.
    *
    * @returns App names of loaded files.
@@ -663,7 +829,7 @@ export default class LegendaryLibraryManager implements LibraryManager {
     if (existsSync(legendaryMetadata)) {
       const loadedFiles: string[] = []
       allGames.forEach((appName) => {
-        const wasLoaded = this.loadFile(appName)
+        const wasLoaded = this.loadFileIfChanged(appName)
         if (wasLoaded) {
           loadedFiles.push(appName)
         }

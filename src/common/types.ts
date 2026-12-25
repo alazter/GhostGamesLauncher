@@ -165,6 +165,7 @@ export interface AppSettings extends GameSettings {
   steamGridDbApiKey: string
   steamGridDbNsfw: boolean
   steamGridDbDownloadCovers: boolean
+  /** Só em dados de versões antigas; hoje fica em preferencesBackup.ts. */
   localStorageBackup?: Record<string, string>
   cloudBackupProvider?: 'none' | 'google' | 'onedrive' | 'dropbox'
   cloudBackupOnExit?: boolean

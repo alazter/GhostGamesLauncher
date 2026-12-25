@@ -2,17 +2,19 @@ import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron'
 import i18next from 'i18next'
 import { addListener } from 'backend/ipc'
 import { RecentGame } from 'common/types'
-import { logInfo, LogPrefix } from 'backend/logger'
+import type { TrayCommand } from 'common/trayMenu'
+import { logInfo, logError, LogPrefix } from 'backend/logger'
 import { handleProtocol } from '../protocol'
 import { getRecentGames, maxRecentGames } from '../recent_games/recent_games'
 import { handleExit, showAboutWindow } from '../utils'
 import { GlobalConfig } from '../config'
 import { backendEvents } from '../backend_events'
 import { join } from 'node:path'
-import { isMac } from 'backend/constants/environment'
+import { isMac, isWindows } from 'backend/constants/environment'
 import { fixAsarPath, publicDir } from 'backend/constants/paths'
 
 import { configStore } from '../constants/key_value_stores'
+import { closeTrayMenu, openTrayMenu } from './trayMenuWindow'
 
 const iconDark = fixAsarPath(join(publicDir, 'icon-dark.png'))
 const iconLight = fixAsarPath(join(publicDir, 'icon-light.png'))
@@ -21,6 +23,7 @@ let currentTrayIcon: Tray | null = null
 
 /** Remove o ícone da bandeja (usado ao encerrar o app). */
 export const destroyTrayIcon = () => {
+  closeTrayMenu()
   if (currentTrayIcon && !currentTrayIcon.isDestroyed()) {
     currentTrayIcon.destroy()
   }
@@ -40,8 +43,26 @@ export const initTrayIcon = async (mainWindow: BrowserWindow) => {
   const appIcon = new Tray(getIcon(process.platform))
   currentTrayIcon = appIcon
 
+  // No Windows o clique direito abre a janelinha com busca (trayMenuWindow.ts):
+  // o menu nativo não aceita campo de texto. Ele continua nos outros sistemas,
+  // e aqui só como reserva se a janelinha não abrir.
+  if (isWindows) {
+    appIcon.on('right-click', () => {
+      openTrayMenu({
+        mainWindow,
+        commands: trayCommands(mainWindow)
+      }).catch(async (error) => {
+        logError(['Falling back to native tray menu', error], LogPrefix.Backend)
+        const recentGames = await getRecentGames({ limited: true })
+        if (appIcon.isDestroyed()) return
+        appIcon.popUpContextMenu(contextMenu(mainWindow, recentGames))
+      })
+    })
+  }
+
   // helper function to set/update the context menu and on macOS the dock menu
   const loadContextMenu = async (recentGames?: RecentGame[]) => {
+    if (isWindows) return
     recentGames ??= await getRecentGames({ limited: true })
     if (appIcon.isDestroyed()) return
     const newContextMenu = contextMenu(mainWindow, recentGames)
@@ -128,12 +149,23 @@ const getIcon = (platform = process.platform) => {
     .resize(iconSizesByPlatform[platform])
 }
 
+const trayCommands = (
+  mainWindow: BrowserWindow
+): Record<TrayCommand, () => void> => ({
+  show: () => aliveWindow(mainWindow)?.show(),
+  about: () => void showAboutWindow(),
+  reload: () => aliveWindow(mainWindow)?.reload(),
+  debug: () => aliveWindow(mainWindow)?.webContents.openDevTools(),
+  quit: () => void handleExit()
+})
+
 // generate the context menu
 const contextMenu = (
   mainWindow: BrowserWindow,
   recentGames: RecentGame[],
   platform = process.platform
 ) => {
+  const commands = trayCommands(mainWindow)
   const recentsMenu = recentGames.map((game) => {
     return {
       click: function () {
@@ -150,35 +182,25 @@ const contextMenu = (
     ...recentsMenu,
     { type: 'separator' },
     {
-      click: function () {
-        aliveWindow(mainWindow)?.show()
-      },
+      click: commands.show,
       label: i18next.t('tray.show')
     },
     {
-      click: function () {
-        showAboutWindow()
-      },
+      click: commands.about,
       label: i18next.t('tray.about', 'About')
     },
     {
       accelerator: platform === 'darwin' ? 'Cmd+R' : 'Ctrl+R',
-      click: function () {
-        aliveWindow(mainWindow)?.reload()
-      },
+      click: commands.reload,
       label: i18next.t('tray.reload', 'Reload')
     },
     {
       label: 'Debug',
       accelerator: platform === 'darwin' ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
-      click: () => {
-        aliveWindow(mainWindow)?.webContents.openDevTools()
-      }
+      click: commands.debug
     },
     {
-      click: function () {
-        handleExit()
-      },
+      click: commands.quit,
       label: i18next.t('tray.quit', 'Quit'),
       accelerator: platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q'
     }

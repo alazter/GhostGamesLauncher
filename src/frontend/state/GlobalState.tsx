@@ -25,6 +25,7 @@ import { i18n, t, TFunction } from 'i18next'
 import ContextProvider from './ContextProvider'
 import { clearAvailabilityCache } from 'frontend/hooks/constants'
 import { syncLocalStorageToBackend } from 'frontend/utils/localStorageBackup'
+import { watchForNewGames } from 'frontend/helpers/newGamesWatcher'
 import { syncAutoStoreAssignments } from 'frontend/helpers/autoStoreAssignments'
 
 import {
@@ -1467,6 +1468,9 @@ export class GlobalState extends PureComponent<Props> {
       }
     }
     window.addEventListener('focus', this.handleWindowFocus)
+    this.removeNewGamesWatcher = watchForNewGames((runner) =>
+      this.refresh(runner)
+    )
 
     window.api.handleMetadataChanged((e, overrides) => {
       this.updateGameOverrides(overrides)
@@ -1790,6 +1794,7 @@ export class GlobalState extends PureComponent<Props> {
   }
 
   private handleWindowFocus?: () => void
+  private removeNewGamesWatcher?: () => void
   private handleControllerChanged?: EventListener
   private handleBackupStateDirty?: () => void
   private autoBackupTimer?: ReturnType<typeof setTimeout>
@@ -1803,6 +1808,7 @@ export class GlobalState extends PureComponent<Props> {
   } = {}
 
   componentWillUnmount() {
+    this.removeNewGamesWatcher?.()
     this.removeExternalGamesListener?.()
     this.removeRecompListener?.()
     if (this.handleWindowFocus) {

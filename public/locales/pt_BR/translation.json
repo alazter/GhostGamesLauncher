@@ -976,8 +976,19 @@
     },
     "tray": {
         "about": "Sobre o Ghost",
+        "addFavourite": "Adicionar aos favoritos",
+        "clear": "Limpar busca",
+        "empty": "Nenhum jogo instalado encontrado.",
+        "favourites": "Jogos Favoritos",
+        "full": "Já são 5 favoritos. Remova um para colocar outro.",
+        "hours": "Horas Jogadas",
+        "more": "Há mais jogos. Continue digitando.",
         "quit": "Sair do Ghost",
+        "recent": "Jogados Recentemente",
         "reload": "Recarregar o Ghost",
+        "removeFavourite": "Remover dos favoritos",
+        "results": "Resultados",
+        "search": "Buscar jogo",
         "show": "Mostrar o Ghost"
     },
     "two_col_table": {

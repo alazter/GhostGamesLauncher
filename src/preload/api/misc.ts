@@ -38,6 +38,8 @@ export const authAmazon = makeHandlerInvoker('authAmazon')
 export const logoutAmazon = makeHandlerInvoker('logoutAmazon')
 export const checkGameUpdates = makeHandlerInvoker('checkGameUpdates')
 export const refreshLibrary = makeHandlerInvoker('refreshLibrary')
+export const checkStoreForNewGames = makeHandlerInvoker('checkStoreForNewGames')
+export const checkAccountForNewGames = makeHandlerInvoker('checkAccountForNewGames')
 export const gamepadAction = makeHandlerInvoker('gamepadAction')
 export const startGamepadExitCapture = makeHandlerInvoker(
   'startGamepadExitCapture'

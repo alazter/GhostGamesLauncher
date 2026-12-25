@@ -17,6 +17,7 @@ import {
   UploadedLogData
 } from 'common/types'
 import { UserData } from 'common/types/gog'
+import type { TrayFavourite } from 'common/trayMenu'
 import { NileUserData } from './nile'
 import { ZoomCredentials } from './zoom'
 
@@ -129,6 +130,9 @@ export interface StoreStructure {
     [title: string]: WikiInfo
   }
   uploadedLogs: Record<string, UploadedLogData>
+  trayMenuStore: {
+    favourites: TrayFavourite[]
+  }
   migrationsStore: {
     appliedMigrations: string[]
   }

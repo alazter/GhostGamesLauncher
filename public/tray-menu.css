@@ -1,0 +1,238 @@
+/* Menu do ícone da bandeja (src/preload/trayMenu.ts) */
+:root {
+  color-scheme: dark;
+  --neon: #00e5ff;
+  --star: #ffc93c;
+  --ink: #f3f3f3;
+  --dim: #a3a3a3;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-top: 6px;
+  background: #1f1f1f;
+  color: var(--ink);
+  font:
+    14px/1.4 'Segoe UI Variable Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  user-select: none;
+  cursor: default;
+}
+
+.field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  margin: 2px 16px 6px;
+  border-bottom: 1px solid #5a5a5a;
+}
+.field:focus-within {
+  border-color: var(--neon);
+  box-shadow: 0 1px 0 var(--neon);
+}
+.lens {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--dim);
+}
+#search {
+  all: unset;
+  flex: 1;
+  height: 34px;
+  user-select: text;
+  cursor: text;
+}
+#search::placeholder {
+  color: var(--dim);
+}
+#clear {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 34px;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.icon.star {
+  width: 14px;
+  height: 14px;
+}
+.glow {
+  stroke: var(--neon);
+  opacity: 0;
+}
+.glow1 {
+  stroke-width: 9;
+}
+.glow2 {
+  stroke-width: 6;
+}
+.glow3 {
+  stroke-width: 4;
+}
+#clear:is(:hover, :focus-visible) .glow1,
+.selected .play .glow1,
+button.star:is(:hover, :focus-visible) .glow1 {
+  opacity: 0.12;
+}
+#clear:is(:hover, :focus-visible) .glow2,
+.selected .play .glow2,
+button.star:is(:hover, :focus-visible) .glow2 {
+  opacity: 0.28;
+}
+#clear:is(:hover, :focus-visible) .glow3,
+.selected .play .glow3,
+button.star:is(:hover, :focus-visible) .glow3 {
+  opacity: 0.9;
+}
+#clear:is(:hover, :focus-visible),
+.selected .play {
+  color: #fff;
+}
+
+#list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+#content {
+  padding-bottom: 8px;
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  height: 25px;
+  padding: 4px 69px 2px 16px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 29px;
+  padding: 0 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.name {
+  flex: 1;
+  overflow: hidden;
+  /* Espaço para o brilho não ser cortado em volta do texto. */
+  margin: 0 -4px 0 -14px;
+  padding: 12px 12px 12px 14px;
+  mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 14px calc(100% - 12px),
+    transparent
+  );
+}
+.name > span {
+  display: inline-block;
+}
+.row b {
+  font-weight: 600;
+  color: var(--neon);
+}
+.selected .name {
+  color: #fff;
+  text-shadow:
+    0 0 5px var(--neon),
+    0 0 12px var(--neon);
+}
+.detail,
+.hours {
+  flex: none;
+  color: var(--dim);
+  font-size: 13px;
+}
+.detail {
+  max-width: 100px;
+  overflow: hidden;
+}
+.hours {
+  width: 50px;
+  text-align: right;
+  color: #c9c9c9;
+  font-variant-numeric: tabular-nums;
+}
+.play {
+  color: transparent;
+}
+button.star {
+  all: unset;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 29px;
+  margin-right: -6px;
+  color: transparent;
+  cursor: pointer;
+}
+button.star .glow {
+  stroke: var(--star);
+}
+.selected button.star {
+  color: var(--dim);
+}
+button.star:is(:hover, :focus-visible) {
+  color: #fff;
+}
+button.star.on {
+  color: var(--star);
+}
+button.star.on .shape {
+  fill: currentColor;
+}
+hr {
+  margin: 7px 0;
+  border: 0;
+  border-top: 1px solid #5a5a5a;
+}
+.message {
+  padding: 5px 16px;
+  color: var(--dim);
+  font-size: 13px;
+}
+#note {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 9px 16px;
+  background: #2b2b2b;
+  border-top: 1px solid var(--star);
+  font-size: 13px;
+}

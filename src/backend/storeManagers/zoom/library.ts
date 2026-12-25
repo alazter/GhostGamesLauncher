@@ -89,7 +89,7 @@ export default class ZoomLibraryManager implements LibraryManager {
       sendFrontendMessage('pushGameToLibrary', unifiedObject)
     }
 
-    libraryStore.set('games', Array.from(library.values()))
+    libraryStore.setIfChanged('games', Array.from(library.values()))
 
     const logLines: string[] = []
     Array.from(library.values()).forEach((gameData) => {
