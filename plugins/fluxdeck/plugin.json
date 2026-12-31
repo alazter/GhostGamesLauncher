@@ -1,0 +1,12 @@
+{
+  "id": "com.ghost.fluxdeck",
+  "name": "Fluxdeck",
+  "version": "1.0.0",
+  "description": "Entrega ao Fluxdeck a lista dos jogos instalados. Confere 1 vez por dia e so grava quando a lista muda.",
+  "author": "Alazter",
+  "type": "utility",
+  "entrypoint": "index.js",
+  "icon": "icon.png",
+  "permissions": ["library:read", "storage"],
+  "tier": 1
+}

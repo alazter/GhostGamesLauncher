@@ -4,6 +4,11 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.8-beta — 31/12/2026
+
+- 🔌 **Nova permissão `library:read` para plugins e integração oficial com o Fluxdeck (`com.ghost.fluxdeck` v1.0.0)**: plugins autorizados agora podem ler a lista de jogos instalados (`ghost.library.getInstalledGames()`) e receber avisos de mudanças (`ghost.library.onChanged()`) em modo somente leitura, sem acesso a contas nem à rede, permitindo que o novo plugin Fluxdeck mantenha `plugins_data/com.ghost.fluxdeck.json` atualizado apenas quando a biblioteca muda.
+- 🎮 **Hooks de ciclo de vida de jogo (`onGameLaunched` e `onGameExited`) ativados para plugins**: eventos de abertura e fechamento de jogos agora são disparados de verdade para plugins com a permissão `game-lifecycle`, trazendo `id`, `appName` e `runner`.
+
 ## 0.5.7-beta — 25/12/2026
 
 - 🔍 **Novo Menu Interativo da Bandeja do Sistema (Windows)**: busque e inicie jogos instalados diretamente pelo clique direito no ícone da bandeja (aceita iniciais e ignora acentos), com seções **"Jogados Recentemente"**, **"Jogos Favoritos"** (até 5 com estrela) e **"Horas Jogadas"** — janelinha criada sob demanda e destruída ao fechar, sessão 100% em memória sem cache em disco nem desgaste de SSD/NVMe.

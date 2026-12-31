@@ -10,6 +10,8 @@ import type {
 
 type BackendEvents = {
   gameStatusUpdate: (payload: GameStatus) => void
+  /** Algum jogo pode ter entrado, saído ou mudado na Biblioteca */
+  libraryChanged: () => void
   recentGamesChanged: (recentGames: RecentGame[]) => void
   languageChanged: () => void
   settingChanged: (obj: {

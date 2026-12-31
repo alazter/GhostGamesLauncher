@@ -1,6 +1,7 @@
 // eslint-disable-next-line no-restricted-imports
 import { ipcMain, type IpcMainEvent } from 'electron'
 import { getMainWindow } from 'backend/main_window'
+import { backendEvents } from 'backend/backend_events'
 
 import type {
   AsyncIPCFunctions,
@@ -56,6 +57,9 @@ function sendFrontendMessage<ChannelName extends keyof FrontendMessages>(
   channel: ChannelName,
   ...args: Parameters<FrontendMessages[ChannelName]>
 ): boolean {
+  if (channel === 'refreshLibrary' || channel === 'pushGameToLibrary')
+    backendEvents.emit('libraryChanged')
+
   const mainWindow = getMainWindow()
   if (!mainWindow) return false
 

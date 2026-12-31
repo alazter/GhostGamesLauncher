@@ -29,17 +29,22 @@ import type {
   GhostTvPlaylist,
   GhostTvChannel,
   GhostEpgSource,
-  WebsiteSourceConfig
+  WebsiteSourceConfig,
+  PluginLibraryGame
 } from 'common/types/plugins'
 import { NetworkGuard } from './networkGuard'
 import { websiteSource } from './websiteSource'
 import { logError, logInfo, logWarning, LogPrefix } from 'backend/logger'
+import { backendEvents } from 'backend/backend_events'
+import type { GameStatus } from 'common/types'
 import { MediaStreamServer } from './mediaStreamServer'
 import {
   createArtworkFinder,
   saveMediaArtwork,
   deleteMediaArtwork
 } from './mediaArtwork'
+
+const LIBRARY_CHANGE_DELAY = 2000
 
 export interface SourceProvider {
   id: string
@@ -155,6 +160,9 @@ export class PluginHost {
   private cardBadges: GhostCardBadge[] = []
   private gameLaunchedCallbacks: Array<(game: any) => void> = []
   private gameExitedCallbacks: Array<(game: any) => void> = []
+  private libraryChangedCallbacks: Array<() => void> = []
+  private playing = new Set<string>()
+  private libraryTimer?: NodeJS.Timeout
   private isDisposed = false
   private pluginTimers = new Set<NodeJS.Timeout>()
   private storageCache: Record<string, any> | null = null
@@ -280,6 +288,44 @@ export class PluginHost {
         )
       }
     }
+  }
+
+  private onLibraryChanged = (): void => {
+    if (!this.libraryChangedCallbacks.length || this.libraryTimer) return
+    // Uma atualização da Biblioteca avisa várias vezes seguidas: junta em uma.
+    this.libraryTimer = setTimeout(() => {
+      this.libraryTimer = undefined
+      for (const cb of this.libraryChangedCallbacks) {
+        try {
+          cb()
+        } catch (err) {
+          logError(
+            [`[PluginHost:${this.manifest.id}] Error in onChanged:`, err],
+            LogPrefix.Backend
+          )
+        }
+      }
+    }, LIBRARY_CHANGE_DELAY)
+    this.libraryTimer.unref?.()
+  }
+
+  private onGameStatus = ({ runner, appName, status }: GameStatus): void => {
+    if (!runner) return
+    const id = `${runner}:${appName}`
+    if (status === 'playing') {
+      if (this.playing.has(id)) return
+      this.playing.add(id)
+      this.notifyGameLaunched({ id, appName, runner })
+    } else if (['done', 'error', 'installed'].includes(status)) {
+      if (this.playing.delete(id))
+        this.notifyGameExited({ id, appName, runner })
+      else this.onLibraryChanged()
+    }
+  }
+
+  private requirePermission(permission: 'library:read' | 'game-lifecycle') {
+    if (!this.manifest.permissions.includes(permission))
+      throw new Error(`Permissão ${permission} necessária.`)
   }
 
   public async start(): Promise<void> {
@@ -646,10 +692,26 @@ export class PluginHost {
       // Game lifecycle hooks
       events: {
         onGameLaunched: (cb: (game: any) => void) => {
+          this.requirePermission('game-lifecycle')
           if (typeof cb === 'function') this.gameLaunchedCallbacks.push(cb)
         },
         onGameExited: (cb: (game: any) => void) => {
+          this.requirePermission('game-lifecycle')
           if (typeof cb === 'function') this.gameExitedCallbacks.push(cb)
+        }
+      },
+
+      // Biblioteca: somente leitura, só com a permissão library:read
+      library: {
+        getInstalledGames: async (): Promise<PluginLibraryGame[]> => {
+          this.requirePermission('library:read')
+          const { getInstalledLibrary } =
+            await import('backend/tray_icon/trayMenuData')
+          return getInstalledLibrary()
+        },
+        onChanged: (cb: () => void) => {
+          this.requirePermission('library:read')
+          if (typeof cb === 'function') this.libraryChangedCallbacks.push(cb)
         }
       }
     }
@@ -701,6 +763,9 @@ export class PluginHost {
       Boolean
     }
 
+    backendEvents.on('gameStatusUpdate', this.onGameStatus)
+    backendEvents.on('libraryChanged', this.onLibraryChanged)
+
     const context = vm.createContext(sandbox)
 
     try {
@@ -724,6 +789,9 @@ export class PluginHost {
 
   public dispose(): void {
     this.isDisposed = true
+    backendEvents.off('gameStatusUpdate', this.onGameStatus)
+    backendEvents.off('libraryChanged', this.onLibraryChanged)
+    clearTimeout(this.libraryTimer)
     for (const timer of this.pluginTimers) {
       clearTimeout(timer)
       clearInterval(timer)
@@ -736,5 +804,7 @@ export class PluginHost {
     this.cardBadges = []
     this.gameLaunchedCallbacks = []
     this.gameExitedCallbacks = []
+    this.libraryChangedCallbacks = []
+    this.playing.clear()
   }
 }

@@ -14,7 +14,11 @@ import {
   libraryStore as gog
 } from 'backend/storeManagers/gog/electronStores'
 import { libraryStore as steam } from 'backend/storeManagers/steam/electronStores'
-import { getInstalledTrayGames, toggleTrayFavourite } from '../trayMenuData'
+import {
+  getInstalledLibrary,
+  getInstalledTrayGames,
+  toggleTrayFavourite
+} from '../trayMenuData'
 import { trayMenuBounds } from '../trayMenuWindow'
 
 jest.mock('backend/logger')
@@ -104,6 +108,35 @@ describe('Tray menu data', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  it('gives plugins the title and folder of every installed game', () => {
+    sideload.set('games', [
+      game('mk', { install: { install_path: 'D:\\mk', executable: 'mk.exe' } }),
+      game('gone', { is_installed: false })
+    ])
+    gog.set('games', [game('w3', { is_installed: false })])
+    gogInstalled.set('installed', [
+      { appName: 'w3', install_path: 'D:\\w3', executable: 'w3.exe' }
+    ] as never)
+    gameOverridesStore.set('overrides', { mk: { title: 'Mario Kart' } })
+
+    expect(getInstalledLibrary()).toEqual([
+      {
+        id: 'sideload:mk',
+        title: 'Mario Kart',
+        runner: 'sideload',
+        installPath: 'D:\\mk',
+        executable: 'mk.exe'
+      },
+      {
+        id: 'gog:w3',
+        title: 'w3',
+        runner: 'gog',
+        installPath: 'D:\\w3',
+        executable: 'w3.exe'
+      }
+    ])
   })
 
   it('lists installed games once, with Library titles and playtime', () => {

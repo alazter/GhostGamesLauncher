@@ -13,6 +13,7 @@ type PluginPermission =
   | 'network'
   | 'storage'
   | 'game-lifecycle'
+  | 'library:read'
   | 'game-sources'
   | 'media'
 
@@ -32,6 +33,17 @@ export interface PluginManifest {
   homepage?: string
   repository?: string
   minGhostVersion?: string
+}
+
+/** O que um plugin com `library:read` enxerga de cada jogo instalado. */
+export interface PluginLibraryGame {
+  /** `loja:appName`, único na biblioteca */
+  id: string
+  title: string
+  runner: string
+  installPath: string
+  /** Vazio quando a loja não informa (ex.: Steam) */
+  executable: string
 }
 
 export interface PluginInfo extends PluginManifest {

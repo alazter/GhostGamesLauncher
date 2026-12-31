@@ -1,5 +1,6 @@
 import i18next from 'i18next'
 import type { GameInfo, InstalledInfo, Runner } from 'common/types'
+import type { PluginLibraryGame } from 'common/types/plugins'
 import {
   MAX_TRAY_FAVOURITES,
   type TrayFavourite,
@@ -49,6 +50,8 @@ interface IndexedGame {
   runner: Runner
   installed: boolean
   recomp: boolean
+  installPath: string
+  executable: string
 }
 
 // Arquivo próprio e pequeno: gravar um favorito não regrava as configurações.
@@ -68,7 +71,9 @@ const compact = (games: GameInfo[], runner: Runner): IndexedGame[] =>
       title: game.title,
       runner,
       installed: Boolean(game.is_installed),
-      recomp: Boolean(game.install?.recompId)
+      recomp: Boolean(game.install?.recompId),
+      installPath: game.install?.install_path || '',
+      executable: game.install?.executable || ''
     }))
 
 const indexes = new Map<Runner, { file?: string; games: IndexedGame[] }>()
@@ -91,8 +96,14 @@ function withInstalled(
   games: IndexedGame[],
   installed: InstalledInfo[]
 ): IndexedGame[] {
-  const ids = new Set(installed.map(({ appName }) => appName))
-  return games.filter((game) => game.installed || ids.has(game.appName))
+  const known = new Map(installed.map((info) => [info.appName, info]))
+  return games
+    .filter((game) => game.installed || known.has(game.appName))
+    .map((game) => ({
+      ...game,
+      installPath: known.get(game.appName)?.install_path || game.installPath,
+      executable: known.get(game.appName)?.executable || game.executable
+    }))
 }
 
 function installedGames(): IndexedGame[] {
@@ -177,6 +188,20 @@ function listInstalledGames(stores: AssignedStores): TrayGame[] {
       minutes: minutesPlayed(appName),
       source:
         stores[appName] || (recomp ? 'Recomp' : RUNNER_NAMES[runner]) || ''
+    }))
+    .sort((a, b) => compare(a.title, b.title))
+}
+
+/** Jogos instalados com título e pasta, para plugins com `library:read`. */
+export function getInstalledLibrary(): PluginLibraryGame[] {
+  const overrides = titleOverrides()
+  return installedGames()
+    .map(({ appName, title, runner, installPath, executable }) => ({
+      id: `${runner}:${appName}`,
+      title: overrides[appName]?.title || title,
+      runner,
+      installPath,
+      executable
     }))
     .sort((a, b) => compare(a.title, b.title))
 }

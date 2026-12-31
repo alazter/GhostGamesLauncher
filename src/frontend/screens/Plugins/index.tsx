@@ -734,6 +734,8 @@ export default function PluginsScreen() {
                           {perm === 'game-lifecycle' &&
                             '🎮 Hooks de Ciclo de Jogo'}
                           {perm === 'game-sources' && '📦 Fontes de Download'}
+                          {perm === 'library:read' &&
+                            '📚 Leitura da Biblioteca'}
                         </span>
                       ))}
                     </div>
@@ -892,6 +894,8 @@ export default function PluginsScreen() {
                           {perm === 'network' && '🌐 Acesso à Rede'}
                           {perm === 'storage' && '💾 Armazenamento Escopado'}
                           {perm === 'game-sources' && '📦 Fontes de Download'}
+                          {perm === 'library:read' &&
+                            '📚 Leitura da Biblioteca'}
                         </span>
                       ))}
                     </div>

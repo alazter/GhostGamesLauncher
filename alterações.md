@@ -17,6 +17,46 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [31/12/2026 às 18:20] — Consolidação da Release `v0.5.8-beta`: Permissão `library:read` para Plugins, Hooks `onGameLaunched`/`onGameExited` e Plugin Fluxdeck (`pluginHost.ts`, `trayMenuData.ts`, `plugins/fluxdeck`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 31/12/2026 às 18:20
+- **🎯 Título / Funcionalidade**: Consolidação, Validação e Publicação Oficial da Versão **`v0.5.8-beta`** na `main`
+- **💡 Motivação**: Publicar em uma versão oficial do executável portátil a nova permissão `library:read`, os hooks de ciclo de vida de jogo (`onGameLaunched`/`onGameExited`) e o plugin `com.ghost.fluxdeck` (1.0.0), possibilitando a integração real entre o Ghost e o Fluxdeck (além de futuras integrações locais sem acesso a contas ou rede).
+- **🛠️ O que foi feito**:
+  1. **Validação Completa**: `pnpm run codecheck` (0 erros), `ESLint` nos arquivos modificados (0 erros) e `2/2` suítes Jest (`fluxdeckPlugin.test.ts`, `trayMenu.test.ts` — 19/19 testes aprovados).
+  2. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.7-beta` para `0.5.8-beta` e incluído `ghost-games-launcher-0.5.8-beta-portable-x64.exe` nas regras do scanner.
+  3. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.8-beta (31/12/2026)` e adicionada a seção `0.5.8-beta` no `CHANGELOG.md`.
+- **📝 O que foi alterado**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`
+- **📂 Arquivos Alterados**:
+  - `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`, além das alterações de `library:read`, `onGameLaunched`/`onGameExited` e `plugins/fluxdeck/` registradas em `28/12/2026 às 03:12`.
+- **🚀 Benefício & Impacto**:
+  - Disponibiliza o executável portátil `v0.5.8-beta` com suporte nativo à leitura segura da biblioteca por plugins e pronto para o plugin Fluxdeck (Regra Canônica 62 preservada).
+
+---
+
+### [28/12/2026 às 03:12] — Plugin Fluxdeck e Permissão `library:read` para Plugins (`pluginHost.ts`, `trayMenuData.ts`, `plugins/fluxdeck`)
+
+- **📅 Data e Hora**: 28/12/2026 às 03:12
+- **🎯 Título / Funcionalidade**: Plugin que entrega ao Fluxdeck os jogos instalados e base para as próximas integrações
+- **💡 Motivação**: Pedido do Anderson: ligar o Ghost ao Fluxdeck por um plugin, para facilitar outras integrações no futuro.
+- **🛠️ O que foi feito**:
+  1. Plugins com a permissão nova `library:read` podem ler a lista de jogos instalados e ser avisados quando ela muda.
+  2. `onGameLaunched` e `onGameExited`, que existiam mas nunca eram chamados, passaram a funcionar.
+  3. Criado o plugin `com.ghost.fluxdeck` (1.0.0).
+- **📝 O que foi alterado**:
+  - `ghost.library.getInstalledGames()` e `ghost.library.onChanged()`, somente leitura. Reaproveita a lista do menu da bandeja (`getInstalledLibrary`), que só relê arquivo mudado.
+  - Evento interno `libraryChanged`, emitido junto de `refreshLibrary`/`pushGameToLibrary` e ao fim da atualização da Biblioteca. Avisos seguidos viram um só (2 s); não há consulta periódica.
+  - `onGameLaunched`/`onGameExited` agora exigem `game-lifecycle` e recebem `id`, `appName` e `runner`. Nenhum plugin da pasta `plugins/` usava os dois.
+  - O plugin não usa rede: confere a lista quando o Ghost abre e depois 1 vez por dia (pedido do Anderson) e grava `plugins_data/com.ghost.fluxdeck.json` só quando ela muda.
+- **📂 Arquivos Alterados**:
+  - `src/backend/plugins/pluginHost.ts`, `src/backend/tray_icon/trayMenuData.ts`, `src/backend/backend_events.ts`, `src/backend/ipc.ts`, `src/backend/main.ts`, `src/common/types/plugins.ts`, `src/frontend/screens/Plugins/index.tsx`
+  - `plugins/fluxdeck/`, `plugins/fluxdeck-v1.0.0.ghost`, `src/backend/plugins/__tests__/fluxdeckPlugin.test.ts`, `src/backend/tray_icon/__tests__/trayMenu.test.ts`
+- **🚀 Benefício & Impacto**:
+  - Outros programas podem ser integrados por plugin sem acesso a contas nem à rede (Regra Canônica 62 preservada). Ainda não testado no Ghost aberto: precisa de uma versão nova do programa.
+
+---
+
 ### [25/12/2026 às 14:56] — Consolidação da Release `v0.5.7-beta`: Menu Interativo da Bandeja (Busca/Favoritos/Horas), Sincronização Exclusiva de Lojas & Detecção Sob Demanda de Novos Jogos, Migração `preferences-backup` (`trayMenu*`, `libraryRefresh.ts`, `storeVisitLimit.ts`, `newGamesWatcher.ts`, `preferencesBackup.ts`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 25/12/2026 às 14:56

@@ -2497,6 +2497,7 @@ addHandler('refreshLibrary', async (e, library?) => {
     }
     await Promise.allSettled(allRefreshPromises)
   }
+  backendEvents.emit('libraryChanged')
 })
 
 addHandler('checkStoreForNewGames', async (_event, runner) =>
