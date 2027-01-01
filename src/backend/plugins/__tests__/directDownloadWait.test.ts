@@ -173,3 +173,21 @@ it('reports HTTP 503 hoster details and offsets page content below the injected 
   expect(rendered.children[1].textContent).toContain('HTTP 503')
   expect(rendered.children[1].textContent).toContain('DataNodes')
 })
+
+it('shows the real reason when the server gives no HTTP response', () => {
+  expect(
+    directDownloadWaitMessage(
+      {
+        ...job,
+        directWait: {
+          ...job.directWait!,
+          phase: 'manual',
+          confirmOnGamePage: true,
+          unavailableHoster: 'DataNodes',
+          unavailableReason: 'enviou uma resposta inválida (erro -320)'
+        }
+      },
+      10000
+    )?.detail
+  ).toContain('DataNodes enviou uma resposta inválida (erro -320). Na página')
+})

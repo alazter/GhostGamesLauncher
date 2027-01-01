@@ -4,6 +4,13 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.9-beta — 01/01/2027
+
+- 🔐 **Cofre Seguro & Backup Criptografado de Contas (TorBox, AnkerGames e TMDB)**: nova seção **"Contas no backup"** protegida por senha dedicada (mín. 12 caracteres) para levar/restaurar credenciais sempre criptografadas no backup local e na nuvem (nunca em texto aberto), persistência automática do login AnkerGames no cofre do sistema (`safeStorage`) entre sessões e criptografia transparente do token TMDB em disco.
+- 🔄 **Atualizador do Ghost Resiliente a Rate-Limit da API do GitHub & Verificação Periódica**: plano B automático pelo feed Atom e páginas públicas do GitHub quando a API REST atinge o limite de 60 consultas/hora (`403`), checagem periódica automática enquanto o Ghost fica na bandeja, preservação do aviso em falhas momentâneas e exibição real de erros na busca manual.
+- 📌 **Autocura de Atalhos do Windows (Menu Iniciar, Barra de Tarefas e Início Automático)**: garante que atalhos do Menu Iniciar, pinos da Barra de Tarefas e inicialização automática sempre apontem para o executável portátil mais recente (evitando pastas temporárias, `dist\win-unpacked` ou versões antigas).
+- 🌐 **Recuperação Automática de Hosters com Falha de Rede/TLS/DNS no Download Direto**: detecta quedas de conexão do servidor de hospedagem (além de HTTP `5xx`/`404`/`410`/`429`) sem confundir com cancelamento ou queda de internet do usuário, avançando para o próximo espelho ou reabrindo a página do jogo com aviso claro.
+
 ## 0.5.8-beta — 31/12/2026
 
 - 🔌 **Nova permissão `library:read` para plugins e integração oficial com o Fluxdeck (`com.ghost.fluxdeck` v1.0.0)**: plugins autorizados agora podem ler a lista de jogos instalados (`ghost.library.getInstalledGames()`) e receber avisos de mudanças (`ghost.library.onChanged()`) em modo somente leitura, sem acesso a contas nem à rede, permitindo que o novo plugin Fluxdeck mantenha `plugins_data/com.ghost.fluxdeck.json` atualizado apenas quando a biblioteca muda.

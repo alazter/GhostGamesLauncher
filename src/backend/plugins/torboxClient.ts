@@ -59,6 +59,21 @@ export class TorboxClient {
     if (!key.trim() || key.length > 1024 || /[\r\n]/.test(key))
       throw new Error('Informe uma chave válida do TorBox.')
     await new TorboxClient(key.trim()).test()
+    await this.store(key)
+  }
+  /** Chave salva neste PC, ou undefined se não houver ou não puder ser aberta. */
+  static async savedKey(): Promise<string | undefined> {
+    return this.saved().then(
+      (client) => client.key,
+      () => undefined
+    )
+  }
+  /** Grava sem consultar o TorBox (restauração do backup, talvez offline). */
+  static async store(key: string): Promise<void> {
+    if (!safeStorage.isEncryptionAvailable())
+      throw new Error('Não é possível salvar a chave sem armazenamento seguro.')
+    if (!key.trim() || key.length > 1024 || /[\r\n]/.test(key))
+      throw new Error('Informe uma chave válida do TorBox.')
     await mkdir(join(userDataPath, 'external-games'), { recursive: true })
     await writeFile(`${keyPath()}.tmp`, safeStorage.encryptString(key.trim()), {
       mode: 0o600

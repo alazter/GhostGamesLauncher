@@ -25,6 +25,14 @@ import { DIRECT_HOSTERS, directNonDownloadUrl } from './directHosters'
 import { BrowserDownloadAutomation } from './browserDownloadAutomation'
 import { DirectDownloadLearning } from './directDownloadLearning'
 import { directDownloadLearningPreloadPath } from 'backend/constants/paths'
+import {
+  captureAnkerLogin,
+  dropTemporaryAnkerSession,
+  forgetAnkerLogin,
+  rememberAnkerLoginScript,
+  restoreAnkerLogin,
+  savedAnkerLogin
+} from 'backend/security/ankerLogin'
 
 export const ANKER_SOURCE_ID = 'com.ghost.ankergames-source'
 export const ANKER_TORRENT_ID = 'anker-official-torrent'
@@ -93,6 +101,7 @@ export function ankerGameUrl(value: string): string {
 export class AnkerAccount {
   private static busy = false
   private static connected = false
+  private static rejected = false
   private static families = new WeakMap<BrowserWindow, Set<BrowserWindow>>()
   private static getSession(
     direct = false,
@@ -149,7 +158,7 @@ export class AnkerAccount {
     onNavigation?: (
       event: string,
       url: string,
-      meta?: { webContentsId: number; status?: number }
+      meta?: { webContentsId: number; status?: number; errorCode?: number }
     ) => void
   ) {
     const directManifest = romProvider
@@ -249,7 +258,10 @@ export class AnkerAccount {
           if (code !== -3)
             onNavigation?.(
               `navigation-failed-${mainFrame ? 'main' : 'frame'}-${code}`,
-              url
+              url,
+              mainFrame
+                ? { webContentsId: member.webContents.id, errorCode: code }
+                : undefined
             )
         }
       )
@@ -271,7 +283,12 @@ export class AnkerAccount {
     return evaluateAnkerPage(window, script)
   }
   static status(): boolean {
-    return this.connected
+    return this.connected || (!this.rejected && savedAnkerLogin().length > 0)
+  }
+  /** Reconecta com o login do cofre, ao abrir o Ghost ou restaurar o backup. */
+  static async restore(): Promise<void> {
+    this.rejected = false
+    await restoreAnkerLogin(session.fromPartition('persist:ghost-ankergames'))
   }
   static async direct(
     page: string,
@@ -385,6 +402,12 @@ export class AnkerAccount {
             meta.webContentsId,
             target,
             meta.status
+          )
+        } else if (meta?.errorCode) {
+          automationRef.current?.recordNavigationFailure(
+            meta.webContentsId,
+            target,
+            meta.errorCode
           )
         }
       }
@@ -709,6 +732,7 @@ export class AnkerAccount {
       throw new Error(
         'Feche ou conclua a operação AnkerGames antes de desconectar.'
       )
+    forgetAnkerLogin()
     await this.getSession().clearStorageData()
     this.connected = false
   }
@@ -718,6 +742,8 @@ export class AnkerAccount {
     const window = this.window(true)
     this.busy = true
     try {
+      const isolated = window.webContents.session
+      await dropTemporaryAnkerSession(isolated)
       await this.load(window, 'https://ankergames.net/login')
       const until = Date.now() + 180000
       while (!window.isDestroyed() && Date.now() < until) {
@@ -727,8 +753,17 @@ export class AnkerAccount {
         )) as boolean
         if (authenticated) {
           this.connected = true
+          this.rejected = false
+          await captureAnkerLogin(isolated).catch(async (error: unknown) => {
+            const { logWarning, LogPrefix } = await import('backend/logger')
+            logWarning(
+              ['AnkerGames: login não foi guardado no cofre:', error],
+              LogPrefix.Backend
+            )
+          })
           return
         }
+        await this.evaluate(window, rememberAnkerLoginScript)
         await delay(700)
       }
       throw new Error(
@@ -849,6 +884,7 @@ export class AnkerAccount {
           )) as string
           if (result === 'login') {
             this.connected = false
+            this.rejected = true
             throw new Error(
               'Conecte sua conta AnkerGames em Configurações → Integrações de downloads.'
             )

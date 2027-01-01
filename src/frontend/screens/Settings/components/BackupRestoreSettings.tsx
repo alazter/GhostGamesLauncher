@@ -18,6 +18,10 @@ import {
   restoreLocalStorageBackup
 } from 'frontend/utils/localStorageBackup'
 import { configStore } from 'frontend/helpers/electronStores'
+import BackupCredentials from './BackupCredentials'
+
+const CREDENTIALS_LOCKED =
+  'Falta a senha do backup para reconectar TorBox, AnkerGames e TMDB: digite-a em "Contas no backup".'
 
 const BackupRestoreSettings: React.FC = () => {
   const [exporting, setExporting] = useState(false)
@@ -113,7 +117,8 @@ const BackupRestoreSettings: React.FC = () => {
                 type: 'success',
                 text: [
                   'Backup e biblioteca restaurados com sucesso!',
-                  res.savesSummary
+                  res.savesSummary,
+                  res.credentialsLocked && CREDENTIALS_LOCKED
                 ]
                   .filter(Boolean)
                   .join(' ')
@@ -227,7 +232,8 @@ const BackupRestoreSettings: React.FC = () => {
                 type: 'success',
                 text: [
                   'Backup baixado e restaurado com sucesso!',
-                  restoreRes.savesSummary
+                  restoreRes.savesSummary,
+                  restoreRes.credentialsLocked && CREDENTIALS_LOCKED
                 ]
                   .filter(Boolean)
                   .join(' ')
@@ -787,6 +793,8 @@ const BackupRestoreSettings: React.FC = () => {
           </div>
         )}
       </div>
+
+      <BackupCredentials refresh={message} />
 
       {/* Messages / Alerts */}
       {message && (

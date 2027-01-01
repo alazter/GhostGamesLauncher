@@ -83,6 +83,11 @@ import { NileUser } from './storeManagers/nile/user'
 import { ZoomUser } from './storeManagers/zoom/user'
 import { SteamUser } from './storeManagers/steam/user'
 import { syncAutoStartSettings, getPermanentAppExecutable } from './autostart'
+import {
+  preferNewestExecutable,
+  repairStartMenuShortcut,
+  updateTaskbarPins
+} from './launcherShortcuts'
 import { markStartup, finishStartup } from './startupTimer'
 
 markStartup('modulesLoaded')
@@ -729,9 +734,15 @@ if (!gotTheLock) {
       app.name = 'Ghost Games Launcher'
       app.setName('Ghost Games Launcher')
       app.setAppUserModelId('com.ghostgameslauncher.ghost')
+      // Além do conserto ao sair, para o caso de o PC desligar com o Ghost aberto
+      setTimeout(
+        () => repairStartMenuShortcut(getPermanentAppExecutable()),
+        60 * 1000
+      )
 
       try {
-        const currentExePath = getPermanentAppExecutable()
+        const runningExePath = getPermanentAppExecutable()
+        const currentExePath = preferNewestExecutable(runningExePath)
         const startMenuFolder = path.join(
           app.getPath('appData'),
           'Microsoft',
@@ -741,7 +752,7 @@ if (!gotTheLock) {
         )
         const iconToUse = ensurePermanentAppIcon()
 
-        const normalizedExePath = currentExePath.toLowerCase()
+        const normalizedExePath = runningExePath.toLowerCase()
         const isTempExePath =
           normalizedExePath.includes('\\appdata\\local\\temp\\') ||
           normalizedExePath.includes('/temp/')
@@ -803,6 +814,7 @@ if (!gotTheLock) {
               appUserModelId: 'com.ghostgameslauncher.ghost'
             }
           )
+          updateTaskbarPins(currentExePath, iconToUse)
         }
 
         // Registrar associação de arquivos .GhostBackup com o ícone oficial do Ghost
@@ -1355,7 +1367,7 @@ addHandler('showUpdateSetting', () => !isFlatpak)
 addHandler('getLatestReleases', async (_event, force?: boolean) => {
   const { checkForUpdatesOnStartup } = GlobalConfig.get().getSettings()
   if (checkForUpdatesOnStartup || force) {
-    return getLatestReleases()
+    return getLatestReleases(force)
   } else {
     return []
   }
@@ -1574,6 +1586,7 @@ addHandler('downloadLauncherUpdate', async (event, assets: any[]) => {
           iconIndex: 0,
           appUserModelId: 'com.ghostgameslauncher.ghost'
         })
+        updateTaskbarPins(destPath, iconToUse)
       } catch (err) {
         logError(
           ['Failed to create desktop shortcut for update:', err],
@@ -2001,6 +2014,7 @@ addHandler('importGhostBackup', async (event, source) => {
         backupData.pluginsData &&
         typeof backupData.pluginsData === 'object'
       ) {
+        const { restoredPluginData } = await import('./security/tmdbToken')
         const pluginsDataDir = path.resolve(userDataPath, 'plugins_data')
         mkdirSync(pluginsDataDir, { recursive: true })
         for (const [pluginId, pluginPayload] of Object.entries(
@@ -2013,7 +2027,7 @@ addHandler('importGhostBackup', async (event, source) => {
             continue
           const targetFile = path.resolve(pluginsDataDir, `${safeId}.json`)
           if (!targetFile.startsWith(pluginsDataDir + path.sep)) continue
-          writeAtomicJson(targetFile, pluginPayload)
+          writeAtomicJson(targetFile, restoredPluginData(safeId, pluginPayload))
         }
       }
 
@@ -2128,11 +2142,27 @@ addHandler('importGhostBackup', async (event, source) => {
       )
     }
 
+    let credentialsLocked = false
+    try {
+      const { restoreProtectedCredentials } =
+        await import('./backup/credentialBackup')
+      credentialsLocked = await restoreProtectedCredentials(
+        backupData.protectedCredentials
+      )
+    } catch (err) {
+      failedPacks.push('contas')
+      logWarning(
+        ['Failed to restore accounts from backup:', err],
+        LogPrefix.Backend
+      )
+    }
+
     sendFrontendMessage('refreshLibrary')
     return {
       success: true,
       localStorageData: restoredPreferences,
       savesSummary,
+      credentialsLocked,
       ...(failedSaves.length || failedPacks.length
         ? {
             warning: [

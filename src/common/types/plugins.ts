@@ -258,6 +258,8 @@ export interface DirectDownloadWait {
   confirmOnGamePage?: boolean
   unavailableHoster?: string
   unavailableStatus?: number
+  /** Falha sem resposta HTTP, já em texto: "enviou uma resposta inválida (erro -320)". */
+  unavailableReason?: string
   phase: 'automatic' | 'manual'
   deadline: number
   hoster: string
@@ -316,6 +318,19 @@ export interface DownloadIntegrationsState {
   ankerConnected: boolean
   torboxConfigured: boolean
 }
+
+/** Proteção das contas (TorBox, AnkerGames) dentro do backup. */
+export interface BackupCredentialsState {
+  /** O sistema oferece armazenamento criptografado. */
+  available: boolean
+  passwordSet: boolean
+  /** Um backup restaurado trouxe contas que ainda esperam a senha. */
+  locked: boolean
+}
+
+export type BackupCredentialsAction =
+  | { type: 'set-password' | 'unlock'; password: string }
+  | { type: 'remove-password' | 'discard' }
 
 export type DownloadIntegrationAction =
   | {

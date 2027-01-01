@@ -1,3 +1,9 @@
+import {
+  hasPlainTmdbToken,
+  openPluginData,
+  protectPluginData
+} from 'backend/security/tmdbToken'
+import { secureStorageReady } from 'backend/security/credentialVault'
 import vm from 'node:vm'
 import {
   readFileSync,
@@ -188,9 +194,12 @@ export class PluginHost {
           .replace(/^\uFEFF/, '')
           .trim()
         try {
-          const parsed = raw ? JSON.parse(raw) : {}
+          const stored = raw ? JSON.parse(raw) : {}
+          const parsed = openPluginData(this.manifest.id, stored)
           this.storageCache = parsed
           this.lastSavedSerialized = JSON.stringify(parsed, null, 2)
+          if (hasPlainTmdbToken(this.manifest.id, stored))
+            this.encryptStoredToken(parsed)
           return parsed
         } catch (parseErr) {
           logWarning(
@@ -211,13 +220,32 @@ export class PluginHost {
     return (this.storageCache = {})
   }
 
+  /** Token salvo em texto aberto por uma versão anterior do Ghost. */
+  private encryptStoredToken(data: Record<string, any>): void {
+    if (!secureStorageReady()) return
+    const serialized = this.lastSavedSerialized
+    this.lastSavedSerialized = null
+    try {
+      this.saveStorage(data)
+    } catch {
+      // Já registrado no log; os dados continuam válidos e a próxima
+      // gravação tenta de novo.
+      this.lastSavedSerialized = serialized
+    }
+  }
+
   private saveStorage(data: Record<string, any>): void {
     this.storageCache = data
     const serialized = JSON.stringify(data, null, 2)
     if (serialized === this.lastSavedSerialized) return
     const temporary = `${this.storageFilePath}.tmp`
     try {
-      writeFileSync(temporary, serialized, 'utf8')
+      const stored = protectPluginData(this.manifest.id, data)
+      writeFileSync(
+        temporary,
+        stored === data ? serialized : JSON.stringify(stored, null, 2),
+        'utf8'
+      )
       renameSync(temporary, this.storageFilePath)
       this.lastSavedSerialized = serialized
     } catch (err) {

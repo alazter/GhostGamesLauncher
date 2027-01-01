@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ContextProvider from 'frontend/state/ContextProvider'
 import { ChangelogModal } from '../../../ChangelogModal'
@@ -7,6 +7,8 @@ import { SIDEBAR_TOUR_ID } from '../SidebarTour'
 import './index.scss'
 import UpdatePopupModal from 'frontend/components/UI/UpdatePopupModal'
 import { Release } from 'common/types'
+
+const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
 const storage = window.localStorage
 const lastVersion = storage.getItem('last_version')?.replaceAll('"', '')
@@ -19,6 +21,7 @@ export default React.memo(function HeroicVersion() {
   const [showChangelogModalOnClick, setShowChangelogModalOnClick] =
     useState(false)
   const [updateToPrompt, setUpdateToPrompt] = useState<Release | null>(null)
+  const lastPromptedTag = useRef<string>()
 
   const { hideChangelogsOnStartup, lastChangelogShown, setLastChangelogShown } =
     useContext(ContextProvider)
@@ -35,12 +38,22 @@ export default React.memo(function HeroicVersion() {
   }, [])
 
   useEffect(() => {
-    window.api
-      .getLatestReleases()
-      .then((releases) => setNewReleases(releases))
-      .catch((error) => {
-        console.error('Failed to get latest releases:', error)
-      })
+    const checkForUpdates = () => {
+      window.api
+        .getLatestReleases()
+        .then((releases) => {
+          // Uma falha momentânea devolve lista vazia: mantém o aviso já exibido
+          setNewReleases((current) => (releases.length ? releases : current))
+        })
+        .catch((error) => {
+          console.error('Failed to get latest releases:', error)
+        })
+    }
+
+    checkForUpdates()
+    // O Ghost costuma ficar aberto por dias na bandeja
+    const interval = setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL_MS)
+    return () => clearInterval(interval)
   }, [])
 
   useEffect(() => {
@@ -50,7 +63,9 @@ export default React.memo(function HeroicVersion() {
     const newBeta = newReleases.filter((r) => r.type === 'beta')[0]
     const latestRelease = newStable || newBeta
 
-    if (latestRelease) {
+    // "Depois" vale até sair outra versão
+    if (latestRelease && latestRelease.tag_name !== lastPromptedTag.current) {
+      lastPromptedTag.current = latestRelease.tag_name
       setUpdateToPrompt(latestRelease)
     }
   }, [newReleases])

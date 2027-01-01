@@ -1,5 +1,8 @@
 import type { BrowserWindow } from 'electron'
-import { BrowserDownloadAutomation } from '../browserDownloadAutomation'
+import {
+  BrowserDownloadAutomation,
+  hosterFailureReason
+} from '../browserDownloadAutomation'
 import { evaluateAnkerPage } from '../ankerNavigation'
 import { directDownloadManifest } from '../ankerAccount'
 import { ROM_SOURCES, romManifest } from '../romSources'
@@ -919,4 +922,80 @@ it('detects Cloudflare Just a moment pages as interactive in directHosterScript'
     }
   })
   expect(result).toEqual({ manual: true, requiresInteraction: true })
+})
+
+const RELAY = 'https://tunnel5.dlproxy.uk/zero-company.zip'
+const INVALID = 'enviou uma resposta inválida (erro -320)'
+
+it('returns to the game page right away when the server sends an invalid response during manual confirmation', async () => {
+  const { window, automation, fail, wait, shownPages } = fixture()
+  const game = window.webContents.getURL()
+  // A tela de erro do Chromium pode não responder a scripts.
+  jest
+    .mocked(evaluateAnkerPage)
+    .mockImplementation(async (member) =>
+      member.webContents.getURL() === RELAY
+        ? undefined
+        : { manual: true, unavailable: false, ready: true }
+    )
+  automation.start()
+  await jest.advanceTimersByTimeAsync(13000)
+  expect(shownPages).toEqual([game])
+  await window.loadURL(RELAY)
+  automation.recordNavigationFailure(window.webContents.id, RELAY, -320)
+  await jest.advanceTimersByTimeAsync(3000)
+  expect(window.loadURL).toHaveBeenLastCalledWith(game)
+  expect(shownPages).toEqual([game, game])
+  expect(wait).toHaveBeenCalledWith(
+    expect.objectContaining({
+      confirmOnGamePage: true,
+      unavailableHoster: 'DataNodes',
+      unavailableReason: INVALID
+    })
+  )
+  expect(fail).not.toHaveBeenCalled()
+  // Sem outra escolha, a mensagem final traz o motivo real.
+  await jest.advanceTimersByTimeAsync(125000)
+  expect(fail).toHaveBeenCalledTimes(1)
+  expect(String(fail.mock.calls[0][0])).toContain(`DataNodes ${INVALID}`)
+})
+
+it('tries the next mirror immediately after an invalid response', async () => {
+  const { window, automation, fail } = fixture()
+  const second = 'https://filekeeper.net/zero-company'
+  jest.mocked(evaluateAnkerPage).mockImplementation(async (member) => {
+    const current = member.webContents.getURL()
+    return current.includes('ankergames.net')
+      ? { candidates: [{ url: RELAY }, { url: second }] }
+      : { clicked: true }
+  })
+  automation.start()
+  await jest.advanceTimersByTimeAsync(1000)
+  automation.recordNavigationFailure(window.webContents.id, RELAY, -320)
+  await jest.advanceTimersByTimeAsync(1000)
+  expect(window.loadURL).toHaveBeenLastCalledWith(second, expect.any(Object))
+  expect(window.show).not.toHaveBeenCalled()
+  expect(fail).not.toHaveBeenCalled()
+  automation.stop()
+})
+
+it('stops with the real reason when the server keeps failing', async () => {
+  const { window, automation, fail } = fixture()
+  jest
+    .mocked(evaluateAnkerPage)
+    .mockResolvedValue({ unavailable: false, ready: true })
+  automation.start()
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await window.loadURL(RELAY)
+    automation.recordNavigationFailure(window.webContents.id, RELAY, -320)
+    await jest.advanceTimersByTimeAsync(2000)
+  }
+  expect(fail).toHaveBeenCalledTimes(1)
+  expect(String(fail.mock.calls[0][0])).toContain(INVALID)
+})
+
+it('ignores cancelled, blocked and offline navigations', () => {
+  for (const code of [-2, -3, -20, -21, -106])
+    expect(hosterFailureReason(code)).toBeUndefined()
+  expect(hosterFailureReason(-118)).toBe('não respondeu (erro -118)')
 })

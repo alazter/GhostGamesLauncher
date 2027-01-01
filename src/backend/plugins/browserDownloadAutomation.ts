@@ -34,6 +34,31 @@ interface Options {
   gamePage?: string
 }
 
+interface HosterFailure {
+  status?: number
+  reason?: string
+}
+
+/**
+ * Motivo de uma falha de rede causada pela hospedagem. Cancelamentos (-3),
+ * bloqueios do próprio Ghost (-20) e queda da internet do usuário (-21, -106)
+ * não contam: trocar de hospedagem não resolveria.
+ */
+export function hosterFailureReason(code: number): string | undefined {
+  const text = [-320, -321, -324, -337, -354, -355, -370].includes(code)
+    ? 'enviou uma resposta inválida'
+    : [-7, -102, -104, -109, -118].includes(code)
+      ? 'não respondeu'
+      : [-100, -101].includes(code)
+        ? 'interrompeu a conexão'
+        : [-105, -137].includes(code)
+          ? 'não foi encontrado'
+          : code === -107 || (code <= -200 && code > -300)
+            ? 'não ofereceu uma conexão segura'
+            : undefined
+  return text && `${text} (erro ${code})`
+}
+
 export class BrowserDownloadAutomation {
   private active = true
   private running = false
@@ -51,8 +76,11 @@ export class BrowserDownloadAutomation {
   private returnLoaded = false
   private returnVersion = 0
   private returnCount = 0
-  private navigationStatuses = new Map<number, { url: string; status: number }>()
-  private unavailableInfo?: { hoster: string; status: number }
+  private navigationStatuses = new Map<
+    number,
+    HosterFailure & { url: string }
+  >()
+  private unavailableInfo?: HosterFailure & { hoster: string }
   private engines: DirectPageEngines
   constructor(private options: Options) {
     this.engines = new DirectPageEngines(
@@ -101,17 +129,20 @@ export class BrowserDownloadAutomation {
   private context(): DirectDownloadWait {
     const currentPage = this.current()?.webContents.getURL() || ''
     const onGamePage = this.isGamePage(currentPage)
-    const activeHttpError =
+    const activeFailure =
       !onGamePage && currentPage
-        ? this.unavailableHttpStatus(this.current(), currentPage)
+        ? this.hosterFailure(this.current(), currentPage)
         : undefined
     const unavailable =
-      this.returningToGame || (this.returnedToGame && onGamePage)
+      this.returningToGame ||
+      (this.returnedToGame && onGamePage) ||
+      (this.phase === 'manual' &&
+        isSourceUrl(this.options.sourceId, currentPage, true))
         ? this.unavailableInfo
-        : activeHttpError
+        : activeFailure
           ? {
               hoster: directHoster(currentPage) || new URL(currentPage).hostname,
-              status: activeHttpError
+              ...activeFailure
             }
           : undefined
     return {
@@ -122,7 +153,9 @@ export class BrowserDownloadAutomation {
       ...(unavailable
         ? {
             unavailableHoster: unavailable.hoster,
-            unavailableStatus: unavailable.status
+            ...(unavailable.status
+              ? { unavailableStatus: unavailable.status }
+              : { unavailableReason: unavailable.reason })
           }
         : {}),
       hoster: this.mirror
@@ -302,25 +335,33 @@ export class BrowserDownloadAutomation {
     if (!this.active || this.options.done()) return
     this.navigationStatuses.set(webContentsId, { url, status })
   }
-  private unavailableHttpStatus(
+  /** A hospedagem não entregou página nenhuma: resta só a tela de erro. */
+  recordNavigationFailure(webContentsId: number, url: string, code: number) {
+    if (!this.active || this.options.done()) return
+    const reason = hosterFailureReason(code)
+    if (reason) this.navigationStatuses.set(webContentsId, { url, reason })
+  }
+  private hosterFailure(
     member: BrowserWindow | undefined,
     page: string
-  ): number | undefined {
+  ): HosterFailure | undefined {
     if (!member) return undefined
     const recorded = this.navigationStatuses.get(member.webContents.id)
     if (!recorded || recorded.url !== page) return undefined
-    const { status } = recorded
-    return status === 404 ||
-      status === 410 ||
-      status === 429 ||
-      (status >= 500 && status <= 599)
-      ? status
+    const { status, reason } = recorded
+    if (reason) return { reason }
+    return status &&
+      (status === 404 ||
+        status === 410 ||
+        status === 429 ||
+        (status >= 500 && status <= 599))
+      ? { status }
       : undefined
   }
   private recoverFromUnavailableHoster(
     member: BrowserWindow,
     page: string,
-    status: number
+    failure: HosterFailure
   ): boolean {
     let hoster = this.options.sourceName
     try {
@@ -328,7 +369,7 @@ export class BrowserDownloadAutomation {
     } catch {
       /* Fallback to sourceName. */
     }
-    this.unavailableInfo = { hoster, status }
+    this.unavailableInfo = { hoster, ...failure }
     const next = this.queue.shift()
     if (next) {
       for (const child of this.options.family)
@@ -376,6 +417,22 @@ export class BrowserDownloadAutomation {
       return true
     }
     return false
+  }
+  private timeoutError(member?: BrowserWindow) {
+    const info = this.unavailableInfo
+    if (info)
+      return new Error(
+        `O servidor ${info.hoster} ${info.reason || `respondeu HTTP ${info.status}`} e nenhum download começou. Use Retomar em Downloads e escolha outra hospedagem, ou baixe pelo TorBox.`
+      )
+    return new Error(
+      member
+        ? 'O download não iniciou após a tentativa automática e o prazo para confirmação manual. Use Retomar em Downloads.'
+        : 'Não foi possível carregar uma página de download permitida. Verifique sua conexão e use Retomar em Downloads.'
+    )
+  }
+  private failWithReason(member?: BrowserWindow) {
+    this.stop()
+    this.options.fail(this.timeoutError(member))
   }
   navigationFailed() {
     // Offer the validated page instead of destroying the hidden browser.
@@ -464,14 +521,7 @@ export class BrowserDownloadAutomation {
             this.mirror = undefined
             this.report()
           } else {
-            this.stop()
-            this.options.fail(
-              new Error(
-                member
-                  ? 'O download não iniciou após a tentativa automática e o prazo para confirmação manual. Use Retomar em Downloads.'
-                  : 'Não foi possível carregar uma página de download permitida. Verifique sua conexão e use Retomar em Downloads.'
-              )
-            )
+            this.failWithReason(member)
           }
         }
         return
@@ -487,10 +537,23 @@ export class BrowserDownloadAutomation {
         this.mirror = page
       }
       this.report()
+      const failure = !this.isGamePage(page)
+        ? this.hosterFailure(member, page)
+        : undefined
+      if (failure?.reason && !source) {
+        // Não há página para confirmar: troca de hospedagem sem esperar o prazo.
+        if (!this.recoverFromUnavailableHoster(member, page, failure))
+          this.failWithReason(member)
+        else if (
+          this.phase === 'manual' &&
+          !this.returningToGame &&
+          !this.options.window.isDestroyed()
+        )
+          await this.reveal(this.options.window)
+        return
+      }
       if (this.phase === 'manual') {
-        const httpError = !this.isGamePage(page)
-          ? this.unavailableHttpStatus(member, page)
-          : undefined
+        const httpError = failure
         if (httpError && member !== this.options.window) {
           const check = await evaluateAnkerPage(
             member,
@@ -609,7 +672,7 @@ export class BrowserDownloadAutomation {
           'requiresInteraction' in result && Boolean(result.requiresInteraction)
         const httpError =
           !requiresInteraction && !this.isGamePage(page)
-            ? this.unavailableHttpStatus(member, page)
+            ? this.hosterFailure(member, page)
             : undefined
         if (
           httpError &&

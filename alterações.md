@@ -17,6 +17,27 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [01/01/2027 às 03:58] — Consolidação da Release `v0.5.9-beta`: Cofre & Backup Criptografado de Contas (TorBox/AnkerGames/TMDB), Atualizador Resiliente a Rate-Limit, Autocura de Atalhos do Windows e Recuperação de Falhas de Rede em Hosters (`security/*`, `credentialBackup.ts`, `BackupCredentials.tsx`, `launcherReleases.ts`, `launcherShortcuts.ts`, `browserDownloadAutomation.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 01/01/2027 às 03:58
+- **🎯 Título / Funcionalidade**: Consolidação, Validação e Publicação Oficial da Versão **`v0.5.9-beta`** na `main`
+- **💡 Motivação**: Consolidar e publicar oficialmente o cofre criptografado de credenciais + backup protegido por senha (`TorBox`, `AnkerGames` e `TMDB`), o plano B sem rate-limit e verificação periódica no atualizador do Ghost, a autocura de atalhos do Menu Iniciar / Barra de Tarefas / autostart no Windows e a recuperação automática de hosters com falha de rede/TLS/DNS no download direto.
+- **🛠️ O que foi feito**:
+  1. **Validação Completa**: `pnpm run codecheck` (0 erros), `ESLint` em todos os 29 arquivos modificados/novos (0 erros) e `5/5` suítes Jest (`launcherUpdate.test.ts`, `startMenuShortcut.test.ts`, `browserDownloadAutomation.test.ts`, `directDownloadWait.test.ts`, `credentialBackup.test.ts` — **61/61 testes aprovados**).
+  2. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.8-beta` para `0.5.9-beta` e incluído `ghost-games-launcher-0.5.9-beta-portable-x64.exe` nas regras do scanner.
+  3. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.9-beta (01/01/2027)` e adicionada a seção `0.5.9-beta` no `CHANGELOG.md`.
+- **📝 O que foi alterado**:
+  - **Segurança & Backup Criptografado**: `src/backend/security/{ankerLogin,credentialVault,sealedCredentials,tmdbToken}.ts`, `src/backend/backup/{backupHelper,credentialBackup}.ts`, `src/backend/plugins/{ankerAccount,pluginHost,torboxClient,ipcHandler}.ts`, `src/frontend/screens/Settings/components/{BackupCredentials,BackupRestoreSettings}.tsx`, `src/frontend/screens/Settings/sections/DownloadIntegrations.tsx`.
+  - **Atualizador & Atalhos Windows**: `src/backend/utils/launcherReleases.ts`, `src/backend/launcherShortcuts.ts`, `src/backend/autostart.ts`, `src/backend/utils.ts`, `src/backend/main.ts`, `src/frontend/components/UI/Sidebar/components/HeroicVersion/index.tsx`.
+  - **Download Direto & Contratos**: `src/backend/plugins/{browserDownloadAutomation,directWaitNotice}.ts`, `src/common/{externalDownloadStatus,types/ipc,types/plugins}.ts`, `src/preload/api/library.ts`, `src/frontend/screens/ExternalGames/index.tsx`.
+  - **Metadados & Documentação**: `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`.
+- **📂 Arquivos Alterados**:
+  - Todos os 20 arquivos modificados + 10 arquivos novos (incluindo 3 novas suítes de testes unitários) listados acima.
+- **🚀 Benefício & Impacto**:
+  - Protege credenciais em disco e em backups com criptografia forte, elimina bloqueios por rate-limit do GitHub nas atualizações, mantém atalhos do Windows sempre apontando para o portátil mais novo e aumenta a confiabilidade dos downloads diretos (Regra Canônica 62 preservada).
+
+---
+
 ### [31/12/2026 às 18:20] — Consolidação da Release `v0.5.8-beta`: Permissão `library:read` para Plugins, Hooks `onGameLaunched`/`onGameExited` e Plugin Fluxdeck (`pluginHost.ts`, `trayMenuData.ts`, `plugins/fluxdeck`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 31/12/2026 às 18:20

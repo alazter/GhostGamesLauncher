@@ -5137,7 +5137,7 @@ export default function ExternalGamesScreen() {
                         }}
                       >
                         {integrationsState?.ankerConnected
-                          ? 'Conta conectada nesta sessão. O launcher acessa os torrents oficiais de alta velocidade.'
+                          ? 'Conta conectada. O launcher acessa os torrents oficiais de alta velocidade.'
                           : 'Conecte sua conta pela janela oficial do AnkerGames para baixar torrents e links diretos.'}
                       </p>
                       <div className="ghostIntegrationActions">

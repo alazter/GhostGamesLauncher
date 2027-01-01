@@ -20,7 +20,12 @@ import { ghostIptvState, ghostIptvAction } from './ghostIptvUpdate'
 import { ExternalGames } from './externalGames'
 import { AnkerAccount } from './ankerAccount'
 import { TorboxClient } from './torboxClient'
+import {
+  backupCredentialsAction,
+  backupCredentialsState
+} from 'backend/backup/credentialBackup'
 import { GlobalConfig } from 'backend/config'
+import { logWarning, LogPrefix } from 'backend/logger'
 import {
   resolvePortugueseDescription,
   resolveYouTubeTrailerId
@@ -119,6 +124,28 @@ export function registerPluginsIPC(): void {
   addHandler('pluginsTestSourceAddress', async (_event, id, address) =>
     testSourceAddress(id, address)
   )
+  // Reconecta o AnkerGames com o login do cofre.
+  void AnkerAccount.restore().catch((error: unknown) =>
+    logWarning(
+      ['Não foi possível reconectar o AnkerGames:', error],
+      LogPrefix.Backend
+    )
+  )
+  addHandler('backupCredentialsState', async () => backupCredentialsState())
+  addHandler('backupCredentialsAction', async (_event, action) => {
+    try {
+      await backupCredentialsAction(action)
+      return { success: true }
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível proteger as contas do backup.'
+      }
+    }
+  })
   addHandler('downloadIntegrationsState', async () => ({
     ankerConnected: AnkerAccount.status(),
     torboxConfigured: await TorboxClient.configured()

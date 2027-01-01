@@ -84,6 +84,8 @@ import type { GetLogFileArgs } from 'backend/logger/paths'
 import type {
   PluginInfo,
   DownloadIntegrationsState,
+  BackupCredentialsAction,
+  BackupCredentialsState,
   DownloadIntegrationAction,
   PluginInstallResult,
   PluginPackResult,
@@ -672,8 +674,14 @@ interface AsyncIPCFunctions {
     warning?: string
     /** Quantos saves foram aplicados nas pastas dos jogos e quantos aguardam. */
     savesSummary?: string
+    /** O backup trouxe contas que só abrem com a senha do backup. */
+    credentialsLocked?: boolean
     localStorageData?: Record<string, string>
   }>
+  backupCredentialsState: () => Promise<BackupCredentialsState>
+  backupCredentialsAction: (
+    action: BackupCredentialsAction
+  ) => Promise<ExternalActionResult>
   connectCloudProvider: (
     provider: 'google' | 'onedrive' | 'dropbox'
   ) => Promise<{ success: boolean; error?: string; accountName?: string }>

@@ -51,7 +51,7 @@ export default function DownloadIntegrations() {
       <h3>AnkerGames</h3>
       <p>
         {state?.ankerConnected
-          ? 'Conta conectada nesta sessão.'
+          ? 'Conta conectada.'
           : 'Conecte ou verifique sua conta para obter o torrent oficial.'}
       </p>
       <p>

@@ -4,6 +4,7 @@ import path from 'path'
 import { exec } from 'child_process'
 import { isWindows, isMac } from './constants/environment'
 import { logInfo, logError, LogPrefix } from './logger'
+import { preferNewestExecutable } from './launcherShortcuts'
 
 /**
  * Resolves the permanent executable of Ghost Games Launcher.
@@ -109,11 +110,13 @@ export function syncAutoStartSettings(
     return
   }
 
-  const permanentExe = getPermanentAppExecutable()
+  const permanentExe = preferNewestExecutable(getPermanentAppExecutable())
   const lowerExe = permanentExe.toLowerCase()
   const isDevOrNodeModules =
     !app.isPackaged ||
     lowerExe.includes('node_modules') ||
+    // Pasta de build: é apagada e refeita a cada nova versão gerada
+    lowerExe.includes('\\dist\\win-unpacked\\') ||
     lowerExe.includes('electron.exe')
 
   // In dev mode (pnpm start), only clean up dev/electron registry entries

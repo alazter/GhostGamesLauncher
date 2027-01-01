@@ -4,6 +4,8 @@ import { libraryStore as steamLibraryStore } from '../storeManagers/steam/electr
 import { gameOverridesStore } from '../game_overrides/electronStores'
 import { getBlacklist } from '../storeManagers/sideload/scanner'
 import { userDataPath } from '../constants/paths'
+import { logWarning, LogPrefix } from '../logger'
+import { withoutTmdbToken } from '../security/tmdbToken'
 import { join } from 'path'
 import { existsSync, readFileSync, readdirSync, lstatSync } from 'graceful-fs'
 import { collectLatestSnapshots, savesDirectory } from './saveArchive'
@@ -68,7 +70,8 @@ export async function getBackupPayload(): Promise<any> {
               .replace(/^\uFEFF/, '')
               .trim()
             if (raw) {
-              pluginsData[file.slice(0, -5)] = JSON.parse(raw)
+              const id = file.slice(0, -5)
+              pluginsData[id] = withoutTmdbToken(id, JSON.parse(raw))
             }
           }
         } catch {}
@@ -179,6 +182,15 @@ export async function getBackupPayload(): Promise<any> {
     delete rawLocalStorageData.ghost_alazterflix_tv_epg_assignments
   }
 
+  // Contas (TorBox, AnkerGames): só entram criptografadas com a senha do backup.
+  let protectedCredentials: unknown
+  try {
+    const { collectProtectedCredentials } = await import('./credentialBackup')
+    protectedCredentials = await collectProtectedCredentials()
+  } catch (error) {
+    logWarning(['Contas não entraram neste backup:', error], LogPrefix.Backend)
+  }
+
   // Exclude sensitive or temporary keys if any, though settings is generally fine
   const payload: Record<string, any> = {
     version: '0.0.9-alpha',
@@ -210,6 +222,8 @@ export async function getBackupPayload(): Promise<any> {
     // a lista vai aqui, os arquivos vão no .zip (ver filePacks.ts).
     filePacks: collectFilePacks()
   }
+
+  if (protectedCredentials) payload.protectedCredentials = protectedCredentials
 
   if (ghostIptvSources) {
     payload.ghostIptvSources = ghostIptvSources

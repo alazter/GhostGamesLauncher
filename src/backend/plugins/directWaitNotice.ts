@@ -11,6 +11,7 @@ export interface DirectHosterAttempt {
   confirmOnGamePage?: boolean
   unavailableHoster?: string
   unavailableStatus?: number
+  unavailableReason?: string
 }
 
 /** Ghost's notice is informative and leaves the hoster's download controls usable. */
@@ -24,7 +25,7 @@ export function directWaitNoticeScript(
     const deadline = ${JSON.stringify(deadline)};
     const context = ${JSON.stringify(context)};
     if (!document.body) return false;
-    const signature = [deadline, context.hoster, context.next || '', context.phase || '', context.confirmOnGamePage ? '1' : '0', context.unavailableHoster || '', context.unavailableStatus || ''].join('|');
+    const signature = [deadline, context.hoster, context.next || '', context.phase || '', context.confirmOnGamePage ? '1' : '0', context.unavailableHoster || '', context.unavailableStatus || context.unavailableReason || ''].join('|');
     const existing = document.getElementById(id);
     if (existing?.dataset.signature === signature) return true;
     existing?.remove();
@@ -33,13 +34,14 @@ export function directWaitNoticeScript(
     notice.style.cssText = 'position:fixed;top:12px;left:16px;right:16px;z-index:2147483647;padding:14px 18px;border:1px solid #00d4e5;border-radius:12px;background:#111c25;color:#edf9fb;font:14px/1.5 "Segoe UI",sans-serif;box-shadow:0 8px 24px #0008;pointer-events:none';
     const title = document.createElement('strong');
     title.textContent = 'Ghost · ' + context.hoster + ' · Tentativa ' + context.attempt + ' de ' + context.attempts;
+    const failure = context.unavailableReason || (context.unavailableStatus ? 'respondeu HTTP ' + context.unavailableStatus + ' (indisponível no momento)' : '');
     const explanation = document.createElement('div');
     explanation.textContent = context.confirmOnGamePage
-      ? (context.unavailableStatus
-          ? 'O servidor anterior (' + (context.unavailableHoster || 'hospedagem') + ') retornou HTTP ' + context.unavailableStatus + ' (indisponível no momento). Clique em Download na página deste jogo para escolher outra hospedagem ou conclua a verificação, se solicitada.'
+      ? (failure
+          ? 'O servidor anterior (' + (context.unavailableHoster || 'hospedagem') + ') ' + failure + '. Clique em Download na página deste jogo para escolher outra hospedagem ou conclua a verificação, se solicitada.'
           : 'O link anterior ficou indisponível. Clique em Download na página deste jogo e conclua a verificação, se solicitada.')
-      : context.unavailableStatus
-        ? 'O servidor ' + (context.unavailableHoster || context.hoster) + ' respondeu HTTP ' + context.unavailableStatus + ' (indisponível no momento). Veja a mensagem abaixo ou escolha outra hospedagem/método em Downloads.'
+      : failure
+        ? 'O servidor ' + (context.unavailableHoster || context.hoster) + ' ' + failure + '. Escolha outra hospedagem/método em Downloads.'
         : 'Se necessário, confirme o download ou a verificação abaixo. Mantenha esta janela aberta e aguarde.';
     const timer = document.createElement('div');
     timer.setAttribute('role', 'timer'); timer.setAttribute('aria-live', 'off');

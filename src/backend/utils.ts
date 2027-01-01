@@ -74,6 +74,12 @@ import { isUmuSupported } from './utils/compatibility_layers'
 import { getSystemInfo } from './utils/systeminfo'
 import { configStore } from './constants/key_value_stores'
 import { GITHUB_API } from './constants/urls'
+import { getPermanentAppExecutable } from './autostart'
+import { repairStartMenuShortcut } from './launcherShortcuts'
+import {
+  fetchReleaseAssetsFromWeb,
+  fetchReleasesFromWeb
+} from './utils/launcherReleases'
 import { isLinux, isMac, isIntelMac, isWindows } from './constants/environment'
 import {
   configPath,
@@ -305,6 +311,7 @@ const handleExit = createExitHandler({
     logError(`${task} on exit failed: ${String(error)}`, LogPrefix.Backend)
   },
   exit: () => {
+    repairStartMenuShortcut(getPermanentAppExecutable())
     const target = launchAfterExitPath
     if (target) {
       // Só abre a nova versão depois que esta instância terminou a limpeza
@@ -910,14 +917,37 @@ function detectVCRedist(mainWindow: BrowserWindow) {
   })
 }
 
-const getLatestReleases = async (): Promise<Release[]> => {
+const fetchGitHubPage = async (url: string): Promise<string> => {
+  const { data } = await axiosClient.get<string>(url, { responseType: 'text' })
+  return data
+}
+
+let lastNotifiedRelease: string | undefined
+
+/**
+ * @param throwOnError Na busca manual a falha precisa chegar à tela; devolver
+ * uma lista vazia aparecia como "você já está na versão mais recente".
+ */
+const getLatestReleases = async (throwOnError = false): Promise<Release[]> => {
   if (process.env.CI === 'e2e') return []
 
   const newReleases: Release[] = []
   logInfo('Checking for new Heroic Updates', LogPrefix.Backend)
 
   try {
-    const { data: releases } = await axiosClient.get<Release[]>(GITHUB_API)
+    let fromWeb = false
+    const releases = await axiosClient
+      .get<Release[]>(GITHUB_API)
+      .then(({ data }) => data)
+      .catch(async (error) => {
+        // A API do GitHub responde 403 quando o IP passa de 60 consultas/hora
+        logWarning(
+          ['GitHub API unavailable, checking the releases page', error],
+          LogPrefix.Backend
+        )
+        fromWeb = true
+        return fetchReleasesFromWeb(fetchGitHubPage)
+      })
     const latestStable = releases
       .filter(
         (rel) =>
@@ -943,7 +973,19 @@ const getLatestReleases = async (): Promise<Release[]> => {
       newReleases.push({ ...latestBeta, type: 'beta' })
     }
 
-    if (newReleases.length) {
+    if (fromWeb) {
+      for (const release of newReleases) {
+        release.assets = await fetchReleaseAssetsFromWeb(
+          release.tag_name,
+          fetchGitHubPage
+        )
+      }
+    }
+
+    // A busca se repete com o app aberto: avisa uma vez por versão
+    const newestTag = newReleases.at(0)?.tag_name
+    if (newestTag && newestTag !== lastNotifiedRelease) {
+      lastNotifiedRelease = newestTag
       notify({
         title: t('Update Available!'),
         body: t(
@@ -959,6 +1001,7 @@ const getLatestReleases = async (): Promise<Release[]> => {
       ['Error when checking for Heroic updates', error],
       LogPrefix.Backend
     )
+    if (throwOnError) throw error
     return []
   }
 }
@@ -971,11 +1014,16 @@ const getCurrentChangelog = async (): Promise<Release | null> => {
   try {
     const current = app.getVersion()
 
-    const { data: release } = await axiosClient.get(
-      `${GITHUB_API}/tags/v${current}`
-    )
+    const release = await axiosClient
+      .get<Release>(`${GITHUB_API}/tags/v${current}`)
+      .then(({ data }) => data)
+      .catch(async () =>
+        (await fetchReleasesFromWeb(fetchGitHubPage)).find(
+          ({ tag_name }) => tag_name === `v${current}`
+        )
+      )
 
-    return release as Release
+    return release ?? null
   } catch (error) {
     logError(
       ['Error when checking for current Heroic changelog:', error],
