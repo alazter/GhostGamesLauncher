@@ -11,6 +11,7 @@ import {
   restoreTrackedReleaseVersion,
   resumeTrackedReleaseUpdates
 } from 'frontend/helpers/releaseTracking'
+import { checkTodayReleases } from 'frontend/helpers/releasesScanner'
 import {
   collectLocalStorageBackup,
   restoreLocalStorageBackup,
@@ -283,4 +284,37 @@ it('merges newer preferences independently from newer metadata in either restore
     { version: 1, entries: [metadata], removed: {} }
   )
   expect(paused.entries[0].product).toEqual(product)
+})
+
+it('backs up once after checking every tracked release, not once per batch', async () => {
+  const ids = Array.from({ length: 9 }, (_, index) => `game-${index}`)
+  for (const id of ids) toggleReleaseTracking({ ...product, id }, 'PC')
+  await syncLocalStorageToBackend(true)
+  const sync = jest.mocked(window.api.syncLocalStorageBackup)
+  sync.mockClear()
+  Object.assign(window.api, {
+    releasesProduct: (id: string) =>
+      Promise.resolve({
+        ...product,
+        id,
+        url: `https://www.releases.com/p/${id}`,
+        dateLabel: `New ${id}`
+      }),
+    releasesNotifyToday: jest.fn().mockResolvedValue(undefined)
+  })
+
+  jest.useFakeTimers()
+  try {
+    await checkTodayReleases(true)
+    await jest.advanceTimersByTimeAsync(5000)
+  } finally {
+    jest.useRealTimers()
+  }
+
+  expect(getTrackedReleases().map((entry) => entry.product.dateLabel)).toEqual(
+    ids.map((id) => `New ${id}`)
+  )
+  expect(sync).toHaveBeenCalledTimes(1)
+  const saved = sync.mock.calls[0][0][RELEASE_TRACKING_KEY]
+  expect(saved).toContain('New game-8')
 })

@@ -59,6 +59,7 @@ import {
 } from 'backend/plugins/externalFiles'
 import { gameDirectoryName } from 'backend/plugins/installDirectory'
 import { recompInstallRoot, recompMoveRoot } from './installRoot'
+import { listFolderRecursive } from './listFolder'
 import { inside } from 'backend/plugins/externalPolicy'
 import {
   GHOST_MANIFEST_FILENAME,
@@ -3960,12 +3961,12 @@ export class RecompManager {
     const ready = !!romsDirectory && existsSync(romsDirectory)
     const switchBase = baseId && ready ? baseTitleId(baseId) : undefined
     const updates = switchBase
-      ? await findUpdates(romsDirectory!, switchBase, true).catch(
+      ? await findUpdates(romsDirectory, switchBase, true).catch(
           (): string[] => []
         )
       : []
     const dlcs = switchBase
-      ? await findDlcs(romsDirectory!, switchBase, [
+      ? await findDlcs(romsDirectory, switchBase, [
           'nsp',
           'xci',
           'nsz',
@@ -3984,9 +3985,9 @@ export class RecompManager {
       return
     this.checkingContent = true
     try {
-      const listing: string[] = await readdir(romsDirectory, {
-        recursive: true
-      }).catch((): string[] => [])
+      const listing = await listFolderRecursive(romsDirectory).catch(
+        (): string[] => []
+      )
       const busy = [
         'queued',
         'downloading',
@@ -4368,7 +4369,7 @@ export class RecompManager {
     for (const name of await readdir(folder)) {
       const path = join(folder, name)
       if (!(await stat(path)).isDirectory()) continue
-      for (const inner of await readdir(path, { recursive: true }))
+      for (const inner of await listFolderRecursive(path))
         if ((await stat(join(path, inner))).isFile())
           await rename(join(path, inner), join(folder, basename(inner))).catch(
             () => undefined

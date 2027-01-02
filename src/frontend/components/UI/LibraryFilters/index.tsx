@@ -8,6 +8,7 @@ import { PlatformsFilters, CustomStore, StoresFilters } from 'frontend/types'
 import ContextProvider from 'frontend/state/ContextProvider'
 import Dropdown from '../Dropdown'
 import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStores'
+import { readCustomStores } from 'frontend/helpers/storedJson'
 
 export default function LibraryFilters() {
   const { t } = useTranslation()
@@ -45,23 +46,18 @@ export default function LibraryFilters() {
   } = useContext(LibraryContext)
 
   const [customStores, setCustomStores] = useState<CustomStore[]>(() => {
-    const saved = localStorage.getItem('heroic_custom_stores')
-    if (saved) {
-      try {
-        return JSON.parse(saved) as CustomStore[]
-      } catch {}
+    try {
+      return readCustomStores(DEFAULT_GHOST_CUSTOM_STORES)
+    } catch {
+      return DEFAULT_GHOST_CUSTOM_STORES
     }
-    return DEFAULT_GHOST_CUSTOM_STORES
   })
 
   useEffect(() => {
     const handleStoresChange = () => {
-      const saved = localStorage.getItem('heroic_custom_stores')
-      if (saved) {
-        try {
-          setCustomStores(JSON.parse(saved) as CustomStore[])
-        } catch {}
-      }
+      try {
+        setCustomStores((current) => readCustomStores(current))
+      } catch {}
     }
     window.addEventListener('customStoresChanged', handleStoresChange)
     return () =>

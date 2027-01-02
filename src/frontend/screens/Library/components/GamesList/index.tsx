@@ -16,6 +16,7 @@ import CachedImage from 'frontend/components/UI/CachedImage'
 import fallBackImage from 'frontend/assets/heroic_card.jpg'
 import { getStoreName } from 'frontend/helpers'
 import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStores'
+import { readCustomStores } from 'frontend/helpers/storedJson'
 import { syncLocalStorageToBackend } from 'frontend/utils/localStorageBackup'
 import BulkUninstallModal from 'frontend/components/UI/BulkUninstallModal'
 import useVirtualLibrary from './useVirtualLibrary'
@@ -71,10 +72,7 @@ const GamesList = ({
   )
 
   const [customStores, setCustomStores] = useState<CustomStore[]>(() => {
-    const saved = localStorage.getItem('heroic_custom_stores')
-    return saved
-      ? (JSON.parse(saved) as CustomStore[])
-      : DEFAULT_GHOST_CUSTOM_STORES
+    return readCustomStores(DEFAULT_GHOST_CUSTOM_STORES)
   })
 
   const [assignments, setAssignments] = useState<Record<string, string>>(() => {
@@ -178,12 +176,7 @@ const GamesList = ({
         ) as Record<string, string>
       )
     const handleCustomStoresChange = () => {
-      const saved = localStorage.getItem('heroic_custom_stores')
-      setCustomStores(
-        saved
-          ? (JSON.parse(saved) as CustomStore[])
-          : DEFAULT_GHOST_CUSTOM_STORES
-      )
+      setCustomStores(readCustomStores(DEFAULT_GHOST_CUSTOM_STORES))
     }
     const handleDupFilter = (e: Event) => {
       const customEvent = e as CustomEvent<{ active: boolean }>

@@ -1,4 +1,5 @@
 import {
+  backUpTrackedReleases,
   getTrackedReleases,
   getReleasesDueOn,
   localReleaseDay,
@@ -27,6 +28,7 @@ function updateBadge(): number {
 }
 
 async function scan(): Promise<number> {
+  let changed = false
   try {
     const unique = new Map(
       getTrackedReleases().map((entry) => [
@@ -52,11 +54,13 @@ async function scan(): Promise<number> {
             }))
         })
       )
-      refreshTrackedProducts(
+      const updated = refreshTrackedProducts(
         results.flatMap((result) =>
           result.status === 'fulfilled' ? [result.value] : []
-        )
+        ),
+        false
       )
+      changed = changed || updated
     }
     const due = getReleasesDueOn(getTrackedReleases(), localReleaseDay())
     const count = updateBadge()
@@ -72,5 +76,8 @@ async function scan(): Promise<number> {
   } catch (err) {
     console.error('Error scanning today tracked releases:', err)
     return Number(localStorage.getItem('ghost_releases_badge_count') || 0)
+  } finally {
+    // Uma cópia só, no fim da consulta, em vez de uma a cada três jogos.
+    if (changed) backUpTrackedReleases()
   }
 }

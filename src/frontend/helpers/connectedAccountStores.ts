@@ -1,5 +1,6 @@
 import { CustomStore } from 'frontend/types'
 import { AccountProvider } from 'common/types/connectedAccounts'
+import { readCustomStores } from 'frontend/helpers/storedJson'
 
 interface ConnectedAccountStoreConfig extends CustomStore {
   aliases: string[]
@@ -51,11 +52,11 @@ export function ensureConnectedAccountCustomStore(
     const config = CONNECTED_ACCOUNT_STORES[provider]
     if (!config) return provider
 
-    const rawCustomStores = localStorage.getItem('heroic_custom_stores') || '[]'
     let customStores: CustomStore[] = []
     try {
-      customStores = JSON.parse(rawCustomStores)
-      if (!Array.isArray(customStores)) customStores = []
+      // Cópia rasa: a lista lida é compartilhada e não pode ser alterada aqui.
+      const saved = readCustomStores()
+      if (Array.isArray(saved)) customStores = [...saved]
     } catch {
       customStores = []
     }
@@ -75,7 +76,7 @@ export function ensureConnectedAccountCustomStore(
       const existing = customStores[existingIndex]
       // Se não possui ícone ou o ícone estava vazio, preserva o ícone oficial
       if (!existing.icon && config.icon) {
-        existing.icon = config.icon
+        customStores[existingIndex] = { ...existing, icon: config.icon }
         localStorage.setItem(
           'heroic_custom_stores',
           JSON.stringify(customStores)

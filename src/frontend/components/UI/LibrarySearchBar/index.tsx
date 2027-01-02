@@ -16,6 +16,7 @@ import { normalizeTitle } from 'frontend/helpers/library'
 import AddGameButton from 'frontend/screens/Library/components/AddGameButton'
 import ActionIcons from 'frontend/components/UI/ActionIcons'
 import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStores'
+import { readCustomStores } from 'frontend/helpers/storedJson'
 import './index.css'
 
 function fixFilter(text: string) {
@@ -68,9 +69,7 @@ export default function LibrarySearchBar({
   // SISTEMA DINÂMICO DE LOJAS E FILTRO ATIVO
   // =========================================================
   const [customStores, setCustomStores] = useState<CustomStore[]>(() => {
-    const saved = localStorage.getItem('heroic_custom_stores')
-    if (saved) return JSON.parse(saved) as CustomStore[]
-    return DEFAULT_GHOST_CUSTOM_STORES
+    return readCustomStores(DEFAULT_GHOST_CUSTOM_STORES)
   })
 
   // Estado que guarda qual loja está clicada no momento
@@ -255,8 +254,7 @@ export default function LibrarySearchBar({
 
   useEffect(() => {
     const handleStoresChange = () => {
-      const saved = localStorage.getItem('heroic_custom_stores')
-      if (saved) setCustomStores(JSON.parse(saved) as CustomStore[])
+      setCustomStores((current) => readCustomStores(current))
     }
     window.addEventListener('customStoresChanged', handleStoresChange)
     return () =>

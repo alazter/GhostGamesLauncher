@@ -321,18 +321,22 @@ function preserveUnrecognizedState(raw: string | null): void {
   )
 }
 
-function writeState(state: ReleaseTrackingState): void {
-  preserveUnrecognizedState(localStorage.getItem(RELEASE_TRACKING_KEY))
-  localStorage.setItem(RELEASE_TRACKING_KEY, JSON.stringify(state))
-  window.api.storeSet('configStore', 'backup.lastModified', Date.now())
-  window.dispatchEvent(new Event(RELEASE_TRACKING_CHANGED))
-  window.dispatchEvent(new Event('backupStateChanged'))
+function backUpTracking(): void {
   void syncLocalStorageToBackend().catch((error) => {
     console.error(
       'Não foi possível preparar o monitoramento para backup:',
       error
     )
   })
+}
+
+function writeState(state: ReleaseTrackingState, backUp = true): void {
+  preserveUnrecognizedState(localStorage.getItem(RELEASE_TRACKING_KEY))
+  localStorage.setItem(RELEASE_TRACKING_KEY, JSON.stringify(state))
+  window.api.storeSet('configStore', 'backup.lastModified', Date.now())
+  window.dispatchEvent(new Event(RELEASE_TRACKING_CHANGED))
+  window.dispatchEvent(new Event('backupStateChanged'))
+  if (backUp) backUpTracking()
 }
 
 export function initializeReleaseTracking(): void {
@@ -397,7 +401,14 @@ export function setTrackedReleaseNotifications(
   writeState(state)
 }
 
-export function refreshTrackedProducts(products: ReleaseProduct[]): void {
+/**
+ * Atualiza os lançamentos acompanhados e diz se algo mudou. Quem chama várias vezes seguidas passa `backUp` falso e
+ * chama `backUpTrackedReleases` no fim: cada cópia de backup reenvia todas as preferências (vários MB).
+ */
+export function refreshTrackedProducts(
+  products: ReleaseProduct[],
+  backUp = true
+): boolean {
   const state = readState()
   let changed = false
   for (const entry of state.entries) {
@@ -446,8 +457,11 @@ export function refreshTrackedProducts(products: ReleaseProduct[]): void {
     entry.productUpdatedAt = new Date().toISOString()
     changed = true
   }
-  if (changed) writeState(state)
+  if (changed) writeState(state, backUp)
+  return changed
 }
+
+export const backUpTrackedReleases = backUpTracking
 
 /** Recovery is an explicit user edit, so older backups cannot silently undo it. */
 export function restoreTrackedReleaseVersion(

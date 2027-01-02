@@ -11,6 +11,10 @@ import {
   accountProviderNames
 } from 'common/types/connectedAccounts'
 import { CONNECTED_ACCOUNT_STORES } from 'frontend/helpers/connectedAccountStores'
+import {
+  readCustomStores,
+  readGameAssignments
+} from 'frontend/helpers/storedJson'
 
 type Props = {
   runner: Runner
@@ -31,10 +35,8 @@ export default function StoreLogos({
   }, [appName, runner])
 
   // 1. Determina o ID da loja associada pelo usuário via localStorage
-  const assignments = JSON.parse(
-    localStorage.getItem('heroic_game_assignments') || '{}'
-  )
-  let storeId = appName ? assignments[appName] : null
+  const assignments = readGameAssignments()
+  let storeId: string | null = appName ? assignments[appName] : null
 
   // 2. Se não houver associação direta, mapeia a partir do runner padrão ou conta conectada
   if (!storeId && runner) {
@@ -62,10 +64,7 @@ export default function StoreLogos({
   }
 
   // 3. Busca os detalhes da loja no customStores salvo pelo usuário
-  const customStores = JSON.parse(
-    localStorage.getItem('heroic_custom_stores') || '[]'
-  )
-  const store = customStores.find((s: any) => s.id === storeId)
+  const store = readCustomStores().find((s) => s.id === storeId)
 
   // Se não foi possível mapear para nenhuma loja existente, tenta fallback inteligente
   if (!storeId && !store) {
@@ -99,7 +98,7 @@ export default function StoreLogos({
 
   // 4. Resolve a origem da imagem do ícone
   const hasCustomIcon = store && store.icon
-  const imageSource = hasCustomIcon ? store.icon : `/images/${storeId}.png`
+  const imageSource = store?.icon || `/images/${storeId}.png`
 
   // Se o carregamento da imagem falhar, exibe o logo padrão ou da conta conectada
   if (imgFailed) {
@@ -183,7 +182,7 @@ export default function StoreLogos({
     <img
       src={imageSource}
       className={className}
-      alt={store ? store.name : storeId}
+      alt={store ? store.name : storeId || undefined}
       onError={() => setImgFailed(true)}
       style={{ width: '100%', height: '100%', objectFit: 'contain' }}
     />

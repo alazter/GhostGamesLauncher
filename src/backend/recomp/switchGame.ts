@@ -20,6 +20,7 @@ import {
 } from 'fs/promises'
 import { basename, dirname, join } from 'path'
 import { homedir } from 'os'
+import { listFolderRecursive } from './listFolder'
 import {
   FileStorage,
   NcaError,
@@ -242,9 +243,9 @@ export async function findUpdates(
   const updateId = (BigInt(`0x${baseId}`) | BigInt(0x800))
     .toString(16)
     .padStart(16, '0')
-  const names: string[] = await readdir(romsDirectory, {
-    recursive: true
-  }).catch((): string[] => [])
+  const names = await listFolderRecursive(romsDirectory).catch(
+    (): string[] => []
+  )
   const found: string[] = []
   for (const name of names) {
     if (!(compressed ? /\.ns[pz]$/i : /\.nsp$/i).test(name)) continue
@@ -309,9 +310,7 @@ export async function findDlcs(
   const wanted = new Set(extensions.map((ext) => ext.toLowerCase()))
   const names: string[] =
     listing ||
-    (await readdir(romsDirectory, {
-      recursive: true
-    }).catch((): string[] => []))
+    (await listFolderRecursive(romsDirectory).catch((): string[] => []))
   const best = new Map<string, SwitchDlc & { old: boolean }>()
   for (const name of names) {
     const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase()
@@ -1164,9 +1163,9 @@ export async function findSwitchFirmware(
     if (names.filter((name) => /\.nca$/i.test(name)).length >= 50) return folder
   }
   if (acceptsZip && romsDirectory) {
-    const names: string[] = await readdir(romsDirectory, {
-      recursive: true
-    }).catch((): string[] => [])
+    const names = await listFolderRecursive(romsDirectory).catch(
+      (): string[] => []
+    )
     const zip = names
       .filter((name) => /firmware[^\\/]*\.zip$/i.test(name))
       .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0]

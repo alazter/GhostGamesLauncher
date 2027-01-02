@@ -17,6 +17,27 @@
 
 ## 📌 Histórico Estruturado de Alterações
 
+### [02/01/2027 às 01:26] — Consolidação da Release `v0.5.10-beta`: Liberação Automática de RAM na Bandeja & Streaming de Capas Grandes, Cache de `localStorage` JSON, Varredura Recomp ~10x Mais Rápida e Backup Consolidado de Lançamentos (`idleMemory.ts`, `images_cache.ts`, `storedJson.ts`, `listFolder.ts`, `releaseTracking.ts`, `package.json`, `scanner_rules.json`)
+
+- **📅 Data e Hora**: 02/01/2027 às 01:26
+- **🎯 Título / Funcionalidade**: Consolidação, Validação e Publicação Oficial da Versão **`v0.5.10-beta`** na `main`
+- **💡 Motivação**: Consolidar e publicar oficialmente o pacote de otimizações de memória RAM, CPU e disco (liberação automática de RAM ao minimizar/ficar na bandeja, streaming de capas grandes/animadas sem cópia dupla, cache de `JSON.parse` para lojas/atribuições da Biblioteca, varredura de pastas Recomp ~10x mais rápida com `withFileTypes` e backup único no fim do scanner de lançamentos).
+- **🛠️ O que foi feito**:
+  1. **Correção de Lint & Validação Completa**: Removidas duas asserções não-nulas redundantes (`romsDirectory!`) em `src/backend/recomp/manager.ts`, validado `pnpm run codecheck` (0 erros), `ESLint` nos arquivos alterados/novos (0 erros) e `4/4` suítes Jest (`idleMemory.test.ts`, `storedJson.test.ts`, `listFolder.test.ts`, `tracking.test.ts` — **21/21 testes aprovados**).
+  2. **Bump de Versão e Scanner (`package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`)**: Atualizada a versão de `0.5.9-beta` para `0.5.10-beta` (mantendo `"description": "Ghost Games Launcher"`) e incluído `ghost-games-launcher-0.5.10-beta-portable-x64.exe` nas regras do scanner.
+  3. **Sincronização Documental (`README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`)**: Atualizada a versão atual para `0.5.10-beta (02/01/2027)` e adicionada a seção `0.5.10-beta` no `CHANGELOG.md`.
+- **📝 O que foi alterado**:
+  - **Memória & Imagens**: `src/backend/idleMemory.ts`, `src/backend/images_cache.ts`, `src/backend/main.ts`, `src/backend/__tests__/idleMemory.test.ts`.
+  - **Cache JSON & Biblioteca**: `src/frontend/helpers/storedJson.ts`, `src/backend/__tests__/storedJson.test.ts`, `src/frontend/components/UI/{LibraryFilters,LibrarySearchBar,StoreLogos}/index.tsx`, `src/frontend/helpers/{autoStoreAssignments,connectedAccountStores}.ts`, `src/frontend/screens/Library/components/{GamesList,LibraryHeader}/index.tsx`.
+  - **Recomps & Lançamentos**: `src/backend/recomp/{listFolder,manager,switchGame}.ts`, `src/backend/recomp/__tests__/listFolder.test.ts`, `src/frontend/helpers/{releaseTracking,releasesScanner}.ts`, `src/backend/releases/__tests__/tracking.test.ts`.
+  - **Metadados & Documentação**: `package.json`, `src/backend/storeManagers/sideload/scanner_rules.json`, `README.md`, `CHANGELOG.md`, `TODO.md`, `alterações.md`.
+- **📂 Arquivos Alterados**:
+  - Todos os 15 arquivos modificados + 6 arquivos novos (incluindo 3 novas suítes Jest) e arquivos de documentação da release listados acima.
+- **🚀 Benefício & Impacto**:
+  - Reduz drasticamente o uso de RAM em repouso na bandeja e ao carregar capas animadas grandes, elimina desperdício de CPU/memória na renderização da Biblioteca e acelera em ~10x a leitura de pastas extensas de ROMs (Regra Canônica 62 preservada).
+
+---
+
 ### [01/01/2027 às 03:58] — Consolidação da Release `v0.5.9-beta`: Cofre & Backup Criptografado de Contas (TorBox/AnkerGames/TMDB), Atualizador Resiliente a Rate-Limit, Autocura de Atalhos do Windows e Recuperação de Falhas de Rede em Hosters (`security/*`, `credentialBackup.ts`, `BackupCredentials.tsx`, `launcherReleases.ts`, `launcherShortcuts.ts`, `browserDownloadAutomation.ts`, `package.json`, `scanner_rules.json`)
 
 - **📅 Data e Hora**: 01/01/2027 às 03:58

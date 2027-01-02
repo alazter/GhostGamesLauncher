@@ -1,11 +1,11 @@
 {
   "name": "ghost",
-  "version": "0.5.9-beta",
+  "version": "0.5.10-beta",
   "private": false,
   "main": "build/main/main.js",
   "homepage": "./",
   "license": "GPL-3.0-only",
-  "description": "An Open Source Launcher for GOG, Epic Games and Amazon Games",
+  "description": "Ghost Games Launcher",
   "repository": {
     "type": "github",
     "url": "https://github.com/alazter/GhostGamesLauncher"

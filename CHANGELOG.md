@@ -4,6 +4,13 @@ Resumo das versões do Ghost Games Launcher. As notas completas de cada versão 
 
 > O histórico do Heroic Games Launcher (versões 1.x e 2.x), de onde este projeto foi derivado, está no [repositório original](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases).
 
+## 0.5.10-beta — 02/01/2027
+
+- 🧹 **Liberação Automática de Memória RAM na Bandeja / Minimizado & Streaming de Capas Grandes/Animadas**: esvazia a cache de capas em RAM (`clearImageMemoryCache`) e devolve memória ao Windows via GC do V8 quando o Ghost fica na bandeja ou minimizado (mantendo todas as capas em disco), além de transmitir capas grandes/animadas (até 40 MB) diretamente em streaming sem duplicar buffers na RAM do processo principal.
+- ⚡ **Cache de Leitura JSON do `localStorage` na Biblioteca (`storedJson.ts`)**: evita reinterpretar megabytes de `heroic_custom_stores` e `heroic_game_assignments` a cada card desenhado na Biblioteca, eliminando centenas de MB de lixo na memória e segundos de CPU durante a navegação.
+- 🚀 **Varredura de Pastas Recomp ~10x Mais Rápida (`listFolderRecursive`)**: substitui listagens recursivas custosas por `readdir(..., { recursive: true, withFileTypes: true })`, reduzindo a varredura de bibliotecas extensas de ROMs de ~13 s para ~1,2 s de CPU.
+- 📅 **Backup Consolidado no Scanner de Lançamentos**: consolida o salvamento de preferências em uma única cópia ao fim da verificação de lançamentos do dia em vez de reenviar vários MB a cada 3 jogos.
+
 ## 0.5.9-beta — 01/01/2027
 
 - 🔐 **Cofre Seguro & Backup Criptografado de Contas (TorBox, AnkerGames e TMDB)**: nova seção **"Contas no backup"** protegida por senha dedicada (mín. 12 caracteres) para levar/restaurar credenciais sempre criptografadas no backup local e na nuvem (nunca em texto aberto), persistência automática do login AnkerGames no cofre do sistema (`safeStorage`) entre sessões e criptografia transparente do token TMDB em disco.

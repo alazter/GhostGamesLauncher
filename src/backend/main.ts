@@ -1,5 +1,6 @@
 import { configureSecureDns } from './plugins/secureDns'
 import { initImagesCache } from './images_cache'
+import { releaseMemoryWhenHidden } from './idleMemory'
 import {
   getAccountStatusesWithProfiles,
   getAccountStatuses,
@@ -294,13 +295,7 @@ function initializeWindow(): BrowserWindow {
   configStore.set('userHome', userHome)
   const mainWindow = createMainWindow()
 
-  mainWindow.on('minimize', () => {
-    if (global.gc) {
-      try {
-        global.gc()
-      } catch {}
-    }
-  })
+  releaseMemoryWhenHidden(mainWindow)
 
   mainWindow.webContents.on(
     'console-message',

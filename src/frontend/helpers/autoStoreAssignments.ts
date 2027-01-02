@@ -2,6 +2,10 @@ import { GameInfo } from 'common/types'
 import { AccountProvider } from 'common/types/connectedAccounts'
 import { isPiratasDefaultStoreSource } from 'common/piratasSources'
 import { ensureConnectedAccountCustomStore } from 'frontend/helpers/connectedAccountStores'
+import {
+  readCustomStores,
+  readGameAssignments
+} from 'frontend/helpers/storedJson'
 
 export function syncAutoStoreAssignments(
   epicGames: GameInfo[] = [],
@@ -12,10 +16,9 @@ export function syncAutoStoreAssignments(
   accountGames: GameInfo[] = []
 ) {
   try {
-    const rawCustomStores = localStorage.getItem('heroic_custom_stores') || '[]'
     let customStores: Array<{ id: string; name: string }> = []
     try {
-      customStores = JSON.parse(rawCustomStores)
+      customStores = readCustomStores()
     } catch {
       customStores = []
     }
@@ -169,27 +172,15 @@ export function isAssignedToNonRecompStore(
   try {
     let storeId = explicitStoreId ?? ''
     if (!storeId && appName) {
-      const raw = localStorage.getItem('heroic_game_assignments')
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, string>
-        storeId = parsed[appName] || ''
-      }
+      storeId = readGameAssignments()[appName] || ''
     }
     if (!storeId) return false
     const idLower = storeId.toLowerCase()
     if (idLower.includes('recomp')) return false
-    const rawStores = localStorage.getItem('heroic_custom_stores')
-    if (rawStores) {
-      const stores = JSON.parse(rawStores) as Array<{
-        id?: string
-        name?: string
-      }>
-      const match = stores.find((s) => (s.id || '').toLowerCase() === idLower)
-      if (match && (match.name || '').toLowerCase().includes('recomp')) {
-        return false
-      }
-    }
-    return true
+    const match = readCustomStores().find(
+      (s) => (s.id || '').toLowerCase() === idLower
+    )
+    return !(match?.name || '').toLowerCase().includes('recomp')
   } catch {
     return false
   }
@@ -211,9 +202,7 @@ export interface UpdateCheckScopeInfo {
 
 export function findPiratasStoreInfo(): { id: string; name: string } {
   try {
-    const rawCustomStores = localStorage.getItem('heroic_custom_stores') || '[]'
-    const customStores: Array<{ id: string; name: string }> =
-      JSON.parse(rawCustomStores)
+    const customStores = readCustomStores()
     const savedDefault = localStorage.getItem(DEFAULT_DOWNLOAD_STORE_KEY)
 
     // 1. Loja explicitamente configurada pelo usuário como padrão de download
@@ -274,8 +263,7 @@ export function getAvailableCustomStores(): Array<{
   icon?: string | null
 }> {
   try {
-    const rawCustomStores = localStorage.getItem('heroic_custom_stores') || '[]'
-    const customStores = JSON.parse(rawCustomStores)
+    const customStores = readCustomStores()
     if (Array.isArray(customStores) && customStores.length > 0) {
       return customStores
     }

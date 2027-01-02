@@ -1,5 +1,6 @@
 import {
   promises as fsPromises,
+  createReadStream,
   existsSync,
   writeFile,
   mkdirSync,
@@ -7,6 +8,7 @@ import {
 } from 'graceful-fs'
 import { createHash } from 'crypto'
 import { join } from 'path'
+import { Readable } from 'stream'
 import { protocol, net } from 'electron'
 import { addHandler } from 'backend/ipc'
 import { appFolder } from './constants/paths'
@@ -22,23 +24,27 @@ interface MemoryCacheEntry {
   animated: boolean
 }
 
-const createImageResponse = (
-  buffer: Buffer,
-  mime: string,
-  animated: boolean,
-  isHead: boolean
-): Response => {
+const createImageHeaders = (mime: string, animated: boolean): Headers => {
   const headers = new Headers()
   headers.set('Content-Type', mime)
   headers.set('Cache-Control', 'public, max-age=31536000, immutable')
   headers.set('Access-Control-Allow-Origin', '*')
   headers.set('Access-Control-Expose-Headers', 'X-Ghost-Animated')
   headers.set('X-Ghost-Animated', animated ? '1' : '0')
-  return new Response(isHead ? null : new Uint8Array(buffer), {
-    status: 200,
-    headers
-  })
+  return headers
 }
+
+const createImageResponse = (
+  buffer: Buffer,
+  mime: string,
+  animated: boolean,
+  isHead: boolean
+): Response =>
+  // O Response já faz a própria cópia dos bytes: não é preciso copiar antes.
+  new Response(isHead ? null : (buffer as unknown as BodyInit), {
+    status: 200,
+    headers: createImageHeaders(mime, animated)
+  })
 
 const memoryCache = new Map<string, MemoryCacheEntry>()
 const MAX_MEMORY_CACHE = 250
@@ -88,6 +94,12 @@ const setMemoryCache = (key: string, entry: MemoryCacheEntry) => {
   }
   memoryCache.set(key, entry)
   currentMemoryBytes += entry.buffer.byteLength
+}
+
+/** Esvazia a cache de capas em RAM; a do disco continua, e é dela que as capas voltam. */
+export const clearImageMemoryCache = () => {
+  memoryCache.clear()
+  currentMemoryBytes = 0
 }
 
 export const initImagesCache = () => {
@@ -188,6 +200,41 @@ const getForwardHeaders = (request: Request): Record<string, string> => {
   return headers
 }
 
+const HEAD_BYTES = 1024 * 1024
+
+/**
+ * Imagem grande demais para a memória cache (capas animadas chegam a 40 MB): vai do disco para a tela em pedaços,
+ * em vez de ficar inteira, e duplicada, na memória do processo principal. Devolve undefined quando o arquivo é
+ * pequeno, ou quando só o arquivo inteiro diz se ele é animado (GIF com o segundo quadro longe do começo).
+ */
+const streamLargeImage = async (
+  path: string,
+  nameForMime: string,
+  isHead: boolean
+): Promise<Response | undefined> => {
+  const { size } = await fsPromises.stat(path)
+  if (size <= MAX_SINGLE_IMAGE_BYTES) return undefined
+
+  const head = Buffer.alloc(HEAD_BYTES)
+  const file = await fsPromises.open(path, 'r')
+  try {
+    await file.read(head, 0, HEAD_BYTES, 0)
+  } finally {
+    await file.close()
+  }
+  const mime = detectMimeType(nameForMime, head)
+  const animated = isAnimatedImageBuffer(head, mime)
+  if (mime === 'image/gif' && !animated) return undefined
+
+  const headers = createImageHeaders(mime, animated)
+  headers.set('Content-Length', String(size))
+  if (isHead) return new Response(null, { status: 200, headers })
+  const body = Readable.toWeb(
+    createReadStream(path, { highWaterMark: HEAD_BYTES })
+  )
+  return new Response(body as unknown as BodyInit, { status: 200, headers })
+}
+
 const getImageFromCache = async (request: Request): Promise<Response> => {
   const isHead = (request.method || 'GET').toUpperCase() === 'HEAD'
   const url = request.url
@@ -249,6 +296,8 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
 
     if (existsSync(resolvedPath)) {
       try {
+        const large = await streamLargeImage(resolvedPath, resolvedPath, isHead)
+        if (large) return large
         const buffer = await fsPromises.readFile(resolvedPath)
         const mime = detectMimeType(resolvedPath, buffer)
         const animated = isAnimatedImageBuffer(buffer, mime)
@@ -292,6 +341,8 @@ const getImageFromCache = async (request: Request): Promise<Response> => {
   if (cachedHashes.has(digest) || existsSync(cachePath)) {
     cachedHashes.add(digest)
     try {
+      const large = await streamLargeImage(cachePath, realUrl, isHead)
+      if (large) return large
       const buffer = await fsPromises.readFile(cachePath)
       const mime = detectMimeType(realUrl, buffer)
       const animated = isAnimatedImageBuffer(buffer, mime)

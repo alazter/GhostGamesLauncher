@@ -19,6 +19,7 @@ import {
   isPlaytestOrDemo
 } from 'frontend/helpers/customStoreFiltering'
 import { DEFAULT_GHOST_CUSTOM_STORES } from 'frontend/helpers/defaultCustomStores'
+import { readCustomStores } from 'frontend/helpers/storedJson'
 import './index.css'
 
 type Props = {
@@ -104,10 +105,7 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
     ) as Record<string, string>
   })
   const [customStores, setCustomStores] = useState<CustomStore[]>(() => {
-    const saved = localStorage.getItem('heroic_custom_stores')
-    return saved
-      ? (JSON.parse(saved) as CustomStore[])
-      : DEFAULT_GHOST_CUSTOM_STORES
+    return readCustomStores(DEFAULT_GHOST_CUSTOM_STORES)
   })
 
   const [alignment, setAlignment] = useState<string>(() => {
@@ -269,8 +267,7 @@ export default memo(function LibraryHeader({ list, fullList }: Props) {
         ) as Record<string, string>
       )
     const handleStoresChange = () => {
-      const saved = localStorage.getItem('heroic_custom_stores')
-      if (saved) setCustomStores(JSON.parse(saved) as CustomStore[])
+      setCustomStores((current) => readCustomStores(current))
     }
 
     window.addEventListener('heroicSettingsChanged', handleSettingsChange)
